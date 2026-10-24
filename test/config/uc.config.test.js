@@ -3,13 +3,17 @@
 
 
 import should from "should";
+import { readFileSync } from "fs";
+import { resolve } from "path";
+import config from "../../config.js";
 import userModule from "../../model/user.js";
 import configModule from "../../model/config.js";
 
 import testutil from "../testutil.js";
+import OsmbcApp from "../PageObjectModel/osmbcApp.js";
 import util from "../../util/util.js";
 
-import { By, until } from "selenium-webdriver";
+import { By } from "selenium-webdriver";
 
 const osmbcLink = util.osmbcLink;
 
@@ -33,30 +37,39 @@ describe("uc/config", function() {
     await testutil.safeQuit(driver);
     testutil.stopServer();
   });
-  it("should open and not save wrong yaml", async function() {
-    await driver.get(osmbcLink("/config/calendartranslation"));
-    const textElement = await driver.findElement(By.css("table#resulttable"));
-    should(await textElement.getText()).eql("Wo Was Wann Land\nMunich OpenStreetMap Default Meeting online 2015-12-15 Germany");
-    await (await driver.findElement(By.id("yaml"))).clear();
-    await (await driver.findElement(By.id("yaml"))).sendKeys('"town":\n  "DE": "WW"\n"title":\n  "DE": "WA"\n"date":\n  "DE": "WNN"\n  "country":\n  "DE": "LL"');
-    await (await driver.findElement(By.css("input[name='OK']"))).click();
-    // wait for the error page itself instead of the old page going stale:
-    // depending on timing, Chrome reports the reload with different errors
-    const errorText = "YAMLException: duplicated mapping key (8:4)";
-    await driver.wait(async () => (await driver.getPageSource()).includes(errorText), maxTimer);
+  it("should not save wrong yaml and keep the input", async function() {
+    const configPage = new OsmbcApp(driver).getConfigPage();
+    await configPage.open("calendartranslation");
+    should(await configPage.getPreviewTable()).eql("Wo Was Wann Land\nMunich OpenStreetMap Default Meeting online 2015-12-15 Germany");
+    const wrongYaml = '"town":\n  "DE": "WW"\n"title":\n  "DE": "WA"\n"date":\n  "DE": "WNN"\n  "country":\n  "DE": "LL"';
+    await configPage.setYaml(wrongYaml);
+    await configPage.clickOK();
+    should(await configPage.getErrors()).eql(["Not saved:", "Line 8, column 4: duplicated mapping key"]);
+    should(await configPage.getYaml()).eql(wrongYaml);
+    // preview still shows the stored state
+    should(await configPage.getPreviewTable()).eql("Wo Was Wann Land\nMunich OpenStreetMap Default Meeting online 2015-12-15 Germany");
+  });
+
+  it("should not overwrite a change saved in the meantime", async function() {
+    const configPage = new OsmbcApp(driver).getConfigPage();
+    await configPage.open("calendartranslation");
+    const cf = await configModule.getConfigObject("calendartranslation");
+    await cf.setAndSave({ OSMUser: "Other" }, { version: cf.version, yaml: '"town":\n  "DE": "Other"' });
+    await configPage.setYaml('"town":\n  "DE": "Mine"');
+    await configPage.clickOK();
+    should((await configPage.getErrors())[0]).startWith("Not saved: someone else changed this configuration");
+    should(await configPage.getYaml()).eql('"town":\n  "DE": "Mine"');
+    should(configModule.getConfig("calendartranslation").town).eql({ DE: "Other" });
   });
 
   it("should open and save calendartranslation", async function() {
-    await driver.get(osmbcLink("/config/calendartranslation"));
-    let textElement = await driver.findElement(By.css("table#resulttable"));
-    should(await textElement.getText()).eql("Wo Was Wann Land\nMunich OpenStreetMap Default Meeting online 2015-12-15 Germany");
-    await (await driver.findElement(By.id("yaml"))).clear();
-    await (await driver.findElement(By.id("yaml"))).sendKeys('"town":\n  "DE": "WW"\n"title":\n  "DE": "WA"\n"date":\n  "DE": "WNN"\n"country":\n  "DE": "LL"');
-    const inputOK = await driver.findElement(By.css("input[name='OK']"));
-    await (inputOK).click();
-    await (driver.wait(until.stalenessOf(inputOK)));
-    textElement = await driver.findElement(By.css("table#resulttable"));
-    should(await textElement.getText()).eql("WW WA WNN LL\nMunich OpenStreetMap Default Meeting online 2015-12-15 Germany");
+    const configPage = new OsmbcApp(driver).getConfigPage();
+    await configPage.open("calendartranslation");
+    should(await configPage.getPreviewTable()).eql("Wo Was Wann Land\nMunich OpenStreetMap Default Meeting online 2015-12-15 Germany");
+    await configPage.setYaml('"town":\n  "DE": "WW"\n"title":\n  "DE": "WA"\n"date":\n  "DE": "WNN"\n"country":\n  "DE": "LL"');
+    await configPage.clickOK();
+    should(await configPage.getErrors()).eql([]);
+    should(await configPage.getPreviewTable()).eql("WW WA WNN LL\nMunich OpenStreetMap Default Meeting online 2015-12-15 Germany");
   });
   it("should open and save eventsfilter", async function() {
     await driver.get(osmbcLink("/config/eventsfilter"));
@@ -94,10 +107,9 @@ describe("uc/config", function() {
 
   it("should render slacknotification preview without crashing on a null channel or null entry", async function() {
     const cf = await configModule.getConfigObject("slacknotification");
-    await cf.setAndSave({ OSMUser: "TheFive" }, {
-      version: cf.version,
-      yaml: cf.yaml + "\n- slack: osmde\n  channel:\n\n- \n"
-    });
+    // setAndSave rejects a missing channel, store it like old data
+    cf.yaml = cf.yaml + "\n- slack: osmde\n  channel:\n\n- \n";
+    await new Promise((resolve, reject) => cf.save((err) => err ? reject(err) : resolve()));
     await driver.get(osmbcLink("/config/slacknotification"));
     const source = await driver.getPageSource();
     should(source).not.containEql("Cannot read properties of null");
@@ -115,7 +127,81 @@ describe("uc/config", function() {
     should(source).not.containEql("Cannot read properties of null");
     should(await driver.findElement(By.id("helpDropdown"))).ok();
   });
+
+  describe("form editor", function() {
+    it("should edit votes in the form and keep keys the form does not know", async function() {
+      const cf = await configModule.getConfigObject("votes");
+      await cf.setAndSave({ OSMUser: "TheFive" }, { version: cf.version, yaml: cf.yaml.replace("- name: pro\n", "- name: pro\n  weight: 3\n") });
+      const configPage = new OsmbcApp(driver).getConfigPage();
+      await configPage.open("votes");
+      should(await configPage.getWarnings()).eql(['Entry 1: "weight" is not used by OSMBC']);
+      should(await configPage.isFormTabActive()).be.true();
+      should(await configPage.countFormRows()).eql(4);
+      should(await configPage.getFormValue(0, 0)).eql("pro");
+      should(await configPage.getFormValue(0, 3)).be.true();
+      should(await configPage.getFormValue(2, 3)).be.false();
+
+      await configPage.setFormValue(3, 4, "Do it now");
+      await configPage.clickAddEntry();
+      await configPage.setFormValue(4, 0, "new");
+      await configPage.setFormValue(4, 3, true);
+      await configPage.clickFormRowButton(4, "Move up");
+      await configPage.clickSave();
+
+      should(await configPage.getErrors()).eql([]);
+      const votes = configModule.getConfig("votes");
+      should(votes.map(v => v.name)).eql(["pro", "unpublish", "fav", "new", "doit"]);
+      should(votes[0].weight).eql(3);
+      should(votes[3]).eql({ name: "new", displayAtTop: true });
+      should(votes[4]).eql({ name: "doit", description: "Do it now" });
+      // fields left empty are not written
+      should((await configModule.getConfigObject("votes")).yaml).not.containEql("color");
+    });
+
+    it("should keep the form input when the server rejects it", async function() {
+      const before = (await configModule.getConfigObject("slacknotification")).yaml;
+      const configPage = new OsmbcApp(driver).getConfigPage();
+      await configPage.open("slacknotification");
+      await configPage.setFormValue(0, 1, "osmbcarticle");
+      await configPage.clickSave();
+      should(await configPage.getErrors()).eql(["Not saved:", "Entry 1, channel: must start with #"]);
+      should(await configPage.isFormTabActive()).be.true();
+      should(await configPage.getFormValue(0, 1)).eql("osmbcarticle");
+      should((await configModule.getConfigObject("slacknotification")).yaml).eql(before);
+    });
+
+    it("should not send a form with a key used twice", async function() {
+      const configPage = new OsmbcApp(driver).getConfigPage();
+      await configPage.open("calendarflags");
+      const firstKey = await configPage.getFormValue(0, 0);
+      await configPage.setFormValue(1, 0, firstKey);
+      await configPage.clickSave({ expectBlocked: true });
+      should(await configPage.getFormProblems()).eql([`Country "${firstKey}" is used twice`]);
+    });
+
+    it("should edit translations in the language grid", async function() {
+      const before = configModule.getConfig("calendartranslation");
+      const configPage = new OsmbcApp(driver).getConfigPage();
+      await configPage.open("calendartranslation");
+      const headers = await configPage.getFormHeaders();
+      const de = headers.indexOf("DE");
+      should(de).above(0);
+      should(await configPage.getFormValue(0, 0)).eql("town");
+      await configPage.setFormValue(0, de, "Ort");
+      await configPage.clickSave();
+      should(await configPage.getErrors()).eql([]);
+      const after = configModule.getConfig("calendartranslation");
+      should(after.town.DE).eql("Ort");
+      should(after.town.EN).eql(before.town.EN);
+      should(after.locationNoTranslation).eql(before.locationNoTranslation);
+    });
+
+    it("should load the default into the YAML editor", async function() {
+      const configPage = new OsmbcApp(driver).getConfigPage();
+      await configPage.open("votes");
+      await configPage.setYaml("- name: x");
+      await configPage.clickLoadDefault();
+      should(await configPage.getYaml()).eql(readFileSync(resolve(config.getDirName(), "data", "votes.yaml"), "utf8"));
+    });
+  });
 });
-
-
-

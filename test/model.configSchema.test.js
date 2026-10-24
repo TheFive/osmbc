@@ -1,0 +1,74 @@
+import should from "should";
+import { readFileSync, existsSync } from "fs";
+import { resolve } from "path";
+import { load as yamlLoad } from "js-yaml";
+
+import config from "../config.js";
+import configSchema from "../model/configSchema.js";
+
+
+function check(name, yaml) {
+  const result = { errors: [], warnings: [] };
+  configSchema.checkSchema(name, yamlLoad(yaml), result);
+  return result;
+}
+
+describe("model/configSchema", function() {
+  it("should accept every default configuration in data/", function() {
+    for (const name of configSchema.getNames()) {
+      const file = resolve(config.getDirName(), "data", name + ".yaml");
+      if (!existsSync(file)) continue;
+      should(check(name, readFileSync(file, "utf8")).errors).eql([], name);
+    }
+  });
+  it("should describe every configuration with a title", function() {
+    for (const name of configSchema.getNames()) {
+      should(configSchema.getSchema(name).title).be.a.String();
+    }
+  });
+  describe("list", function() {
+    it("should report a missing required field", function() {
+      should(check("votes", "- icon: fa-star").errors).eql(["Entry 1: name is missing"]);
+    });
+    it("should report wrong types", function() {
+      should(check("votes", "- name: pro\n  displayAtTop: yes please").errors).eql(["Entry 1, displayAtTop: must be true or false"]);
+    });
+    it("should report a pattern mismatch", function() {
+      should(check("slacknotification", "- slack: osmde\n  channel: osmbcblog").errors).eql(["Entry 1, channel: must start with #"]);
+    });
+    it("should warn about unknown keys and languages", function() {
+      const result = check("slacknotification", "- slack: osmde\n  channel: \"#c\"\n  notifyBlogLanguageStatusChange: [DE, XX]\n  colour: red");
+      should(result.errors).eql([]);
+      should(result.warnings).eql(['Entry 1: "colour" is not used by OSMBC', "Not a language of this OSMBC, kept but not used: XX"]);
+    });
+    it("should accept all as languages", function() {
+      should(check("slacknotification", "- slack: osmde\n  channel: \"#c\"\n  notifyBlogLanguageClosed: all").errors).eql([]);
+    });
+  });
+  describe("map", function() {
+    it("should report numbers given as text", function() {
+      should(check("eventsfilter", "DE:\n  duration: two weeks").errors).eql(["DE, duration: must be a number"]);
+    });
+    it("should report a list instead of a map", function() {
+      should(check("eventsfilter", "- DE").errors).eql(["Must be a YAML map"]);
+    });
+  });
+  describe("stringList", function() {
+    it("should warn about lines without dash", function() {
+      const result = check("ignoreforsearch", "https://a.org\nhttps://b.org");
+      should(result.errors).eql([]);
+      should(result.warnings).eql(['Is one text, not a list: start every entry with "- "']);
+    });
+  });
+  describe("language texts", function() {
+    it("should report a category without EN", function() {
+      should(check("categorytranslation", "- DE: Bild").errors).eql(["Entry 1: EN is missing"]);
+    });
+    it("should warn about unused calendar texts", function() {
+      should(check("calendartranslation", "town:\n  DE: Wo\ncolour:\n  DE: Farbe").warnings).eql(['"colour" is not used by OSMBC']);
+    });
+    it("should report a text that is a map", function() {
+      should(check("editorstrings", "DE:\n  a: b").errors).eql(["Texts, DE: must be a text"]);
+    });
+  });
+});

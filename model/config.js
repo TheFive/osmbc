@@ -1,5 +1,5 @@
 import { strict as assert } from "assert";
-import { eachOf, series } from "async";
+import { eachOfSeries, series } from "async";
 import { load as yamlLoad } from "js-yaml";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -8,6 +8,7 @@ import { resolve } from "path";
 
 import pgMap from "../model/pgMap.js";
 import language from "..//model/language.js";
+import configSchema from "../model/configSchema.js";
 import util from "../util/util.js";
 import sanitize from "sanitize-html";
 import config from "../config.js";
@@ -22,23 +23,32 @@ const debug = _debug("OSMBC:model:config");
 
 const mediaFolderLocal = config.getValue("media folder", { mustExist: true }).local;
 
+// other processes on the same database (e.g. the /beta instance) can change
+// a config, so the in-memory map is compared with the database regularly
+const refreshIntervalMs = 60 * 1000;
+
 
 
 function freshupVotes(json) {
-  if (typeof json !== "object") return [];
-  if (!Array.isArray(json)) {
-    return { warning: ["Votes should be a YAML List"] };
-  }
+  if (json === null || typeof json === "undefined") return [];
+  // configSchema reports it
+  if (!Array.isArray(json)) return [];
   for (let i = 0; i < json.length; i++) {
     const item = json[i];
+    if (!item) continue;
     if (item.icon && item.icon.substring(0, 3) === "fa-") item.iconClass = "fa-lg fa " + item.icon;
     if (item.icon && item.icon.substring(0, 10) === "glyphicon-") item.iconClass = "glyphicon " + item.icon;
   }
   return json;
 }
 
-function freshupEmoji(json) {
-  const warning = [];
+function freshupEmoji(json, check) {
+  if (json === null || typeof json === "undefined") json = {};
+  if (typeof json !== "object" || Array.isArray(json)) {
+    check.errors.push("Language flags must be a YAML map");
+    return {};
+  }
+  const warning = check.warnings;
   const newEmoji = {};
   if (json.emoji) {
     for (const key in json.emoji) {
@@ -69,8 +79,34 @@ function freshupEmoji(json) {
     }
   }
   json.shortcut = newShortcut;
-  json.warning = warning;
   return json;
+}
+
+// js-yaml reports the position 0-based in err.mark
+function yamlErrorText(err) {
+  if (err.mark) return `Line ${err.mark.line + 1}, column ${err.mark.column + 1}: ${err.reason}`;
+  return err.message;
+}
+
+// Parse and check the YAML of config <name>, without touching any object.
+// errors block saving, warnings only inform (e.g. ignored keys).
+// Only unreadable YAML (syntaxError) keeps OSMBC from using a stored
+// config, so data that was saved before a check existed keeps working.
+function parseConfig(name, yaml) {
+  const check = { json: undefined, errors: [], warnings: [], syntaxError: false };
+  let json;
+  try {
+    json = yamlLoad(yaml);
+  } catch (err) {
+    check.errors.push(yamlErrorText(err));
+    check.syntaxError = true;
+    return check;
+  }
+  configSchema.checkSchema(name, json, check);
+  if (name === "votes") json = freshupVotes(json);
+  if (name === "languageflags") json = freshupEmoji(json, check);
+  check.json = checkAndRepair[name](json, check);
+  return check;
 }
 
 class Config {
@@ -90,16 +126,19 @@ class Config {
       return this.json;
     }
     if (this.type === "yaml") {
-      try {
-        this.json = yamlLoad(this.yaml);
-        if (this.name === "votes") this.json = freshupVotes(this.json);
-        if (this.name === "languageflags") this.json = freshupEmoji(this.json);
-        checkAndRepair[this.name](this);
-        return this.json;
-      } catch (err) {
-        return { error: "YAML convert error for: " + this.name + " ", errorMessage: err };
+      const check = parseConfig(this.name, this.yaml);
+      if (check.syntaxError) {
+        return { error: "YAML convert error for: " + this.name + " ", errorMessage: check.errors.join("\n") };
       }
+      this.json = check.json;
+      return this.json;
     }
+  }
+
+  // errors and warnings of the stored YAML, for the admin pages
+  check() {
+    if (this.type !== "yaml") return { errors: [], warnings: [] };
+    return parseConfig(this.name, this.yaml);
   }
 
   getValue() {
@@ -109,62 +148,73 @@ class Config {
     return "Unknown Type";
   }
 
+  // data: the changed values (yaml or text), optional version of the
+  // edited state. Nothing is stored or logged if the new content has errors
+  // (err.validationErrors) or the config was changed in between
+  // (err.versionConflict).
   setAndSave(user, data, callback) {
     const self = this;
     function _configSetAndSave(user, data, callback) {
       debug("setAndSave");
       util.requireTypes([user, data, callback], ["object", "object", "function"]);
-      // try to convert YAML if necessary
-      delete self.json;
 
+      if (typeof data.version !== "undefined" && parseInt(data.version) !== self.version) {
+        const err = new Error("Config " + self.name + " was changed by someone else in the meantime");
+        err.versionConflict = true;
+        return callback(err);
+      }
 
-      eachOf(data, function setAndSaveEachOf(value, key, cbEachOf) {
+      const changes = {};
+      for (const key of Object.keys(data)) {
+        if (key === "version") continue;
+        const value = data[key];
         // There is no Value for the key, so do nothing
-        if (typeof (value) === "undefined") return cbEachOf();
+        if (typeof (value) === "undefined") continue;
 
         // The Value to be set, is the same then in the object itself
         // so do nothing
-        if (value === self[key]) return cbEachOf();
-        if (JSON.stringify(value) === JSON.stringify(self[key])) return cbEachOf();
-        if (typeof (self[key]) === "undefined" && value === "") return cbEachOf();
+        if (value === self[key]) continue;
+        if (JSON.stringify(value) === JSON.stringify(self[key])) continue;
+        if (typeof (self[key]) === "undefined" && value === "") continue;
+        changes[key] = value;
+      }
 
+      const updated = create(Object.fromEntries(Object.entries(self)));
+      Object.assign(updated, changes);
+      delete updated.json;
 
-        debug("Set Key %s to value >>%s<<", key, value);
-        debug("Old Value Was >>%s<<", self[key]);
-
-
-        series([
-          function calculateID(cb) {
-            if (self.id !== 0) return cb();
-            self.save(cb);
-          },
-          function (cb) {
-            // do not log validation key in logfile
-            const toValue = value;
-
-            messageCenter.global.sendInfo({ oid: self.id, user: user.OSMUser, table: "config", property: key, from: self[key], to: toValue }, cb);
-          },
-          function (cb) {
-            self[key] = value;
-            cb();
-          }
-        ], function (err) {
-          cbEachOf(err);
-        });
-      }, function setAndSaveFinalCB(err) {
-        debug("setAndSaveFinalCB");
-        if (err) return callback(err);
-        checkAndRepair[self.name](self);
-        if (self.json && self.json.error) {
-          return callback(new Error(self.json.errorMessage));
+      if (updated.type === "yaml") {
+        const check = parseConfig(updated.name, updated.yaml);
+        if (check.errors.length > 0) {
+          const err = new Error(check.errors.join("\n"));
+          err.validationErrors = check.errors;
+          return callback(err);
         }
+      }
+
+      updated.save(function (err) {
+        if (err) {
+          if (err.message === "Version Number Differs") err.versionConflict = true;
+          return callback(err);
+        }
+        const old = {};
+        for (const key in changes) old[key] = self[key];
+        delete self.json;
+        Object.assign(self, updated);
         actualiseConfigMap(self);
 
         if (self.name === "slacknotification") {
           // Reinitialise Slack Receiver if something is changed on slack notification.
           initialiseSlackReceiver();
         }
-        self.save(callback);
+
+        eachOfSeries(changes, function logChange(value, key, cb) {
+          debug("Set Key %s to value >>%s<<", key, value);
+          messageCenter.global.sendInfo({ oid: self.id, user: user.OSMUser, table: "config", property: key, from: old[key], to: value }, cb);
+        }, function setAndSaveFinalCB(err) {
+          debug("setAndSaveFinalCB");
+          callback(err);
+        });
       });
     }
     if (callback) {
@@ -299,92 +349,82 @@ pgObject.viewDefinition = {};
 pgObject.table = "config";
 
 
+// Every function gets the parsed YAML and the check object
+// ({ errors, warnings }) and returns the JSON to use.
 const checkAndRepair = {
   formulation_tipEN: function () {},
   formulation_tipDE: function () {},
   firstdraftprompt: function () {},
-  calendartranslation: function (c) {
-    let ct = c.getJSON();
+  calendartranslation: function (ct) {
     if (!ct) ct = {};
     if (!ct.town) ct.town = {};
     if (!ct.title) ct.title = {};
     if (!ct.date) ct.date = {};
     if (!ct.country) ct.country = {};
     if (!ct.footer) ct.footer = {};
-    c.json = ct;
+    return ct;
   },
-  categorydescription: function(c) {
-    let cd = c.getJSON();
+  categorydescription: function(cd) {
     if (!cd) cd = {};
-    c.json = cd;
+    return cd;
   },
-  languageflags: function(c) {
-    let lf = c.getJSON();
+  languageflags: function(lf) {
     if (!lf) lf = {};
-    c.json = lf;
+    return lf;
   },
-  automatictranslatetext: function(c) {
-    let lf = c.getJSON();
+  automatictranslatetext: function(lf) {
     if (!lf) lf = {};
-    c.json = lf;
+    return lf;
   },
-  calendarflags: function(c) {
-    let cf = c.getJSON();
+  calendarflags: function(cf) {
     if (!cf) cf = {};
-    c.json = cf;
+    return cf;
   },
-  helpmenu: function(c) {
-    let cf = c.getJSON();
+  helpmenu: function(cf) {
     if (!cf) cf = {};
-    c.json = cf;
+    return cf;
   },
-  ignoreforsearch: function(c) {
-    let cf = c.getJSON();
+  ignoreforsearch: function(cf) {
     if (!cf) cf = [];
-    c.json = cf;
+    return cf;
   },
-  slacknotification: function(c) {
-    let cf = c.getJSON();
+  slacknotification: function(cf) {
     if (!cf) cf = {};
-    c.json = cf;
+    return cf;
   },
-  licenses: function(c) {
-    let l = c.getJSON();
+  licenses: function(l) {
     if (!l) l = {};
     if (!l.CC0) l.CC0 = "";
-    c.json = l;
+    return l;
   },
 
-  categorytranslation: function(c) {
-    let ct = c.getJSON();
+  categorytranslation: function(ct) {
     if (!ct) ct = [];
-    c.json = ct;
+    return ct;
   },
-  editorstrings: function (c) {
-    let es = c.getJSON();
+  editorstrings: function (es) {
     if (!es) es = {};
-    c.json = es;
+    return es;
   },
-  votes: function (c) {
-    let v = c.getJSON();
+  votes: function (v) {
     if (!v) v = [];
-    c.json = v;
+    return v;
   },
-  eventsfilter: function (c) {
-    let v = c.getJSON();
-    if (!v) v = [];
-    c.json = v;
+  eventsfilter: function (v) {
+    if (!v) v = {};
+    return v;
   },
-  newArticles: function(c) {
-    let v = c.getJSON();
+  newArticles: function(v) {
     if (!v) v = {};
     for (const k in v) {
+      if (!v[k]) continue;
       for (const k2 in v[k]) {
+        // configSchema warns about them
         if (["collection", "title", "categoryEN"].indexOf(k2) >= 0) continue;
         delete v[k][k2];
       }
     }
-    c.json = v;
+    return v;
   }
 };
 
@@ -417,8 +457,41 @@ function initConfigElement(name, callback) {
 
 
 let configMap = null;
+let refreshTimer = null;
 
 function initialiseConfigMap() { configMap = null; }
+
+// take over configs another process has saved since we loaded them
+function refreshFromDatabase(callback) {
+  debug("refreshFromDatabase");
+  const map = configMap;
+  if (!map) return callback();
+  find({}, null, function (err, result) {
+    if (err) return callback(err);
+    if (map !== configMap) return callback();
+    for (const c of result) {
+      const current = map[c.name];
+      if (!current) continue;
+      // versions only increase, so an answer older than a local save
+      // never overwrites it
+      if (!(c.version > current.version)) continue;
+      debug("config %s changed in database", c.name);
+      actualiseConfigMap(c);
+      if (c.name === "slacknotification") initialiseSlackReceiver();
+    }
+    return callback();
+  });
+}
+
+function startRefresh() {
+  if (refreshTimer || config.env === "test") return;
+  refreshTimer = setInterval(function () {
+    refreshFromDatabase(function (err) {
+      if (err) debug("refreshFromDatabase failed: %s", err.message);
+    });
+  }, refreshIntervalMs);
+  refreshTimer.unref();
+}
 
 function initialise(callback) {
   function _initialise(callback) {
@@ -449,6 +522,7 @@ function initialise(callback) {
     ],
     function final(err) {
       debug("finalFunction initialise");
+      if (!err) startRefresh();
       return callback(err);
     });
   }
@@ -499,6 +573,23 @@ function getConfigObjectExported(text, callback) {
 
 
 
+// title, description and check result of every config, for the admin page
+function getOverview() {
+  assert(configMap);
+  const result = {};
+  for (const name of Object.keys(configMap)) {
+    const schema = configSchema.getSchema(name) || {};
+    const check = configMap[name].check();
+    result[name] = {
+      title: schema.title || name,
+      description: schema.description,
+      errors: check.errors.length,
+      warnings: check.warnings.length
+    };
+  }
+  return result;
+}
+
 function getPlaceholder() {
   const phEN = getConfig("formulation_tipEN");
   const phDE = getConfig("formulation_tipDE");
@@ -518,6 +609,8 @@ const configModule = {
   getConfig: getConfig,
   getConfigObject: getConfigObjectExported,
   initialise: initialise,
+  refreshFromDatabase: refreshFromDatabase,
+  getOverview: getOverview,
   getPlaceholder: getPlaceholder,
   Class: Config
 

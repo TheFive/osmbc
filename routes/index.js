@@ -14,6 +14,7 @@ import articleModule from "../model/article.js";
 import moment from "moment";
 import auth from "../routes/auth.js";
 import translator from "../model/translator.js";
+import configModule from "../model/config.js";
 
 const debug = _debug("OSMBC:routes:index");
 
@@ -115,6 +116,7 @@ function renderAdminHome(req, res, next) {
       layout: res.rendervar.layout,
       longAbsent: result.longAbsent,
       changes: result.historie,
+      configs: configModule.getOverview(),
       deeplUsage: result.deeplUsage
     });
   }

@@ -49,12 +49,14 @@ describe("notification/slackReceiver", function() {
   it("should not crash on a null channel or a null list entry in slacknotification config", function (bddone) {
     configModule.getConfigObject("slacknotification", function(err, cf) {
       should.not.exist(err);
-      cf.setAndSave({ OSMUser: "TheFive" }, {
-        version: cf.version,
-        yaml: cf.yaml + "\n- slack: osmde\n  channel:\n\n- \n"
-      }, function(err) {
+      // setAndSave rejects a missing channel, store it like old data
+      cf.yaml = cf.yaml + "\n- slack: osmde\n  channel:\n\n- \n";
+      cf.save(function(err) {
         should.not.exist(err);
-        bddone();
+        initialiseSlackReceiver(function(err) {
+          should.not.exist(err);
+          bddone();
+        });
       });
     });
   });

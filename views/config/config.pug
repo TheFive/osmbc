@@ -3,46 +3,59 @@ extends ../adminlayout
 
 
 block content
-  p.row
-    h1
-      |Edit Configuration
-  form(name="input", action=`${layout.htmlroot}/config/${config.name}`, method="post")
-    P.row
-        - sizeLabel = 0
-        - sizeInput = 11
-        - sizeExplanation = 1
-        if config.name === "ignoreforsearch"
-          h2="List of URLS, that are no doublettes"
+  h1
+    if schema
+      =schema.title
+    else
+      =config.name
+  if schema && schema.description
+    p.text-body-secondary= schema.description
+
+  if check.errors.length > 0
+    ul#configErrors.alert.alert-danger.list-unstyled
+      for e in check.errors
+        li= e
+  if check.warnings.length > 0
+    ul#configWarnings.alert.alert-warning
+      for w in check.warnings
+        li= w
+
+  if editor
+    ul.nav.nav-tabs.mb-3(role="tablist")
+      li.nav-item(role="presentation")
+        button#tabFormButton.nav-link(class=activeTab === "form" ? "active" : "", type="button", data-bs-toggle="tab", data-bs-target="#tabForm", role="tab") Form
+      li.nav-item(role="presentation")
+        button#tabYamlButton.nav-link(class=activeTab === "yaml" ? "active" : "", type="button", data-bs-toggle="tab", data-bs-target="#tabYaml", role="tab") YAML (experts)
+  div(class=editor ? "tab-content" : "")
+    if editor
+      #tabForm.tab-pane(class=activeTab === "form" ? "show active" : "", role="tabpanel")
+        if editor.unavailable
+          p.alert.alert-info The form needs valid YAML. Correct it in the YAML tab first.
         else
-          h2=config.name
-    div.row      
+          form#configForm(action=`${layout.htmlroot}/config/${config.name}`, method="post")
+            input(type="hidden", name="version", value=version)
+            input#configFormJson(type="hidden", name="json")
+            #configFormRoot
+            script#configFormData(type="application/json")!= editorJSON
+            .d-flex.align-items-center.gap-3.mt-2
+              button#configFormOK.btn.btn-primary(type="submit") Save
+              span.text-body-secondary.small Saving the form rewrites the YAML, comments in it are lost.
+    div(id=editor ? "tabYaml" : undefined, class=editor ? "tab-pane" + (activeTab === "yaml" ? " show active" : "") : "", role=editor ? "tabpanel" : undefined)
+      form(name="input", action=`${layout.htmlroot}/config/${config.name}`, method="post")
+        input(type="hidden", name="version", value=version)
         if config.type == "yaml"
-            div.col-11
-              textarea.form-control(name="yaml",id="yaml", rows=14, wrap="off" style="font-family:monospace")=config.yaml
-            div.col-1.text-body-secondary(class="col-sm-" +sizeExplanation ) Use YAML Markup Language and formatting.
+          textarea.form-control(name="yaml",id="yaml", rows=14, wrap="off" style="font-family:monospace")=input
+          p.text-body-secondary.small.mt-1 YAML Markup Language. Errors are shown with line and column, nothing is saved until they are fixed.
         if config.type == "text"
-            div.col-11
-              textarea.form-control(name="text",id="text", rows=14, wrap="off" style="font-family:monospace")=config.text
-            div.col-1.text-body-secondary(class="col-sm-" + sizeExplanation) This is plain text.
-    div.row
-        div.col-sm-offset-11.col-sm-1
+          textarea.form-control(name="text",id="text", rows=14, wrap="off" style="font-family:monospace")=input
+          p.text-body-secondary.small.mt-1 Plain text.
+        .d-flex.gap-2
           input(name="OK" type="submit", class="btn btn-primary",value="OK")
+          if defaultContent !== null
+            button#loadDefault.btn.btn-outline-secondary(type="button", data-target=config.type) Load default
+            textarea#defaultContent.d-none(readonly)=defaultContent
 
-  p.row
-    
-
-    if config.json && config.json.error
-      h2="Errors"
-      p.bg-danger=config.json.error
-      p.bg-danger=config.json.errorMessage
-    if config.json && config.json.warning && config.json.warning.length > 0
-      h2="Warning"
-      ul
-        for w in config.json.warning
-          li.text-danger= w
-    
-
-
+  .row.mt-4
     p
       block showContentOfConfig
     
@@ -79,3 +92,6 @@ block content
 
                 td= layout.moment(change.timestamp).fromNow() 
                 
+
+block scripts_to_load
+  script(src=layout.htmlroot + "/javascripts/configEditor.js?osmbc_v=" + layout.osmbc_version)
