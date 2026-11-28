@@ -130,6 +130,22 @@ describe("routes/wiki", function() {
       should(resFull.status).eql(HttpStatus.OK);
       should(resFull.data).containEql("secret list");
     });
+    it("should list the folder's pages for <catlist>, without restricted ones for guests", async function () {
+      // the form the DokuWiki migration wrote (pandoc escaped < and >)
+      await store.savePage("lists/start", "# Lists\n\n\\<catlist -noHead -sortAscending\\>\n", { user: "TheFive", baseBlob: "" });
+      await store.savePage("lists/open", "# Open list\n", { user: "TheFive", baseBlob: "" });
+      await store.savePage("lists/secret", "---\naccess: full\n---\n# Secret list\n", { user: "TheFive", baseBlob: "" });
+      const resFull = await full.get(wikiLink + "/lists/start");
+      should(resFull.status).eql(HttpStatus.OK);
+      should(resFull.data).containEql("<a href=\"/wiki/lists/open\">Open list</a>");
+      should(resFull.data).containEql("<a href=\"/wiki/lists/secret\">Secret list</a>");
+      should(resFull.data).not.containEql("catlist");
+      const resGuest = await guest.get(wikiLink + "/lists/start");
+      should(resGuest.status).eql(HttpStatus.OK);
+      should(resGuest.data).containEql("Open list");
+      should(resGuest.data).not.containEql("Secret list");
+      should(resGuest.data).not.containEql("lists/secret");
+    });
     it("should offer to create a missing page", async function () {
       const res = await full.get(wikiLink + "/osmbc/not_yet");
       should(res.status).eql(HttpStatus.NOT_FOUND);
