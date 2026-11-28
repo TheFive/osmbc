@@ -5,13 +5,16 @@
 // page files do not depend on where OSMBC is mounted. The plugin
 // - rewrites those links to the real base path,
 // - marks links to pages that do not exist (class osmbc-wiki-missing),
-// - gives every heading an id and collects a table of contents.
+// - gives every heading an id and collects a table of contents,
+// - turns DokuWiki's <catlist> macro into a page list (wikiCatlist.js).
 //
 // Per render call pass the page context as env:
-//   md.render(text, { wiki: { currentId, exists(id) } })
+//   md.render(text, { wiki: { currentId, exists(id), pages } })
+// pages ([{ id, title }]) are the pages the reader may see, for <catlist>.
 // After rendering env.toc holds [{ level, id, text }].
 
 import { isValidPageId } from "./wikiStore.js";
+import wikiCatlistPlugin from "./wikiCatlist.js";
 
 const CANONICAL_BASE = "/wiki";
 const MISSING_CLASS = "osmbc-wiki-missing";
@@ -99,6 +102,8 @@ function inlineText(token) {
 export default function wikiMarkdownPlugin(md, options = {}) {
   const basePath = options.basePath ?? CANONICAL_BASE;
 
+  // before the link rule, so the list's links are rewritten like all others
+  md.use(wikiCatlistPlugin);
   md.core.ruler.push("osmbc_wiki", function (state) {
     const context = (state.env && state.env.wiki) || {};
     const exists = typeof context.exists === "function" ? context.exists : null;

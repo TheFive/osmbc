@@ -107,6 +107,16 @@ list, the search and old versions), whatever `readAccess` says.
   and inserted as `![](/wiki/_media/<path>)`. Allowed: png, jpg, gif,
   webp, svg (without scripts). A size can be given as
   `![](/wiki/_media/logo.png =200x)`.
+- **Page list:** a paragraph that holds only
+  `<catlist -noHead -sortAscending>` (the macro of the DokuWiki plugin
+  [catlist](https://www.dokuwiki.org/plugin:catlist), also written
+  `\<catlist -noHead -sortAscending\>` as the migration stored it) shows
+  the pages of the current page's folder, sorted by page name, with their
+  titles as link text; sub folders become nested lists, the folder's
+  `start` page is left out. Readers only see pages they may open. Only
+  this form is supported: a folder argument or other options are ignored
+  and named in a note below the list. The list is built from all page
+  files on every view of such a page.
 - The Markdown is rendered like article texts (HTML switched off).
 
 ## 5. Working with the wiki
