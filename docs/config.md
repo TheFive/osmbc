@@ -100,7 +100,8 @@ a map of *where to look*, not a restatement of every field.
 | `serverport`, `serverkey`, `servercert` | HTTP(S) server port + TLS cert/key paths. |
 | `postgres` | `{database, username, password, server, port, postgresLogStatements?}`. `test` env also sets `postgres.initialise: true` (creates the DB/tables before running). |
 | `url`, `htmlroot` | Public base URL and the path prefix every route/asset is mounted under (often empty in `test`). |
-| `slacktool`, `slack` | Outbound Mattermost/Slack webhook endpoints for blog/article notifications. |
+| `slacktool` | Outbound Mattermost/Slack webhook endpoints for blog/article notifications. |
+| `slack` | Removed (it held the tokens for collecting from Mattermost, `POST /slack/create/:team`). OSMBC logs an error at start while it is still there; delete the block. |
 | `MattermostUserNotification` | Optional. `team: <key of slacktool>`: users may get their notifications as Mattermost direct message, see [Notifications](#notifications). Missing = mail only. |
 | `SMTP`, `EmailSender`, `AllowedMailAddresses` | Outbound mail transport and sender/recipient allowlist. |
 | `maillog_*` | Where `MailReceiver` logs what it *would* send, independent of SMTP. |
@@ -135,7 +136,7 @@ same choices apply to mail and to a Mattermost direct message.
 
 | User setting | Values | Meaning |
 |---|---|---|
-| Notify via (`notifyVia`) | `mail` (default), `mattermost`, `both` | Shown only with `MattermostUserNotification` in the config. Mattermost needs the user's name in "Mattermost User" (`SlackUser`, the same field as for collecting from Mattermost). |
+| Notify via (`notifyVia`) | `mail` (default), `mattermost`, `both` | Shown only with `MattermostUserNotification` in the config. Mattermost needs the user's name in "Mattermost User" (`SlackUser`). |
 | New Submissions (`notifyNewCollection`) | `all`, `editor`, `guest`, `off` | An article gets its first collection (Collect). `guest`: only submissions of guest users, `editor`: only those of the other users. |
 | Changed Collections (`notifyCollectionChange`) | `all`, `editor`, `guest`, `off` | An existing collection is changed. |
 | Text Changes by Guests (`notifyGuestTextChange`) | `true`, `false` | A guest wrote or changed a text in any language. |

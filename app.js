@@ -18,7 +18,6 @@ import config from "./config.js";
 import indexRouter from "./routes/index.js";
 import { router as users } from "./routes/users.js";
 import articleRouter from "./routes/article.js";
-import slackRouter from "./routes/slack.js";
 import changesRouter from "./routes/changes.js";
 import blogRouter from "./routes/blog.js";
 import toolRouter from "./routes/tool.js";
@@ -173,7 +172,6 @@ app.use(express.urlencoded({ extended: false }));
 
 
 app.use(htmlRoot + "/api", publicApiRouter);
-app.use(htmlRoot + "/slack", slackRouter);
 
 
 

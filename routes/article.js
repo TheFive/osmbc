@@ -44,7 +44,6 @@ import _debug from "debug";
 const debug = _debug("OSMBC:routes:article");
 
 const router      = Router();
-const slackrouter = Router();
 
 
 
@@ -1158,7 +1157,6 @@ fortestonly.fixMarkdownLinks = fixMarkdownLinks;
 
 const articleRouter = {
   fortestonly: fortestonly,
-  slackrouter: slackrouter,
   router: router
 
 };

@@ -17,7 +17,7 @@ server: the HTML pages and the JSON API come from the same app.
 | `bin/www.js` | process start: Node version check, HTTP(S) server, module initialisation |
 | `app.js` | Express app: security headers, static files, session, login, route mounting, error page |
 | `config.js` | the **technical** configuration from `config.<NODE_ENV>.yaml` (see below) |
-| `routes/` | one Express router per area (`article`, `blog`, `users`, `config`, `api`, `slack`, `wiki` …) |
+| `routes/` | one Express router per area (`article`, `blog`, `users`, `config`, `api`, `wiki` …) |
 | `model/` | the domain objects (`Article`, `Blog`, `User`, `Config`) and their persistence (`pgMap.js`, `db.js`) |
 | `notification/` | everything that reacts to a change: change history, mail, Mattermost/Slack, export log |
 | `render/` | turns a blog into HTML, Markdown or Hugo Markdown (export targets) |
@@ -53,7 +53,7 @@ Tests use the same initialisation through `util/initialise.js`.
 ```mermaid
 flowchart LR
   B[Browser] --> M[app.js middleware<br/>helmet, rate limit, static,<br/>body parser]
-  M --> API[/api, /slack<br/>own key or token check/]
+  M --> API[/api<br/>own API key check/]
   M --> S[session + passport]
   S --> E[ensureAuthenticated]
   E --> L[layout router<br/>fills res.rendervar.layout]
@@ -64,8 +64,8 @@ flowchart LR
   R --> V[Pug view] --> B
 ```
 
-* `/api` and `/slack` are mounted **before** the session: they are called
-  by machines and check their own API key or token.
+* `/api` is mounted **before** the session: it is called by machines and
+  checks its own API key.
 * Everything else needs a logged-in user. `routes/auth.js` handles login
   (OpenStreetMap OAuth 2, optionally htpasswd) and `ensureAuthenticated`
   redirects to `/login` otherwise.
