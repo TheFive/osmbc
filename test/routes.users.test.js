@@ -377,6 +377,16 @@ describe("router/user", function() {
       should(body.status).eql(HttpStatus.FORBIDDEN);
       body.data.should.containEql("Not Allowed To Post this user");
     });
+    it("should not let a guest give themselves full access", async function () {
+      const guest = await new Promise((resolve, reject) => userModule.createNewUser({ OSMUser: "GuestUser", access: "guest" },
+        (err, result) => (err) ? reject(err) : resolve(result)));
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "GuestUser", password: "GuestUser" });
+      const body = await client.post(baseLink + "/usert/" + guest.id, { access: "full", language: "EN" });
+
+      should(body.status).eql(HttpStatus.FORBIDDEN);
+      should((await userModule.findById(guest.id)).access).eql("guest");
+    });
   });
 });
 

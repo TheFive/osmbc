@@ -242,6 +242,39 @@ describe("model/user", function() {
         });
       });
     });
+    describe("access", function() {
+      async function guestUser() {
+        return new Promise((resolve, reject) => userModule.createNewUser({ OSMUser: "Guest", access: "guest" },
+          (err, result) => (err) ? reject(err) : resolve(result)));
+      }
+      function setAndSave(target, user, data) {
+        return new Promise((resolve) => target.setAndSave(user, data, resolve));
+      }
+      it("should not let a guest make themselves a full user", async function () {
+        const guest = await guestUser();
+        const err = await setAndSave(guest, { OSMUser: "Guest", access: "guest" }, { access: "full" });
+        should(err.status).eql(403);
+        should((await userModule.findById(guest.id)).access).eql("guest");
+      });
+      it("should let a full user give full access", async function () {
+        const guest = await guestUser();
+        const err = await setAndSave(guest, { OSMUser: "Editor", access: "full" }, { access: "full" });
+        should.not.exist(err);
+        should((await userModule.findById(guest.id)).access).eql("full");
+      });
+      it("should refuse an unknown access level", async function () {
+        const guest = await guestUser();
+        const err = await setAndSave(guest, { OSMUser: "Editor", access: "full" }, { access: "admin" });
+        should(err.status).eql(400);
+        should((await userModule.findById(guest.id)).access).eql("guest");
+      });
+      it("should accept the unchanged access from a guest's own form", async function () {
+        const guest = await guestUser();
+        const err = await setAndSave(guest, { OSMUser: "Guest", access: "guest" }, { access: "guest", color: "red" });
+        should.not.exist(err);
+        should((await userModule.findById(guest.id)).color).eql("red");
+      });
+    });
     it("should ignore unchanged Values", function (bddone) {
       let newUser;
       userModule.createNewUser({ OSMUser: "Test", access: "full" }, function(err, result) {
