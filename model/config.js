@@ -14,6 +14,7 @@ import config from "../config.js";
 
 
 import messageCenter from "../notification/messageCenter.js";
+import { isValidPageId } from "../wiki/wikiStore.js";
 import { initialiseSlackReceiver } from "../notification/slackReceiver.js";
 
 
@@ -73,6 +74,32 @@ function freshupEmoji(json) {
   return json;
 }
 
+/**
+ * Normalises the `helpbot` config: `wikiPages` becomes a list of valid
+ * wiki page ids without duplicates; anything else is dropped with a
+ * warning, so a typo never breaks the bot.
+ * @param {object} json parsed YAML of the config
+ * @returns {object} json with `wikiPages` and `warning`
+ */
+function freshupHelpBot(json) {
+  const result = (json && typeof json === "object" && !Array.isArray(json)) ? json : {};
+  const warning = [];
+  let pages = result.wikiPages ?? [];
+  if (!Array.isArray(pages)) {
+    warning.push("wikiPages should be a YAML list");
+    pages = [];
+  }
+  const valid = [];
+  for (const page of pages) {
+    if (!isValidPageId(page)) warning.push(`${page} is not a wiki page id (like osmbc/review), ignored`);
+    else if (valid.includes(page)) warning.push(`${page} is listed twice`);
+    else valid.push(page);
+  }
+  result.wikiPages = valid;
+  result.warning = warning;
+  return result;
+}
+
 class Config {
   constructor(proto) {
     debug("Config");
@@ -94,6 +121,7 @@ class Config {
         this.json = yamlLoad(this.yaml);
         if (this.name === "votes") this.json = freshupVotes(this.json);
         if (this.name === "languageflags") this.json = freshupEmoji(this.json);
+        if (this.name === "helpbot") this.json = freshupHelpBot(this.json);
         checkAndRepair[this.name](this);
         return this.json;
       } catch (err) {
@@ -303,6 +331,7 @@ const checkAndRepair = {
   formulation_tipEN: function () {},
   formulation_tipDE: function () {},
   firstdraftprompt: function () {},
+  helpbot: function () {},
   calendartranslation: function (c) {
     let ct = c.getJSON();
     if (!ct) ct = {};
@@ -445,7 +474,8 @@ function initialise(callback) {
       initConfigElement.bind(null, "eventsfilter"),
       initConfigElement.bind(null, "ignoreforsearch"),
       initConfigElement.bind(null, "newArticles"),
-      initConfigElement.bind(null, "firstdraftprompt")
+      initConfigElement.bind(null, "firstdraftprompt"),
+      initConfigElement.bind(null, "helpbot")
     ],
     function final(err) {
       debug("finalFunction initialise");

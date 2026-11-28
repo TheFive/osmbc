@@ -62,6 +62,29 @@ describe("model/config", function() {
       should(result.length).equal(0);
     });
   });
+  describe("helpbot", function() {
+    it("should start with an empty page list", async function () {
+      const helpBot = await configModule.getConfigObject("helpbot");
+      should(helpBot.getJSON()).eql({ wikiPages: [], warning: [] });
+    });
+    it("should keep valid page ids and warn about the rest", async function () {
+      const helpBot = await configModule.getConfigObject("helpbot");
+      const yaml = "wikiPages:\n  - osmbc/review\n  - ../secret\n  - osmbc/review\n  - 5\n";
+      await helpBot.setAndSave({ OSMUser: "user" }, { yaml: yaml });
+      const json = configModule.getConfig("helpbot");
+      should(json.wikiPages).eql(["osmbc/review"]);
+      should(json.warning).eql([
+        "../secret is not a wiki page id (like osmbc/review), ignored",
+        "osmbc/review is listed twice",
+        "5 is not a wiki page id (like osmbc/review), ignored"
+      ]);
+    });
+    it("should warn when wikiPages is not a list", async function () {
+      const helpBot = await configModule.getConfigObject("helpbot");
+      await helpBot.setAndSave({ OSMUser: "user" }, { yaml: "wikiPages: osmbc/review\n" });
+      should(configModule.getConfig("helpbot")).eql({ wikiPages: [], warning: ["wikiPages should be a YAML list"] });
+    });
+  });
   const yamlData = `
   pictures: 
     title: "#BlogName# Pictures"

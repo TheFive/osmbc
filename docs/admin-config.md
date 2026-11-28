@@ -209,6 +209,25 @@ list:
 - `[label, header]` — a heading.
 - `"---"` — a divider.
 
+## `helpbot` — Help Bot Wiki Pages
+
+The wiki pages the help bot (`fixme`, answers questions in Mattermost)
+may read and link, as a YAML list of page ids:
+
+```yaml
+wikiPages:
+  - osmbc/the-blog-views
+  - osmbc/the-article-editor
+```
+
+List only pages that describe how to operate OSMBC and that are up to
+date: the bot repeats what they say, and every answer links them. Pages
+with editorial or team rules, personal data or an `access:` restriction
+do not belong here. A page id that is not valid (or listed twice) is
+ignored with a warning below the form. Empty list (default): the bot
+answers from its built-in guide only. Changes apply to the next
+question, no restart.
+
 ## `ignoreforsearch` — Not a Doublette Link
 
 Links that are not checked for duplicates when collecting (e.g. the
