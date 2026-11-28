@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.11.2](https://github.com/TheFive/osmbc/tree/4.11.2) (2026-11-28)
+
+[Full Changelog](https://github.com/TheFive/osmbc/compare/4.11.1...4.11.2)
+
+**Features:**
+
+- wiki: show DokuWiki catlist macros as page lists
+
+**Fixed bugs:**
+
+- users: search the user list by name
+- user: only full users change the access level
+
 ## [4.11.1](https://github.com/TheFive/osmbc/tree/4.11.1) (2026-11-27)
 
 [Full Changelog](https://github.com/TheFive/osmbc/compare/4.11.0...4.11.1)
