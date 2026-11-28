@@ -15,6 +15,22 @@ import { CONFLICT, UNAUTHORIZED, FORBIDDEN, BAD_REQUEST } from "http-status-code
 import _debug from "debug";
 const debug = _debug("OSMBC:model:user");
 
+const accessLevels = ["full", "guest", "denied"];
+
+// Only full users may change the access of a user (guests saved their own
+// profile with access=full and became full users), and only to a known
+// level. The temporary guest switch (routes/users.js) does not come here.
+function checkAccessChange(user, self, data) {
+  if (typeof data.access === "undefined" || data.access === self.access) return null;
+  if (!accessLevels.includes(data.access)) {
+    return Object.assign(new Error("Unknown access >" + data.access + "<"), { status: BAD_REQUEST });
+  }
+  if (user.access !== "full") {
+    return Object.assign(new Error("Only full users can change the access of a user"), { status: FORBIDDEN });
+  }
+  return null;
+}
+
 // generate an user object, use Prototpye
 // to prototype some fields
 class User {
@@ -90,6 +106,8 @@ class User {
       err.status = CONFLICT;
       return callback(err);
     }
+    const accessError = checkAccessChange(user, self, data);
+    if (accessError) return callback(accessError);
 
 
     // check and react on Mail Change
