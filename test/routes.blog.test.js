@@ -14,6 +14,7 @@ import mockdate from "mockdate";
 import config from "../config.js";
 import initialiseModules from "../util/initialise.js";
 import blogModule from "../model/blog.js";
+import userModule from "../model/user.js";
 
 
 
@@ -407,6 +408,32 @@ describe("routes/blog", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
       }));
+  });
+  describe("route GET /blog/:blog_id?tab=Full", function () {
+    async function fullView(langArray) {
+      await testutil.importData({
+        blog: [{ name: "WN335", status: "edit" }],
+        article: [{ blog: "WN335", title: "x", markdownDE: "* Text", categoryEN: "Mapping" }]
+      });
+      const user = await userModule.findOne({ OSMUser: "TestUser" });
+      user.langArray = langArray;
+      await user.save();
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const page = await client.get(baseLink + "/blog/WN335?tab=Full");
+      should(page.status).eql(200);
+      return page.data;
+    }
+    it("should show no second category heading with one language (#1193)", async function () {
+      const html = await fullView(["DE"]);
+      should(html.match(/>Mapping<\/h2>/g).length).eql(1);
+      should(html.includes("undefined</h2>")).be.false();
+    });
+    it("should show the category heading in both languages", async function () {
+      const html = await fullView(["DE", "EN"]);
+      should(html.match(/>Mapping<\/h2>/g).length).eql(2);
+      should(html.includes("undefined</h2>")).be.false();
+    });
   });
   describe("route POST /blog/:blog_id/setLangStatus", function () {
     const url = baseLink + "/blog/WN333/setLangStatus";
