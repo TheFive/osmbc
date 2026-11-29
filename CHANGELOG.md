@@ -1,5 +1,33 @@
 # Changelog
 
+## [4.12.0](https://github.com/TheFive/osmbc/tree/4.12.0) (2026-11-29)
+
+[Full Changelog](https://github.com/TheFive/osmbc/compare/4.11.2...4.12.0)
+
+**Features:**
+
+- calendar: town names from OSM per language, place cache filled at night [#1192](https://github.com/TheFive/osmbc/issues/1192)
+- calendar: tell editors when places are missing (Nominatim rate limit) [#1192](https://github.com/TheFive/osmbc/issues/1192)
+
+**Fixed bugs:**
+
+- calendar: look up places only for shown events, one per second
+- calendar: pause Nominatim lookups for an hour after 429/403/509 [#1192](https://github.com/TheFive/osmbc/issues/1192)
+- user: embed the avatar placeholder instead of loading /images/avatar.svg
+
+## [4.11.2](https://github.com/TheFive/osmbc/tree/4.11.2) (2026-11-28)
+
+[Full Changelog](https://github.com/TheFive/osmbc/compare/4.11.1...4.11.2)
+
+**Features:**
+
+- wiki: show DokuWiki catlist macros as page lists
+
+**Fixed bugs:**
+
+- users: search the user list by name
+- user: only full users change the access level
+
 ## [4.11.1](https://github.com/TheFive/osmbc/tree/4.11.1) (2026-11-27)
 
 [Full Changelog](https://github.com/TheFive/osmbc/compare/4.11.0...4.11.1)

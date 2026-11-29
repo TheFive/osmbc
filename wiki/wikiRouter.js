@@ -153,22 +153,30 @@ export function createWikiRouter(options) {
     return Array.from(folders).sort();
   }
 
-  async function existingIds() {
+  // what a render needs to know about the other pages: all ids (to mark
+  // links to missing pages) and the pages this reader may see (<catlist>).
+  // One listPages() per request, it reads every page file.
+  async function pageIndex(req) {
     const pages = await store.listPages();
-    return new Set(pages.map(p => p.id));
+    return {
+      ids: new Set(pages.map(p => p.id)),
+      readable: pages
+        .filter(p => pageAllowsAccess(p.frontMatter, req.user.access))
+        .map(p => ({ id: p.id, title: p.title }))
+    };
   }
 
-  function render(text, currentId, ids) {
-    const env = { wiki: { currentId, exists: (id) => ids.has(id) } };
+  function render(text, currentId, index) {
+    const env = { wiki: { currentId, exists: (id) => index.ids.has(id), pages: index.readable } };
     const html = createMarkdown().render(text || "", env);
     return { html, toc: env.toc || [] };
   }
 
-  async function sidebarFor(req, currentId, ids) {
-    if (currentId === SIDEBAR_ID || !ids.has(SIDEBAR_ID)) return null;
+  async function sidebarFor(req, currentId, index) {
+    if (currentId === SIDEBAR_ID || !index.ids.has(SIDEBAR_ID)) return null;
     const sidebar = await store.readPage(SIDEBAR_ID);
     if (!sidebar || !pageAllowsAccess(sidebar.frontMatter, req.user.access)) return null;
-    return render(sidebar.body, SIDEBAR_ID, ids).html;
+    return render(sidebar.body, SIDEBAR_ID, index).html;
   }
 
   function noAccess(req, what) {
@@ -265,9 +273,9 @@ export function createWikiRouter(options) {
 
   router.post("/_preview", canWrite, wrap(async (req, res) => {
     const id = req.body && isValidPageId(req.body.id) ? req.body.id : null;
-    const ids = await existingIds();
+    const index = await pageIndex(req);
     const { body } = splitFrontMatter(String((req.body && req.body.markdown) || ""));
-    res.json({ html: render(body, id, ids).html });
+    res.json({ html: render(body, id, index).html });
   }));
 
   // ---- media --------------------------------------------------------------------
@@ -370,8 +378,8 @@ export function createWikiRouter(options) {
     if (text === null) throw new WikiError("Page " + id + " did not exist in revision " + rev, 404);
     assertTextAccess(req, text);
     const entry = (await store.history(id)).find(h => h.rev.startsWith(rev));
-    const ids = await existingIds();
-    const { html, toc } = render(splitFrontMatter(text).body, id, ids);
+    const index = await pageIndex(req);
+    const { html, toc } = render(splitFrontMatter(text).body, id, index);
     renderView(req, res, "page", {
       pageId: id,
       title: id.split("/").pop(),
@@ -382,7 +390,7 @@ export function createWikiRouter(options) {
       exists: !!page,
       currentBlob: page ? page.blob : "",
       breadcrumbs: breadcrumbs(basePath, id),
-      sidebar: await sidebarFor(req, id, ids)
+      sidebar: await sidebarFor(req, id, index)
     });
   }
 
@@ -410,16 +418,16 @@ export function createWikiRouter(options) {
         breadcrumbs: breadcrumbs(basePath, id)
       });
     }
-    const ids = await existingIds();
+    const index = await pageIndex(req);
     if (!page) {
       return renderView(req, res, "missing", {
         pageId: id,
         title: id.split("/").pop(),
         breadcrumbs: breadcrumbs(basePath, id),
-        sidebar: await sidebarFor(req, id, ids)
+        sidebar: await sidebarFor(req, id, index)
       }, 404);
     }
-    const { html, toc } = render(page.body, id, ids);
+    const { html, toc } = render(page.body, id, index);
     renderView(req, res, "page", {
       pageId: id,
       title: page.title,
@@ -431,7 +439,7 @@ export function createWikiRouter(options) {
       saved: "saved" in req.query,
       exists: true,
       breadcrumbs: breadcrumbs(basePath, id),
-      sidebar: await sidebarFor(req, id, ids)
+      sidebar: await sidebarFor(req, id, index)
     });
   }));
 

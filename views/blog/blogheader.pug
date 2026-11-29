@@ -186,7 +186,11 @@ block content
   .row
     - columnLeftSize = "col-md-6"
     - columnRightSize = "col-md-6"
-    - if (right_lang== "--" || right_lang == null)  {columnLeftSize = "col-md-12";columnRightSize = "d-none";}
+    - twoLanguages = (right_lang != "--" && right_lang != null)
+    - if (!twoLanguages)  {columnLeftSize = "col-md-12";columnRightSize = "d-none";}
+    //- right column shown on desktop only; a static .d-md-block next to
+    //- columnRightSize would show it even with one language (#1193)
+    - columnRightDesktop = twoLanguages ? "d-none d-md-block " + columnRightSize : "d-none"
     .col-md-6
       h2
         span.d-none.d-md-block=blog.getBlogName(left_lang)+" "
@@ -209,7 +213,7 @@ block content
   .row
     div(class=columnLeftSize)
       +reviewBlog(blog["reviewComment"+left_lang],left_lang)
-    div.d-none.d-md-block(class=columnRightSize)
+    div(class=columnRightDesktop)
       +reviewBlog(blog["reviewComment"+right_lang],right_lang)
 
 

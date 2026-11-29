@@ -8,34 +8,16 @@ import configModule from "../model/config.js";
 import config from "../config.js";
 import language from "../model/language.js";
 
-import InternalCache from "../util/internalCache.js";
-
-const nominatimCache = new InternalCache({ file: "nominatim.cache", stdTTL: 21 * 24 * 60 * 60, checkperiod: 24 * 60 * 60 });
+import { lookupPlace, townName, townFromAddress, startPlacePrefill, stopPlacePrefill, forTestOnly as placesForTest } from "./calendarPlaces.js";
 
 const osmbcDateFormat = config.getValue("CalendarDateFormat", { mustExist: true });
 
 
-// Nominatim puts the place name into the field that matches its place=* tag,
-// largest first. Only big cities are place=city (e.g. Fulda is place=town).
-const townFields = ["city", "town", "village", "municipality"];
-
-/**
- * Picks the place name from a Nominatim reverse geocoding address.
- * @param {object|undefined} address the `address` object of a Nominatim answer
- * @returns {string} the name of the city, town, village or municipality, "" if none
- */
-function townFromAddress(address) {
-  if (!address) return "";
-  const field = townFields.find((f) => address[f]);
-  return field ? address[field] : "";
-}
-
-async function loadEvents(lang) {
+async function loadEvents() {
   const url = "https://osmcal.org/api/v2/events/";
   let json;
-  let request;
   try {
-    request = await axios.get(url);
+    const request = await axios.get(url, { timeout: 20000 });
     json = request.data;
   } catch (err) {
     // ignore error
@@ -43,30 +25,47 @@ async function loadEvents(lang) {
   if (!Array.isArray(json)) {
     throw new Error("osmcal did not reply with Eventlist");
   }
-  let event;
-  for (event of json) {
+  return json;
+}
+
+/**
+ * Adds town (in the calendar's language), country, country_code and venue
+ * to the events, from the place cache or Nominatim. Call it for the events
+ * that are shown only: Nominatim allows one request per second.
+ * @param {Array<object>} events OSMCal events, changed in place
+ * @param {string} lang language id of the calendar
+ * @returns {Promise<Array<string>>} names of the events whose place is unknown
+ *   (Nominatim failed or paused)
+ */
+async function addLocations(events, lang) {
+  const isoCode = language.isoCode(lang);
+  const missing = [];
+  for (const event of events) {
     if (!event.location) continue;
     if (!event.location.coords) continue;
-    const requestString = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=" + encodeURI(event.location.coords[1]) +
-      "&lon=" + encodeURI(event.location.coords[0]) +
-      "&accept-language=" + lang;
-
-    let loc = nominatimCache.get(requestString);
-    if (loc === undefined) {
-      try {
-        request = await axios.get(requestString, { headers: { "User-Agent": "OSMBC Calendar Generator" } });
-        loc = request.data;
-      } catch (err) {
-        // ignore axios error
-      }
-      if (loc && !loc.error) nominatimCache.set(requestString, loc);
-    }
-    event.town = townFromAddress(loc && loc.address);
-    if (loc && loc.address && loc.address.country) event.country = loc.address.country;
-    if (loc && loc.address && loc.address.country_code) event.country_code = loc.address.country_code;
+    const place = await lookupPlace(event.location.coords, event.name);
+    if (!place) missing.push(event.name);
+    const address = place && place.address;
+    event.town = townName(place, isoCode);
+    if (address && address.country) event.country = address.country;
+    if (address && address.country_code) event.country_code = address.country_code;
     if (event.location.venue) event.venue = event.location.venue;
   }
-  return json;
+  return missing;
+}
+
+/**
+ * Text for editors when places are missing in a calendar (comment on the
+ * event article, hint below the editor field). Never part of the
+ * calendar text itself, so it is not exported.
+ * @param {Array<string>} missing event names without place
+ * @returns {string} the hint, "" if nothing is missing
+ */
+function missingPlacesHint(missing) {
+  if (!missing || missing.length === 0) return "";
+  const shown = missing.slice(0, 5).join(", ") + ((missing.length > 5) ? ", …" : "");
+  return `Calendar: town and flag missing for ${missing.length} event(s) (${shown}), ` +
+    "Nominatim did not answer (rate limit). Regenerate the calendar later.";
 }
 
 async function filterEvents(events, filter, blogStartDate) {
@@ -185,7 +184,14 @@ function enrichData(json, lang) {
   }
 }
 
-async function getEventMd(lang, blogStartDate) {
+/**
+ * Generates the calendar table for a language.
+ * @param {string} lang language id
+ * @param {string|Date} blogStartDate start of the blog, the events are filtered from there
+ * @returns {Promise<{md: string, missing: Array<string>}>} the markdown table
+ *   and the names of the events whose place could not be looked up
+ */
+async function getEventCalendar(lang, blogStartDate) {
   const ef = configModule.getConfig("eventsfilter");
   const ct = configModule.getConfig("calendartranslation");
   let venueName = "Venue";
@@ -204,11 +210,16 @@ async function getEventMd(lang, blogStartDate) {
   let events;
   let filter;
   let filteredEvents;
+  let missing = [];
 
   try {
-    events = await loadEvents(lang);
+    events = await loadEvents();
     filter = ef[lang];
+    // filter by date first (country filters need the location, so they
+    // only apply in the second pass), then look up the shown events only
     filteredEvents = await filterEvents(events, filter, blogStartDate);
+    missing = await addLocations(filteredEvents, lang);
+    filteredEvents = await filterEvents(filteredEvents, filter, blogStartDate);
   } catch (err) {
     let errmessage = "Calendar could not be generated";
     if (err.message) errmessage = err.message;
@@ -247,11 +258,27 @@ async function getEventMd(lang, blogStartDate) {
     });
   }
   const result = mdUtil.mdTable(filteredEvents, table);
-  return result;
+  return { md: result, missing: missing };
+}
+
+async function getEventMd(lang, blogStartDate) {
+  return (await getEventCalendar(lang, blogStartDate)).md;
 }
 
 function getEventMdCb(lang, blogStartDate, cb) {
   getEventMd(lang, blogStartDate)
+    .then((result) => { return cb(null, result); })
+    .catch((err) => { return cb(err); });
+}
+
+/**
+ * Callback version of getEventCalendar.
+ * @param {string} lang language id
+ * @param {string|Date} blogStartDate start of the blog
+ * @param {Function} cb (err, { md, missing })
+ */
+function getEventCalendarCb(lang, blogStartDate, cb) {
+  getEventCalendar(lang, blogStartDate)
     .then((result) => { return cb(null, result); })
     .catch((err) => { return cb(err); });
 }
@@ -262,9 +289,24 @@ export const forTestOnly = {};
 forTestOnly.filterEvent = filterEvent;
 forTestOnly.enrichData = enrichData;
 forTestOnly.townFromAddress = townFromAddress;
+forTestOnly.setNominatimDelay = placesForTest.setMinSpacing;
+forTestOnly.resetNominatimPause = placesForTest.resetPause;
+forTestOnly.clearPlaceCache = placesForTest.clearCache;
+
+/**
+ * Starts the nightly fill of the place cache from the OSMCal event list.
+ */
+function startCalendarPrefill() {
+  startPlacePrefill(loadEvents);
+}
 
 const osmcalLoader = {
   getEventMd: getEventMd,
+  getEventCalendar: getEventCalendar,
+  getEventCalendarCb: getEventCalendarCb,
+  missingPlacesHint: missingPlacesHint,
+  startCalendarPrefill: startCalendarPrefill,
+  stopCalendarPrefill: stopPlacePrefill,
   getEventMdCb: getEventMdCb,
   forTestOnly: forTestOnly
 

@@ -8,6 +8,8 @@ import sinon from "sinon";
 import testutil from "./testutil.js";
 
 import userModule, { getAvatar, avatarTest, resetNewUsersIndexCheck } from "../model/user.js";
+import { profileFromUserDetails } from "../routes/auth.js";
+import { Parser } from "xml2js";
 import db from "../model/db.js";
 import nock from "nock";
 import fs from "fs";
@@ -242,6 +244,39 @@ describe("model/user", function() {
         });
       });
     });
+    describe("access", function() {
+      async function guestUser() {
+        return new Promise((resolve, reject) => userModule.createNewUser({ OSMUser: "Guest", access: "guest" },
+          (err, result) => (err) ? reject(err) : resolve(result)));
+      }
+      function setAndSave(target, user, data) {
+        return new Promise((resolve) => target.setAndSave(user, data, resolve));
+      }
+      it("should not let a guest make themselves a full user", async function () {
+        const guest = await guestUser();
+        const err = await setAndSave(guest, { OSMUser: "Guest", access: "guest" }, { access: "full" });
+        should(err.status).eql(403);
+        should((await userModule.findById(guest.id)).access).eql("guest");
+      });
+      it("should let a full user give full access", async function () {
+        const guest = await guestUser();
+        const err = await setAndSave(guest, { OSMUser: "Editor", access: "full" }, { access: "full" });
+        should.not.exist(err);
+        should((await userModule.findById(guest.id)).access).eql("full");
+      });
+      it("should refuse an unknown access level", async function () {
+        const guest = await guestUser();
+        const err = await setAndSave(guest, { OSMUser: "Editor", access: "full" }, { access: "admin" });
+        should(err.status).eql(400);
+        should((await userModule.findById(guest.id)).access).eql("guest");
+      });
+      it("should accept the unchanged access from a guest's own form", async function () {
+        const guest = await guestUser();
+        const err = await setAndSave(guest, { OSMUser: "Guest", access: "guest" }, { access: "guest", color: "red" });
+        should.not.exist(err);
+        should((await userModule.findById(guest.id)).color).eql("red");
+      });
+    });
     it("should ignore unchanged Values", function (bddone) {
       let newUser;
       userModule.createNewUser({ OSMUser: "Test", access: "full" }, function(err, result) {
@@ -365,57 +400,94 @@ describe("model/user", function() {
       });
     });
   });
-  describe("getAvatar", function() {
-    const profile = (src) => `<html><head><title>U | OpenStreetMap</title></head><body><img class="user_image" src="${src}"></body></html>`;
-    // the lookup runs in the background, wait until OSM was asked
-    async function lookedUp(scope) {
-      for (let i = 0; i < 100 && !scope.isDone(); i++) await new Promise(resolve => setTimeout(resolve, 10));
-      should(scope.isDone()).be.True();
-      await new Promise(resolve => setImmediate(resolve));
-    }
+  describe("avatars", function() {
     beforeEach(function() {
-      avatarTest.enableLookup(true);
       avatarTest.flush();
     });
     afterEach(function() {
-      avatarTest.enableLookup(false);
       avatarTest.flush();
-      nock.cleanAll();
     });
-    it("should show the placeholder until the avatar is known, then the avatar", async function() {
-      const scope = nock("https://www.openstreetmap.org").get("/user/Mapper").reply(200, profile("/avatars/mapper.png"));
+    it("should embed the placeholder as data URL, the same in the browser script", function() {
+      // a request for /images/... can be answered by another site behind a proxy (production)
+      should(avatarTest.placeholder).startWith("data:image/svg+xml;base64,");
+      const svg = Buffer.from(avatarTest.placeholder.split(",")[1], "base64").toString();
+      should(svg).eql(fs.readFileSync(path.join(config.getDirName(), "public", "images", "avatar.svg"), "utf8"));
+      const script = fs.readFileSync(path.join(config.getDirName(), "public", "javascripts", "osmbc_staff.js"), "utf8");
+      should(script).containEql(`const avatarPlaceholder = "${avatarTest.placeholder}";`);
+    });
+    it("should show the stored avatars by name, else the placeholder, without asking OSM", function() {
+      // nock blocks every request in tests, so any lookup would fail loudly
+      userModule.loadAvatars([{ OSMUser: "Mapper", avatarUrl: "https://example.com/m.png" }, { OSMUser: "NoPicture" }]);
+      should(getAvatar("Mapper")).eql("https://example.com/m.png");
+      should(getAvatar("NoPicture")).eql(avatarTest.placeholder);
+      should(getAvatar("OSMCAL")).eql(avatarTest.placeholder);
+    });
+    it("should show the own avatar of a user object", function() {
+      const user = userModule.create({ OSMUser: "Mapper", avatarUrl: "https://example.com/own.png" });
+      should(user.getAvatar()).eql("https://example.com/own.png");
+    });
+  });
+  describe("loginByOsmProfile", function() {
+    const login = (profile) => new Promise((resolve, reject) => userModule.loginByOsmProfile(profile,
+      (err, name, reason) => err ? reject(err) : resolve({ name, reason })));
+    beforeEach(async function() {
+      await testutil.clearDB();
+      avatarTest.flush();
+    });
+    afterEach(function() {
+      avatarTest.flush();
+    });
+    it("should store OSM id, name and picture at the first login, without a new version", async function() {
+      const user = await userModule.createNewUser({ OSMUser: "Mapper", access: "full" });
+      const result = await login({ displayName: "Mapper", id: "42", avatarUrl: "https://example.com/p.png" });
+      should(result.name).eql("Mapper");
+      const reloaded = await userModule.findById(user.id);
+      should(reloaded.osmUserId).eql("42");
+      should(reloaded.osmDisplayName).eql("Mapper");
+      should(reloaded.avatarUrl).eql("https://example.com/p.png");
+      should(reloaded.version).eql(user.version);
+      should(getAvatar("Mapper")).eql("https://example.com/p.png");
+    });
+    it("should log a user renamed on OSM into the old account (by id)", async function() {
+      const user = await userModule.createNewUser({ OSMUser: "OldName", access: "full", osmUserId: "42" });
+      const result = await login({ displayName: "NewName", id: "42", avatarUrl: null });
+      should(result.name).eql("OldName");
+      const reloaded = await userModule.findById(user.id);
+      should(reloaded.osmDisplayName).eql("NewName");
+      should(reloaded.access).eql("full");
+      const others = await new Promise((resolve, reject) => userModule.findExact("OSMUser", "NewName", (err, r) => err ? reject(err) : resolve(r)));
+      should(others).eql([]);
+    });
+    it("should refuse a name that belongs to another OSM account", async function() {
+      await userModule.createNewUser({ OSMUser: "TakenName", access: "full", osmUserId: "42" });
+      const result = await login({ displayName: "TakenName", id: "99", avatarUrl: null });
+      should(result.name).be.false();
+      should(result.reason).eql("OSMBC user TakenName belongs to another OpenStreetMap account");
+    });
+    it("should create a guest with the OSM id for a new user", async function() {
+      const result = await login({ displayName: "Newcomer", id: "77", avatarUrl: "https://example.com/n.png" });
+      should(result.name).eql("Newcomer");
+      const created = await new Promise((resolve, reject) => userModule.findExact("osmUserId", "77", (err, r) => err ? reject(err) : resolve(r)));
+      should(created.length).eql(1);
+      should(created[0].OSMUser).eql("Newcomer");
+      should(created[0].access).eql("guest");
+      should(getAvatar("Newcomer")).eql("https://example.com/n.png");
+    });
+    it("should remove the picture when the user has none any more", async function() {
+      const user = await userModule.createNewUser({ OSMUser: "Mapper", access: "full", osmUserId: "42", osmDisplayName: "Mapper", avatarUrl: "https://example.com/old.png" });
+      userModule.loadAvatars([user]);
+      await login({ displayName: "Mapper", id: "42", avatarUrl: null });
+      const reloaded = await userModule.findById(user.id);
+      should(reloaded.avatarUrl).be.undefined();
       should(getAvatar("Mapper")).eql(avatarTest.placeholder);
-      await lookedUp(scope);
-      should(getAvatar("Mapper")).eql("https://www.openstreetmap.org/avatars/mapper.png");
     });
-    it("should show a stale avatar and look it up again", async function() {
-      avatarTest.setEntry("Mapper", { url: "https://example.com/old.png", fetchedAt: Date.now() - avatarTest.refreshAfter - 1000 });
-      const scope = nock("https://www.openstreetmap.org").get("/user/Mapper").reply(200, profile("https://example.com/new.png"));
-      should(getAvatar("Mapper")).eql("https://example.com/old.png");
-      await lookedUp(scope);
-      should(getAvatar("Mapper")).eql("https://example.com/new.png");
-    });
-    it("should not ask OSM again for a fresh entry", function() {
-      avatarTest.setEntry("Mapper", { url: "https://example.com/a.png", fetchedAt: Date.now() });
-      // nock without interceptor: any request would fail the test with an error log, check isDone instead
-      const scope = nock("https://www.openstreetmap.org").get("/user/Mapper").reply(200, profile("https://example.com/b.png"));
-      should(getAvatar("Mapper")).eql("https://example.com/a.png");
-      should(scope.isDone()).be.False();
-    });
-    it("should keep the avatars on disk", async function() {
-      avatarTest.setEntry("Mapper", { url: "https://example.com/a.png", fetchedAt: 1 });
-      // InternalCache writes a second after the change
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      const file = JSON.parse(fs.readFileSync(path.join(config.getDirName(), "cache", "avatar.test.cache"), "utf8"));
-      should(file.Mapper).eql({ url: "https://example.com/a.png", fetchedAt: 1 });
-    });
-    it("should remember an unknown user and show the placeholder", async function() {
-      const scope = nock("https://www.openstreetmap.org").get("/user/Nobody").reply(404);
-      should(getAvatar("Nobody")).eql(avatarTest.placeholder);
-      await lookedUp(scope);
-      const again = nock("https://www.openstreetmap.org").get("/user/Nobody").reply(404);
-      should(getAvatar("Nobody")).eql(avatarTest.placeholder);
-      should(again.isDone()).be.False();
+    it("should read display name, id and picture from the user details", async function() {
+      const xml = (img) => `<osm><user display_name="Mapper" id="42">${img}<languages/></user></osm>`;
+      const parse = (text) => new Promise((resolve, reject) => new Parser().parseString(text, (err, r) => err ? reject(err) : resolve(r)));
+      should(profileFromUserDetails(await parse(xml("<img href=\"https://example.com/p.png\"/>"))))
+        .eql({ displayName: "Mapper", id: "42", avatarUrl: "https://example.com/p.png" });
+      should(profileFromUserDetails(await parse(xml(""))))
+        .eql({ displayName: "Mapper", id: "42", avatarUrl: null });
     });
   });
   describe("getNewUsers", function() {

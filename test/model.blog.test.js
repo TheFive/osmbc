@@ -14,6 +14,7 @@ import userModule from "../model/user.js";
 import articleModule from "../model/article.js";
 import pgMap from "../model/pgMap.js";
 import blogRenderer from "../render/BlogRenderer.js";
+import osmcalLoader from "../model/osmcalLoader.js";
 import { ExportLogWriterForTestOnly } from "../notification/exportLogWriter.js";
 
 function toDateKey(value) {
@@ -127,6 +128,40 @@ describe("model/blog", function() {
           });
         });
       });
+    });
+  });
+  describe("fillEventArticle", function() {
+    let stub;
+    beforeEach(function (bddone) {
+      testutil.clearDB(bddone);
+    });
+    afterEach(function () {
+      if (stub) stub.restore();
+      stub = null;
+    });
+    async function fill(missing) {
+      stub = sinon.stub(osmcalLoader, "getEventCalendarCb").callsFake(function (lang, start, cb) {
+        cb(null, { md: "|Where|What|\n|-|-|\n|Milano|Mapping|\n", missing: missing });
+      });
+      const blog = await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN100", status: "edit" });
+      const article = await articleModule.createNewArticle({ blog: "WN100", categoryEN: "Upcoming Events", title: "Events" });
+      blog._upcomingEvents = article;
+      await new Promise((resolve, reject) => blog.fillEventArticle("EN", (err) => err ? reject(err) : resolve()));
+      return articleModule.findById(article.id);
+    }
+    it("should add a comment by OSMCAL when places are missing (Nominatim rate limit)", async function () {
+      const article = await fill(["Field mapping", "Stammtisch"]);
+      should(article.markdownEN).match(/Milano/);
+      should(article.markdownEN).not.match(/Nominatim/);
+      should(article.commentList.length).eql(1);
+      should(article.commentList[0].user).eql("OSMCAL");
+      should(article.commentList[0].text).eql("Calendar: town and flag missing for 2 event(s) (Field mapping, Stammtisch), " +
+        "Nominatim did not answer (rate limit). Regenerate the calendar later.");
+    });
+    it("should add no comment when all places are known", async function () {
+      const article = await fill([]);
+      should(article.markdownEN).match(/Milano/);
+      should(article.commentList || []).eql([]);
     });
   });
   describe("calculateNewBlogDates", function() {

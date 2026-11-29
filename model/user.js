@@ -8,12 +8,26 @@ import { mailReceiverUpdateUser as _updateUser, MailReceiver } from "../notifica
 import { generate } from "randomstring";
 import { validate } from "email-validator";
 import config from "../config.js";
-import { load } from "cheerio";
-import axios from "axios";
-import InternalCache from "../util/internalCache.js";
+import { getAvatar, setAvatar, loadAvatars, avatarTest } from "./avatar.js";
 import { CONFLICT, UNAUTHORIZED, FORBIDDEN, BAD_REQUEST } from "http-status-codes";
 import _debug from "debug";
 const debug = _debug("OSMBC:model:user");
+
+const accessLevels = ["full", "guest", "denied"];
+
+// Only full users may change the access of a user (guests saved their own
+// profile with access=full and became full users), and only to a known
+// level. The temporary guest switch (routes/users.js) does not come here.
+function checkAccessChange(user, self, data) {
+  if (typeof data.access === "undefined" || data.access === self.access) return null;
+  if (!accessLevels.includes(data.access)) {
+    return Object.assign(new Error("Unknown access >" + data.access + "<"), { status: BAD_REQUEST });
+  }
+  if (user.access !== "full") {
+    return Object.assign(new Error("Only full users can change the access of a user"), { status: FORBIDDEN });
+  }
+  return null;
+}
 
 // generate an user object, use Prototpye
 // to prototype some fields
@@ -90,6 +104,8 @@ class User {
       err.status = CONFLICT;
       return callback(err);
     }
+    const accessError = checkAccessChange(user, self, data);
+    if (accessError) return callback(accessError);
 
 
     // check and react on Mail Change
@@ -145,8 +161,7 @@ class User {
             } else return cb();
           });
         } else return cb();
-      },
-      cacheOSMAvatar.bind(null, data.OSMUser)
+      }
     ], function finalFunction(err) {
       if (err) return callback(err);
       eachOfSeries(data, function setAndSaveEachOf(value, key, cbEachOf) {
@@ -448,105 +463,77 @@ function createNewUser (proto, callback) {
   });
 }
 
-// Avatar URLs from the openstreetmap.org profile pages, kept on disk
-// (cache/avatar.cache), so a restart or deploy does not start empty.
-// Value: { url, fetchedAt }, url null for "no avatar" / unknown user.
-// An entry older than its refresh time is still shown and looked up again
-// in the background (on demand only, no prefetch: ~1560 users made OSM
-// answer with 503, see 18ac882d).
-// tests use their own file, so they never flush the development cache
-const avatarCache = new InternalCache({ file: (process.env.NODE_ENV === "test") ? "avatar.test.cache" : "avatar.cache" });
-const AVATAR_REFRESH_AFTER = 7 * 24 * 60 * 60 * 1000;
-const AVATAR_NONE_REFRESH_AFTER = 24 * 60 * 60 * 1000;
-// OSM users whose avatar lookup is running or failed recently (value: timestamp),
-// so that a page rendering many avatars does not hammer openstreetmap.org
-const avatarPending = {};
-const AVATAR_TIMEOUT = 10000;
-const AVATAR_RETRY_AFTER = 10 * 60 * 1000;
-const userAgent = config.getValue("User-Agent", { mustExist: true });
-// shown while the avatar is not known (and in the browser, when it does not load)
-const avatarPlaceholder = config.htmlRoot() + "/images/avatar.svg";
-// tests run without lookups (and without the developer's cache file),
-// unless a test switches them on
-let avatarLookupInTest = false;
+User.prototype.getAvatar = getAvatar;
+export { getAvatar, avatarTest };
 
-function avatarLookupEnabled() {
-  return process.env.NODE_ENV !== "test" || avatarLookupInTest;
-}
-
-function isAvatarFresh(entry) {
-  if (!entry) return false;
-  const refreshAfter = (entry.url) ? AVATAR_REFRESH_AFTER : AVATAR_NONE_REFRESH_AFTER;
-  return Date.now() - entry.fetchedAt < refreshAfter;
-}
-
-function cacheOSMAvatar(osmuser, callback) {
-  debug("cacheOSMAvatar %s", osmuser);
-  if (osmuser === undefined) return callback();
-  if (!avatarLookupEnabled()) return callback();
-  if (isAvatarFresh(avatarCache.get(osmuser))) return callback();
-  if (avatarPending[osmuser] && Date.now() - avatarPending[osmuser] < AVATAR_RETRY_AFTER) return callback();
-  avatarPending[osmuser] = Date.now();
-  function store(url) {
-    avatarCache.set(osmuser, { url: url, fetchedAt: Date.now() });
-    delete avatarPending[osmuser];
-    return callback();
+// Stores what OSM sent at login in the user record: OSM user id, current
+// OSM name and picture. Technical fields like lastAccess: no history, no
+// notification, no version change. A failed save is logged, the login goes on.
+function updateLogin(user, profile, callback) {
+  setAvatar(user.OSMUser, profile.avatarUrl);
+  const id = String(profile.id);
+  const avatarUrl = profile.avatarUrl || undefined;
+  if (user.osmUserId === id && user.osmDisplayName === profile.displayName && user.avatarUrl === avatarUrl) {
+    return callback(null, user.OSMUser);
   }
-  const requestString = "https://www.openstreetmap.org/user/" + encodeURI(osmuser);
-  axios({
-    method: "GET",
-    url: requestString,
-    timeout: AVATAR_TIMEOUT,
-    headers: { "User-Agent": userAgent }
-  }).then(function(response) {
-    if (!response.data) return callback();
-    const c = load(response.data);
-    let avatarLink = c(".user_image").attr("src");
-    const title = c("title").text();
-    if (title === "No such user | OpenStreetMap") return store(null);
-    if (avatarLink === undefined) return store(null);
-    if (avatarLink.substring(0, 1) === "/") avatarLink = "https://www.openstreetmap.org" + avatarLink;
-    return store(avatarLink);
-  }).catch(function(err) {
-    // deleted / unknown OSM user, no avatar to show
-    if (err.response && err.response.status === 404) return store(null);
-    // other errors keep an older entry, the next try comes after AVATAR_RETRY_AFTER
-    if (err.code !== "ECONNABORTED" && err.code !== "ETIMEDOUT") {
-      const error = new Error("User " + osmuser + " avatar could not be loaded (" + ((err.response && err.response.status) || err.code) + ").");
-      return callback(error, null);
-    }
-    return callback();
+  user.osmUserId = id;
+  user.osmDisplayName = profile.displayName;
+  if (avatarUrl) user.avatarUrl = avatarUrl;
+  else delete user.avatarUrl;
+  user.save({ noVersionIncrease: true, onlyIfVersionEqual: true }, function (err) {
+    if (err) config.logger.error("Login: OSM data of " + user.OSMUser + " not stored: " + err.message);
+    return callback(null, user.OSMUser);
   });
 }
 
-function getAvatar(osmuser) {
-  debug("getAvatar");
-  if (osmuser === undefined && this !== undefined) osmuser = this.OSMUser;
-  if (!avatarLookupEnabled()) return avatarPlaceholder;
-  cacheOSMAvatar(osmuser, function() {});
-  const entry = avatarCache.get(osmuser);
-  return (entry && entry.url) ? entry.url : avatarPlaceholder;
+function createGuestForLogin(profile, callback) {
+  const proto = {
+    OSMUser: profile.displayName,
+    access: "guest",
+    mdWeeklyAuthor: "anonymous",
+    osmUserId: String(profile.id),
+    osmDisplayName: profile.displayName
+  };
+  if (profile.avatarUrl) proto.avatarUrl = profile.avatarUrl;
+  createNewUser(proto, function (err, user) {
+    if (err) return callback(err);
+    setAvatar(user.OSMUser, user.avatarUrl);
+    return callback(null, user.OSMUser);
+  });
 }
 
-// for tests: switch the lookup on, start with an empty cache
-const avatarTest = {
-  enableLookup(enable) { avatarLookupInTest = enable; },
-  flush() {
-    // load the file first, else a later get() reads the old entries back
-    avatarCache.get("");
-    avatarCache.flushAll();
-    for (const k in avatarPending) delete avatarPending[k];
-  },
-  setEntry(osmuser, entry) { avatarCache.set(osmuser, entry); },
-  placeholder: avatarPlaceholder,
-  refreshAfter: AVATAR_REFRESH_AFTER
-};
-export { avatarTest };
-
-
-User.prototype.getAvatar = getAvatar;
-const _getAvatar = getAvatar;
-export { _getAvatar as getAvatar };
+/**
+ * Finds the OSMBC user for an OpenStreetMap login, by the numeric OSM user
+ * id first (so a user renamed on OSM keeps the OSMBC account and its
+ * history), else by the name. A name whose OSMBC user belongs to another
+ * OSM account (the name was given up and taken by someone else) is
+ * refused. Stores id, current OSM name and picture in the user record;
+ * creates a guest if allowed (`createGuestUsersAutomatic`).
+ * @param {{displayName: string, id: string, avatarUrl: (string|null)}} profile from /api/0.6/user/details
+ * @param {Function} callback (err, osmbcName, reason): osmbcName false and a
+ *   reason when the login is refused; the name of a user not yet in OSMBC
+ *   when no guest is created (the session check decides then)
+ */
+function loginByOsmProfile(profile, callback) {
+  if (!profile || !profile.displayName || !profile.id) return callback(null, false, "OpenStreetMap sent no user");
+  const id = String(profile.id);
+  findExact("osmUserId", id, function (err, byId) {
+    if (err) return callback(err);
+    if (byId.length > 1) return callback(null, false, "OSM user id " + id + " belongs to more than one OSMBC user");
+    if (byId.length === 1) return updateLogin(byId[0], profile, callback);
+    findExact("OSMUser", profile.displayName, function (err, byName) {
+      if (err) return callback(err);
+      if (byName.length === 1) {
+        if (byName[0].osmUserId && byName[0].osmUserId !== id) {
+          return callback(null, false, "OSMBC user " + profile.displayName + " belongs to another OpenStreetMap account");
+        }
+        return updateLogin(byName[0], profile, callback);
+      }
+      if (byName.length === 0 && config.getValue("createGuestUsersAutomatic")) return createGuestForLogin(profile, callback);
+      return callback(null, profile.displayName);
+    });
+  });
+}
 
 // use some database function from pgMap
 User.prototype.remove = pgMap.remove;
@@ -828,7 +815,9 @@ const userModule = {
   createNewUser: createNewUser,
   pg: pg,
   Class: User,
-  getNewUsers: getNewUsers
+  getNewUsers: getNewUsers,
+  loginByOsmProfile: loginByOsmProfile,
+  loadAvatars: loadAvatars
 };
 
 export default userModule;
