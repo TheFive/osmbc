@@ -18,6 +18,7 @@ import { BAD_REQUEST, SERVICE_UNAVAILABLE } from "http-status-codes";
 import config from "../config.js";
 import language from "./language.js";
 import { getNavbarBlogs } from "./navbarBlogs.js";
+import { getNextActions } from "./blogTransitionScheduler.js";
 import { WikiStore, helpBotState, userHasAccess } from "../wiki/wikiStore.js";
 import { isVisibleForValue } from "../util/visibleFor.js";
 import { DEFAULT_FOOTER, PROMPT_TOKEN_WARNING, cleanAnswer, systemPrompt } from "./helpBotPrompt.js";
@@ -120,6 +121,39 @@ function languageState(blog, lang) {
   return "being edited";
 }
 
+const ruleText = {
+  edit: "Auto Edit (the issue goes from open to edit, the next issue is created)",
+  translate: "Auto Translate (DeepL fills empty texts)",
+  reviewStart: "Auto Review Start (review starts for each language whose articles are all written)",
+  close: "Auto Close (languages with enough reviews are closed)"
+};
+
+function nextActions() {
+  return new Promise((resolve, reject) => getNextActions((err, result) => err ? reject(err) : resolve(result)));
+}
+
+function formatTime(ts, timezone) {
+  return new Date(ts).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: timezone });
+}
+
+/**
+ * The next automatic steps of this installation, one line each, with the
+ * current time, so the bot can say when something will happen.
+ * @returns {Promise<string[]>} lines for the <asker> block
+ */
+async function automaticSteps() {
+  const next = await nextActions();
+  if (!next.enabled) return ["Automatic steps: switched off on this installation, the team does every step by hand"];
+  const lines = ["Now: " + formatTime(Date.now(), next.timezone) + " (" + next.timezone + ")"];
+  const off = Object.keys(ruleText).filter((rule) => next.switchedOn && next.switchedOn[rule] === false);
+  if (off.length > 0) lines.push("Switched off on this installation (the team does these by hand): " + off.map((rule) => ruleText[rule]).join("; "));
+  if (next.actions.length === 0) lines.push("Next automatic steps: none planned");
+  for (const action of next.actions) {
+    lines.push("Next automatic step: " + (ruleText[action.rule] ?? action.rule) + " for " + action.name + " at " + formatTime(action.ts, next.timezone));
+  }
+  return lines;
+}
+
 function openBlogs() {
   return new Promise((resolve, reject) => getNavbarBlogs((err, result) => err ? reject(err) : resolve(result)));
 }
@@ -143,6 +177,7 @@ async function askerContext(user) {
     const states = (userLangs.length > 0 ? userLangs : known).map((l) => l + " " + languageState(blog, l));
     lines.push("Issue " + blog.name + " (status " + blog.status + "): " + states.join(", "));
   }
+  lines.push(...await automaticSteps());
   return "<asker>\n" + lines.join("\n") + "\n</asker>";
 }
 

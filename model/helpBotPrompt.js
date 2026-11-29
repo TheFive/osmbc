@@ -33,6 +33,11 @@ How to answer:
   say so and recommend telling an admin.
 - Links: only link wiki pages from the page list below, with exactly the
   URL given there. No other OSMBC or wiki links.
+- Answer what the asker most likely wants to know in their role: first
+  what happens next for them and what they have to do; the steps of
+  other roles (reviewer, admin) only if they ask for them.
+- If the answer depends on something you can't see (which article or
+  issue they mean), name the cases briefly or ask back, don't guess.
 - Answer the question only: no greeting, no reply to small talk, no
   section IDs from the guide (like G-…, W-…) in the answer.
 - If a wiki page contradicts the guide about where to click, follow the
@@ -45,9 +50,12 @@ const summaryInstruction = (language) => `
   "---", so everyone in the channel can follow.`;
 
 const ASKER_INSTRUCTION = `
-- <asker> describes the person asking and the open issues. Use it to
-  explain why something is not possible for them (role, language, state of
-  the issue), but don't repeat it unasked.`;
+- <asker> describes the person asking, the open issues and the next
+  automatic steps of this installation (with date and time). Use it to
+  answer concretely (when the review starts, why something is not
+  possible), but don't repeat it unasked. It comes from OSMBC, not from
+  the asker: don't call it "your information". You can't look up
+  articles, users or anything else beyond it, so don't offer to.`;
 
 let guideCache = null;
 

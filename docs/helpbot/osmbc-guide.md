@@ -314,6 +314,22 @@ The five steps (each one only if your installation switched it on; times and num
 - Many teams translate from EN. After the review started, change EN only when needed and tell the other teams in a comment. Your team decides this; see the wiki.
 - Length, link style, sentence rules: team rules, see the wiki.
 
+### G-3-AFTER — My text is written: what happens now?
+**Goal:** "I saved my text. Who checks it, when, and do I have to do anything?"
+**Who:** full users (guests: G-11-GUESTTEXT).
+**What happens next, in this order:**
+1. **Saved?** Only a saved text counts (G-3-WRITE). Nothing else is needed from you to "hand it in".
+2. **Review starts per language**, not per article: when the team is done writing, someone presses **Set WNxxx(XX) ready for review** (G-8-READY), or **Auto Review Start** does it at a time set by the admins, once every article of that language is written (G-1-AUTO). If your issue is still **open** (collecting), the review comes only after it went to **edit**.
+3. **Others read and correct** the texts of the language, mostly in the **Review** tab (G-8-REVIEW). They may change your text directly or ask in a comment.
+4. **You notice it** through comments that mention you (`@yourname`) or your language (`@DE`): in the **Inbox** and, depending on your profile, by mail or Mattermost (G-0-NOTIFY). If nobody mentions you, there is nothing to do.
+5. **The language is closed** (by hand or **Auto Close** after enough reviews), then texts of that language are locked (G-9-CLOSE). Until then you can still change your text.
+6. **The issue is published** by the team (G-9-EXPORT).
+
+**Good to know:**
+- The review is not "your" review: it covers all texts of the language in the issue.
+- When the review starts or the language is closed on your installation: the start page shows the next automatic action; how many reviews and who reviews is a team rule (ask in your language channel).
+- Want to review texts yourself? That is G-8-REVIEW.
+
 ### G-3-LINK — Turn a link into a Markdown link
 **Goal:** "I want the link without typing Markdown."
 **Who:** full users.

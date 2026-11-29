@@ -565,8 +565,9 @@ function nextOfRule(rule, blogs, isCandidate, timingOf, now) {
  * has no due time and is left out, Auto Translate also when its config has a
  * problem (the admin page shows it).
  * @param {function(Error|null, object=)} callback gets `{ enabled, timezone,
- *   actions }`, actions sorted by time, each `{ rule, name, ts }` with rule
- *   one of `edit`, `translate`, `reviewStart`, `close`
+ *   actions, switchedOn }`, actions sorted by time, each `{ rule, name, ts }`
+ *   with rule one of `edit`, `translate`, `reviewStart`, `close`;
+ *   switchedOn tells per rule whether it is on at all
  */
 export function getNextActions(callback) {
   debug("getNextActions");
@@ -583,6 +584,12 @@ export function getNextActions(callback) {
   const translateConfig = transitionConfig.autoTranslate;
   const reviewConfig = transitionConfig.autoReviewStart;
   const closeConfig = transitionConfig.autoLanguageClose;
+  result.switchedOn = {
+    edit: autoEditEnabled,
+    translate: translateConfig.enabled === true,
+    reviewStart: reviewConfig.enabled === true,
+    close: closeConfig.enabled === true
+  };
   const statusList = ["open"].concat(translateConfig.blogStatusFilter, reviewConfig.blogStatusFilter, closeConfig.blogStatusFilter)
     .filter((status, index, list) => list.indexOf(status) === index);
   const candidateFor = (ruleConfig) => (blog) => isPreviewCandidate(blog, ruleConfig.blogStatusFilter, autoEditEnabled);

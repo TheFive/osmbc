@@ -66,6 +66,8 @@ describe("model/helpBot", function() {
       should(text).containEql("Access: full");
       should(text).containEql("Languages shown to this user: DE, EN");
       should(text).containEql("Issue WN100 (status edit): DE in review, EN closed");
+      // config.test.yaml: Transition.enabled false
+      should(text).containEql("Automatic steps: switched off on this installation");
     });
     it("should put guide, page list and pages into the cached system block", function () {
       const system = systemPrompt({ pages: [{ url: "https://x/wiki/a", text: "Page A" }], withAsker: true });
