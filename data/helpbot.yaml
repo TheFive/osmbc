@@ -1,4 +1,0 @@
-# Wiki pages the help bot may read, as page ids ("namespace/page").
-# Only pages that describe how to operate OSMBC. Empty: the bot answers
-# from its built-in guide only.
-wikiPages: []
