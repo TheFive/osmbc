@@ -142,6 +142,13 @@ describe("routes/wiki", function() {
       const other = await full.get(wikiLink + "/osmbc/rules?edit");
       should(other.data).not.containEql("id=\"wikiHelpBotHint\"");
     });
+    it("should always show the help bot line on the page list", async function () {
+      const res = await guest.get(wikiLink);
+      // guests don't see the restricted page, so only the source counts
+      should(res.data).containEql("1 help bot source<");
+      should(res.data).containEql("what is this?");
+      should(res.data).not.containEql("ignored");
+    });
     it("should explain the mark at /help/wiki-helpbot", async function () {
       const res = await guest.get(baseLink + "/help/wiki-helpbot");
       should(res.status).eql(HttpStatus.OK);

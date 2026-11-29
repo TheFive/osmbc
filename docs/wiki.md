@@ -200,8 +200,8 @@ answered by a bot from an old page. To take a page out, remove the line
 Where you see the mark:
 
 - **"🤖 help bot source"** on the page and in the page list: the bot
-  reads this page. The page list counts these pages; the count is a link
-  to the list of only these pages.
+  reads this page. The page list always shows how many pages are marked;
+  the count lists only these pages, "what is this?" leads here.
 - **"🤖 help bot: ignored"** (yellow): the page is marked, but only full
   users may read it (`access: full`). The bot's answers are visible to
   everyone, so it never uses such a page. Remove `access: full` if new

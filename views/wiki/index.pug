@@ -21,18 +21,22 @@ block content
             button.btn.btn-primary#wikiNewSubmit(type="submit") New page
         div.form-text a-z, 0-9, _ and -. For a new folder write it in front of the name: new_folder/page_name.
     +wikiSearch(wikiBase, "")
+    //- the help bot line is always shown, so editors learn that pages can be
+    //- marked for the bot; with no marked page the count leads to the help
+    - const helpBotHelp = layout.htmlroot + "/help/wiki-helpbot"
     p.text-muted#wikiPageCount
       if helpBotOnly
         | #{pageCount} pages marked for the help bot · 
         a(href=wikiBase) all pages
       else
-        | #{pageCount} pages
-        if helpBotCount || helpBotIgnored
+        | #{pageCount} pages, 
+        a#wikiHelpBotFilter(href=(helpBotCount || helpBotIgnored) ? wikiBase + "?helpbot=1" : helpBotHelp) #{helpBotCount} help bot #{helpBotCount === 1 ? "source" : "sources"}
+        if helpBotIgnored
           | , 
-          a#wikiHelpBotFilter(href=wikiBase + "?helpbot=1") #{helpBotCount} help bot #{helpBotCount === 1 ? "source" : "sources"}
-          if helpBotIgnored
-            | , 
-            span.text-warning-emphasis.fw-semibold #{helpBotIgnored} ignored
+          span.text-warning-emphasis.fw-semibold #{helpBotIgnored} ignored
+      | 
+      | · 
+      a#wikiHelpBotHelp(href=helpBotHelp) what is this?
     each group in groups
       section.mb-3
         h2.h5.osmbc-wiki-namespace= group.namespace || "(top level)"
