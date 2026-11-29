@@ -37,6 +37,16 @@ let nominatimDelayMs = 1000;
 let nominatimQueue = Promise.resolve();
 let lastNominatimCall = -Infinity;
 
+// Nominatim answers 429 as a warning before it blocks an IP for longer
+// (403, formerly 509). After such an answer OSMBC asks nothing for an hour.
+const nominatimBackoffStatus = [403, 429, 509];
+const nominatimBackoffMs = 60 * 60 * 1000;
+let nominatimPausedUntil = -Infinity;
+
+function nominatimPaused() {
+  return performance.now() < nominatimPausedUntil;
+}
+
 /**
  * Runs Nominatim calls one after the other with at least `nominatimDelayMs`
  * between them, also across languages generated at the same time.
@@ -80,12 +90,21 @@ async function reverseGeocode(event, lang) {
 
   let loc = nominatimCache.get(requestString);
   if (loc !== undefined) return loc;
+  if (nominatimPaused()) return undefined;
   try {
-    const request = await throttledNominatim(() => axios.get(requestString, { timeout: 10000, headers: { "User-Agent": nominatimUserAgent } }));
+    const request = await throttledNominatim(function () {
+      // checked again here: an earlier request in the queue may have started the pause
+      if (nominatimPaused()) return Promise.resolve({ data: undefined });
+      return axios.get(requestString, { timeout: 10000, headers: { "User-Agent": nominatimUserAgent } });
+    });
     loc = request.data;
   } catch (err) {
     const status = (err.response) ? err.response.status : err.code;
     config.logger.error(`Calendar: Nominatim lookup failed (${status}) for "${event.name}"`);
+    if (nominatimBackoffStatus.includes(status)) {
+      nominatimPausedUntil = performance.now() + nominatimBackoffMs;
+      config.logger.error("Calendar: Nominatim asks to slow down, no lookups for one hour; places not in the cache stay empty");
+    }
     return undefined;
   }
   if (loc && !loc.error) nominatimCache.set(requestString, loc);
@@ -309,6 +328,7 @@ forTestOnly.filterEvent = filterEvent;
 forTestOnly.enrichData = enrichData;
 forTestOnly.townFromAddress = townFromAddress;
 forTestOnly.setNominatimDelay = function (ms) { nominatimDelayMs = ms; };
+forTestOnly.resetNominatimPause = function () { nominatimPausedUntil = -Infinity; };
 
 const osmcalLoader = {
   getEventMd: getEventMd,

@@ -164,6 +164,7 @@ describe("model/osmcalLoader", function () {
       }
       afterEach(function () {
         osmcalLoader.forTestOnly.setNominatimDelay(0);
+        osmcalLoader.forTestOnly.resetNominatimPause();
         nock.cleanAll();
       });
       it("should look up only events in the blog's time range, spaced out, and go on after a failure", async function () {
@@ -181,7 +182,7 @@ describe("model/osmcalLoader", function () {
         nominatim.get("/reverse?format=jsonv2&zoom=10&lat=41.5&lon=1.5&accept-language=EN")
           .reply(() => { times.push(performance.now()); return [200, place("Alpha", "fr")]; });
         nominatim.get("/reverse?format=jsonv2&zoom=10&lat=42.5&lon=2.5&accept-language=EN")
-          .reply(() => { times.push(performance.now()); return [429, "Too Many Requests"]; });
+          .reply(() => { times.push(performance.now()); return [500, "Internal Server Error"]; });
         nominatim.get("/reverse?format=jsonv2&zoom=10&lat=43.5&lon=3.5&accept-language=EN")
           .reply(() => { times.push(performance.now()); return [200, place("Gamma", "it")]; });
         const faraway = nock("https://nominatim.openstreetmap.org")
@@ -200,6 +201,38 @@ describe("model/osmcalLoader", function () {
         should(result).match(/\|Venue Second\s*\|Gamma\s*\|.*\|it\s*\|/);
         should(result).not.match(/Faraway/);
       });
+    });
+    describe("Nominatim asks to slow down", function () {
+      afterEach(function () {
+        osmcalLoader.forTestOnly.resetNominatimPause();
+        nock.cleanAll();
+      });
+      for (const status of [429, 403, 509]) {
+        it(`should pause all lookups after ${status}, also for the next calendar`, async function () {
+          const events = [1, 2, 3].map((i) => ({
+            name: "Event" + i,
+            date: { start: `2026-12-0${3 + i}T19:00:00+01:00` },
+            location: { short: "x", coords: [i + 0.25, 40 + i + 0.25], venue: "Venue" + i }
+          }));
+          nock("https://osmcal.org").get("/api/v2/events/").twice().reply(200, events);
+          const nominatim = nock("https://nominatim.openstreetmap.org")
+            .get(/\/reverse.*/)
+            .reply(status, "slow down");
+          const more = nock("https://nominatim.openstreetmap.org")
+            .get(/\/reverse.*/)
+            .reply(200, { address: { city: "Should not be asked", country_code: "xx" } });
+          mockdate.set(new Date("2026-11-29T08:00:00Z"));
+
+          const first = await osmcalLoader.getEventMd("EN", "2026-11-29");
+          const second = await osmcalLoader.getEventMd("DE", "2026-11-29");
+
+          should(nominatim.isDone()).be.true();
+          should(more.isDone()).be.false();
+          should(first).match(/Event3/);
+          should(second).match(/Event3/);
+          should(first + second).not.match(/Should not be asked/);
+        });
+      }
     });
     describe("Successfull Calls Missing Values", function () {
       it("should generate canceled Events", async function () {
