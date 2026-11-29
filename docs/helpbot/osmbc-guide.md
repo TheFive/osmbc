@@ -320,6 +320,21 @@ The five steps (each one only if your installation switched it on; times and num
 - **+ translated** / the small language label after a link = a link to an automatic translation of a non-English source page. Adding it in EN gives the other languages the link for free when they translate.
 - Inserts go into the field you edited last.
 
+### G-3-EARLIER — Link to an article of an earlier issue ("we reported earlier")
+**Goal:** "Readers should find what we wrote about this before."
+**Who:** full users.
+**Steps:**
+1. Find the old article: menu **Search** → **Search** (G-2-SEARCH). Note its issue (e.g. WN424) and its article id, the number at the end of its OSMBC address `/article/<id>`.
+2. Open that issue on the published website, in the language of your text, and copy the page address.
+3. Add the anchor of the article: `#wn<issue number>_<article id>`, e.g. `#wn424_18379` (lower case, no space).
+4. Write the link into your text, e.g. `(we [reported](<issue address>#wn424_18379))`, and **Save**.
+
+**Good to know:**
+- Never link the OSMBC address `/article/<id>`: readers have no OSMBC login, the link only works for editors.
+- Every exported article carries this anchor in the published issue, so the link jumps to the article itself.
+- The website address of an issue and the wording around the link ("we reported earlier") are set by your team; see the wiki or ask in your language channel.
+- The same anchor without the website address (`#wn851_12345`) is the caption footnote of the lead picture; there it must point to **this** issue (G-6-PICTURE).
+
 ### G-3-READSOURCE — Read the linked page inside OSMBC
 A text icon before a link (phone: **⋯** → "Readable text" / "Page content") shows the page text. Some sites refuse this (W-52).
 
