@@ -34,19 +34,38 @@ async function loadEvents() {
  * that are shown only: Nominatim allows one request per second.
  * @param {Array<object>} events OSMCal events, changed in place
  * @param {string} lang language id of the calendar
+ * @returns {Promise<Array<string>>} names of the events whose place is unknown
+ *   (Nominatim failed or paused)
  */
 async function addLocations(events, lang) {
   const isoCode = language.isoCode(lang);
+  const missing = [];
   for (const event of events) {
     if (!event.location) continue;
     if (!event.location.coords) continue;
     const place = await lookupPlace(event.location.coords, event.name);
+    if (!place) missing.push(event.name);
     const address = place && place.address;
     event.town = townName(place, isoCode);
     if (address && address.country) event.country = address.country;
     if (address && address.country_code) event.country_code = address.country_code;
     if (event.location.venue) event.venue = event.location.venue;
   }
+  return missing;
+}
+
+/**
+ * Text for editors when places are missing in a calendar (comment on the
+ * event article, hint below the editor field). Never part of the
+ * calendar text itself, so it is not exported.
+ * @param {Array<string>} missing event names without place
+ * @returns {string} the hint, "" if nothing is missing
+ */
+function missingPlacesHint(missing) {
+  if (!missing || missing.length === 0) return "";
+  const shown = missing.slice(0, 5).join(", ") + ((missing.length > 5) ? ", …" : "");
+  return `Calendar: town and flag missing for ${missing.length} event(s) (${shown}), ` +
+    "Nominatim did not answer (rate limit). Regenerate the calendar later.";
 }
 
 async function filterEvents(events, filter, blogStartDate) {
@@ -165,7 +184,14 @@ function enrichData(json, lang) {
   }
 }
 
-async function getEventMd(lang, blogStartDate) {
+/**
+ * Generates the calendar table for a language.
+ * @param {string} lang language id
+ * @param {string|Date} blogStartDate start of the blog, the events are filtered from there
+ * @returns {Promise<{md: string, missing: Array<string>}>} the markdown table
+ *   and the names of the events whose place could not be looked up
+ */
+async function getEventCalendar(lang, blogStartDate) {
   const ef = configModule.getConfig("eventsfilter");
   const ct = configModule.getConfig("calendartranslation");
   let venueName = "Venue";
@@ -184,6 +210,7 @@ async function getEventMd(lang, blogStartDate) {
   let events;
   let filter;
   let filteredEvents;
+  let missing = [];
 
   try {
     events = await loadEvents();
@@ -191,7 +218,7 @@ async function getEventMd(lang, blogStartDate) {
     // filter by date first (country filters need the location, so they
     // only apply in the second pass), then look up the shown events only
     filteredEvents = await filterEvents(events, filter, blogStartDate);
-    await addLocations(filteredEvents, lang);
+    missing = await addLocations(filteredEvents, lang);
     filteredEvents = await filterEvents(filteredEvents, filter, blogStartDate);
   } catch (err) {
     let errmessage = "Calendar could not be generated";
@@ -231,11 +258,27 @@ async function getEventMd(lang, blogStartDate) {
     });
   }
   const result = mdUtil.mdTable(filteredEvents, table);
-  return result;
+  return { md: result, missing: missing };
+}
+
+async function getEventMd(lang, blogStartDate) {
+  return (await getEventCalendar(lang, blogStartDate)).md;
 }
 
 function getEventMdCb(lang, blogStartDate, cb) {
   getEventMd(lang, blogStartDate)
+    .then((result) => { return cb(null, result); })
+    .catch((err) => { return cb(err); });
+}
+
+/**
+ * Callback version of getEventCalendar.
+ * @param {string} lang language id
+ * @param {string|Date} blogStartDate start of the blog
+ * @param {Function} cb (err, { md, missing })
+ */
+function getEventCalendarCb(lang, blogStartDate, cb) {
+  getEventCalendar(lang, blogStartDate)
     .then((result) => { return cb(null, result); })
     .catch((err) => { return cb(err); });
 }
@@ -259,6 +302,9 @@ function startCalendarPrefill() {
 
 const osmcalLoader = {
   getEventMd: getEventMd,
+  getEventCalendar: getEventCalendar,
+  getEventCalendarCb: getEventCalendarCb,
+  missingPlacesHint: missingPlacesHint,
   startCalendarPrefill: startCalendarPrefill,
   stopCalendarPrefill: stopPlacePrefill,
   getEventMdCb: getEventMdCb,

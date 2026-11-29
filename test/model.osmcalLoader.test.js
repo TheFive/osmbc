@@ -196,8 +196,10 @@ describe("model/osmcalLoader", function () {
           .reply(200, place("Delta", "de"));
         mockdate.set(new Date("2026-11-29T08:00:00Z"));
 
-        const result = await osmcalLoader.getEventMd("EN", "2026-11-29");
+        const calendar = await osmcalLoader.getEventCalendar("EN", "2026-11-29");
+        const result = calendar.md;
 
+        should(calendar.missing).eql(["Failing"]);
         should(faraway.isDone()).be.false();
         should(times.length).eql(3);
         should(times[1] - times[0]).be.aboveOrEqual(140);
@@ -338,6 +340,16 @@ describe("model/osmcalLoader", function () {
 
         should(times.length).eql(2);
         should(times[1] - times[0]).be.aboveOrEqual(140);
+      });
+    });
+    describe("missingPlacesHint", function () {
+      it("should be empty without missing places", function () {
+        should(osmcalLoader.missingPlacesHint([])).eql("");
+        should(osmcalLoader.missingPlacesHint(undefined)).eql("");
+      });
+      it("should name at most five events", function () {
+        should(osmcalLoader.missingPlacesHint(["a", "b", "c", "d", "e", "f"])).eql(
+          "Calendar: town and flag missing for 6 event(s) (a, b, c, d, e, …), Nominatim did not answer (rate limit). Regenerate the calendar later.");
       });
     });
     describe("Successfull Calls Missing Values", function () {

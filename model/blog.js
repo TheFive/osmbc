@@ -402,11 +402,14 @@ class Blog {
     if (typeof oldMd === "undefined") oldMd = "";
     if (oldMd && eventArticle["markdown" + lang].length > 10) return callback();
 
-    osmcalLoader.getEventMdCb(lang, this.startDate, function (err, result) {
+    osmcalLoader.getEventCalendarCb(lang, this.startDate, function (err, result) {
       if (err) return callback(err);
       const data = { old: {} };
-      data["markdown" + lang] = result;
+      data["markdown" + lang] = result.md;
       data.old["markdown" + lang] = oldMd;
+      // places Nominatim did not give: tell the editors, outside the exported text
+      const hint = osmcalLoader.missingPlacesHint(result.missing);
+      if (hint) data.addComment = hint;
       eventArticle.setAndSave({ OSMUser: "OSMCAL" }, data, callback);
     });
   }
