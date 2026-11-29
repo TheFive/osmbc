@@ -60,15 +60,18 @@ Several of these steps can run automatically (see G-1-AUTO).
 - "Unused accounts go back to guest" is team practice, not software (see the wiki).
 
 ### G-0-NAMECHANGE — I renamed my OSM account
-**Goal:** "I changed my OSM display name and now I am a guest."
-**Who:** the renamed user; any full user fixes it.
+**Goal:** "I changed my OSM display name — what happens in OSMBC?"
+**Who:** the renamed user.
 **Steps:**
-1. Log in with the new name. OSMBC creates a **new guest account**.
-2. Ask a full user to set **Access** to `full` on the new account.
+1. Log in as usual. OSMBC knows you by your OSM user number, not only by the name, so you land in your **old account** with your access, settings and history.
+2. Your profile page shows "On OpenStreetMap your name is now …". Nothing else changes: you keep working under the old name.
+3. Optional: to work under the new name, tick "I understand that my history stays under the old name" on your profile page and press **Switch to <new name>**.
 
 **Good to know:**
-- OSMBC finds users by their OSM display name. Your old work stays under the old name in the history.
-- The field **OSMUser** can't be changed once an account has logged in ("User already logged in, namechange not possible.").
+- The switch moves access, settings, picture and API key to the new name. The old account is locked and notes who replaced it.
+- What you did so far (articles, comments, reviews, history) **stays under the old name**; it is not renamed. Mentions of `@OldName` no longer reach you after the switch.
+- If OSMBC already has a user with the new name that has done something (or is a full user), the switch is refused: ask an admin.
+- The field **OSMUser** can't be changed by hand once an account has logged in ("User already logged in, namechange not possible.").
 
 ### G-0-EMAIL — Enter and confirm my e-mail
 **Goal:** "OSMBC shows a red bar about my e-mail."
@@ -98,7 +101,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 - **Public Profile** / **Public Markdown**: a public page about you. Only you can change it.
 
 **Good to know:**
-- A save can fail with "User … avatar could not be loaded (503)." That is openstreetmap.org not answering, not your change. Try again later.
+- Your picture is the one of your OpenStreetMap profile. OSMBC takes it at login; after changing it on OSM, log out and in again.
 - Only you can change your e-mail and Public Profile.
 
 ### G-0-NOTIFY — Choose my notifications
@@ -732,7 +735,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-39 — Why can't I log in, or why am I logged out?** A failed OSM login returns silently to the login page (retry, delete cookies). "has no access rights. Please contact …" = account blocked (ask a full user). "User … does not exist" = guest creation is off (admin). A login loop can be a duplicate account (admin). Long idle time ends the session. Domain / config / technical.
 
-**W-40 — Why is my access still guest?** Nobody set you to `full` yet, or you renamed your OSM account (new guest account, G-0-NAMECHANGE), or an admin setting overrides the stored access. Reload after the change. Fix: any full user; an admin for the override. Domain / config.
+**W-40 — Why is my access still guest?** Nobody set you to `full` yet, or an admin setting overrides the stored access. Reload after the change. Fix: any full user; an admin for the override. Domain / config.
 
 **W-41 — Why can't I change my OSM name, or another user's e-mail or public profile?** The OSM name is fixed after the first login. E-mail and Public Profile can only be changed by that user. By design.
 
@@ -740,7 +743,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-43 — Why does the e-mail link say "No Validation pending"?** You clicked it twice: the first click worked. "Wrong Validation Code" = use the newest mail. "Wrong User" = log in as yourself. Fix: you. Domain.
 
-**W-44 — Why did my profile save fail with "avatar could not be loaded"?** openstreetmap.org did not answer; unrelated to your change. Retry later. Technical.
+**W-44 — Why does OSMBC send me back to the login page after I logged in at OpenStreetMap?** OSMBC refused the login: the OSMBC user with your OSM name belongs to a different OSM account (someone had this name before you and renamed). OSMBC does not hand an account over by its name. Fix: an admin (the server log names the reason). Domain.
 
 **W-45 — Why does switching language or a view option do nothing?** The request failed silently. Reload, retry. Technical.
 
@@ -764,7 +767,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-55 — Why are country flag and town empty for some events in the calendar?** OSMBC could not look up the place: Nominatim (the OSM place search) asked to slow down, then OSMBC waits an hour. Online events have no place and are always empty there. A yellow hint below the field or an `OSMCAL` comment names the missing events. Fix: you, click **(Re)Generate Calendar** later and save. Technical.
 
-**W-56 — Why do I see a grey figure instead of a profile picture?** OSMBC does not know the person's OpenStreetMap picture yet (it looks it up in the background, the next page shows it), the person has none on OSM, or openstreetmap.org did not answer. Fix: nobody; reload later. Technical.
+**W-56 — Why do I see a grey figure instead of a profile picture?** The person has no picture on OpenStreetMap, has not logged in since OSMBC started taking pictures from the login, or is a service user (`OSMCAL`, `ClaudeAI`, DeepL). A changed picture appears after the person's next login. Fix: nobody. Technical.
 
 ---
 
