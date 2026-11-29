@@ -1,6 +1,6 @@
 {
   "name": "osmbc",
-  "version": "4.11.2",
+  "version": "4.12.0",
   "private": false,
   "license": "MIT",
   "type": "module",
