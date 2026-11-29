@@ -99,6 +99,14 @@ class UserPage extends Page {
     await this._waitForNewPage();
   }
 
+  // text of the hint "On OpenStreetMap your name is now …", null without hint
+  async getOsmNameChangedHint() {
+    await this.assertPage();
+    const hints = await this._driver.findElements(By.id("osmNameChanged"));
+    if (hints.length === 0) return null;
+    return hints[0].getText();
+  }
+
   async getUserName() {
     await this.assertPage();
     const ele = await this._driver.findElement(By.xpath("//h1[1]"));
