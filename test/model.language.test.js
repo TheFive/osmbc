@@ -23,5 +23,11 @@ describe("model/language", function() {
     should(language.deeplProFormality("DE")).eql("less");
     bddone();
   });
+  it("should return the ISO code: isoCode, else DeepL target, else the id", function () {
+    should(language.isoCode("ES")).eql("es-es");
+    should(language.isoCode("FR")).eql("fr-paris");
+    should(language.isoCode("PT-PT")).eql("pt-pt");
+    should(language.isoCode("DE")).eql("de");
+    should(language.isoCode("XX")).eql("xx");
+  });
 });
-

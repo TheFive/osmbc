@@ -8,65 +8,10 @@ import configModule from "../model/config.js";
 import config from "../config.js";
 import language from "../model/language.js";
 
-import InternalCache from "../util/internalCache.js";
-
-const nominatimCache = new InternalCache({ file: "nominatim.cache", stdTTL: 21 * 24 * 60 * 60, checkperiod: 24 * 60 * 60 });
+import { lookupPlace, townName, townFromAddress, startPlacePrefill, stopPlacePrefill, forTestOnly as placesForTest } from "./calendarPlaces.js";
 
 const osmbcDateFormat = config.getValue("CalendarDateFormat", { mustExist: true });
 
-
-// Nominatim puts the place name into the field that matches its place=* tag,
-// largest first. Only big cities are place=city (e.g. Fulda is place=town).
-const townFields = ["city", "town", "village", "municipality"];
-
-/**
- * Picks the place name from a Nominatim reverse geocoding address.
- * @param {object|undefined} address the `address` object of a Nominatim answer
- * @returns {string} the name of the city, town, village or municipality, "" if none
- */
-function townFromAddress(address) {
-  if (!address) return "";
-  const field = townFields.find((f) => address[f]);
-  return field ? address[field] : "";
-}
-
-// Nominatim usage policy: at most one request per second, identify the app.
-// https://operations.osmfoundation.org/policies/nominatim/
-const nominatimUserAgent = "OSMBC Calendar Generator (https://github.com/TheFive/osmbc)";
-let nominatimDelayMs = 1000;
-let nominatimQueue = Promise.resolve();
-let lastNominatimCall = -Infinity;
-
-// Nominatim answers 429 as a warning before it blocks an IP for longer
-// (403, formerly 509). After such an answer OSMBC asks nothing for an hour.
-const nominatimBackoffStatus = [403, 429, 509];
-const nominatimBackoffMs = 60 * 60 * 1000;
-let nominatimPausedUntil = -Infinity;
-
-function nominatimPaused() {
-  return performance.now() < nominatimPausedUntil;
-}
-
-/**
- * Runs Nominatim calls one after the other with at least `nominatimDelayMs`
- * between them, also across languages generated at the same time.
- * Uses performance.now(), as tests mock Date.
- * @param {Function} fn async function doing one request
- * @returns {Promise<*>} the result of fn
- */
-function throttledNominatim(fn) {
-  const run = nominatimQueue.then(async () => {
-    const wait = lastNominatimCall + nominatimDelayMs - performance.now();
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    try {
-      return await fn();
-    } finally {
-      lastNominatimCall = performance.now();
-    }
-  });
-  nominatimQueue = run.catch(() => {});
-  return run;
-}
 
 async function loadEvents() {
   const url = "https://osmcal.org/api/v2/events/";
@@ -83,49 +28,23 @@ async function loadEvents() {
   return json;
 }
 
-async function reverseGeocode(event, lang) {
-  const requestString = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=" + encodeURI(event.location.coords[1]) +
-    "&lon=" + encodeURI(event.location.coords[0]) +
-    "&accept-language=" + lang;
-
-  let loc = nominatimCache.get(requestString);
-  if (loc !== undefined) return loc;
-  if (nominatimPaused()) return undefined;
-  try {
-    const request = await throttledNominatim(function () {
-      // checked again here: an earlier request in the queue may have started the pause
-      if (nominatimPaused()) return Promise.resolve({ data: undefined });
-      return axios.get(requestString, { timeout: 10000, headers: { "User-Agent": nominatimUserAgent } });
-    });
-    loc = request.data;
-  } catch (err) {
-    const status = (err.response) ? err.response.status : err.code;
-    config.logger.error(`Calendar: Nominatim lookup failed (${status}) for "${event.name}"`);
-    if (nominatimBackoffStatus.includes(status)) {
-      nominatimPausedUntil = performance.now() + nominatimBackoffMs;
-      config.logger.error("Calendar: Nominatim asks to slow down, no lookups for one hour; places not in the cache stay empty");
-    }
-    return undefined;
-  }
-  if (loc && !loc.error) nominatimCache.set(requestString, loc);
-  return loc;
-}
-
 /**
- * Adds town, country, country_code and venue from Nominatim to the events.
- * Call it for the events that are shown only: Nominatim allows one request
- * per second.
+ * Adds town (in the calendar's language), country, country_code and venue
+ * to the events, from the place cache or Nominatim. Call it for the events
+ * that are shown only: Nominatim allows one request per second.
  * @param {Array<object>} events OSMCal events, changed in place
- * @param {string} lang language for the place names
+ * @param {string} lang language id of the calendar
  */
 async function addLocations(events, lang) {
+  const isoCode = language.isoCode(lang);
   for (const event of events) {
     if (!event.location) continue;
     if (!event.location.coords) continue;
-    const loc = await reverseGeocode(event, lang);
-    event.town = townFromAddress(loc && loc.address);
-    if (loc && loc.address && loc.address.country) event.country = loc.address.country;
-    if (loc && loc.address && loc.address.country_code) event.country_code = loc.address.country_code;
+    const place = await lookupPlace(event.location.coords, event.name);
+    const address = place && place.address;
+    event.town = townName(place, isoCode);
+    if (address && address.country) event.country = address.country;
+    if (address && address.country_code) event.country_code = address.country_code;
     if (event.location.venue) event.venue = event.location.venue;
   }
 }
@@ -327,11 +246,21 @@ export const forTestOnly = {};
 forTestOnly.filterEvent = filterEvent;
 forTestOnly.enrichData = enrichData;
 forTestOnly.townFromAddress = townFromAddress;
-forTestOnly.setNominatimDelay = function (ms) { nominatimDelayMs = ms; };
-forTestOnly.resetNominatimPause = function () { nominatimPausedUntil = -Infinity; };
+forTestOnly.setNominatimDelay = placesForTest.setMinSpacing;
+forTestOnly.resetNominatimPause = placesForTest.resetPause;
+forTestOnly.clearPlaceCache = placesForTest.clearCache;
+
+/**
+ * Starts the nightly fill of the place cache from the OSMCal event list.
+ */
+function startCalendarPrefill() {
+  startPlacePrefill(loadEvents);
+}
 
 const osmcalLoader = {
   getEventMd: getEventMd,
+  startCalendarPrefill: startCalendarPrefill,
+  stopCalendarPrefill: stopPlacePrefill,
   getEventMdCb: getEventMdCb,
   forTestOnly: forTestOnly
 

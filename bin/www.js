@@ -22,6 +22,7 @@ import configModule from "../model/config.js";
 import { startTransitionScheduler, stopTransitionScheduler } from "../model/blogTransitionScheduler.js";
 import userModule from "../model/user.js";
 import linkModule from "../model/link.js";
+import osmcalLoader from "../model/osmcalLoader.js";
 import messageCenter from "../notification/messageCenter.js";
 import { initialiseMailReceiver } from "../notification/mailReceiver.js";
 import { initialiseSlackReceiver } from "../notification/slackReceiver.js";
@@ -121,6 +122,7 @@ function initialiseServer() {
 function shutdown(signal) {
   config.logger.info(`Received a stoprequest (${signal})`);
   stopTransitionScheduler();
+  osmcalLoader.stopCalendarPrefill();
   server.stop();
   process.exit();
 }
@@ -153,6 +155,9 @@ function startSlackReceiver(param, callback) {
 
 function startBlogTimer(param, callback) {
   debug("startBlogTimer");
+
+  // fills the calendar place cache at night, own switch CalendarPlaceCache.enabled
+  osmcalLoader.startCalendarPrefill();
 
   const transitionConfig = config.getValue("Transition", { default: {} }) || {};
   if (transitionConfig.enabled === false || transitionConfig.enabled === "false") return callback();

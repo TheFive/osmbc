@@ -13,7 +13,7 @@ let langMap = null;
 let lid = null;
 
 class Language {
-  constructor(lid, displayShort, displayLong, localeString, deeplProSource, deeplProTarget, deepProFormality, wpExportName) {
+  constructor(lid, displayShort, displayLong, localeString, deeplProSource, deeplProTarget, deepProFormality, wpExportName, isoCode) {
     this.lid = lid;
     this.displayShort = displayShort;
     this.displayLong = displayLong;
@@ -22,6 +22,7 @@ class Language {
     this.deeplProTarget = deeplProTarget;
     this.deeplProFormality = deepProFormality;
     this.wpExportName = wpExportName;
+    this.isoCode = isoCode;
   }
   // get displayShort() {return displayShort};
   // get displayLong() {return displayLong};
@@ -46,7 +47,7 @@ function initialise() {
     if (!dll) dll = lang.id;
     let dls = lang.displayShort;
     if (!dls) dls = lang.id;
-    langMap[lang.lid.toUpperCase()] = new Language(lang.lid, dls, dll, ml, lang.deeplProSource, lang.deeplProTarget, lang.deeplProFormality, lang.wpExportName);
+    langMap[lang.lid.toUpperCase()] = new Language(lang.lid, dls, dll, ml, lang.deeplProSource, lang.deeplProTarget, lang.deeplProFormality, lang.wpExportName, lang.isoCode);
     lid.push(lang.lid);
   });
 }
@@ -99,6 +100,21 @@ function wpExportName(lang) {
   return result;
 }
 
+/**
+ * The ISO language code of a language, e.g. for OSM names (`name:<code>`).
+ * The language ids are no ISO codes (CZ, JP). Order: `isoCode` from the
+ * `languages` config, else the DeepL target code (ISO based, already
+ * checked by working translations), else the id itself.
+ * @param {string} lang language id, e.g. "CZ"
+ * @returns {string} lower case code, e.g. "cs", "pt-pt"
+ */
+function isoCode(lang) {
+  if (langMap === null) initialise();
+  const l = langMap[lang.toUpperCase()];
+  if (l && l.isoCode) return l.isoCode.toLowerCase();
+  if (l && l.deeplProTarget) return l.deeplProTarget.toLowerCase();
+  return lang.toLowerCase();
+}
 
 /**
  * Check a language id before it becomes part of a field name
@@ -123,7 +139,8 @@ const language = {
   deeplProSourceLang: deeplProSourceLang,
   deeplProTargetLang: deeplProTargetLang,
   deeplProFormality: deeplProFormality,
-  wpExportName: wpExportName
+  wpExportName: wpExportName,
+  isoCode: isoCode
 
 };
 
