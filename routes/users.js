@@ -13,6 +13,7 @@ import config from "../config.js";
 import language from "../model/language.js";
 
 import userModule from "../model/user.js";
+import { switchToOsmName } from "../model/osmNameSwitch.js";
 import logModule from "../model/logModule.js";
 import blogRenderer from "../render/BlogRenderer.js";
 import { generateUserPage } from "../genstaticpage/user_gen.js";
@@ -233,6 +234,26 @@ function renderUserId(req, res, next) {
   );
 }
 
+/**
+ * "Switch to new name" on the own profile page: moves the account to the
+ * user's new OpenStreetMap name (see model/osmNameSwitch.js) and logs the
+ * session in as the new user.
+ */
+function postSwitchOsmName(req, res, next) {
+  debug("postSwitchOsmName");
+  userModule.findById(req.params.user_id, function (err, user) {
+    if (err) return next(err);
+    if (!user || !user.id) return next(Object.assign(new Error("User not found"), { status: 404 }));
+    switchToOsmName(user, req.user, function (err, newUser) {
+      if (err) return next(err);
+      req.login({ displayName: newUser.OSMUser }, function (err) {
+        if (err) return next(err);
+        return res.redirect(config.htmlRoot() + "/usert/" + newUser.id);
+      });
+    });
+  });
+}
+
 function postUserId(req, res, next) {
   debug("postUserId");
   const id = req.params.user_id;
@@ -361,6 +382,7 @@ router.get("/list", auth.checkRole("full"), renderList);
 router.get("/create", auth.checkRole("full"), createUser);
 router.get("/createApiKey", auth.checkRole("full"), createApiKey);
 router.get("/:user_id", auth.checkRole(["full", "guest"]), renderUserId);
+router.post("/:user_id/switchOsmName", auth.checkRole(["full", "guest"]), postSwitchOsmName);
 router.post("/:user_id", auth.checkRole(["full", "guest"]), postUserId);
 
 
