@@ -6,7 +6,7 @@ import should from "should";
 
 import {
   WikiStore, WikiError, isValidPageId, validateMediaPath, validateMediaContent, blobHash,
-  splitFrontMatter, pageAllowsAccess, userHasAccess
+  splitFrontMatter, pageAllowsAccess, userHasAccess, helpBotState
 } from "../wiki/wikiStore.js";
 
 const pngBytes = (...rest) => Buffer.from([0x89, 0x50, 0x4e, 0x47, ...rest]);
@@ -76,6 +76,13 @@ describe("wiki/wikiStore", function() {
       should(pageAllowsAccess({ access: "full" }, "full")).be.true();
       should(pageAllowsAccess({ access: "full" }, "guest")).be.false();
       should(pageAllowsAccess({}, "guest")).be.true();
+    });
+    it("should tell whether the help bot uses a page", function() {
+      should(helpBotState({ helpbot: true })).eql("used");
+      should(helpBotState({ helpbot: true, access: "full" })).eql("restricted");
+      should(helpBotState({ helpbot: "yes" })).be.null();
+      should(helpBotState({})).be.null();
+      should(helpBotState(undefined)).be.null();
     });
     it("should give access by level or by OSM user name", function() {
       const full = { OSMUser: "Alice", access: "full" };

@@ -86,6 +86,22 @@ access: full
 Such a page is hidden from everyone without full access (also in the page
 list, the search and old versions), whatever `readAccess` says.
 
+The help bot reads only pages marked for it:
+
+```markdown
+---
+helpbot: true
+---
+# The Blog Views
+```
+
+Mark only pages that describe how to use OSMBC and that are up to date:
+the bot repeats them to new editors and links them in its answers. The
+page shows the badge "used by the help bot", the editor a hint, the page
+list the badge and the number of marked pages. A page with
+`access: full` is never used (badge "help bot: ignored"), because the
+bot's answers are visible to everyone. Remove the line to take a page out.
+
 ## 4. Pages
 
 - **Names:** a page is a file `<name>.md`, folders group pages

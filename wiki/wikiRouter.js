@@ -16,7 +16,7 @@
 
 import express from "express";
 import {
-  WikiError, isValidPageId, pageAllowsAccess, splitFrontMatter, userHasAccess, validateMediaPath
+  WikiError, helpBotState, isValidPageId, pageAllowsAccess, splitFrontMatter, userHasAccess, validateMediaPath
 } from "./wikiStore.js";
 import wikiMarkdownPlugin from "./wikiMarkdown.js";
 import { htmlLineDiff } from "./wikiDiff.js";
@@ -205,6 +205,7 @@ export function createWikiRouter(options) {
       title: page ? page.title : id.split("/").pop(),
       isNew: !page,
       markdown: page ? page.markdown : "",
+      helpBot: page ? helpBotState(page.frontMatter) : null,
       baseBlob: page ? page.blob : "",
       message: "",
       breadcrumbs: breadcrumbs(basePath, id),
@@ -218,9 +219,11 @@ export function createWikiRouter(options) {
 
   router.get("/", canRead, wrap(async (req, res) => {
     const pages = (await store.listPages()).filter(p => pageAllowsAccess(p.frontMatter, req.user.access));
+    for (const p of pages) p.helpBot = helpBotState(p.frontMatter);
     renderView(req, res, "index", {
       groups: groupByNamespace(pages),
       pageCount: pages.length,
+      helpBotCount: pages.filter(p => p.helpBot === "used").length,
       folders: await existingFolders(),
       breadcrumbs: breadcrumbs(basePath, null)
     });
@@ -420,6 +423,7 @@ export function createWikiRouter(options) {
       toc,
       frontMatter: page.frontMatter,
       frontMatterError: page.frontMatterError,
+      helpBot: helpBotState(page.frontMatter),
       saved: "saved" in req.query,
       exists: true,
       breadcrumbs: breadcrumbs(basePath, id),

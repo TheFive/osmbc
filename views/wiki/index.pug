@@ -21,7 +21,10 @@ block content
             button.btn.btn-primary#wikiNewSubmit(type="submit") New page
         div.form-text a-z, 0-9, _ and -. For a new folder write it in front of the name: new_folder/page_name.
     +wikiSearch(wikiBase, "")
-    p.text-muted #{pageCount} pages
+    p.text-muted
+      | #{pageCount} pages
+      if helpBotCount
+        | , #{helpBotCount} used by the help bot
     each group in groups
       section.mb-3
         h2.h5.osmbc-wiki-namespace= group.namespace || "(top level)"
@@ -32,3 +35,6 @@ block content
               span.text-muted.small.ms-2=page.id
               if page.frontMatter && page.frontMatter.access === "full"
                 span.badge.text-bg-secondary.ms-2 only full users
+              if page.helpBot
+                span.ms-2
+                  +wikiHelpBotBadge(page.helpBot)

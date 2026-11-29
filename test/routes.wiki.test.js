@@ -51,6 +51,8 @@ describe("routes/wiki", function() {
     await store.savePage("sidebar", "* [Index](/wiki)\n* Sidebar entry\n", { user: "TheFive", baseBlob: "" });
     await store.savePage("osmbc/rules", "---\ntitle: Editorial rules\n---\n# Rules\n\n<b>no html</b>\n", { user: "TheFive", baseBlob: "" });
     await store.savePage("osmbc/user_mapping", "---\naccess: full\n---\n# Mapping\n\nsecret list\n", { user: "TheFive", baseBlob: "" });
+    await store.savePage("osmbc/blog_views", "---\nhelpbot: true\n---\n# Blog views\n", { user: "TheFive", baseBlob: "" });
+    await store.savePage("osmbc/bot_internal", "---\nhelpbot: true\naccess: full\n---\n# Internal\n", { user: "TheFive", baseBlob: "" });
   });
 
   after(function () {
@@ -104,6 +106,35 @@ describe("routes/wiki", function() {
       expectedStatusCode: HttpStatus.FORBIDDEN,
       expectedMessage: "OSM User >TestUserDenied< has no access rights"
     }));
+  });
+
+  describe("help bot mark", function() {
+    const used = "used by the help bot";
+    const ignored = "help bot: ignored (only full users)";
+    it("should show the badge on a marked page and not on others", async function () {
+      const res = await guest.get(wikiLink + "/osmbc/blog_views");
+      should(res.status).eql(HttpStatus.OK);
+      should(res.data).containEql(used);
+      const other = await guest.get(wikiLink + "/osmbc/rules");
+      should(other.data).not.containEql(used);
+    });
+    it("should mark a restricted page as ignored", async function () {
+      const res = await full.get(wikiLink + "/osmbc/bot_internal");
+      should(res.data).containEql(ignored);
+      should(res.data).not.containEql(used);
+    });
+    it("should count and mark the pages in the page list", async function () {
+      const res = await full.get(wikiLink);
+      should(res.data).containEql(", 1 used by the help bot");
+      should(res.data).containEql(used);
+      should(res.data).containEql(ignored);
+    });
+    it("should remind the editor of a marked page", async function () {
+      const res = await full.get(wikiLink + "/osmbc/blog_views?edit");
+      should(res.data).containEql("id=\"wikiHelpBotHint\"");
+      const other = await full.get(wikiLink + "/osmbc/rules?edit");
+      should(other.data).not.containEql("id=\"wikiHelpBotHint\"");
+    });
   });
 
   describe("GET /wiki/:page", function() {

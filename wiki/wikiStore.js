@@ -135,6 +135,19 @@ export function pageAllowsAccess(frontMatter, userAccess) {
   return true;
 }
 
+/**
+ * Whether the help bot may read a page, from its front matter.
+ * `helpbot: true` marks a page for the bot; a page restricted with
+ * `access: full` is never used, the bot's answers are visible to all.
+ * @param {object} frontMatter parsed front matter of the page
+ * @returns {"used"|"restricted"|null} "used" = the bot reads it,
+ *   "restricted" = marked but ignored, null = not marked
+ */
+export function helpBotState(frontMatter) {
+  if (!frontMatter || frontMatter.helpbot !== true) return null;
+  return frontMatter.access === "full" ? "restricted" : "used";
+}
+
 function requireText(markdown) {
   if (typeof markdown !== "string") throw invalid("Missing page text");
 }
