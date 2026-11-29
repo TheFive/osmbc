@@ -83,7 +83,7 @@
   },
   "model/osmcalLoader.js": {
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "jsdoc/require-jsdoc": {
       "count": 4
