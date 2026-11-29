@@ -1,9 +1,13 @@
+import fs from "fs";
+import os from "os";
+import path from "path";
 import should from "should";
 import sinon from "sinon";
 
 import testutil from "../testutil.js";
 import userModule from "../../model/user.js";
 import helpBot from "../../model/helpBot.js";
+import * as helpBotLog from "../../model/helpBotLog.js";
 import OsmbcApp from "../PageObjectModel/osmbcApp.js";
 
 function answer(text) {
@@ -51,6 +55,34 @@ for (const device of [undefined, "phone"]) {
       if (device) should(await page.tapTargetsTooSmall("#helpBotAsk, #helpBotNew")).eql([]);
       await page.startNewConversation();
       should(await page.getAnswers()).eql([]);
+    });
+
+    it("should save feedback on an answer when the field test logs", async function() {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "osmbc-uc-helpbot-"));
+      helpBotLog.setLogDirectory(dir);
+      try {
+        create.resolves(answer("Click **Save** at the top."));
+        await app.openHelpBotPage();
+        const page = app.getHelpBotPage();
+        await page.ask("How do I save my text?");
+        await page.giveFeedback(0, "down", ["too long"], "Only the button name, please");
+        if (device) should(await page.tapTargetsTooSmall(".osmbc-helpbot-rate, .osmbc-helpbot-send")).eql([]);
+        const entries = fs.readdirSync(dir).flatMap((f) => fs.readFileSync(path.join(dir, f), "utf8").trim().split("\n")).map((l) => JSON.parse(l));
+        should(entries.map((e) => e.type)).eql(["answer", "feedback"]);
+        should(entries[1]).containEql({ user: "TestUser", rating: "down", reasons: ["too long"], comment: "Only the button name, please" });
+        should(entries[1].id).eql(entries[0].id);
+      } finally {
+        helpBotLog.setLogDirectory(undefined);
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("should show no feedback buttons when nothing is logged", async function() {
+      create.resolves(answer("Click Save."));
+      await app.openHelpBotPage();
+      const page = app.getHelpBotPage();
+      await page.ask("How do I save my text?");
+      should(await page.hasFeedbackButtons()).be.false();
     });
 
     it("should keep the question and say why there is no answer", async function() {

@@ -42,6 +42,28 @@ export default class HelpBotPage extends StandardPage {
     return this._driver.executeScript("return document.getElementById('helpBotQuestion').value;");
   }
 
+  // feedback under answer number `index` (0 = first): rating "up"/"down",
+  // reasons (labels) and comment, then send and wait for "Thanks, saved."
+  async giveFeedback(index, rating, reasons = [], comment = "") {
+    const box = (await this._driver.findElements(By.css(".osmbc-helpbot-feedback")))[index];
+    await this.tap(await box.findElement(By.css(`.osmbc-helpbot-rate[data-rating="${rating}"]`)));
+    for (const reason of reasons) {
+      await this.tap(await box.findElement(By.css(`.osmbc-helpbot-reasons input[value="${reason}"]`)));
+    }
+    if (comment) {
+      const field = await box.findElement(By.css(".osmbc-helpbot-comment"));
+      await this.tap(field);
+      await field.sendKeys(comment);
+    }
+    await this.tap(await box.findElement(By.css(".osmbc-helpbot-send")));
+    const thanks = await box.findElement(By.css(".osmbc-helpbot-thanks"));
+    await this._driver.wait(async () => !(await thanks.getAttribute("class")).includes("d-none"), 5000, "feedback not saved");
+  }
+
+  async hasFeedbackButtons() {
+    return (await this._driver.findElements(By.css(".osmbc-helpbot-rate"))).length > 0;
+  }
+
   async startNewConversation() {
     await this.tap(await this._driver.findElement(By.css("#helpBotNew")));
   }

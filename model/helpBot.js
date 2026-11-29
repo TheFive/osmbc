@@ -21,6 +21,7 @@ import { getNavbarBlogs } from "./navbarBlogs.js";
 import { getNextActions } from "./blogTransitionScheduler.js";
 import { WikiStore, helpBotState, userHasAccess } from "../wiki/wikiStore.js";
 import { isVisibleForValue } from "../util/visibleFor.js";
+import { logAnswer } from "./helpBotLog.js";
 import { DEFAULT_FOOTER, PROMPT_TOKEN_WARNING, cleanAnswer, systemPrompt } from "./helpBotPrompt.js";
 
 const debug = _debug("OSMBC:model:helpBot");
@@ -265,7 +266,8 @@ function answerText(response) {
  *   [{ role: "user", content }, { role: "assistant", content }, …]
  * @param {object} [options] { summaryLanguage }: language code for a short
  *   summary under answers in other languages (Mattermost), default none
- * @returns {Promise<object>} { answer, footer, usage, cost }; errors
+ * @returns {Promise<object>} { id, answer, footer, usage, cost } (id for
+ *   the feedback, see model/helpBotLog.js); errors
  *   carry status 400 (input) or 503 (Claude not available)
  */
 async function ask(user, question, history = [], options = {}) {
@@ -294,12 +296,19 @@ async function ask(user, question, history = [], options = {}) {
     throw readableError(err);
   }
   logUsage(model, response.usage);
-  return {
-    answer: answerText(response),
-    footer: settings.footer ?? DEFAULT_FOOTER,
+  const text = answerText(response);
+  const dollars = cost(model, response.usage);
+  const id = logAnswer({
+    user: user.OSMUser,
+    question: question.trim(),
+    answer: text,
+    turn: history.length / 2 + 1,
+    model: model,
     usage: response.usage,
-    cost: cost(model, response.usage)
-  };
+    cost: dollars,
+    wikiPages: pages.map((p) => p.id)
+  });
+  return { id: id, answer: text, footer: settings.footer ?? DEFAULT_FOOTER, usage: response.usage, cost: dollars };
 }
 
 const helpBot = {

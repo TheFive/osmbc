@@ -9,6 +9,7 @@ import helpBot from "../model/helpBot.js";
 import userModule from "../model/user.js";
 import { WikiStore } from "../wiki/wikiStore.js";
 import { cleanAnswer, systemPrompt } from "../model/helpBotPrompt.js";
+import * as helpBotLog from "../model/helpBotLog.js";
 import testutil from "./testutil.js";
 
 const silent = { info: () => {}, error: () => {} };
@@ -97,6 +98,7 @@ describe("model/helpBot", function() {
       should(request.messages[2].content).endWith("Where do I review?");
       should(request.system[1].text).containEql("The Review tab shows all texts.");
       should(request.system[1].text).not.containEql("secret");
+      should(result.id).be.a.String();
     });
     it("should refuse an empty question or a broken conversation (400)", async function () {
       await should(helpBot.ask(user, "  ")).be.rejectedWith({ status: 400 });
@@ -119,5 +121,42 @@ describe("model/helpBot", function() {
       should(helpBot.isVisibleFor({ OSMUser: "TestUser", access: "full" })).be.true();
       should(helpBot.isVisibleFor({ OSMUser: "Other", access: "full" })).be.false();
     });
+  });
+});
+
+describe("model/helpBotLog", function() {
+  let dir;
+  before(function () {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "osmbc-helpbot-log-"));
+  });
+  after(function () {
+    helpBotLog.setLogDirectory(undefined);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  function lines() {
+    return fs.readdirSync(dir).flatMap((f) => fs.readFileSync(path.join(dir, f), "utf8").trim().split("\n")).map((l) => JSON.parse(l));
+  }
+
+  it("should log nothing without logDirectory", function () {
+    helpBotLog.setLogDirectory(null);
+    should(helpBotLog.isLogging()).be.false();
+    should(helpBotLog.logAnswer({ user: "A", question: "q" })).be.a.String();
+    should(fs.readdirSync(dir)).eql([]);
+  });
+  it("should append answers and feedback as JSON lines in a monthly file", function () {
+    helpBotLog.setLogDirectory(dir);
+    const id = helpBotLog.logAnswer({ user: "A", question: "How?", answer: "So.", wikiPages: ["osmbc/x"] });
+    should(helpBotLog.logFeedback("A", { id: id, rating: "down", reasons: ["too long"], comment: " shorter " }, [id])).be.null();
+    should(fs.readdirSync(dir)).eql(["helpbot-" + new Date().toISOString().substring(0, 7) + ".jsonl"]);
+    const [answerLine, feedbackLine] = lines();
+    should(answerLine).containEql({ type: "answer", id: id, user: "A", question: "How?", answer: "So.", wikiPages: ["osmbc/x"] });
+    should(feedbackLine).containEql({ type: "feedback", id: id, user: "A", rating: "down", reasons: ["too long"], comment: "shorter" });
+  });
+  it("should refuse feedback on foreign answers and unknown values", function () {
+    helpBotLog.setLogDirectory(dir);
+    should(helpBotLog.logFeedback("A", { id: "x", rating: "up" }, ["y"])).have.property("status", 400);
+    should(helpBotLog.logFeedback("A", { id: "y", rating: "meh" }, ["y"])).have.property("status", 400);
+    should(helpBotLog.logFeedback("A", { id: "y", rating: "down", reasons: ["boring"] }, ["y"])).have.property("status", 400);
+    should(helpBotLog.logFeedback("A", { id: "y", rating: "up", comment: "x".repeat(1001) }, ["y"])).have.property("status", 400);
   });
 });

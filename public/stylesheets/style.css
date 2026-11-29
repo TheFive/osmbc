@@ -841,3 +841,7 @@ a.osmbc-wiki-missing {
 .osmbc-helpbot-answer > :last-child {
   margin-bottom: 0;
 }
+/* rating buttons under an answer: the emoji line is lower than text */
+.osmbc-mobile .osmbc-helpbot-rate {
+  min-height: 44px;
+}

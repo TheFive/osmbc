@@ -5,6 +5,7 @@ import HttpStatus from "http-status-codes";
 import config from "../config.js";
 import initialiseModules from "../util/initialise.js";
 import helpBot from "../model/helpBot.js";
+import * as helpBotLog from "../model/helpBotLog.js";
 import testutil from "./testutil.js";
 
 const baseLink = "http://localhost:" + config.getServerPort() + config.htmlRoot();
@@ -74,6 +75,18 @@ describe("router/helpbot", function() {
       const res = await client.post(baseLink + "/helpbot/ask", { question: "" });
       should(res.status).eql(HttpStatus.BAD_REQUEST);
       should(res.data.error).eql("Please type a question");
+    });
+    it("should take feedback only on answers of this session", async function () {
+      helpBotLog.setLogDirectory(null);
+      create.resolves({ stop_reason: "end_turn", content: [{ type: "text", text: "Click Save." }], usage: { input_tokens: 10, output_tokens: 5 } });
+      const client = await loggedIn("TestUser");
+      const asked = await client.post(baseLink + "/helpbot/ask", { question: "How do I save?" });
+      const ok = await client.post(baseLink + "/helpbot/feedback", { id: asked.data.id, rating: "up" });
+      should(ok.status).eql(HttpStatus.NO_CONTENT);
+      const other = await (await loggedIn("TestUser")).post(baseLink + "/helpbot/feedback", { id: asked.data.id, rating: "up" });
+      should(other.status).eql(HttpStatus.BAD_REQUEST);
+      should(other.data.error).eql("Unknown answer");
+      helpBotLog.setLogDirectory(undefined);
     });
     it("should not answer users outside visibleFor", async function () {
       const client = await loggedIn("Hallo");
