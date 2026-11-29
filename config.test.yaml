@@ -73,6 +73,7 @@ languages:
   - lid: ES
     displayLong: Spain
     displayShort: ES
+    isoCode: es
   - lid: PT-PT
     deeplProSource: PT
     deeplProTarget: PT-PT
