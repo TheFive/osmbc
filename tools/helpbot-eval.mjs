@@ -18,12 +18,10 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
 import { helpBotState, splitFrontMatter } from "../wiki/wikiStore.js";
+import { cleanAnswer, systemPrompt } from "../model/helpBotPrompt.js";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const repo = path.join(here, "..");
 const siteUrl = "https://osmbc.openstreetmap.de";
 
 // price per million tokens: input, output, cache read, cache write (5 min)
@@ -38,31 +36,6 @@ const runs = [
   { name: "haiku-both", model: "claude-haiku-5-5", sources: ["guide", "wiki"] },
   { name: "sonnet-both", model: "claude-sonnet-5-5", sources: ["guide", "wiki"] }
 ];
-
-const instructions = `You are the OSMBC help bot in the Mattermost team of weeklyOSM.
-OSMBC (OpenStreetMap Blog Collector) is the tool the weeklyOSM editors use
-to collect, write, translate, review and publish the weekly issue.
-People asking are mostly new editors with full access.
-
-How to answer:
-- Answer in the language of the question.
-- Short: a direct answer first, then at most a few numbered steps with the
-  exact button and menu names from the documents below.
-- Use only the documents below. If they do not answer the question, say so
-  plainly and suggest asking in the language channel or a contact person
-  from the wiki. Never invent buttons, menus, settings or rules.
-- Questions about editorial decisions (what to publish, wording, conflicts)
-  belong to the editors: give what the wiki says, if anything, and leave
-  the decision to them.
-- If the question reports a bug or something only an admin can change,
-  say so and recommend telling an admin.
-- Links: only link wiki pages from the page list below, with exactly the
-  URL given there. No other OSMBC or wiki links.
-- Answer the question only: no greeting, no reply to small talk, no
-  section IDs from the guide (like G-…, W-…) in the answer.
-- If a wiki page contradicts the guide about where to click, follow the
-  guide (it describes the current version) and mention that the wiki page
-  may be outdated.`;
 
 function parseArgs(argv) {
   const args = { limit: Infinity, dryRun: false };
@@ -112,24 +85,8 @@ function wikiPages(dir) {
   return pages;
 }
 
-function knowledge(sources, pages) {
-  const parts = [];
-  if (sources.includes("guide")) {
-    parts.push("<guide>\n" + fs.readFileSync(path.join(repo, "docs/helpbot/osmbc-guide.md"), "utf8") + "\n</guide>");
-    parts.push("<automatic_transitions>\n" + fs.readFileSync(path.join(repo, "docs/automatic-transitions.md"), "utf8") + "\n</automatic_transitions>");
-  }
-  if (sources.includes("wiki")) {
-    parts.push("<wiki_page_list>\n" + pages.map((p) => p.url).join("\n") + "\n</wiki_page_list>");
-    parts.push("<wiki>\n" + pages.map((p) => `<page url="${p.url}">\n${p.text}\n</page>`).join("\n") + "\n</wiki>");
-  }
-  return parts.join("\n\n");
-}
-
 function system(sources, pages) {
-  return [
-    { type: "text", text: instructions },
-    { type: "text", text: knowledge(sources, pages), cache_control: { type: "ephemeral" } }
-  ];
+  return systemPrompt({ guide: sources.includes("guide"), pages: sources.includes("wiki") ? pages : [] });
 }
 
 function cost(model, usage) {
@@ -153,7 +110,7 @@ async function ask(client, run, sys, q) {
     messages: [{ role: "user", content: q.question }]
   });
   const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
-  return { text: (response.stop_reason === "refusal") ? "[refusal]" : text, usage: response.usage };
+  return { text: (response.stop_reason === "refusal") ? "[refusal]" : cleanAnswer(text), usage: response.usage };
 }
 
 async function runOne(client, run, pages, questions) {

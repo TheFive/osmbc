@@ -13,6 +13,7 @@ import DraftContextRenderer, { DRAFT_MARKER, PLACEHOLDER_PREFIX } from "../rende
 import { CLAUDE_AI } from "./serviceUsers.js";
 import { BAD_REQUEST } from "http-status-codes";
 import { UNPUBLISHED } from "./specialCategories.js";
+import { isVisibleForValue } from "../util/visibleFor.js";
 
 const debug = _debug("OSMBC:model:firstDraft");
 
@@ -51,22 +52,6 @@ function setClient(c) {
 
 function active() {
   return (typeof firstDraftConfig.apiKey === "string" || typeof process.env.ANTHROPIC_API_KEY === "string");
-}
-
-// FirstDraftConfig.visibleFor, to roll the function out step by step:
-//   list of OSM user names   only these users
-//   "full"                   all full users
-//   "guest"                  all full and guest users
-//   missing, null, "", []    nobody
-// "full" and "guest" ignore case; any other value means nobody.
-function isVisibleForValue(visibleFor, user) {
-  if (!user) return false;
-  if (Array.isArray(visibleFor)) return visibleFor.indexOf(user.OSMUser) >= 0;
-  if (typeof visibleFor !== "string") return false;
-  const value = visibleFor.trim().toLowerCase();
-  if (value === "full") return user.access === "full";
-  if (value === "guest") return user.access === "full" || user.access === "guest";
-  return false;
 }
 
 function isVisibleFor(user) {

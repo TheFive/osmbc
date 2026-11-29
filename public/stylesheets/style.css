@@ -820,3 +820,24 @@ a.osmbc-wiki-missing {
 .osmbc-wiki-pageid {
   overflow-wrap: anywhere;
 }
+
+/* help bot chat page (views/helpbot.pug) */
+.osmbc-helpbot {
+  max-width: 50rem;
+}
+.osmbc-helpbot-question {
+  max-width: 85%;
+  padding: .5rem .75rem;
+  border-radius: .75rem;
+  background: var(--bs-primary-bg-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.osmbc-helpbot-answer {
+  padding: .5rem .75rem;
+  border-left: 3px solid var(--bs-info);
+  overflow-wrap: anywhere;
+}
+.osmbc-helpbot-answer > :last-child {
+  margin-bottom: 0;
+}

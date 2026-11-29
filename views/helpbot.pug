@@ -1,0 +1,26 @@
+extends layout
+
+//- Help bot chat (routes/helpbot.js, public/javascripts/helpbot.js). The
+//- conversation lives only in this page; nothing is stored.
+block content
+  .osmbc-helpbot.mx-auto
+    h1.h4.mb-1
+      span(aria-hidden="true") 🤖 
+      | Ask the help bot
+    p.text-muted.small.mb-3
+      | Answers come from an AI that reads the OSMBC guide and the wiki pages marked for it.
+      | They can be wrong — check before you act. Nothing of this conversation is stored.
+    div#helpBotConversation.d-flex.flex-column.gap-3.mb-3(aria-live="polite")
+    div.alert.alert-danger.d-none#helpBotError(role="alert")
+    form#helpBotForm(data-ask-url=layout.htmlroot + "/helpbot/ask")
+      label.form-label(for="helpBotQuestion") Your question (any language)
+      textarea.form-control.mb-2#helpBotQuestion(name="question" rows="3" maxlength="2000" required)
+      div.d-flex.flex-wrap.gap-2.align-items-center
+        span.text-muted.small.me-auto.d-none#helpBotWait
+          span.spinner-border.spinner-border-sm.me-2(aria-hidden="true")
+          | The help bot is thinking …
+        button.btn.btn-outline-secondary#helpBotNew(type="button") New conversation
+        button.btn.btn-primary#helpBotAsk(type="submit") Ask
+
+block append scripts_to_load
+  script(src=layout.htmlroot + "/javascripts/helpbot.js?osmbc_v=" + layout.osmbc_version)
