@@ -30,6 +30,41 @@ class Language {
 }
 
 
+const languageNames = new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
+
+/**
+ * Whether a code is a language code Node's ICU knows (cs, ja, pt-PT), so
+ * that "cz" or "jp" are found at start.
+ * @param {string} code language code
+ * @returns {boolean} true for a known language code
+ */
+function isKnownIsoCode(code) {
+  try {
+    return languageNames.of(code) !== undefined;
+  } catch (err) {
+    return false;
+  }
+}
+
+/**
+ * The codes of one `languages` entry. ISO is the standard: `isoCode`
+ * (default: the lid in lower case), DeepL codes derived from it unless
+ * set, as DeepL uses ISO codes in upper case (source without region).
+ * Without `isoCode` DeepL gets the lid as before.
+ * @param {object} entry entry of the `languages` config
+ * @returns {{isoCode: string, deeplProSource: string, deeplProTarget: string}} the codes
+ */
+function resolveCodes(entry) {
+  const iso = (entry.isoCode || entry.lid).toLowerCase();
+  const fromIso = entry.isoCode ? iso.toUpperCase() : entry.lid.toUpperCase();
+  const sourceFromIso = entry.isoCode ? iso.split("-")[0].toUpperCase() : entry.lid.toUpperCase();
+  return {
+    isoCode: iso,
+    deeplProSource: entry.deeplProSource || sourceFromIso,
+    deeplProTarget: entry.deeplProTarget || fromIso
+  };
+}
+
 function initialise() {
   debug("initialise");
   assert(langMap === null);
@@ -47,7 +82,11 @@ function initialise() {
     if (!dll) dll = lang.id;
     let dls = lang.displayShort;
     if (!dls) dls = lang.id;
-    langMap[lang.lid.toUpperCase()] = new Language(lang.lid, dls, dll, ml, lang.deeplProSource, lang.deeplProTarget, lang.deeplProFormality, lang.wpExportName, lang.isoCode);
+    const codes = resolveCodes(lang);
+    if (!isKnownIsoCode(codes.isoCode)) {
+      config.logger.warn(`Language ${lang.lid}: '${codes.isoCode}' is no ISO language code, set isoCode in the languages config (e.g. cs, ja)`);
+    }
+    langMap[lang.lid.toUpperCase()] = new Language(lang.lid, dls, dll, ml, codes.deeplProSource, codes.deeplProTarget, lang.deeplProFormality, lang.wpExportName, codes.isoCode);
     lid.push(lang.lid);
   });
 }
@@ -102,18 +141,15 @@ function wpExportName(lang) {
 
 /**
  * The ISO language code of a language, e.g. for OSM names (`name:<code>`).
- * The language ids are no ISO codes (CZ, JP). Order: `isoCode` from the
- * `languages` config, else the DeepL target code (ISO based, already
- * checked by working translations), else the id itself.
+ * `isoCode` from the `languages` config, else the id (CZ and JP are no ISO
+ * codes: they need `isoCode`, a warning at start says so).
  * @param {string} lang language id, e.g. "CZ"
  * @returns {string} lower case code, e.g. "cs", "pt-pt"
  */
 function isoCode(lang) {
   if (langMap === null) initialise();
   const l = langMap[lang.toUpperCase()];
-  if (l && l.isoCode) return l.isoCode.toLowerCase();
-  if (l && l.deeplProTarget) return l.deeplProTarget.toLowerCase();
-  return lang.toLowerCase();
+  return (l) ? l.isoCode : lang.toLowerCase();
 }
 
 /**
@@ -140,7 +176,8 @@ const language = {
   deeplProTargetLang: deeplProTargetLang,
   deeplProFormality: deeplProFormality,
   wpExportName: wpExportName,
-  isoCode: isoCode
+  isoCode: isoCode,
+  forTestOnly: { resolveCodes, isKnownIsoCode }
 
 };
 
