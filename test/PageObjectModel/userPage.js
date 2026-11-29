@@ -107,6 +107,13 @@ class UserPage extends Page {
     return hints[0].getText();
   }
 
+  // confirm and press "Switch to <new name>", wait for the new user's page
+  async switchToOsmName() {
+    await this.assertPage();
+    await this._safeClick(await this._driver.findElement(By.id("confirmOsmNameSwitch")));
+    await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("switchOsmName")));
+  }
+
   async getUserName() {
     await this.assertPage();
     const ele = await this._driver.findElement(By.xpath("//h1[1]"));

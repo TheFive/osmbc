@@ -39,6 +39,16 @@ block content
       | . In OSMBC you keep working as
       b= " " + usershown.OSMUser
       | , with your whole history.
+      form.mt-2(action=`${layout.htmlroot}/usert/${usershown.id}/switchOsmName` method="post")
+        p.mb-2
+          | You can switch OSMBC to your new name. Your access and settings move along.
+          | What you did so far (articles, comments, reviews, history) stays under
+          b= " " + usershown.OSMUser
+          | , and mentions of @#{usershown.OSMUser} no longer reach you.
+        .form-check.mb-2
+          input.form-check-input#confirmOsmNameSwitch(type="checkbox" required)
+          label.form-check-label(for="confirmOsmNameSwitch") I understand that my history stays under the old name
+        button.btn.btn-outline-primary#switchOsmName(type="submit")= "Switch to " + usershown.osmDisplayName
 
   p="OpenStreetMap User Links: "
     a(href="https://www.openstreetmap.org/user/" + osmName class=layout.mobileView ? "btn btn-link osmbc-tap-square" : undefined aria-label="OSM profile" title="OSM profile")
