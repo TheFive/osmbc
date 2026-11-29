@@ -109,12 +109,13 @@ describe("routes/wiki", function() {
   });
 
   describe("help bot mark", function() {
-    const used = "used by the help bot";
-    const ignored = "help bot: ignored (only full users)";
+    const used = "help bot source";
+    const ignored = "help bot: ignored";
     it("should show the badge on a marked page and not on others", async function () {
       const res = await guest.get(wikiLink + "/osmbc/blog_views");
       should(res.status).eql(HttpStatus.OK);
       should(res.data).containEql(used);
+      should(res.data).containEql("href=\"" + config.htmlRoot() + "/help/wiki-helpbot\"");
       const other = await guest.get(wikiLink + "/osmbc/rules");
       should(other.data).not.containEql(used);
     });
@@ -123,17 +124,29 @@ describe("routes/wiki", function() {
       should(res.data).containEql(ignored);
       should(res.data).not.containEql(used);
     });
-    it("should count and mark the pages in the page list", async function () {
+    it("should count the marked pages and link to them", async function () {
       const res = await full.get(wikiLink);
-      should(res.data).containEql(", 1 used by the help bot");
-      should(res.data).containEql(used);
-      should(res.data).containEql(ignored);
+      should(res.data).containEql("1 help bot source<");
+      should(res.data).containEql("1 ignored");
+      const filtered = await full.get(wikiLink + "?helpbot=1");
+      should(filtered.data).containEql("2 pages marked for the help bot");
+      should(filtered.data).containEql("osmbc/blog_views");
+      should(filtered.data).containEql("osmbc/bot_internal");
+      should(filtered.data).not.containEql("osmbc/rules");
     });
     it("should remind the editor of a marked page", async function () {
       const res = await full.get(wikiLink + "/osmbc/blog_views?edit");
-      should(res.data).containEql("id=\"wikiHelpBotHint\"");
+      should(res.data).containEql("The help bot repeats this page");
+      const restricted = await full.get(wikiLink + "/osmbc/bot_internal?edit");
+      should(restricted.data).containEql("hides it: the bot's answers are public");
       const other = await full.get(wikiLink + "/osmbc/rules?edit");
       should(other.data).not.containEql("id=\"wikiHelpBotHint\"");
+    });
+    it("should explain the mark at /help/wiki-helpbot", async function () {
+      const res = await guest.get(baseLink + "/help/wiki-helpbot");
+      should(res.status).eql(HttpStatus.OK);
+      should(res.data).containEql("Pages for the help bot");
+      should(res.data).containEql("helpbot: true");
     });
   });
 

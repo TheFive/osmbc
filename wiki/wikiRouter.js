@@ -220,10 +220,14 @@ export function createWikiRouter(options) {
   router.get("/", canRead, wrap(async (req, res) => {
     const pages = (await store.listPages()).filter(p => pageAllowsAccess(p.frontMatter, req.user.access));
     for (const p of pages) p.helpBot = helpBotState(p.frontMatter);
+    const helpBotOnly = "helpbot" in req.query;
+    const shown = helpBotOnly ? pages.filter(p => p.helpBot) : pages;
     renderView(req, res, "index", {
-      groups: groupByNamespace(pages),
-      pageCount: pages.length,
+      groups: groupByNamespace(shown),
+      pageCount: shown.length,
+      helpBotOnly,
       helpBotCount: pages.filter(p => p.helpBot === "used").length,
+      helpBotIgnored: pages.filter(p => p.helpBot === "restricted").length,
       folders: await existingFolders(),
       breadcrumbs: breadcrumbs(basePath, null)
     });

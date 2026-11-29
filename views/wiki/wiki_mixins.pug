@@ -19,9 +19,16 @@ mixin wikiSearch(wikiBase, query)
     button.btn.btn-outline-secondary(type="submit" aria-label="Search")
       i.fa.fa-search
 
-//- help bot mark of a page (front matter "helpbot: true"), see docs/wiki.md
-mixin wikiHelpBotBadge(state)
-  if state === "used"
-    span.badge.text-bg-info.osmbc-wiki-helpbot(title="The help bot (fixme) reads this page and links it in its answers") 🤖 used by the help bot
-  else if state === "restricted"
-    span.badge.text-bg-warning.osmbc-wiki-helpbot(title="Marked with helpbot: true, but only full users may read it, so the help bot ignores it") 🤖 help bot: ignored (only full users)
+//- help bot mark of a page (front matter "helpbot: true"); links to the
+//- explanation, docs/wiki.md section 8 (served at /help/wiki-helpbot)
+mixin wikiHelpBotBadge(state, htmlroot)
+  if state
+    a.osmbc-wiki-helpbot.text-decoration-none(href=htmlroot + "/help/wiki-helpbot")
+      if state === "used"
+        span.badge.text-bg-info
+          span(aria-hidden="true") 🤖 
+          | help bot source
+      else
+        span.badge.text-bg-warning
+          span(aria-hidden="true") 🤖 
+          | help bot: ignored

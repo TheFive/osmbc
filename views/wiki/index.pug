@@ -21,10 +21,18 @@ block content
             button.btn.btn-primary#wikiNewSubmit(type="submit") New page
         div.form-text a-z, 0-9, _ and -. For a new folder write it in front of the name: new_folder/page_name.
     +wikiSearch(wikiBase, "")
-    p.text-muted
-      | #{pageCount} pages
-      if helpBotCount
-        | , #{helpBotCount} used by the help bot
+    p.text-muted#wikiPageCount
+      if helpBotOnly
+        | #{pageCount} pages marked for the help bot · 
+        a(href=wikiBase) all pages
+      else
+        | #{pageCount} pages
+        if helpBotCount || helpBotIgnored
+          | , 
+          a#wikiHelpBotFilter(href=wikiBase + "?helpbot=1") #{helpBotCount} help bot #{helpBotCount === 1 ? "source" : "sources"}
+          if helpBotIgnored
+            | , 
+            span.text-warning-emphasis.fw-semibold #{helpBotIgnored} ignored
     each group in groups
       section.mb-3
         h2.h5.osmbc-wiki-namespace= group.namespace || "(top level)"
@@ -32,9 +40,9 @@ block content
           each page in group.pages
             li.mb-1
               a(href=wikiBase + "/" + page.id)=page.title
-              span.text-muted.small.ms-2=page.id
+              span.text-muted.small.ms-2.osmbc-wiki-pageid=page.id
               if page.frontMatter && page.frontMatter.access === "full"
                 span.badge.text-bg-secondary.ms-2 only full users
               if page.helpBot
                 span.ms-2
-                  +wikiHelpBotBadge(page.helpBot)
+                  +wikiHelpBotBadge(page.helpBot, layout.htmlroot)
