@@ -143,6 +143,8 @@ function startMailReceiver(callback) {
     }
     initialiseMailReceiver(result);
     config.logger.info("Mail Receiver initialised.");
+    // avatars are shown by name, their URLs come from the user records
+    userModule.loadAvatars(result);
     return callback();
   });
 }

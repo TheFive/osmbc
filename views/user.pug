@@ -31,11 +31,20 @@ block content
      img.osmbc-avatar(src=usershown.getAvatar() alt="" style="height:50px;width:50px")
    span="  Edit OSMBC User "+ usershown.OSMUser
 
+  - const osmName = usershown.osmDisplayName || usershown.OSMUser
+  if (usershown.osmDisplayName && usershown.osmDisplayName !== usershown.OSMUser && layout.user.OSMUser === usershown.OSMUser)
+    .alert.alert-info#osmNameChanged
+      | On OpenStreetMap your name is now
+      b= " " + usershown.osmDisplayName
+      | . In OSMBC you keep working as
+      b= " " + usershown.OSMUser
+      | , with your whole history.
+
   p="OpenStreetMap User Links: "
-    a(href="https://www.openstreetmap.org/user/" + usershown.OSMUser class=layout.mobileView ? "btn btn-link osmbc-tap-square" : undefined aria-label="OSM profile" title="OSM profile")
+    a(href="https://www.openstreetmap.org/user/" + osmName class=layout.mobileView ? "btn btn-link osmbc-tap-square" : undefined aria-label="OSM profile" title="OSM profile")
       i.fa.fa-map.text-body-secondary
     span=" "
-    a(href="https://hdyc.neis-one.org/?" + usershown.OSMUser class=layout.mobileView ? "btn btn-link osmbc-tap-square" : undefined aria-label="How did you contribute" title="How did you contribute")
+    a(href="https://hdyc.neis-one.org/?" + osmName class=layout.mobileView ? "btn btn-link osmbc-tap-square" : undefined aria-label="How did you contribute" title="How did you contribute")
       i.fa.fa-line-chart.text-body-secondary
 
   if (usershown.temporaryGuest===true)

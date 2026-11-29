@@ -25,6 +25,18 @@ const authConfig = config.getValue("auth", { mustExist: true });
 
 
 
+/**
+ * The login profile from OSM's /api/0.6/user/details (parsed XML): display
+ * name, numeric user id and the picture URL (null if the user has none).
+ * @param {object} details xml2js result of the user details
+ * @returns {{displayName: string, id: string, avatarUrl: (string|null)}} the profile
+ */
+export function profileFromUserDetails(details) {
+  const osmUser = details.osm.user[0];
+  const img = osmUser.img && osmUser.img[0] && osmUser.img[0].$ && osmUser.img[0].$.href;
+  return { displayName: osmUser.$.display_name, id: osmUser.$.id, avatarUrl: img || null };
+}
+
 function initialise(app) {
   app.use(passport.initialize());
   app.use(passport.session());
@@ -145,7 +157,15 @@ function initialise(app) {
     },
     function(accessToken, refreshToken, params, profile, cb) {
       debug("passport.access Token CB");
-      return cb(null, profile);
+      // the session keeps the OSMBC user name, found by the OSM user id
+      userModule.loginByOsmProfile(profile, function (err, osmbcName, reason) {
+        if (err) return cb(err);
+        if (!osmbcName) {
+          config.logger.error("Login refused: " + reason);
+          return cb(null, false, { message: reason });
+        }
+        return cb(null, { displayName: osmbcName });
+      });
     });
     if (client._oauth2) {
       client._oauth2.useAuthorizationHeaderforGET(true);
@@ -160,8 +180,7 @@ function initialise(app) {
             const parser = new Parser();
             parser.parseString(body, function (err, result) {
               if (err) return done(err);
-              const userProfile = { displayName: result.osm.user[0].$.display_name, id: result.osm.user[0].$.id };
-              return done(null, userProfile);
+              return done(null, profileFromUserDetails(result));
             });
           } catch (e) {
             return done(e);
