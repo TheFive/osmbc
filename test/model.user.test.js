@@ -415,6 +415,14 @@ describe("model/user", function() {
       avatarTest.flush();
       nock.cleanAll();
     });
+    it("should embed the placeholder as data URL, the same in the browser script", function() {
+      // a request for /images/... can be answered by another site behind a proxy (production)
+      should(avatarTest.placeholder).startWith("data:image/svg+xml;base64,");
+      const svg = Buffer.from(avatarTest.placeholder.split(",")[1], "base64").toString();
+      should(svg).eql(fs.readFileSync(path.join(config.getDirName(), "public", "images", "avatar.svg"), "utf8"));
+      const script = fs.readFileSync(path.join(config.getDirName(), "public", "javascripts", "osmbc_staff.js"), "utf8");
+      should(script).containEql(`const avatarPlaceholder = "${avatarTest.placeholder}";`);
+    });
     it("should show the placeholder until the avatar is known, then the avatar", async function() {
       const scope = nock("https://www.openstreetmap.org").get("/user/Mapper").reply(200, profile("/avatars/mapper.png"));
       should(getAvatar("Mapper")).eql(avatarTest.placeholder);

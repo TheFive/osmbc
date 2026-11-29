@@ -11,6 +11,8 @@ import config from "../config.js";
 import { load } from "cheerio";
 import axios from "axios";
 import InternalCache from "../util/internalCache.js";
+import { readFileSync } from "fs";
+import { join } from "path";
 import { CONFLICT, UNAUTHORIZED, FORBIDDEN, BAD_REQUEST } from "http-status-codes";
 import _debug from "debug";
 const debug = _debug("OSMBC:model:user");
@@ -482,8 +484,12 @@ const avatarPending = {};
 const AVATAR_TIMEOUT = 10000;
 const AVATAR_RETRY_AFTER = 10 * 60 * 1000;
 const userAgent = config.getValue("User-Agent", { mustExist: true });
-// shown while the avatar is not known (and in the browser, when it does not load)
-const avatarPlaceholder = config.htmlRoot() + "/images/avatar.svg";
+// shown while the avatar is not known (and in the browser, when it does not
+// load). Embedded as data URL: no request, so a reverse proxy that serves
+// /images/ from another site (production: weeklyOSM's Hugo 404 page)
+// can't break it. public/javascripts/osmbc_staff.js holds the same string.
+const avatarPlaceholder = "data:image/svg+xml;base64," +
+  readFileSync(join(config.getDirName(), "public", "images", "avatar.svg")).toString("base64");
 // tests run without lookups (and without the developer's cache file),
 // unless a test switches them on
 let avatarLookupInTest = false;
