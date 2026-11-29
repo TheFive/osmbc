@@ -37,10 +37,12 @@ async function doTest(option) {
 describe("model/osmcalLoader", function () {
   before(function (bddone) {
     config.initialise();
+    osmcalLoader.forTestOnly.setNominatimDelay(0);
     testutil.clearDB(bddone);
   });
   after(async function () {
     mockdate.reset();
+    osmcalLoader.forTestOnly.setNominatimDelay(1000);
   });
   describe("getEventMD", function () {
     describe("broken API's", function () {
@@ -94,9 +96,10 @@ describe("model/osmcalLoader", function () {
         nock("https://nominatim.openstreetmap.org")
           .get("/reverse?format=jsonv2&zoom=10&lat=34.6931&lon=135.5023&accept-language=EN")
           .reply(301, "misusage info or something else");
+        mockdate.set(new Date("2020-05-20T19:00:00Z"));
 
         const result = await osmcalLoader.getEventMd("EN");
-        should(result).eql("|Venue|Where|What|Online|When|Country|\n|-----|-----|----|------|----|-------|\n");
+        should(result).match(/\|Cool Pub\|\s*\|~~Mapping Party #23~~.*\|\s*\|$/m);
       });
     });
     describe("Successfull Calls", function () {
@@ -146,6 +149,56 @@ describe("model/osmcalLoader", function () {
 
         const result = await osmcalLoader.getEventMd("EN");
         should(result).match(/\|Magrathea Laboratories e\.V\.\s*\|Fulda\s*\|/);
+      });
+    });
+    describe("Nominatim usage", function () {
+      function event(name, start, lon, lat) {
+        return {
+          name: name,
+          date: { start: start },
+          location: { short: name, coords: [lon, lat], venue: "Venue " + name }
+        };
+      }
+      function place(town, code) {
+        return { address: { city: town, country: town + "land", country_code: code } };
+      }
+      afterEach(function () {
+        osmcalLoader.forTestOnly.setNominatimDelay(0);
+        nock.cleanAll();
+      });
+      it("should look up only events in the blog's time range, spaced out, and go on after a failure", async function () {
+        osmcalLoader.forTestOnly.setNominatimDelay(150);
+        nock("https://osmcal.org")
+          .get("/api/v2/events/")
+          .reply(200, [
+            event("Inrange", "2026-12-04T19:00:00+01:00", 1.5, 41.5),
+            event("Failing", "2026-12-05T19:00:00+01:00", 2.5, 42.5),
+            event("Second", "2026-12-06T19:00:00+01:00", 3.5, 43.5),
+            event("Faraway", "2027-03-01T19:00:00+01:00", 4.5, 44.5)
+          ]);
+        const times = [];
+        const nominatim = nock("https://nominatim.openstreetmap.org");
+        nominatim.get("/reverse?format=jsonv2&zoom=10&lat=41.5&lon=1.5&accept-language=EN")
+          .reply(() => { times.push(performance.now()); return [200, place("Alpha", "fr")]; });
+        nominatim.get("/reverse?format=jsonv2&zoom=10&lat=42.5&lon=2.5&accept-language=EN")
+          .reply(() => { times.push(performance.now()); return [429, "Too Many Requests"]; });
+        nominatim.get("/reverse?format=jsonv2&zoom=10&lat=43.5&lon=3.5&accept-language=EN")
+          .reply(() => { times.push(performance.now()); return [200, place("Gamma", "it")]; });
+        const faraway = nock("https://nominatim.openstreetmap.org")
+          .get("/reverse?format=jsonv2&zoom=10&lat=44.5&lon=4.5&accept-language=EN")
+          .reply(200, place("Delta", "de"));
+        mockdate.set(new Date("2026-11-29T08:00:00Z"));
+
+        const result = await osmcalLoader.getEventMd("EN", "2026-11-29");
+
+        should(faraway.isDone()).be.false();
+        should(times.length).eql(3);
+        should(times[1] - times[0]).be.aboveOrEqual(140);
+        should(times[2] - times[1]).be.aboveOrEqual(140);
+        should(result).match(/\|Venue Inrange\s*\|Alpha\s*\|.*\|fr\s*\|/);
+        should(result).match(/\|Venue Failing\s*\|\s*\|/);
+        should(result).match(/\|Venue Second\s*\|Gamma\s*\|.*\|it\s*\|/);
+        should(result).not.match(/Faraway/);
       });
     });
     describe("Successfull Calls Missing Values", function () {

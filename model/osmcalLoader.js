@@ -30,12 +30,39 @@ function townFromAddress(address) {
   return field ? address[field] : "";
 }
 
-async function loadEvents(lang) {
+// Nominatim usage policy: at most one request per second, identify the app.
+// https://operations.osmfoundation.org/policies/nominatim/
+const nominatimUserAgent = "OSMBC Calendar Generator (https://github.com/TheFive/osmbc)";
+let nominatimDelayMs = 1000;
+let nominatimQueue = Promise.resolve();
+let lastNominatimCall = -Infinity;
+
+/**
+ * Runs Nominatim calls one after the other with at least `nominatimDelayMs`
+ * between them, also across languages generated at the same time.
+ * Uses performance.now(), as tests mock Date.
+ * @param {Function} fn async function doing one request
+ * @returns {Promise<*>} the result of fn
+ */
+function throttledNominatim(fn) {
+  const run = nominatimQueue.then(async () => {
+    const wait = lastNominatimCall + nominatimDelayMs - performance.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    try {
+      return await fn();
+    } finally {
+      lastNominatimCall = performance.now();
+    }
+  });
+  nominatimQueue = run.catch(() => {});
+  return run;
+}
+
+async function loadEvents() {
   const url = "https://osmcal.org/api/v2/events/";
   let json;
-  let request;
   try {
-    request = await axios.get(url);
+    const request = await axios.get(url, { timeout: 20000 });
     json = request.data;
   } catch (err) {
     // ignore error
@@ -43,30 +70,45 @@ async function loadEvents(lang) {
   if (!Array.isArray(json)) {
     throw new Error("osmcal did not reply with Eventlist");
   }
-  let event;
-  for (event of json) {
+  return json;
+}
+
+async function reverseGeocode(event, lang) {
+  const requestString = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=" + encodeURI(event.location.coords[1]) +
+    "&lon=" + encodeURI(event.location.coords[0]) +
+    "&accept-language=" + lang;
+
+  let loc = nominatimCache.get(requestString);
+  if (loc !== undefined) return loc;
+  try {
+    const request = await throttledNominatim(() => axios.get(requestString, { timeout: 10000, headers: { "User-Agent": nominatimUserAgent } }));
+    loc = request.data;
+  } catch (err) {
+    const status = (err.response) ? err.response.status : err.code;
+    config.logger.error(`Calendar: Nominatim lookup failed (${status}) for "${event.name}"`);
+    return undefined;
+  }
+  if (loc && !loc.error) nominatimCache.set(requestString, loc);
+  return loc;
+}
+
+/**
+ * Adds town, country, country_code and venue from Nominatim to the events.
+ * Call it for the events that are shown only: Nominatim allows one request
+ * per second.
+ * @param {Array<object>} events OSMCal events, changed in place
+ * @param {string} lang language for the place names
+ */
+async function addLocations(events, lang) {
+  for (const event of events) {
     if (!event.location) continue;
     if (!event.location.coords) continue;
-    const requestString = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=" + encodeURI(event.location.coords[1]) +
-      "&lon=" + encodeURI(event.location.coords[0]) +
-      "&accept-language=" + lang;
-
-    let loc = nominatimCache.get(requestString);
-    if (loc === undefined) {
-      try {
-        request = await axios.get(requestString, { headers: { "User-Agent": "OSMBC Calendar Generator" } });
-        loc = request.data;
-      } catch (err) {
-        // ignore axios error
-      }
-      if (loc && !loc.error) nominatimCache.set(requestString, loc);
-    }
+    const loc = await reverseGeocode(event, lang);
     event.town = townFromAddress(loc && loc.address);
     if (loc && loc.address && loc.address.country) event.country = loc.address.country;
     if (loc && loc.address && loc.address.country_code) event.country_code = loc.address.country_code;
     if (event.location.venue) event.venue = event.location.venue;
   }
-  return json;
 }
 
 async function filterEvents(events, filter, blogStartDate) {
@@ -206,9 +248,13 @@ async function getEventMd(lang, blogStartDate) {
   let filteredEvents;
 
   try {
-    events = await loadEvents(lang);
+    events = await loadEvents();
     filter = ef[lang];
+    // filter by date first (country filters need the location, so they
+    // only apply in the second pass), then look up the shown events only
     filteredEvents = await filterEvents(events, filter, blogStartDate);
+    await addLocations(filteredEvents, lang);
+    filteredEvents = await filterEvents(filteredEvents, filter, blogStartDate);
   } catch (err) {
     let errmessage = "Calendar could not be generated";
     if (err.message) errmessage = err.message;
@@ -262,6 +308,7 @@ export const forTestOnly = {};
 forTestOnly.filterEvent = filterEvent;
 forTestOnly.enrichData = enrichData;
 forTestOnly.townFromAddress = townFromAddress;
+forTestOnly.setNominatimDelay = function (ms) { nominatimDelayMs = ms; };
 
 const osmcalLoader = {
   getEventMd: getEventMd,
