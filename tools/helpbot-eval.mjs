@@ -6,12 +6,11 @@
 //
 // Usage:
 //   ANTHROPIC_API_KEY=... node tools/helpbot-eval.mjs \
-//     --questions <questions-draft.md> --wiki <wiki dir> --pages <list> \
-//     --out <dir> [--limit N] [--runs a,b] [--dry-run]
+//     --questions <questions-draft.md> --wiki <wiki dir> --out <dir> \
+//     [--limit N] [--runs a,b] [--dry-run]
 //
-// --pages: YAML file in the format of the admin config `helpbot`
-// (`wikiPages:` list of page ids), so the tested list can be pasted there.
-// Which pages fit is instance data, so the file stays outside the repo.
+// Wiki pages: all pages marked with front matter "helpbot: true", by the
+// same rule as the bot (wiki/wikiStore.js helpBotState).
 //
 // The questions file holds personal data (Mattermost posts) and stays
 // outside the repository. Format: "## <id> (<date>, needs: …)" headings,
@@ -21,7 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
-import { load as yamlLoad } from "js-yaml";
+import { helpBotState, splitFrontMatter } from "../wiki/wikiStore.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, "..");
@@ -73,12 +72,11 @@ function parseArgs(argv) {
     else if (a === "--questions") args.questions = argv[++i];
     else if (a === "--wiki") args.wiki = argv[++i];
     else if (a === "--out") args.out = argv[++i];
-    else if (a === "--pages") args.pages = argv[++i];
     else if (a === "--limit") args.limit = Number(argv[++i]);
     else if (a === "--runs") args.runs = argv[++i].split(",");
     else throw new Error("Unknown argument " + a);
   }
-  if (!args.questions || !args.wiki || !args.pages || !args.out) throw new Error("--questions, --wiki, --pages and --out are required");
+  if (!args.questions || !args.wiki || !args.out) throw new Error("--questions, --wiki and --out are required");
   return args;
 }
 
@@ -95,24 +93,23 @@ function parseQuestions(text) {
   }).filter((q) => q.question);
 }
 
-function stripFrontMatter(text) {
-  return text.replace(/^---\n[\s\S]*?\n---\n/, "");
+function markdownFiles(dir, prefix = "") {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((x, y) => x.name.localeCompare(y.name))) {
+    if (entry.name.startsWith(".") || entry.name === "media") continue;
+    if (entry.isDirectory()) files.push(...markdownFiles(path.join(dir, entry.name), prefix + entry.name + "/"));
+    else if (entry.name.endsWith(".md")) files.push({ id: prefix + entry.name.replace(/\.md$/, ""), file: path.join(dir, entry.name) });
+  }
+  return files;
 }
 
-function pageIds(file) {
-  const pages = yamlLoad(fs.readFileSync(file, "utf8"))?.wikiPages;
-  if (!Array.isArray(pages)) throw new Error(file + ": wikiPages must be a list");
+function wikiPages(dir) {
+  const pages = [];
+  for (const { id, file } of markdownFiles(dir)) {
+    const { frontMatter, body } = splitFrontMatter(fs.readFileSync(file, "utf8"));
+    if (helpBotState(frontMatter) === "used") pages.push({ url: siteUrl + "/wiki/" + id, text: body });
+  }
   return pages;
-}
-
-function wikiPages(dir, ids) {
-  return ids.map((id) => {
-    const file = path.join(dir, id + ".md");
-    if (!fs.existsSync(file)) throw new Error("Wiki page not found: " + id);
-    const raw = fs.readFileSync(file, "utf8");
-    if (/^---\n[\s\S]*?^access:/m.test(raw.split(/\n---\n/)[0])) throw new Error("Page with access restriction in the list: " + id);
-    return { url: siteUrl + "/wiki/" + id, text: stripFrontMatter(raw) };
-  });
 }
 
 function knowledge(sources, pages) {
@@ -194,7 +191,7 @@ function report(questions, done, pages) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const questions = parseQuestions(fs.readFileSync(args.questions, "utf8")).slice(0, args.limit);
-  const pages = wikiPages(args.wiki, pageIds(args.pages));
+  const pages = wikiPages(args.wiki);
   const selected = runs.filter((r) => !args.runs || args.runs.includes(r.name));
   const wikiChars = pages.reduce((n, p) => n + p.text.length, 0);
   console.log(`${questions.length} questions, ${pages.length} wiki pages (~${Math.round(wikiChars / 4000)}k tokens), runs: ${selected.map((r) => r.name).join(", ")}`);
