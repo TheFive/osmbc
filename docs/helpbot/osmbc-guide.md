@@ -16,6 +16,11 @@ Built from the software. Stable IDs: `G-…` (goals), `W-…` ("Why can't I …?
 
 ## What OSMBC is
 
+OpenStreetMap (OSM) is the free world map that volunteers ("mappers")
+create and keep up to date; its community is spread over many countries
+and languages. A weekly news issue tells this community what happened:
+new tools, events, discussions, projects. Its editors are volunteers too.
+
 OSMBC (OpenStreetMap Blog Collector) is the editorial tool for a weekly
 OpenStreetMap news issue. Editors collect links to news, write a short
 text per news item in several languages, translate, review, and export
