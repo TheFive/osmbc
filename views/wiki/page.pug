@@ -15,9 +15,12 @@ block content
             a.alert-link(href=wikiBase + "/" + pageId) Current version
         if frontMatterError
           div.alert.alert-warning.py-2 The front matter of this page could not be read: #{frontMatterError}
+        if (frontMatter && frontMatter.access === "full") || helpBot
+          div.d-flex.flex-wrap.gap-2.align-items-center.mb-2#wikiBadges
+            if frontMatter && frontMatter.access === "full"
+              span.badge.text-bg-secondary#wikiAccessBadge only full users
+            +wikiHelpBotBadge(helpBot, layout.htmlroot)
         div.d-flex.flex-wrap.gap-2.justify-content-end.mb-2
-          if frontMatter && frontMatter.access === "full"
-            span.badge.text-bg-secondary.align-self-center.me-auto#wikiAccessBadge only full users
           a.btn.btn-outline-secondary#wikiHistory(href=wikiBase + "/" + pageId + "?history")
             i.fa.fa-history.me-1
             | History

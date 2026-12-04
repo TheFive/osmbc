@@ -139,6 +139,11 @@ FirstDraftConfig:
   model: claude-opus-5-5
   visibleFor:
     - TestUser
+HelpBotConfig:
+  apiKey: Test Key Fake
+  model: claude-haiku-5-5
+  visibleFor:
+    - TestUser
 urlWoErrorWhileEdit: []
 
 # Automatic workflow transitions.

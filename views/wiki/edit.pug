@@ -9,6 +9,15 @@ block content
       div.alert.alert-danger#wikiConflict
         | Someone saved this page while you were editing it. Your text is still in the editor below,
         | the current version is shown under it. Merge them and save again.
+    if helpBot === "used"
+      div.alert.alert-info.py-2#wikiHelpBotHint
+        span(aria-hidden="true") 🤖 
+        | The help bot repeats this page to new editors. Keep it correct; remove #[code helpbot: true] to take it out.
+    else if helpBot === "restricted"
+      div.alert.alert-warning.py-2#wikiHelpBotHint
+        span(aria-hidden="true") 🤖 
+        | Marked for the help bot, but #[code access: full] hides it: the bot's answers are public.
+        | Remove #[code access: full] if new editors may read this page, or remove #[code helpbot: true].
     form#wikiEditForm(method="post" action=wikiBase + "/" + pageId data-preview-url=previewUrl data-page-id=pageId)
       input(type="hidden" name="baseBlob" value=baseBlob)
       .row

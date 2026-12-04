@@ -808,3 +808,40 @@ a.osmbc-wiki-missing {
   padding-top: 0.7rem;
   padding-bottom: 0.7rem;
 }
+
+/* help bot mark in the wiki: a badge that links to its explanation; on
+   phones the link around it is the 44px tap target, the badge keeps its size */
+.osmbc-mobile a.osmbc-wiki-helpbot {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* page names in the wiki index wrap instead of widening the page */
+.osmbc-wiki-pageid {
+  overflow-wrap: anywhere;
+}
+
+/* help bot chat page (views/helpbot.pug) */
+.osmbc-helpbot {
+  max-width: 50rem;
+}
+.osmbc-helpbot-question {
+  max-width: 85%;
+  padding: .5rem .75rem;
+  border-radius: .75rem;
+  background: var(--bs-primary-bg-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.osmbc-helpbot-answer {
+  padding: .5rem .75rem;
+  border-left: 3px solid var(--bs-info);
+  overflow-wrap: anywhere;
+}
+.osmbc-helpbot-answer > :last-child {
+  margin-bottom: 0;
+}
+/* rating buttons under an answer: the emoji line is lower than text */
+.osmbc-mobile .osmbc-helpbot-rate {
+  min-height: 44px;
+}

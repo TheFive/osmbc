@@ -298,6 +298,14 @@ function renderAdminConfigHelp(req, res) {
   res.render("help", { layout: res.rendervar.layout, text: help.getDocText("admin-config.md") });
 }
 
+// what the help bot mark on wiki pages means (docs/wiki.md section 8)
+function renderWikiHelpBotHelp(req, res) {
+  debug("renderWikiHelpBotHelp");
+  assert(res.rendervar.layout);
+  res.set("content-type", "text/html");
+  res.render("help", { layout: res.rendervar.layout, text: "<h1 class=\"h3\">Pages for the help bot</h1>" + help.getDocSection("wiki.md", "helpbot") });
+}
+
 const htmlRoot = config.htmlRoot();
 
 function redirectHome(req, res) {
@@ -312,6 +320,7 @@ router.get("/osmbc", redirectHome);
 router.get("/osmbc/admin", auth.checkRole(["full"]), renderAdminHome);
 router.get("/changelog", auth.checkRole(["full", "guest"]), renderChangelog);
 router.get("/help/admin-config", auth.checkRole(["full"]), renderAdminConfigHelp);
+router.get("/help/wiki-helpbot", auth.checkRole(["full", "guest"]), renderWikiHelpBotHelp);
 router.post("/language", auth.checkRole(["full", "guest"]), languageSwitcher);
 router.post("/languageset", auth.checkRole(["full", "guest"]), languageSetSwitcher);
 router.post("/mobilelanguage", auth.checkRole(["full", "guest"]), mobileLanguageSwitcher);

@@ -15,6 +15,7 @@ The wiki is off until `wiki.directory` is set in the configuration.
   5. [Working with the wiki](#5-working-with-the-wiki)
   6. [Mattermost messages](#6-mattermost-messages)
   7. [Migrating from DokuWiki](#7-migrating-from-dokuwiki)
+  8. [Pages for the help bot](#8-pages-for-the-help-bot-helpbot)
 
 ## 1. Switching it on
 
@@ -85,6 +86,9 @@ access: full
 
 Such a page is hidden from everyone without full access (also in the page
 list, the search and old versions), whatever `readAccess` says.
+
+A page can also be marked for the help bot, see
+[section 8](#8-pages-for-the-help-bot-helpbot).
 
 ## 4. Pages
 
@@ -182,3 +186,34 @@ Then set `wiki.directory` to the target directory.
 
 The DokuWiki data and the authors file belong to your instance: keep them
 outside the OSMBC directory.
+
+## 8. Pages for the help bot (`helpbot`)
+
+The help bot answers questions of new editors. Besides its built-in
+guide to OSMBC it reads only the wiki pages marked for it at the top of
+the page:
+
+```markdown
+---
+helpbot: true
+---
+# The Blog Views
+```
+
+The bot repeats these pages to new editors and links them in its
+answers. So mark only pages that explain how to use OSMBC and keep them
+correct for the current version. Rules of your team (how many reviews,
+who does what when) are better asked in your team's channel than
+answered by a bot from an old page. To take a page out, remove the line
+`helpbot: true`.
+
+Where you see the mark:
+
+- **"🤖 help bot source"** on the page and in the page list: the bot
+  reads this page. The page list always shows how many pages are marked;
+  the count lists only these pages, "what is this?" leads here.
+- **"🤖 help bot: ignored"** (yellow): the page is marked, but only full
+  users may read it (`access: full`). The bot's answers are visible to
+  everyone, so it never uses such a page. Remove `access: full` if new
+  editors may read the page, or remove `helpbot: true`.
+- In the editor a note reminds you that the bot uses the page.

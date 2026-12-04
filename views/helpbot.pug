@@ -1,0 +1,50 @@
+extends layout
+
+//- Help bot chat (routes/helpbot.js, public/javascripts/helpbot.js). The
+//- conversation lives only in this page; nothing is stored.
+block content
+  .osmbc-helpbot.mx-auto
+    h1.h4.mb-1
+      span(aria-hidden="true") 🤖 
+      | Ask the help bot
+    p.text-muted.small.mb-3
+      | Answers come from an AI that reads the OSMBC guide and the wiki pages marked for it.
+      | They can be wrong — check before you act.
+      if logging
+        |  This is a test: your questions, the answers and your feedback are saved on the server
+        |  for evaluation; only the server operators can read them.
+      else
+        |  Nothing of this conversation is stored.
+    div#helpBotConversation.d-flex.flex-column.gap-3.mb-3(aria-live="polite")
+    div.alert.alert-danger.d-none#helpBotError(role="alert")
+    if logging
+      //- copied below every answer by helpbot.js
+      template#helpBotFeedbackTemplate
+        div.osmbc-helpbot-feedback.mt-2
+          div.d-flex.flex-wrap.gap-2.align-items-center
+            span.small.text-muted Was this helpful?
+            button.btn.btn-outline-secondary.btn-sm.osmbc-tap-square.osmbc-helpbot-rate(type="button" data-rating="up" aria-label="helpful" aria-pressed="false") 👍
+            button.btn.btn-outline-secondary.btn-sm.osmbc-tap-square.osmbc-helpbot-rate(type="button" data-rating="down" aria-label="not helpful" aria-pressed="false") 👎
+            span.small.text-success.osmbc-helpbot-thanks.d-none Thanks, saved.
+          div.osmbc-helpbot-details.d-none.mt-2
+            div.osmbc-helpbot-reasons.mb-2
+              div.small.mb-1 What was the problem?
+              each reason in reasons
+                label.form-check.form-check-inline.mb-1
+                  input.form-check-input(type="checkbox" value=reason)
+                  span.form-check-label= reason
+            textarea.form-control.form-control-sm.mb-2.osmbc-helpbot-comment(rows="2" maxlength="1000" placeholder="What did you expect? (optional)" aria-label="Comment on the answer")
+            div.d-flex.justify-content-end
+              button.btn.btn-primary.btn-sm.osmbc-helpbot-send(type="button") Send feedback
+    form#helpBotForm(data-ask-url=layout.htmlroot + "/helpbot/ask")
+      label.form-label(for="helpBotQuestion") Your question (any language)
+      textarea.form-control.mb-2#helpBotQuestion(name="question" rows="3" maxlength="2000" required)
+      div.d-flex.flex-wrap.gap-2.align-items-center
+        span.text-muted.small.me-auto.d-none#helpBotWait
+          span.spinner-border.spinner-border-sm.me-2(aria-hidden="true")
+          | The help bot is thinking …
+        button.btn.btn-outline-secondary#helpBotNew(type="button") New conversation
+        button.btn.btn-primary#helpBotAsk(type="submit") Ask
+
+block append scripts_to_load
+  script(src=layout.htmlroot + "/javascripts/helpbot.js?osmbc_v=" + layout.osmbc_version)
