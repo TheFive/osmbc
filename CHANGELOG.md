@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.13.0](https://github.com/TheFive/osmbc/tree/4.13.0) (2026-12-07)
+
+[Full Changelog](https://github.com/TheFive/osmbc/compare/4.12.0...4.13.0)
+
+**Features:**
+
+- config: add admin config for the help bot wiki pages
+- wiki: mark pages for the help bot in their front matter
+- wiki: explain the help bot mark and list the marked pages
+- wiki: always show the help bot line on the page list
+- helpbot: chat page for the help bot
+- helpbot: answer from the asker's side and know the next steps
+- helpbot: protocol and feedback for a field test
+- user: switch to the new OpenStreetMap name from the own profile
+- helpbot: stay on topic, informal address, OSM pointers
+
+**Fixed bugs:**
+
+- user: avatar and OSM user id from the login, login by OSM id
+- blog: no "undefined" category heading in the full view with one language [#1193](https://github.com/TheFive/osmbc/issues/1193)
+- render: keep lists and paragraphs inside their article in Markdown/Hugo export
+
 ## [4.12.0](https://github.com/TheFive/osmbc/tree/4.12.0) (2026-11-29)
 
 [Full Changelog](https://github.com/TheFive/osmbc/compare/4.11.2...4.12.0)
