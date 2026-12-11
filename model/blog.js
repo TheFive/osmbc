@@ -29,6 +29,7 @@ import _markdownIt from "markdown-it";
 import { ZipArchive } from "archiver";
 import blogRenderer from "../render/BlogRenderer.js";
 import { UNPUBLISHED } from "./specialCategories.js";
+import { checkCategoryList, checkRemovedCategories } from "./blogCategories.js";
 import { BLOG_STATUS, statusActionsFor, planStatusAction, checkReason, isStateField } from "./blogStatus.js";
 import { openCorrectionOf, languagesInCorrection, correctionsForLanguage, openCorrection, addReason, closeCorrection } from "./blogCorrection.js";
 const markdown = _markdownIt();
@@ -160,6 +161,30 @@ class Blog {
       return callback(error);
     }
     this.setAndSaveIncludingState(user, data, callback);
+  }
+
+  /**
+   * Replaces the category list of the blog (order = order in the issue).
+   * Checks the form (400, see model/blogCategories.js) and refuses to
+   * remove or rename a category that articles of this blog use (409).
+   * An unchanged list is no change.
+   * @param {object} user acting user (OSMUser)
+   * @param {Array} categories new list, entries `{ EN, DE, ... }`
+   * @param {function(Error=)} callback
+   */
+  changeCategories(user, categories, callback) {
+    debug("changeCategories");
+    if (JSON.stringify(categories) === JSON.stringify(this.categories)) return callback();
+    const formError = checkCategoryList(categories, this.categories);
+    if (formError) return callback(formError);
+    const self = this;
+    articleModule.find({ blog: this.name }, function(err, articles) {
+      if (err) return callback(err);
+      const used = articles.map((a) => a.categoryEN);
+      const inUseError = checkRemovedCategories(self.categories, categories, used);
+      if (inUseError) return callback(inUseError);
+      self.setAndSave(user, { categories: categories }, callback);
+    });
   }
 
   /**

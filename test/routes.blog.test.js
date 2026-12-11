@@ -132,7 +132,9 @@ describe("routes/blog", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
       body.data.should.containEql("<h2>WN333</h2>");
-      body.data.should.containEql("<div class=\"col\">Categories</div>");
+      body.data.should.containEql("<p>Categories</p>");
+      body.data.should.containEql("id=\"categoryTable\"");
+      body.data.should.not.containEql("<pre>");
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({
@@ -186,6 +188,33 @@ describe("routes/blog", function() {
       const blog = await blogModule.findById(1);
       should(blog.name).eql("WNNew");
       should(blog.status).eql("edit");
+    });
+    it("should change the categories through the YAML field", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const yaml = "- EN: \"-- no category yet --\"\n- EN: Mapping\n  DE: Kartierung\n- EN: \"--unpublished--\"\n";
+      await client.post(url, { name: "WN333", categories_yaml: yaml });
+      const blog = await blogModule.findById(1);
+      should(blog.categories).eql([{ EN: "-- no category yet --" }, { EN: "Mapping", DE: "Kartierung" }, { EN: "--unpublished--" }]);
+    });
+    it("should refuse categories that are no YAML or no list", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const before = (await blogModule.findById(1)).categories;
+      let body = await client.post(url, { name: "WN333", categories_yaml: "- EN: [unclosed" });
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      body.data.should.containEql("Categories are no valid YAML");
+      body = await client.post(url, { name: "WN333", categories_yaml: "just text" });
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      body.data.should.containEql("Categories must be a list of categories");
+      should((await blogModule.findById(1)).categories).eql(before);
+    });
+    it("should keep the categories when the form has no YAML field", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const before = (await blogModule.findById(1)).categories;
+      await client.post(url, { name: "WN333" });
+      should((await blogModule.findById(1)).categories).eql(before);
     });
     it("should ignore a status sent by the form (pages opened before the status buttons)", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
