@@ -1905,6 +1905,40 @@ export function findClosedInCorrection(callback) {
   pgMap.find({ table: "blog", create: create }, query, callback);
 }
 
+/**
+ * Corrections for the start page: every open one, and the ones closed
+ * since `since`. Open ones first (newest first), then closed ones
+ * (last closed first).
+ * @param {Date} since closed corrections before this time are left out
+ * @param {function(Error|null, Array<{blog: string, correction: object}>=)} callback
+ *   `correction` is the entry of `blog.corrections` (model/blogCorrection.js)
+ */
+export function findRecentCorrections(since, callback) {
+  debug("findRecentCorrections");
+  const sinceIso = since.toISOString();
+  const query = {
+    // ::jsonb: tables created by OSMBC use json, older databases jsonb
+    sql: "select id, data from blog where jsonb_typeof((data->'corrections')::jsonb) = 'array' " +
+      "and exists (select 1 from jsonb_array_elements((data->'corrections')::jsonb) c " +
+      "where c->>'closedAt' is null or c->>'closedAt' >= $1) order by id",
+    params: [sinceIso]
+  };
+  pgMap.find({ table: "blog", create: create }, query, function(err, blogs) {
+    if (err) return callback(err);
+    const open = [];
+    const closed = [];
+    for (const blog of blogs) {
+      for (const correction of blog.corrections) {
+        if (!correction.closedAt) open.push({ blog: blog.name, correction: correction });
+        else if (correction.closedAt >= sinceIso) closed.push({ blog: blog.name, correction: correction });
+      }
+    }
+    open.sort((a, b) => b.correction.openedAt.localeCompare(a.correction.openedAt));
+    closed.sort((a, b) => b.correction.closedAt.localeCompare(a.correction.closedAt));
+    return callback(null, open.concat(closed));
+  });
+}
+
 // find(id,callback)
 // id find Objects with ID
 

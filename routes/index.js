@@ -16,6 +16,8 @@ import auth from "../routes/auth.js";
 import translator from "../model/translator.js";
 import blogTransitionScheduler from "../model/blogTransitionScheduler.js";
 import navbarBlogs from "../model/navbarBlogs.js";
+import { findRecentCorrections } from "../model/blog.js";
+import { summariseChangesSince } from "../model/recentChanges.js";
 
 const debug = _debug("OSMBC:routes:index");
 
@@ -24,6 +26,10 @@ const router = express.Router();
 
 
 const appName = config.getValue("AppName", { mustExist: true });
+
+// start page: change summary of the last hours, corrections closed in the last days
+const RECENT_CHANGES_HOURS = 4;
+const CLOSED_CORRECTION_DAYS = 7;
 /* GET home page. */
 
 // the blog status table (mixin blogStatusTable) shows automated
@@ -42,11 +48,11 @@ function renderHome(req, res, next) {
   todayStart.setHours(0);
   todayStart.setMinutes(0);
   todayStart.setSeconds(0);
-
-
+  const changesSince = new Date(Date.now() - RECENT_CHANGES_HOURS * 3600 * 1000);
 
   async.auto({
-    historie: logModule.find.bind(logModule, { table: "IN(blog,article)" }, { column: "id", desc: true, limit: 20 }),
+    recentChanges: (cb) => summariseChangesSince(changesSince, cb),
+    corrections: (cb) => findRecentCorrections(new Date(Date.now() - CLOSED_CORRECTION_DAYS * 24 * 3600 * 1000), cb),
     activeUser: userModule.find.bind(userModule, { lastAccess: ">" + date.toISOString() }, { column: "lastAccess", desc: true }),
     fullVisitorsToday: userModule.find.bind(userModule, { lastAccess: ">" + todayStart.toISOString(), access: "full" }, { column: "OSMUser", desc: false }),
     guestVisitorsToday: userModule.find.bind(userModule, { lastAccess: ">" + todayStart.toISOString(), access: "guest" }, { column: "OSMUser", desc: false }),
@@ -67,7 +73,10 @@ function renderHome(req, res, next) {
       guestVisitorsToday: result.guestVisitorsToday,
       newUsers: result.newUsers,
       nextActions: result.nextActions,
-      changes: result.historie
+      recentChanges: result.recentChanges,
+      recentChangesHours: RECENT_CHANGES_HOURS,
+      changesSince: changesSince.toISOString(),
+      corrections: result.corrections
     });
   }
   );

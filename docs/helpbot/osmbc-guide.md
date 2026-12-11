@@ -173,9 +173,12 @@ Several of these steps can run automatically (see G-1-AUTO).
 **Steps:** click the OSMBC logo / home → "Blogs to work on": a table of languages × blogs.
 - Open blogs: pending / auto / written counts. Edit blogs: closed check mark, review count, not written, auto (machine translated), written. A badge opens the article list.
 - "Badge legend" explains the badges (on phones: tap to open).
+- Last row **Manage**: opens the blog details (status buttons, categories, corrections).
+- **Corrections** (only if there are any): every open correction (wrench) and those closed in the last 7 days (check mark), with who, when and the reasons; click opens the blog details.
 - **Next Automatic Action**: the next planned automatic step with time.
+- **Changes in the last 4 h** (only if there were any): one line per issue with the number of changed texts per language and "other" (title, collection, category, comments …); each number opens the history log filtered to it, "(log)" all changes since then.
 
-**Good to know:** rows are only active languages (used in open/edit blogs, plus yours). "Admin View" and "Last Changes" are desktop only.
+**Good to know:** rows are only active languages (used in open/edit blogs, plus yours). "Admin View" is desktop only.
 
 ### G-1-ISSUE — Open the current issue
 **Goal:** "How far is my language this week?"

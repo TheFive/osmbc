@@ -62,6 +62,27 @@ block content
                       i.fa.fa-wrench
                   td.text-start.align-middle.osmbc-help-text
                     span.osmbc-help-text language is reopened for a correction
+          if corrections && corrections.length
+            h4.h5.mt-3#corrections Corrections
+            ul.list-unstyled.osmbc-correction-list
+              each item in corrections
+                - const c = item.correction
+                li.mb-2(class=c.closedAt ? "text-body-secondary" : undefined)
+                  a(href=layout.htmlroot + "/blog/edit/" + item.blog)
+                    if c.closedAt
+                      span.badge.osmbc-label-closedblog
+                        i.fa.fa-check(aria-label="closed")
+                    else
+                      span.badge.osmbc-label-correctionblog
+                        i.fa.fa-wrench(aria-label="open")
+                    span.ms-1=item.blog + " " + c.lang
+                  span.small.ms-1
+                    if c.closedAt
+                      | closed by #{c.closedBy} #{layout.moment(c.closedAt).fromNow()}
+                    else
+                      | opened by #{c.openedBy} #{layout.moment(c.openedAt).fromNow()}
+                  each reason in c.reasons
+                    div.small.ms-4=reason.text + " (" + reason.user + ")"
           h4.h5.mt-3 Current Users
           table.table
             for user, i in activeUserList
@@ -132,42 +153,22 @@ block content
             p
               a#adminlink(href=layout.htmlroot+"/osmbc/admin") click here
               |  to go to the Admin Section of OSMBC
-      .col-12.col-xl-6.d-none.d-lg-block
-        if changes
-          h4="Last Changes "
-            - var d = new Date();
-            - d= d.toISOString();
-            - d= d.substring(0,7);
-            a(href=layout.htmlroot+"/changes/log?date="+d)  (more)
-          table.table.table-striped.table-sm
-              thead
-                tr 
-                  th
-                  th blog
-                  th user
-                  th table
-                  th what
-                  th Change
-                  th when
-              tbody
-                each change, i in changes
-                  tr
-                    td
-                      a(href=layout.htmlroot+'/changes/' + change.id)
-                        i.fa.fa-info-circle
-                    td= change.blog
-                    td= change.user
-                    td= change.table
-                    td= change.property
-                    td
-                      |!{change.htmlDiffText(40)}
-                    td= layout.moment(change.timestamp).fromNow()
-          p.osmbc-help-text
-            span="only displaying changes: "
-            span.osmbc-inserted
-              | This is inserted text
-            span=" "
-            span.osmbc-deleted
-              | and this is removed text
+      .col-12.col-xl-6
+        if recentChanges && recentChanges.length
+          - const logLink = (blog, property) => layout.htmlroot + "/changes/log?date=" + encodeURIComponent(">" + changesSince) + (blog ? "&blog=" + encodeURIComponent(blog) : "") + (property ? "&property=" + encodeURIComponent(property) : "")
+          h4.h5.mt-3#recentChanges
+            | Changes in the last #{recentChangesHours} h
+            a.ms-1(href=logLink()) (log)
+          ul.list-unstyled
+            each entry in recentChanges
+              li.mb-1
+                a(href=logLink(entry.blog))
+                  strong=entry.blog
+                each lc in entry.languages
+                  span.mx-1 ·
+                  a(href=logLink(entry.blog, lc.property))=lc.lang + " " + lc.count
+                if entry.general
+                  span.mx-1 ·
+                  a(href=logLink(entry.blog) title="fields of all languages: title, collection, category, comments ...")="other " + entry.general
 
   div.footer

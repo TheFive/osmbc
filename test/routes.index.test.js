@@ -88,6 +88,41 @@ describe("routes/index", function() {
       body.data.should.containEql('<h2 class="d-none d-sm-block">Welcome to OSM BC</h2>');
       body.data.should.containEql("Full Access Index Page");
     });
+    it("should show corrections, the change summary and the manage links", async function () {
+      await testutil.importData({
+        blog: [
+          { name: "WN100", status: "edit", startDate: "2016-05-16T00:00:00Z", endDate: "2016-05-22T23:59:59Z" },
+          {
+            name: "WN99",
+            status: "closed",
+            corrections: [{ lang: "DE", reasons: [{ text: "Link wrong", user: "Hallo", timestamp: "2016-05-25T18:00:00Z" }], openedBy: "Hallo", openedAt: "2016-05-25T18:00:00Z" }]
+          }
+        ],
+        change: [
+          { blog: "WN100", table: "article", property: "markdownDE", timestamp: "2016-05-25T19:00:00Z" },
+          { blog: "WN100", table: "article", property: "title", timestamp: "2016-05-25T19:30:00Z" },
+          { blog: "WN100", table: "article", property: "markdownEN", timestamp: "2016-05-25T10:00:00Z" }
+        ]
+      });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(url);
+      body.data.should.containEql("id=\"corrections\"");
+      body.data.should.containEql("WN99 DE");
+      body.data.should.containEql("Link wrong (Hallo)");
+      body.data.should.containEql("Changes in the last 4 h");
+      body.data.should.containEql("/changes/log?date=%3E2016-05-25T16%3A00%3A00.000Z&amp;blog=WN100&amp;property=IN(markdownDE%2CreviewCommentDE%2CcloseDE%2CexportedDE%2CcorrectionDE)\">DE 1</a>");
+      body.data.should.containEql(">other 1</a>");
+      body.data.should.not.containEql("EN 1</a>");
+      body.data.should.containEql("id=\"manageBlog_WN100\"");
+      body.data.should.containEql("id=\"manageBlog_WN99\"");
+      body.data.should.not.containEql("Last Changes");
+    });
+    it("should leave out empty cards", async function () {
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(url);
+      body.data.should.not.containEql("id=\"corrections\"");
+      body.data.should.not.containEql("Changes in the last");
+    });
     it("should deny denied access user",
       testutil.checkUrlWithUser({
         url: url,
