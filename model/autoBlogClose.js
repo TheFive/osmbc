@@ -20,12 +20,13 @@ import logModule from "./logModule.js";
 import { openCorrectionOf } from "./blogCorrection.js";
 import translator from "./translator.js";
 import { getKnownMigrationUserNames } from "../notification/migrationFilter.js";
+import { AUTOMATION_USERS } from "./serviceUsers.js";
 
 const debug = _debug("OSMBC:model:autoBlogClose");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // users of automatic steps that are not translators or rule actors
-const SYSTEM_USERS = ["OSMCAL", "autoclose", "autocreate"];
+const SYSTEM_USERS = AUTOMATION_USERS;
 
 let _lastRunTs = null;
 

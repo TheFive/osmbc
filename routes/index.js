@@ -17,7 +17,7 @@ import translator from "../model/translator.js";
 import blogTransitionScheduler from "../model/blogTransitionScheduler.js";
 import navbarBlogs from "../model/navbarBlogs.js";
 import { findRecentCorrections } from "../model/blog.js";
-import { summariseChangesSince } from "../model/recentChanges.js";
+import { countEditorChangesSince, activityTable } from "../model/recentChanges.js";
 
 const debug = _debug("OSMBC:routes:index");
 
@@ -51,7 +51,7 @@ function renderHome(req, res, next) {
   const changesSince = new Date(Date.now() - RECENT_CHANGES_HOURS * 3600 * 1000);
 
   async.auto({
-    recentChanges: (cb) => summariseChangesSince(changesSince, cb),
+    recentChanges: (cb) => countEditorChangesSince(changesSince, cb),
     corrections: (cb) => findRecentCorrections(new Date(Date.now() - CLOSED_CORRECTION_DAYS * 24 * 3600 * 1000), cb),
     activeUser: userModule.find.bind(userModule, { lastAccess: ">" + date.toISOString() }, { column: "lastAccess", desc: true }),
     fullVisitorsToday: userModule.find.bind(userModule, { lastAccess: ">" + todayStart.toISOString(), access: "full" }, { column: "OSMUser", desc: false }),
@@ -73,7 +73,7 @@ function renderHome(req, res, next) {
       guestVisitorsToday: result.guestVisitorsToday,
       newUsers: result.newUsers,
       nextActions: result.nextActions,
-      recentChanges: result.recentChanges,
+      activity: activityTable(result.recentChanges, result.corrections),
       recentChangesHours: RECENT_CHANGES_HOURS,
       changesSince: changesSince.toISOString(),
       corrections: result.corrections

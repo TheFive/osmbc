@@ -176,7 +176,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 - Last row **Manage**: opens the blog details (status buttons, categories, corrections).
 - **Corrections** (only if there are any): every open correction (wrench) and those closed in the last 7 days (check mark), with who, when and the reasons; click opens the blog details.
 - **Next Automatic Action**: the next planned automatic step with time.
-- **Changes in the last 4 h** (only if there were any): one line per issue with the number of changed texts per language and "other" (title, collection, category, comments …); each number opens the history log filtered to it, "(log)" all changes since then.
+- **Editor activity, last 4 h** (only if there is any): table issue × language with the number of article changes by editors (no automatic or machine changes); "general" = title, link collection, category, comments. A wrench marks a language reopened for a correction, also without changes. Each number opens the history log filtered to it, "(log)" all changes since then.
 
 **Good to know:** rows are only active languages (used in open/edit blogs, plus yours). "Admin View" is desktop only.
 

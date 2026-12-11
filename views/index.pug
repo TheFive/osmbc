@@ -154,21 +154,42 @@ block content
               a#adminlink(href=layout.htmlroot+"/osmbc/admin") click here
               |  to go to the Admin Section of OSMBC
       .col-12.col-xl-6
-        if recentChanges && recentChanges.length
-          - const logLink = (blog, property) => layout.htmlroot + "/changes/log?date=" + encodeURIComponent(">" + changesSince) + (blog ? "&blog=" + encodeURIComponent(blog) : "") + (property ? "&property=" + encodeURIComponent(property) : "")
+        if activity.rows.length
+          - const logLink = (blog, property) => layout.htmlroot + "/changes/log?date=" + encodeURIComponent(">" + changesSince) + "&table=article&blog=" + encodeURIComponent(blog) + (property ? "&property=" + property : "")
           h4.h5.mt-3#recentChanges
-            | Changes in the last #{recentChangesHours} h
-            a.ms-1(href=logLink()) (log)
-          ul.list-unstyled
-            each entry in recentChanges
-              li.mb-1
-                a(href=logLink(entry.blog))
-                  strong=entry.blog
-                each lc in entry.languages
-                  span.mx-1 ·
-                  a(href=logLink(entry.blog, lc.property))=lc.lang + " " + lc.count
-                if entry.general
-                  span.mx-1 ·
-                  a(href=logLink(entry.blog) title="fields of all languages: title, collection, category, comments ...")="other " + entry.general
+            | Editor activity, last #{recentChangesHours} h
+            a.ms-1.small(href=layout.htmlroot + "/changes/log?date=" + encodeURIComponent(">" + changesSince)) (log)
+          .table-responsive
+            table.table.table-sm.w-auto.osmbc-activity-table
+              thead
+                tr
+                  th
+                  each l in activity.languages
+                    th.text-center=l
+                  th.text-center general
+              tbody
+                each row in activity.rows
+                  tr
+                    th
+                      a(href=layout.htmlroot + "/blog/" + row.blog)=row.blog
+                    each l in activity.languages
+                      - const c = row.cells[l]
+                      td.text-center
+                        if c && c.correction
+                          a.badge.osmbc-label-correctionblog(href=c.count ? logLink(row.blog, "markdown" + l) : layout.htmlroot + "/blog/edit/" + row.blog aria-label=l + " in correction")
+                            i.fa.fa-wrench
+                            if c.count
+                              span.ms-1=c.count
+                        else if c && c.count
+                          a.badge.text-bg-secondary(href=logLink(row.blog, "markdown" + l))=c.count
+                    td.text-center
+                      if row.general
+                        a.badge.text-bg-light.border(href=logLink(row.blog))=row.general
+          p.small.osmbc-help-text
+            | Article changes by editors (no automatic or machine changes). General: title, link collection, category, comments.
+            br
+            span.badge.osmbc-label-correctionblog
+              i.fa.fa-wrench
+            |  language reopened for a correction
 
   div.footer

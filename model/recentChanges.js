@@ -1,84 +1,87 @@
 /**
- * Summary of the latest editorial changes for the start page: per issue,
- * how many changes were made in each language (texts, reviews, close,
- * correction) and in the fields all languages share (title, collection,
- * category, ...).
+ * Editor activity for the start page: per issue, how many article changes
+ * editors (persons, no service users or automatic steps) made in each
+ * language and in the fields all languages share (title, collection,
+ * category, comments), plus the languages in an open correction.
  */
 import db from "./db.js";
 import language from "./language.js";
+import { nonPersonUserNames } from "./serviceUsers.js";
 import _debug from "debug";
 
 const debug = _debug("OSMBC:model:recentChanges");
 
-// fields that belong to one language: article text, and the blog's
-// review, close, export and correction entries of that language
-const LANGUAGE_FIELDS = ["markdown", "reviewComment", "close", "exported", "correction"];
-const LANGUAGE_PROPERTY = new RegExp("^(" + LANGUAGE_FIELDS.join("|") + ")([A-Za-z-]+)$");
+const TEXT_PROPERTY = /^markdown([A-Za-z-]+)$/;
 
 /**
- * Language of a changed property: `markdownDE`, `reviewCommentDE`,
- * `closeDE` ... → `DE`; fields all languages share (title, collection,
- * categoryEN, comment, status ...) → null.
+ * Language of a changed article field: `markdownDE` → `DE`; shared
+ * fields (title, collection, categoryEN, comment ...) → null.
  * @param {string} property changed field
  * @returns {string|null}
  */
 export function languageOfProperty(property) {
-  const match = LANGUAGE_PROPERTY.exec(property || "");
-  if (!match || !language.getLid().includes(match[2])) return null;
-  return match[2];
+  const match = TEXT_PROPERTY.exec(property || "");
+  if (!match || !language.getLid().includes(match[1])) return null;
+  return match[1];
+}
+
+function emptyRow(blog) {
+  return { blog: blog, total: 0, general: 0, cells: {} };
+}
+
+function cell(row, lang) {
+  if (!row.cells[lang]) row.cells[lang] = { count: 0, correction: false };
+  return row.cells[lang];
 }
 
 /**
- * History log filter for all fields of one language (pgMap `IN(...)`).
- * @param {string} lang language id
- * @returns {string} value for the `property` parameter of /changes/log
- */
-export function languagePropertyFilter(lang) {
-  return "IN(" + LANGUAGE_FIELDS.map((f) => f + lang).join(",") + ")";
-}
-
-/**
- * Groups counted rows `{blog, property, count}` by issue.
+ * Builds the activity table from counted change rows and the open
+ * corrections. An issue with an open correction gets a row even without
+ * changes.
  * @param {Array<{blog: string, property: string, count: (number|string)}>} rows
- * @returns {Array<{blog: string, total: number, general: number,
- *   languages: Array<{lang: string, count: number, property: string}>}>}
- *   newest issue name first, languages in the configured order; `property`
- *   is the history log filter of the language
+ * @param {Array<{blog: string, correction: object}>} corrections as
+ *   findRecentCorrections returns them (closed ones are ignored)
+ * @returns {{languages: string[], rows: Array<{blog: string, total: number,
+ *   general: number, cells: Object<string, {count: number, correction: boolean}>}>}}
+ *   languages with a change or correction in configured order, rows with
+ *   the newest issue name first
  */
-export function groupChanges(rows) {
+export function activityTable(rows, corrections) {
   const byBlog = new Map();
-  for (const row of rows) {
-    if (!byBlog.has(row.blog)) byBlog.set(row.blog, { blog: row.blog, total: 0, general: 0, perLang: {} });
-    const entry = byBlog.get(row.blog);
-    const count = Number(row.count);
-    entry.total += count;
-    const lang = languageOfProperty(row.property);
-    if (lang) entry.perLang[lang] = (entry.perLang[lang] || 0) + count;
-    else entry.general += count;
+  const rowOf = (blog) => {
+    if (!byBlog.has(blog)) byBlog.set(blog, emptyRow(blog));
+    return byBlog.get(blog);
+  };
+  for (const r of rows) {
+    const row = rowOf(r.blog);
+    const count = Number(r.count);
+    row.total += count;
+    const lang = languageOfProperty(r.property);
+    if (lang) cell(row, lang).count += count;
+    else row.general += count;
   }
-  const lids = language.getLid();
-  const result = [...byBlog.values()].map((entry) => ({
-    blog: entry.blog,
-    total: entry.total,
-    general: entry.general,
-    languages: lids.filter((l) => entry.perLang[l]).map((l) => ({ lang: l, count: entry.perLang[l], property: languagePropertyFilter(l) }))
-  }));
+  for (const { blog, correction } of corrections || []) {
+    if (correction.closedAt) continue;
+    cell(rowOf(blog), correction.lang).correction = true;
+  }
+  const result = [...byBlog.values()];
   result.sort((a, b) => b.blog.localeCompare(a.blog, undefined, { numeric: true }));
-  return result;
+  const used = new Set(result.flatMap((row) => Object.keys(row.cells)));
+  return { languages: language.getLid().filter((l) => used.has(l)), rows: result };
 }
 
 /**
- * Changes to issues and articles since `since`, grouped by issue and language.
+ * Article changes by editors since `since`, counted per issue and field.
  * @param {Date} since start of the period
- * @param {function(Error|null, Array=)} callback result of groupChanges
+ * @param {function(Error|null, Array<{blog: string, property: string, count: string}>=)} callback
  */
-export function summariseChangesSince(since, callback) {
-  debug("summariseChangesSince");
+export function countEditorChangesSince(since, callback) {
+  debug("countEditorChangesSince");
   const sql = "select data->>'blog' as blog, data->>'property' as property, count(*) as count from changes " +
-    "where data->>'timestamp' >= $1 and data->>'table' in ('blog', 'article') and data->>'blog' is not null " +
-    "group by 1, 2";
-  db.query(sql, [since.toISOString()], function(err, result) {
+    "where data->>'timestamp' >= $1 and data->>'table' = 'article' and data->>'blog' is not null " +
+    "and not (coalesce(data->>'user', '') = any($2)) group by 1, 2";
+  db.query(sql, [since.toISOString(), nonPersonUserNames()], function(err, result) {
     if (err) return callback(err);
-    return callback(null, groupChanges(result.rows));
+    return callback(null, result.rows);
   });
 }

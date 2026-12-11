@@ -138,7 +138,7 @@ describe("routes/changes", function() {
       should(await logWithDate("2016-02")).not.containEql(changeLink);
       should(await logWithDate("2015")).not.containEql(changeLink);
     });
-    it("should filter by time and the fields of one language (start page links)", async function () {
+    it("should filter by time and IN() of fields", async function () {
       await testutil.importData({
         change: [
           { blog: "WN900", table: "article", property: "markdownDE", to: "text DE", timestamp: "2016-05-25T19:00:00.000Z" },

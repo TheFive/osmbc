@@ -99,9 +99,10 @@ describe("routes/index", function() {
           }
         ],
         change: [
-          { blog: "WN100", table: "article", property: "markdownDE", timestamp: "2016-05-25T19:00:00Z" },
-          { blog: "WN100", table: "article", property: "title", timestamp: "2016-05-25T19:30:00Z" },
-          { blog: "WN100", table: "article", property: "markdownEN", timestamp: "2016-05-25T10:00:00Z" }
+          { blog: "WN100", table: "article", property: "markdownDE", user: "Hallo", timestamp: "2016-05-25T19:00:00Z" },
+          { blog: "WN100", table: "article", property: "title", user: "Hallo", timestamp: "2016-05-25T19:30:00Z" },
+          { blog: "WN100", table: "article", property: "markdownEN", user: "OSMCAL", timestamp: "2016-05-25T19:00:00Z" },
+          { blog: "WN100", table: "article", property: "markdownEN", user: "Hallo", timestamp: "2016-05-25T10:00:00Z" }
         ]
       });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
@@ -109,10 +110,12 @@ describe("routes/index", function() {
       body.data.should.containEql("id=\"corrections\"");
       body.data.should.containEql("WN99 DE");
       body.data.should.containEql("Link wrong (Hallo)");
-      body.data.should.containEql("Changes in the last 4 h");
-      body.data.should.containEql("/changes/log?date=%3E2016-05-25T16%3A00%3A00.000Z&amp;blog=WN100&amp;property=IN(markdownDE%2CreviewCommentDE%2CcloseDE%2CexportedDE%2CcorrectionDE)\">DE 1</a>");
-      body.data.should.containEql(">other 1</a>");
-      body.data.should.not.containEql("EN 1</a>");
+      body.data.should.containEql("Editor activity, last 4 h");
+      body.data.should.containEql("href=\"/changes/log?date=%3E2016-05-25T16%3A00%3A00.000Z&amp;table=article&amp;blog=WN100&amp;property=markdownDE\">1</a>");
+      // WN99 has no change, but DE in correction
+      body.data.should.containEql("aria-label=\"DE in correction\"");
+      // EN only by OSMCAL or too old: no column
+      body.data.should.not.containEql("<th class=\"text-center\">EN</th>");
       body.data.should.containEql("id=\"manageBlog_WN100\"");
       body.data.should.containEql("id=\"manageBlog_WN99\"");
       body.data.should.not.containEql("Last Changes");
@@ -121,7 +124,7 @@ describe("routes/index", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
       body.data.should.not.containEql("id=\"corrections\"");
-      body.data.should.not.containEql("Changes in the last");
+      body.data.should.not.containEql("Editor activity");
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({

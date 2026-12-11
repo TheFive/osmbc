@@ -195,10 +195,28 @@
             <p><a id="adminlink" href="/osmbc/admin">click here</a> to go to the Admin Section of OSMBC</p>
           </div>
           <div class="col-12 col-xl-6">
-            <h4 class="h5 mt-3" id="recentChanges">Changes in the last 4 h<a class="ms-1" href="/changes/log?date=%3E2016-05-25T15%3A00%3A00.000Z">(log)</a></h4>
-            <ul class="list-unstyled">
-              <li class="mb-1"><a href="/changes/log?date=%3E2016-05-25T15%3A00%3A00.000Z&amp;blog=WN251"><strong>WN251</strong></a><span class="mx-1">·</span><a href="/changes/log?date=%3E2016-05-25T15%3A00%3A00.000Z&amp;blog=WN251&amp;property=IN(markdownDE%2CreviewCommentDE%2CcloseDE%2CexportedDE%2CcorrectionDE)">DE 7</a><span class="mx-1">·</span><a href="/changes/log?date=%3E2016-05-25T15%3A00%3A00.000Z&amp;blog=WN251&amp;property=IN(markdownEN%2CreviewCommentEN%2CcloseEN%2CexportedEN%2CcorrectionEN)">EN 2</a><span class="mx-1">·</span><a href="/changes/log?date=%3E2016-05-25T15%3A00%3A00.000Z&amp;blog=WN251" title="fields of all languages: title, collection, category, comments ...">other 1</a></li>
-            </ul>
+            <h4 class="h5 mt-3" id="recentChanges">Editor activity, last 4 h<a class="ms-1 small" href="/changes/log?date=%3E2016-05-25T15%3A00%3A00.000Z">(log)</a></h4>
+            <div class="table-responsive">
+              <table class="table table-sm w-auto osmbc-activity-table">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th class="text-center">DE</th>
+                    <th class="text-center">EN</th>
+                    <th class="text-center">general</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th><a href="/blog/WN251">WN251</a></th>
+                    <td class="text-center"><a class="badge text-bg-secondary" href="/changes/log?date=%3E2016-05-25T15%3A00%3A00.000Z&amp;table=article&amp;blog=WN251&amp;property=markdownDE">1</a></td>
+                    <td class="text-center"><a class="badge text-bg-secondary" href="/changes/log?date=%3E2016-05-25T15%3A00%3A00.000Z&amp;table=article&amp;blog=WN251&amp;property=markdownEN">2</a></td>
+                    <td class="text-center"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="small osmbc-help-text">Article changes by editors (no automatic or machine changes). General: title, link collection, category, comments.<br><span class="badge osmbc-label-correctionblog"><i class="fa fa-wrench"></i></span> language reopened for a correction</p>
           </div>
         </div>
       </div>
