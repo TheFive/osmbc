@@ -32,6 +32,7 @@ import auth from "../routes/auth.js";
 import linkModule from "../model/link.js";
 import { ANCHOR_RE, checkAnchor } from "../util/anchorCheck.js";
 import featureImage from "../util/featureImage.js";
+import { UNPUBLISHED, NO_CATEGORY_YET, UNPUBLISH_REASONS } from "../model/specialCategories.js";
 import { fetchExternalPage } from "../util/externalPage.js";
 
 import { Readability } from "@mozilla/readability";
@@ -271,6 +272,7 @@ function renderArticleId(req, res, next) {
       linkAttributes: linkAttributes,
       util: util,
       collectedByGuest: collectedByGuest,
+      unpublishReasons: UNPUBLISH_REASONS,
       mainTranslationService: mainTranslationService,
       translationServices: translationServices,
       firstDraftUrls: (firstDraft.isVisibleFor(req.user) && firstDraft.active() && typeof article.collection === "string")
@@ -1100,6 +1102,44 @@ function takeCollectedDraft(req) {
 }
 
 
+// Review list of guest submissions (Article.isOpenGuestSubmission): accept
+// into an open blog with a category, or deny with a comment to the guest.
+function renderGuestSubmissions(req, res, next) {
+  debug("renderGuestSubmissions");
+  articleModule.findOpenGuestSubmissions(function(err, articles) {
+    if (err) return next(err);
+    const layout = res.rendervar.layout;
+    const blogs = [...layout.listOfOpenBlog, ...layout.editBlog];
+    const categories = (blogs.length > 0) ? blogs[0].getCategories() : blogModule.getCategories();
+    res.render("guestSubmissions", {
+      layout: layout,
+      articles: articles,
+      blogs: blogs,
+      categories: categories.filter((c) => c.EN !== UNPUBLISHED && c.EN !== NO_CATEGORY_YET),
+      reasons: UNPUBLISH_REASONS
+    });
+  });
+}
+
+function postAcceptGuestSubmission(req, res, next) {
+  debug("postAcceptGuestSubmission");
+  const choice = { blog: req.body.blog, categoryEN: req.body.categoryEN };
+  req.article.acceptGuestSubmission(req.user, choice, function(err) {
+    if (err) return next(err);
+    res.redirect(htmlroot + "/article/guest");
+  });
+}
+
+function postDenyGuestSubmission(req, res, next) {
+  debug("postDenyGuestSubmission");
+  const answer = { reason: req.body.reason, comment: req.body.comment };
+  req.article.denyGuestSubmission(req.user, answer, function(err) {
+    if (err) return next(err);
+    res.redirect(htmlroot + "/article/guest");
+  });
+}
+
+
 // Guests only get articles they may work on (Article.isOpenForGuest);
 // routes without an article (collect, search) pass.
 function requireOpenForGuest(req, res, next) {
@@ -1114,6 +1154,7 @@ const allowGuestAccess = auth.checkRole(["full", "guest"], [null, requireOpenFor
 
 // And configure router to use render Functions
 router.get("/list", allowFullAccess, renderList);
+router.get("/guest", allowFullAccess, renderGuestSubmissions);
 router.get("/create", allowGuestAccess, createArticle);
 router.get("/searchandcreate", allowGuestAccess, searchAndCreate);
 router.get("/search", allowFullAccess, searchArticles);
@@ -1144,6 +1185,8 @@ router.post("/:article_id/reviewChange/:lang", allowFullAccess, postReviewChange
 router.post("/:article_id/editComment/:number", allowGuestAccess, postEditComment);
 router.post("/:article_id", allowFullAccess, postArticle);
 router.post("/:article_id/notranslation", allowFullAccess, postArticleNoTranslation);
+router.post("/:article_id/acceptGuest", allowFullAccess, postAcceptGuestSubmission);
+router.post("/:article_id/denyGuest", allowFullAccess, postDenyGuestSubmission);
 router.post("/:article_id/witholdvalues", allowGuestAccess, postArticleWithOldValues);
 
 

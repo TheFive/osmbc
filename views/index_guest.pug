@@ -16,7 +16,13 @@ block content
       table.table.table-sm
         for a in articles
           tr
-            td=a.blog
+            //- guest submissions: say what happens with them
+            if (a.isOpenGuestSubmission())
+              td.guestSubmissionState Waiting for the editors
+            else if (a.blog === "Guest")
+              td.guestSubmissionState Not taken
+            else
+              td=a.blog
             td
               p=a.categoryEN
               p

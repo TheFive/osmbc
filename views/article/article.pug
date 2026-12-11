@@ -28,23 +28,35 @@ block content
           div.form-group.row
             label.col-sm-2.col-form-label="Blog Date"
             label.col-md-10=layout.util.dateFormat(article._blog.startDate,"EN") + " - " +layout.util.dateFormat(article._blog.endDate,"EN")
-        div.form-group.row
-          a.col-sm-2.col-form-label(href=`${layout.htmlroot}/blog/${article.blog}` class=layout.mobileView ? "osmbc-text-link" : undefined)="Blog"
-          div.col-md-10
-            +blogSelector(article,layout.user.access !== "full" || !article.isChangeAllowed("blog"))
-            textarea.d-none.form-control(id="old_blog" name="old_blog",rows=1,hide=true)=article.blog
-        div.form-group.row
-          label.col-sm-2.col-form-label="Category"
-          div.col-md-10
-            textarea.d-none.form-control(id="old_categoryEN" name="old_categoryEN",rows=1,hide=true)=article.categoryEN
-            select(id="categoryEN",name="categoryEN" ).form-control.af
-              for category in categories
-                - option = category[params.left_lang]
-                - if (params.right_lang !== null) option += " / "+category[params.right_lang]
-                if (category.EN == article.categoryEN)
-                  option(value=category.EN selected )=option
-                else
-                  option(value=category.EN disabled=!article.isChangeAllowed("categoryEN"))=option
+        if (layout.user.access === "guest")
+          //- guests choose neither blog nor category: the editor who
+          //- accepts the submission does (Article.acceptGuestSubmission)
+          if (article.isOpenGuestSubmission())
+            p#guestNextStep
+              i.fa.fa-info-circle
+              |  Next step: your submission is checked by the editors.
+          else
+            div.form-group.row
+              label.col-sm-2.col-form-label="Blog"
+              label.col-md-10#guestBlog=article.blog
+        else
+          div.form-group.row
+            a.col-sm-2.col-form-label(href=`${layout.htmlroot}/blog/${article.blog}` class=layout.mobileView ? "osmbc-text-link" : undefined)="Blog"
+            div.col-md-10
+              +blogSelector(article,!article.isChangeAllowed("blog"))
+              textarea.d-none.form-control(id="old_blog" name="old_blog",rows=1,hide=true)=article.blog
+          div.form-group.row
+            label.col-sm-2.col-form-label="Category"
+            div.col-md-10
+              textarea.d-none.form-control(id="old_categoryEN" name="old_categoryEN",rows=1,hide=true)=article.categoryEN
+              select(id="categoryEN",name="categoryEN" ).form-control.af
+                for category in categories
+                  - option = category[params.left_lang]
+                  - if (params.right_lang !== null) option += " / "+category[params.right_lang]
+                  if (category.EN == article.categoryEN)
+                    option(value=category.EN selected )=option
+                  else
+                    option(value=category.EN disabled=!article.isChangeAllowed("categoryEN"))=option
         //- Unpublish reason right below the category (and the blog, for
         //- Trash), shown by article_view.js showHideUnpublishReason (#1171)
         div.form-group.row.d-none#unpublishReasonRow
@@ -54,7 +66,7 @@ block content
               .col-sm-5
                 textarea.d-none.form-control(id="old_unpublishReason",name="old_unpublishReason",rows=1,hide=true)=article.unpublishReason
                 select(id="unpublishReason",name="unpublishReason" readonly=!article.isChangeAllowed("unpublishReason")).form-control.af
-                  for reason in ["","old","doublette","not relevant","merged into","reported earlier"]
+                  for reason in ["", ...unpublishReasons]
                     if (reason == article.unpublishReason)
                       option(value=reason selected )=reason
                     else

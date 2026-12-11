@@ -1,0 +1,87 @@
+import should from "should";
+import nock from "nock";
+
+import testutil from "../testutil.js";
+import userModule from "../../model/user.js";
+import articleModule from "../../model/article.js";
+import blogModule from "../../model/blog.js";
+import OsmbcApp from "../PageObjectModel/osmbcApp.js";
+
+const maxTimer = 30000;
+
+// Guest submissions wait in the guest blog until an editor accepts them
+// into an issue (with category) or denies them with a comment.
+describe("uc.article guest submissions", function() {
+  this.timeout(maxTimer);
+  let driver;
+
+  beforeEach(async function() {
+    nock("https://missingmattermost.example.com/")
+      .post(/\/services\/.*/)
+      .times(999)
+      .reply(200, "ok");
+    testutil.startServerSync();
+    await testutil.clearDB();
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "GuestUser", access: "guest", mainLang: "EN" });
+    await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN1", status: "open" });
+    for (const title of ["A new map", "A self made map"]) {
+      await articleModule.createNewArticle({ blog: "Guest", categoryEN: "-- no category yet --", title: title, collection: "https://example.com/" + title.length, firstCollector: "GuestUser" });
+    }
+  });
+  afterEach(async function() {
+    nock.cleanAll();
+    await testutil.safeQuit(driver);
+    testutil.stopServer();
+  });
+
+  it("should accept and deny guest submissions from the menu on a desktop", async function() {
+    driver = await testutil.getNewDriver("TheFive");
+    const app = new OsmbcApp(driver);
+    await app.openMainPage();
+    const mainPage = app.getMainPage();
+    should(await mainPage.getGuestSubmissionCount()).eql(2);
+    await mainPage.clickGuestSubmissionsMenu();
+
+    const reviewPage = app.getGuestSubmissionsPage();
+    should(await reviewPage.getTitles()).eql(["A new map", "A self made map"]);
+    await reviewPage.accept("A new map", "WN1", "Mapping");
+    should(await reviewPage.getTitles()).eql(["A self made map"]);
+    should(await reviewPage.getGuestSubmissionCount()).eql(1);
+    await reviewPage.deny("A self made map", "not relevant", "Please add the OSM attribution.");
+    should(await reviewPage.getTitles()).eql([]);
+    // the menu entry is only there while something waits
+    should(await reviewPage.getGuestSubmissionCount()).eql(0);
+
+    const [accepted] = await articleModule.find({ title: "A new map" });
+    should(accepted.blog).eql("WN1");
+    should(accepted.categoryEN).eql("Mapping");
+    const [denied] = await articleModule.find({ title: "A self made map" });
+    should(denied.categoryEN).eql("--unpublished--");
+    should(denied.commentList.map((c) => c.text)).containEql("@GuestUser Please add the OSM attribution.");
+  });
+
+  it("should review guest submissions on a phone", async function() {
+    driver = await testutil.getNewDriver("TheFive", { device: "phone" });
+    const app = new OsmbcApp(driver);
+    await app.openGuestSubmissionsPage();
+    const reviewPage = app.getGuestSubmissionsPage();
+    should(await reviewPage.getTitles()).eql(["A new map", "A self made map"]);
+    should(await reviewPage.hasHorizontalScroll()).be.False();
+    should(await reviewPage.tapTargetsTooSmall(".osmbc-guest-submission button, .osmbc-guest-submission select")).eql([]);
+    should(await reviewPage.tapTargetsTooClose(".osmbc-guest-submission button, .osmbc-guest-submission select")).eql([]);
+    await reviewPage.accept("A self made map", "WN1", "Maps");
+    should(await reviewPage.getTitles()).eql(["A new map"]);
+  });
+
+  it("should show a guest the next step instead of blog and category", async function() {
+    driver = await testutil.getNewDriver("GuestUser", { device: "phone" });
+    const app = new OsmbcApp(driver);
+    const [article] = await articleModule.find({ title: "A new map" });
+    await app.openArticlePage(article.id);
+    const articlePage = app.getArticlePage();
+    should(await articlePage.isGuestNextStepShown()).be.True();
+    should(await articlePage.hasBlogOrCategoryChoice()).be.False();
+    should(await articlePage.hasHorizontalScroll()).be.False();
+  });
+});

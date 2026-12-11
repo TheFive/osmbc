@@ -1,0 +1,47 @@
+extends layout
+
+//- Review list of guest submissions (routes/article.js
+//- renderGuestSubmissions): accept into an issue with a category, or deny
+//- with a comment to the guest. One card per submission, oldest first.
+
+block content
+  h1.h3 Guest Articles
+  p.osmbc-help-text
+    | Submissions of guests wait here until an editor accepts them into an
+    | issue or denies them. Questions to the guest: comment on the article
+    | with @name, the submission stays here until it is accepted or denied.
+  if articles.length === 0
+    p#noGuestSubmissions No guest submissions waiting.
+  each article in articles
+    .card.mb-3.osmbc-guest-submission(id="guestSubmission" + article.id)
+      .card-body
+        h2.h5.card-title
+          a(href=layout.htmlroot + "/article/" + article.id)=article.displayTitle()
+        p.text-muted.mb-2="Submitted by " + article.firstCollector
+        if article.collection
+          p.osmbc-guest-collection=article.collection
+          - var links = layout.util.getAllURL(article.collection)
+          if links.length > 0
+            ul.osmbc-guest-links
+              each link in links
+                li
+                  a(href=link target="_blank" rel="noopener noreferrer")=link
+        .row.g-3
+          .col-md-7
+            form.osmbc-accept-guest(action=layout.htmlroot + "/article/" + article.id + "/acceptGuest" method="post")
+              .d-flex.flex-wrap.gap-2.align-items-center
+                select.form-select.w-auto(name="blog" aria-label="Blog")
+                  each blog in blogs
+                    option(value=blog.name)=blog.name + (blog.status === "edit" ? " (Edit)" : "")
+                select.form-select.w-auto(name="categoryEN" aria-label="Category")
+                  each category in categories
+                    option(value=category.EN)=category.EN
+                button.btn.btn-primary(type="submit" disabled=blogs.length === 0) Accept
+          .col-md-5
+            form.osmbc-deny-guest(action=layout.htmlroot + "/article/" + article.id + "/denyGuest" method="post")
+              .d-flex.flex-wrap.gap-2.align-items-center
+                select.form-select.w-auto(name="reason" aria-label="Reason")
+                  each reason in reasons
+                    option(value=reason selected=(reason === "not relevant"))=reason
+                textarea.form-control(name="comment" rows=2 required placeholder="Why? The guest gets this as comment.")
+                button.btn.btn-outline-danger(type="submit") Deny

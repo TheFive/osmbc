@@ -27,6 +27,33 @@ export default class StandardPage extends Page {
     await this._clickAndWaitForNavigation(await this._driver.findElement(By.css("a.nav-link#myArticles")));
   }
 
+  // menu entry "Guest Articles": number of waiting guest submissions, 0
+  // when the entry is not shown
+  async getGuestSubmissionCount() {
+    await this.assertPage();
+    const entries = await this._driver.findElements(By.css("a#guestSubmissions span.badge"));
+    if (entries.length === 0) return 0;
+    return parseInt(await entries[0].getAttribute("textContent"), 10);
+  }
+
+  async clickGuestSubmissionsMenu() {
+    await this.assertPage();
+    await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("guestSubmissions")));
+  }
+
+  // collect and article page of a guest: hint instead of blog and category
+  async isGuestNextStepShown() {
+    await this.assertPage();
+    const hints = await this._driver.findElements(By.id("guestNextStep"));
+    return hints.length > 0 && await hints[0].isDisplayed();
+  }
+
+  // whether the page offers a blog or category choice
+  async hasBlogOrCategoryChoice() {
+    await this.assertPage();
+    return (await this._driver.findElements(By.css("select#blog, select#categoryEN"))).length > 0;
+  }
+
   async clickCollect() {
     await this.assertPage();
     const collectButton = await this._driver.findElement(By.css("#collect"));
