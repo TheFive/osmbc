@@ -172,13 +172,17 @@ block content
         div.badge.text-bg-danger#collection_unsaved(style="display:none")="unsaved"
         textarea.form-control.af(id="collection" name="collection" rows=2 readonly=!article.isChangeAllowed("collection"))=article.collection
         textarea.d-none.form-control(id="old_collection" name="old_collection",rows=1,hide=true)=article.collection
+        if (layout.user.access === "guest")
+          p.osmbc-help-text#guestCollectionHelp The links your submission is about. Your text for the news goes in the text field below.
     div.form-group.row#LinkArea
       .col-md-1
       .col-md-6
         .div(id="linkArea")
       .col-md-4
-        //- below lg the links have insert buttons instead (touch screens cannot drag)
-        p.osmbc-help-text.d-none.d-lg-block Drag me to a markdown field, or paste an URL into selected text to create an markdown link.
+        //- below lg the links have insert buttons instead (touch screens cannot drag);
+        //- editors only, guests mostly send a link and a short text
+        if (layout.user.access !== "guest")
+          p.osmbc-help-text.d-none.d-lg-block Drag me to a markdown field, or paste an URL into selected text to create an markdown link.
     div.row
       .col-md-1
       .col-md-10

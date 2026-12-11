@@ -1544,6 +1544,8 @@ describe("router/article", function() {
       should(body.status).eql(HttpStatus.OK);
       body.data.should.containEql("Submitted, waiting for the editors");
       body.data.should.not.containEql('id="blog"');
+      body.data.should.not.containEql("Drag me to a markdown field");
+      body.data.should.containEql("The links your submission is about.");
       body.data.should.not.containEql('id="categoryEN"');
     });
     it("should refuse a guest moving the submission", async function() {
