@@ -94,7 +94,8 @@ function renderGuestHome(req, res, next) {
   todayStart.setSeconds(0);
 
   async.auto({
-    articles: articleModule.find.bind(articleModule, { firstCollector: req.user.OSMUser }, { column: "blog", desc: true }),
+    // newest first: a new submission (blog "Guest") is on top
+    articles: articleModule.find.bind(articleModule, { firstCollector: req.user.OSMUser }, { column: "id", desc: true }),
     statusTable: statusTableCounts(res.rendervar.layout)
   }, function(err, result) {
     if (err) return next(err);

@@ -1556,6 +1556,12 @@ describe("router/article", function() {
       body = await client.get(baseLink + "/osmbc");
       body.data.should.containEql("Not taken");
     });
+    it("should list the guest's newest article first on the start page", async function() {
+      const client = await login("TestUserNonExisting");
+      const body = await client.get(baseLink + "/osmbc");
+      // article 1 (blog BLOG) was collected before the guest submission
+      should(body.data.indexOf("Guest map")).be.below(body.data.indexOf("/article/1\""));
+    });
     it("should show the guest no blog choice on the collect page", async function() {
       const client = await login("TestUserNonExisting");
       const body = await client.get(baseLink + "/article/searchandcreate?search=" + encodeURIComponent("https://example.com/new"));
