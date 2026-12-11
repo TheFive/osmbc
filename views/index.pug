@@ -64,25 +64,27 @@ block content
                     span.osmbc-help-text language is reopened for a correction
           if corrections && corrections.length
             h4.h5.mt-3#corrections Corrections
-            ul.list-unstyled.osmbc-correction-list
+            table.table#correctionTable
               each item in corrections
                 - const c = item.correction
-                li.mb-2(class=c.closedAt ? "text-body-secondary" : undefined)
-                  a(href=layout.htmlroot + "/blog/edit/" + item.blog)
-                    if c.closedAt
-                      span.badge.osmbc-label-closedblog
-                        i.fa.fa-check(aria-label="closed")
-                    else
-                      span.badge.osmbc-label-correctionblog
-                        i.fa.fa-wrench(aria-label="open")
-                    span.ms-1=item.blog + " " + c.lang
-                  span.small.ms-1
-                    if c.closedAt
-                      | closed by #{c.closedBy} #{layout.moment(c.closedAt).fromNow()}
-                    else
-                      | opened by #{c.openedBy} #{layout.moment(c.openedAt).fromNow()}
-                  each reason in c.reasons
-                    div.small.ms-4=reason.text + " (" + reason.user + ")"
+                tr(class=c.closedAt ? "text-body-secondary" : undefined)
+                  td.text-nowrap
+                    a(href=layout.htmlroot + "/blog/edit/" + item.blog)
+                      if c.closedAt
+                        span.badge.osmbc-label-closedblog
+                          i.fa.fa-check(aria-label="closed")
+                      else
+                        span.badge.osmbc-label-correctionblog
+                          i.fa.fa-wrench(aria-label="open")
+                      span.ms-1=item.blog + " " + c.lang
+                  td
+                    div.small
+                      if c.closedAt
+                        | closed by #{c.closedBy} #{layout.moment(c.closedAt).fromNow()}
+                      else
+                        | opened by #{c.openedBy} #{layout.moment(c.openedAt).fromNow()}
+                    each reason in c.reasons
+                      div=reason.text + " (" + reason.user + ")"
           h4.h5.mt-3 Current Users
           table.table
             for user, i in activeUserList
@@ -160,7 +162,7 @@ block content
             | Editor activity, last #{recentChangesHours} h
             a.ms-1.small(href=layout.htmlroot + "/changes/log?date=" + encodeURIComponent(">" + changesSince)) (log)
           .table-responsive
-            table.table.table-sm.w-auto.osmbc-activity-table
+            table.table#activityTable
               thead
                 tr
                   th
