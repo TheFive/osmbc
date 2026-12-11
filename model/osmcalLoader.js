@@ -65,7 +65,7 @@ function missingPlacesHint(missing) {
   if (!missing || missing.length === 0) return "";
   const shown = missing.slice(0, 5).join(", ") + ((missing.length > 5) ? ", …" : "");
   return `Calendar: town and flag missing for ${missing.length} event(s) (${shown}), ` +
-    "Nominatim did not answer (rate limit). Regenerate the calendar later.";
+    "Nominatim did not answer (busy or not reachable). Regenerate the calendar later.";
 }
 
 async function filterEvents(events, filter, blogStartDate) {

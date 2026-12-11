@@ -209,7 +209,7 @@ function convertMinusNoTranslation() {
 }
 
 // Hint from the server when places are missing in the generated calendar
-// (Nominatim rate limit). Shown below the field, never put into the text.
+// (Nominatim busy or not reachable). Shown below the field, never put into the text.
 function showCalendarHint(edit, encodedHint) {
   $(edit).siblings(".osmbc-calendar-hint").remove();
   if (!encodedHint) return;

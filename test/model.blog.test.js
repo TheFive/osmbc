@@ -149,14 +149,14 @@ describe("model/blog", function() {
       await new Promise((resolve, reject) => blog.fillEventArticle("EN", (err) => err ? reject(err) : resolve()));
       return articleModule.findById(article.id);
     }
-    it("should add a comment by OSMCAL when places are missing (Nominatim rate limit)", async function () {
+    it("should add a comment by OSMCAL when places are missing (Nominatim did not answer)", async function () {
       const article = await fill(["Field mapping", "Stammtisch"]);
       should(article.markdownEN).match(/Milano/);
       should(article.markdownEN).not.match(/Nominatim/);
       should(article.commentList.length).eql(1);
       should(article.commentList[0].user).eql("OSMCAL");
       should(article.commentList[0].text).eql("Calendar: town and flag missing for 2 event(s) (Field mapping, Stammtisch), " +
-        "Nominatim did not answer (rate limit). Regenerate the calendar later.");
+        "Nominatim did not answer (busy or not reachable). Regenerate the calendar later.");
     });
     it("should add no comment when all places are known", async function () {
       const article = await fill([]);

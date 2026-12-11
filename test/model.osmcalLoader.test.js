@@ -349,7 +349,7 @@ describe("model/osmcalLoader", function () {
       });
       it("should name at most five events", function () {
         should(osmcalLoader.missingPlacesHint(["a", "b", "c", "d", "e", "f"])).eql(
-          "Calendar: town and flag missing for 6 event(s) (a, b, c, d, e, …), Nominatim did not answer (rate limit). Regenerate the calendar later.");
+          "Calendar: town and flag missing for 6 event(s) (a, b, c, d, e, …), Nominatim did not answer (busy or not reachable). Regenerate the calendar later.");
       });
     });
     describe("Successfull Calls Missing Values", function () {

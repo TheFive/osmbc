@@ -43,7 +43,7 @@ describe("router/tool", function() {
       should(response.data).match(/Milano/);
       should(response.data).not.match(/Nominatim/);
       should(decodeURIComponent(response.headers["x-osmbc-calendar-hint"])).eql(
-        "Calendar: town and flag missing for 1 event(s) (Field mapping), Nominatim did not answer (rate limit). Regenerate the calendar later.");
+        "Calendar: town and flag missing for 1 event(s) (Field mapping), Nominatim did not answer (busy or not reachable). Regenerate the calendar later.");
     });
     it("should send no hint header when all places are known", async function () {
       const response = await getEventTable([]);
