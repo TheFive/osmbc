@@ -502,7 +502,7 @@ Menu **Translate Blog** on the blog page → "Translate XX->YY" → wait → rel
 - Starting the review of a language fills it automatically, but **only if the text is empty or very short** (under 10 characters). Otherwise regenerate by hand.
 - If osmcal does not answer, the field stays "Data will be recieved ..." and the button disappears. Reload later.
 - Town names come from OpenStreetMap in the calendar's language ("Mailand" in DE, "Milão" in PT). If OSM has no name in that language, the local name is shown.
-- If town and flag are missing for some events, OSMBC could not look up the place (Nominatim, the OSM place search, asked to slow down). On **(Re)Generate Calendar** a yellow hint below the field names the events; when the review start fills the calendar, the user `OSMCAL` writes the same hint as a comment. Regenerate the calendar later (an hour or more). The hint is never part of the calendar text.
+- If town and flag are missing for some events, OSMBC could not look up the place (Nominatim, the OSM place search, did not answer in time or asked to slow down). On **(Re)Generate Calendar** a yellow hint below the field names the events; when the review start fills the calendar, the user `OSMCAL` writes the same hint as a comment. Regenerate the calendar later (after asking to slow down: an hour or more). The hint is never part of the calendar text.
 - Event filter, flags and translations of the calendar are admin settings; how to add a flag: see the wiki.
 
 ---
@@ -789,7 +789,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-54 — Can I move an article to another blog after closing started?** Only if no closed or exported language of the **current** blog locks it (W-02), and only to a blog in the list (W-03). Else reopen first. In the target, closed languages get `no translation` (W-53). Domain.
 
-**W-55 — Why are country flag and town empty for some events in the calendar?** OSMBC could not look up the place: Nominatim (the OSM place search) asked to slow down, then OSMBC waits an hour. Online events have no place and are always empty there. A yellow hint below the field or an `OSMCAL` comment names the missing events. Fix: you, click **(Re)Generate Calendar** later and save. Technical.
+**W-55 — Why are country flag and town empty for some events in the calendar?** OSMBC could not look up the place: Nominatim (the OSM place search) did not answer in time, or asked to slow down (then OSMBC waits an hour). Online events have no place and are always empty there. A yellow hint below the field or an `OSMCAL` comment names the missing events. Fix: you, click **(Re)Generate Calendar** later and save. Technical.
 
 **W-56 — Why do I see a grey figure instead of a profile picture?** The person has no picture on OpenStreetMap, has not logged in since OSMBC started taking pictures from the login, or is a service user (`OSMCAL`, `ClaudeAI`, DeepL). A changed picture appears after the person's next login. Fix: nobody. Technical.
 
