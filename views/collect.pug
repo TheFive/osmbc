@@ -141,6 +141,8 @@ block content
                 | Collection <br>
             .col-md-11
               textarea.form-control(name="collection",rows=7,placeholder="put your link or info here")=collection
+              if (layout.user.access === "guest")
+                p.osmbc-help-text#guestCollectionHelp The links your submission is about. After saving you can add your text for the news.
           if firstDraftLang
             //- the draft is made in the browser after loading (collect_draft.js),
             //- right away if the link is new, on request if it was found above

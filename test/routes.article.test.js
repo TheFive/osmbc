@@ -1573,6 +1573,7 @@ describe("router/article", function() {
       const client = await login("TestUserNonExisting");
       const body = await client.get(baseLink + "/article/searchandcreate?search=" + encodeURIComponent("https://example.com/new"));
       body.data.should.containEql("The editors choose the issue and category.");
+      body.data.should.containEql("After saving you can add your text for the news.");
       body.data.should.not.containEql('id="categoryEN"');
     });
   });
