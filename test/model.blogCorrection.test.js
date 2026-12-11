@@ -3,7 +3,7 @@ import nock from "nock";
 
 import testutil from "./testutil.js";
 
-import blogModule, { findClosedInCorrection } from "../model/blog.js";
+import blogModule, { findClosedInCorrection, findRecentCorrections } from "../model/blog.js";
 import articleModule from "../model/article.js";
 import logModule from "../model/logModule.js";
 import { planBlogClose } from "../model/autoBlogClose.js";
@@ -135,6 +135,27 @@ describe("model/blogCorrection", function() {
       });
       const blogs = await new Promise((resolve, reject) => findClosedInCorrection((err, r) => err ? reject(err) : resolve(r)));
       should(blogs.map((b) => b.name)).eql(["WN301"]);
+    });
+    it("should list open corrections first, then the recently closed ones", async function() {
+      await testutil.importData({
+        clear: true,
+        blog: [
+          { name: "WN301", status: "closed", corrections: [{ lang: "DE", reasons: [], openedAt: "2026-12-10T10:00:00.000Z" }] },
+          {
+            name: "WN302",
+            status: "edit",
+            corrections: [
+              { lang: "EN", reasons: [], openedAt: "2026-12-09T10:00:00.000Z", closedAt: "2026-12-10T12:00:00.000Z" },
+              { lang: "DE", reasons: [], openedAt: "2026-12-01T10:00:00.000Z", closedAt: "2026-12-02T10:00:00.000Z" },
+              { lang: "DE", reasons: [], openedAt: "2026-12-11T09:00:00.000Z" }
+            ]
+          },
+          { name: "WN303", status: "closed" }
+        ]
+      });
+      const list = await new Promise((resolve, reject) => findRecentCorrections(new Date("2026-12-04T00:00:00.000Z"), (err, r) => err ? reject(err) : resolve(r)));
+      should(list.map((e) => e.blog + " " + e.correction.lang + (e.correction.closedAt ? " closed" : " open")))
+        .eql(["WN302 DE open", "WN301 DE open", "WN302 EN closed"]);
     });
     it("should keep a blog with a correction open in Auto Blog Close", function() {
       const blog = { endDate: "2026-01-01", _usedLanguages: { DE: true, EN: true }, closeEN: true, corrections: [{ lang: "DE", reasons: [], openedAt: "x" }] };

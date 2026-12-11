@@ -400,6 +400,13 @@ mixin blogStatusTable(blogWithLink, compactView)
           for editBlog in editBlogs
             td.text-center.blog-status-value
               +blogLanguageCell(editBlog, l)
+      //- last row: the blog details page (status buttons, categories, corrections)
+      if (blogWithLink && layout.user.access === "full")
+        tr.blog-status-manage
+          td
+          for b in openBlogs.concat(editBlogs)
+            td.text-center
+              a.small(href=layout.htmlroot + '/blog/edit/' + b.name id='manageBlog_' + b.name aria-label='Manage ' + b.name) Manage
 
 mixin helpMenu(configarray)
   li.dropdown.nav-item

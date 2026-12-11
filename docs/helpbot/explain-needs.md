@@ -383,7 +383,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P1 GOAL] The start page is the daily "what's next": which issue is in edit, how much is missing in my language.
 - [P2 TERM] **Next Automatic Action** (AUTO-01).
 - [P2 HIDDEN] Rows are only "active" languages (used in open/edit blogs, plus yours).
-- [P3 HIDDEN] Admin link and "Last Changes" are desktop only.
+- [P3 HIDDEN] Admin link is desktop only.
 - [P1 WIKI] No wiki page explains the start page.
 
 #### BLOG-01 — Open the current issue and see how far my language is
