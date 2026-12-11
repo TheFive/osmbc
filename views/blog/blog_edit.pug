@@ -39,16 +39,6 @@ block content
 
         .row
           .col-md-2
-            | Status
-          .col-md-6
-            select(id="status",name="status").form-control
-              if !statusList.includes(blog.status)
-                option(value=blog.status selected)=blog.status + " (invalid)"
-              each s in statusList
-                option(value=s selected=(s === blog.status))=s
-
-        .row
-          .col-md-2
             | Categories
           .col-md-6
             textarea.form-control(name="categories_yaml",rows=30)=blog._categories_yaml
@@ -92,9 +82,12 @@ block content
         .col-sm-1
           p="Status"
         .col-sm-3
-          p=blog.status
-        .col-sm-3
-        .col-sm-5  
+          p(id="blogStatus")=blog.status
+          if blog.statusReason
+            p.small.text-body-secondary(id="blogStatusReason")="Reopened: " + blog.statusReason
+        .col-sm-8
+          each action in blog.getStatusActions()
+            +blogStatusButton(blog, action)
       .row
         table.table
           tr

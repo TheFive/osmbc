@@ -116,4 +116,4 @@ open forever. A closed blog can't be edited in any language. Admins see
 on the admin page which languages a blog still waits for, and from when
 a language counts as abandoned.
 
-**Undo:** set the blog status back to *edit* in the blog details.
+**Undo:** press **Reopen blog** in the blog details and give a reason.

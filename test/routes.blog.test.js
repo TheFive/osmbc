@@ -89,6 +89,7 @@ describe("routes/blog", function() {
       ["get", "/blog/edit/WN9999"],
       ["post", "/blog/edit/WN9999"],
       ["post", "/blog/WN9999/setLangStatus"],
+      ["post", "/blog/WN9999/setStatus"],
       ["post", "/blog/WN9999/setReviewComment"]
     ];
     for (const [method, path] of requests) {
@@ -175,7 +176,7 @@ describe("routes/blog", function() {
   });
   describe("route POST /blog/edit/:blog_id", function () {
     const url = baseLink + "/blog/edit/WN333";
-    const form = { name: "WNNew", status: "closed" };
+    const form = { name: "WNNew" };
     it("should post data on edit blog", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
@@ -184,26 +185,28 @@ describe("routes/blog", function() {
       body.data.should.containEql("<h2>WNNew</h2>");
       const blog = await blogModule.findById(1);
       should(blog.name).eql("WNNew");
-      should(blog.status).eql("closed");
+      should(blog.status).eql("edit");
     });
-    it("should offer exactly the valid status values with matching labels", async function () {
+    it("should ignore a status sent by the form (pages opened before the status buttons)", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      await client.post(url, { name: "WNNew", status: "closed" });
+
+      const blog = await blogModule.findById(1);
+      should(blog.name).eql("WNNew");
+      should(blog.status).eql("edit");
+    });
+    it("should have no status field in the form, but status buttons on the page", async function () {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.get(baseLink + "/blog/edit/WN333?edit=true");
+      let body = await client.get(baseLink + "/blog/edit/WN333?edit=true");
+      body.data.should.not.containEql("name=\"status\"");
 
-      for (const s of blogModule.statusList) {
-        body.data.should.match(new RegExp("<option value=\"" + s + "\"( selected(=\"selected\")?)?>" + s + "</option>"));
-      }
-      body.data.should.not.containEql("value=\"close\"");
-    });
-    it("should reject an unknown status", async function () {
-      const client = testutil.getWrappedAxiosClient({ validateStatus: () => true });
-      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const response = await client.post(url, { name: "WNNew", status: "close" });
-
-      should(response.status).eql(HttpStatus.BAD_REQUEST);
-      const blog = await blogModule.findById(1);
-      should(blog.status).not.eql("close");
+      body = await client.get(baseLink + "/blog/edit/WN333");
+      body.data.should.containEql("id=\"blogStatus_closeBlog_WN333\"");
+      body.data.should.containEql("id=\"blogStatus_backToCollect_WN333\"");
+      body.data.should.containEql("id=\"blogStatus_trashBlog_WN333\"");
+      body.data.should.not.containEql("id=\"blogStatus_reopenBlog_WN333\"");
     });
     it("should deny denied access user",
       testutil.checkPostUrlWithUser({
@@ -434,6 +437,58 @@ describe("routes/blog", function() {
       should(html.match(/>Mapping<\/h2>/g).length).eql(2);
       should(html.includes("undefined</h2>")).be.false();
     });
+  });
+  describe("route POST /blog/:blog_id/setStatus", function () {
+    const url = baseLink + "/blog/WN333/setStatus";
+    async function login() {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 0, validateStatus: () => true });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      return client;
+    }
+    it("should close the blog and redirect back", async function () {
+      const client = await login();
+      const response = await client.post(url, { action: "closeBlog" }, { headers: { Referer: baseLink + "/blog/list" } });
+      should(response.status).eql(HttpStatus.MOVED_TEMPORARILY);
+      should((await blogModule.findOne({ name: "WN333" })).status).eql("closed");
+    });
+    it("should reopen a closed blog with a reason only", async function () {
+      const client = await login();
+      await client.post(url, { action: "closeBlog" });
+      let response = await client.post(url, { action: "reopenBlog", reason: "" });
+      should(response.status).eql(HttpStatus.BAD_REQUEST);
+      should((await blogModule.findOne({ name: "WN333" })).status).eql("closed");
+      response = await client.post(url, { action: "reopenBlog", reason: "Wrong title" });
+      should(response.status).eql(HttpStatus.MOVED_TEMPORARILY);
+      const blog = await blogModule.findOne({ name: "WN333" });
+      should(blog.status).eql("edit");
+      should(blog.statusReason).eql("Wrong title");
+    });
+    it("should refuse an action that does not fit the status with 409", async function () {
+      const client = await login();
+      const response = await client.post(url, { action: "restoreBlog" });
+      should(response.status).eql(HttpStatus.CONFLICT);
+      should((await blogModule.findOne({ name: "WN333" })).status).eql("edit");
+    });
+    it("should refuse an unknown action with 400", async function () {
+      const client = await login();
+      const response = await client.post(url, { action: "constructor" });
+      should(response.status).eql(HttpStatus.BAD_REQUEST);
+    });
+    it("should no longer change the status with GET ?setStatus=", async function () {
+      const client = await login();
+      const response = await client.get(baseLink + "/blog/WN333?setStatus=closed");
+      should(response.status).eql(HttpStatus.BAD_REQUEST);
+      should((await blogModule.findOne({ name: "WN333" })).status).eql("edit");
+    });
+    it("should deny denied access user",
+      testutil.checkPostUrlWithUser({
+        url: url,
+        form: { action: "closeBlog" },
+        username: "TestUserDenied",
+        password: "TestUserDenied",
+        expectedStatusCode: HttpStatus.FORBIDDEN,
+        expectedMessage: "OSM User >TestUserDenied< has no access rights"
+      }));
   });
   describe("route POST /blog/:blog_id/setLangStatus", function () {
     const url = baseLink + "/blog/WN333/setLangStatus";

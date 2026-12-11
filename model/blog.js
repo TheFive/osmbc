@@ -29,15 +29,12 @@ import _markdownIt from "markdown-it";
 import { ZipArchive } from "archiver";
 import blogRenderer from "../render/BlogRenderer.js";
 import { UNPUBLISHED } from "./specialCategories.js";
+import { BLOG_STATUS, statusActionsFor, planStatusAction, checkReason, isStateField } from "./blogStatus.js";
 const markdown = _markdownIt();
 const debug = _debug("OSMBC:model:blog");
 
-// The only values blog.status may take. Code all over checks for these exact
-// strings (e.g. "closed" in isEditable / findBlogsForOutstandingExport and the
-// article SQL filters), so an unknown value silently behaves like an open blog.
-// setAndSave rejects anything else; views/blog/blog_edit.pug builds its
-// dropdown from this list.
-export const BLOG_STATUS = ["open", "edit", "closed", "trash"];
+// Status values and transitions: model/blogStatus.js
+export { BLOG_STATUS };
 
 // Marker entries in reviewComment<lang> (not comments): review of the
 // language started, personal review of a user running.
@@ -142,8 +139,39 @@ class Blog {
   // present in `data` unconditionally (see notification/messageCenter.js),
   // so a lingering `old` key would otherwise turn into a bogus "property:
   // old" changes-log row, in addition to corrupting the blog's own data.
+  //
+  // State fields (status, close<LANG>, exported<LANG>, see
+  // model/blogStatus.js isStateField) can't be changed here: use the status
+  // actions (startEdit, closeBlog, ...) or closeLanguage / reopenLanguage.
+  // A state field sent with its current value is ignored (forms opened
+  // before this rule still send `status`).
   setAndSave(user, data, callback) {
     debug("setAndSave");
+    util.requireTypes([user, data, callback], ["object", "object", "function"]);
+    for (const key of Object.keys(data)) {
+      if (!isStateField(key)) continue;
+      if (data[key] === this[key]) {
+        delete data[key];
+        continue;
+      }
+      const error = new Error("Blog field " + key + " can only be changed with the status buttons");
+      error.status = BAD_REQUEST;
+      return callback(error);
+    }
+    this.setAndSaveIncludingState(user, data, callback);
+  }
+
+  /**
+   * setAndSave that also writes state fields (status, close<LANG>,
+   * exported<LANG>) without any transition rule. Only for blog sync
+   * (model/blogSync/withReopenedBlog.js, routes/api.js), which mirrors
+   * another instance's state, and for the status actions in this class.
+   * @param {object} user acting user (OSMUser), for log and notifications
+   * @param {object} data changed fields, optional `old` claims (see setAndSave)
+   * @param {function(Error=)} callback
+   */
+  setAndSaveIncludingState(user, data, callback) {
+    debug("setAndSaveIncludingState");
     util.requireTypes([user, data, callback], ["object", "object", "function"]);
     const self = this;
 
@@ -658,11 +686,96 @@ class Blog {
     const time = new Date().getTime();
     const endDateBlog = (new Date(this.endDate)).getTime();
     if (endDateBlog <= time) {
-      const changes = { status: "edit" };
-      this.setAndSave({ OSMUser: "autoclose" }, changes, function (err) {
-        cb(err);
-      });
+      this.startEdit({ OSMUser: "autoclose" }, cb);
     } else cb();
+  }
+
+  /**
+   * Status actions possible in the blog's current status (names as in
+   * model/blogStatus.js), for the status buttons.
+   * @returns {string[]}
+   */
+  getStatusActions() {
+    return statusActionsFor(this);
+  }
+
+  /**
+   * Collecting has ended: open -> edit (button or Auto Edit).
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if the blog is not open
+   */
+  startEdit(user, callback) {
+    this._changeStatus("startEdit", user, {}, callback);
+  }
+
+  /**
+   * Back to collecting: edit -> open (e.g. Auto Edit ran too early).
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if the blog is not in edit
+   */
+  backToCollect(user, callback) {
+    this._changeStatus("backToCollect", user, {}, callback);
+  }
+
+  /**
+   * Close the whole blog: edit -> closed (button or Auto Blog Close).
+   * Languages keep their own close state. A reason given when the blog was
+   * reopened is cleared.
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if the blog is not in edit
+   */
+  closeBlog(user, callback) {
+    const extra = this.statusReason ? { statusReason: "" } : {};
+    this._changeStatus("closeBlog", user, extra, callback);
+  }
+
+  /**
+   * Reopen a closed blog: closed -> edit, with the editor's reason (kept in
+   * `statusReason` until the blog is closed again, and in the history).
+   * Export markers (exportedBy) are cleared, languages stay closed.
+   * @param {object} user acting user (OSMUser)
+   * @param {string} reason required, see model/blogStatus.js checkReason (400)
+   * @param {function(Error=)} callback 409 if the blog is not closed
+   */
+  reopenBlog(user, reason, callback) {
+    const checked = checkReason(reason);
+    if (checked.error) return callback(checked.error);
+    this._changeStatus("reopenBlog", user, { statusReason: checked.text }, callback);
+  }
+
+  /**
+   * Move the blog to the trash; its status is kept for restoreBlog.
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if it is in the trash already
+   */
+  trashBlog(user, callback) {
+    this._changeStatus("trashBlog", user, { statusBeforeTrash: this.status }, callback);
+  }
+
+  /**
+   * Take the blog out of the trash, back to the status it had before
+   * (edit if that is not known).
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if it is not in the trash
+   */
+  restoreBlog(user, callback) {
+    this._changeStatus("restoreBlog", user, { statusBeforeTrash: "" }, callback);
+  }
+
+  /**
+   * Frame of the status actions: check the transition, then write the new
+   * status with `extra` fields through setAndSaveIncludingState (log,
+   * notifications).
+   * @param {string} action name in model/blogStatus.js
+   * @param {object} user acting user (OSMUser)
+   * @param {object} extra further state fields to write
+   * @param {function(Error=)} callback
+   */
+  _changeStatus(action, user, extra, callback) {
+    debug("_changeStatus %s", action);
+    const plan = planStatusAction(this, action);
+    if (plan.error) return callback(plan.error);
+    this.setAndSaveIncludingState(user, Object.assign({}, extra, { status: plan.to }), callback);
   }
 
   createTeamString(lang, callback) {

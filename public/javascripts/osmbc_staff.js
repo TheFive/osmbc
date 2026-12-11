@@ -395,3 +395,9 @@ function fitContentBelowNavbar() {
   new ResizeObserver(fit).observe(navbar);
 }
 fitContentBelowNavbar();
+
+// forms that change data and ask first (e.g. blog status buttons, mixin
+// blogStatusButton): the question is in data-confirm
+jQuery(document).on("submit", "form[data-confirm]", function (event) {
+  if (!window.confirm(this.dataset.confirm)) event.preventDefault();
+});

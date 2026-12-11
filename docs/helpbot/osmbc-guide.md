@@ -206,10 +206,10 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-1-BLOGLIST — See all blogs, close an old one
 **Goal:** "Which issues are still open?"
 **Who:** full users.
-**Steps:** start page "(more)" → table of blogs with a badge set per language (missing / machine translated / total; "(+3d)" = days until that language closes). Links (open) (edit) (closed) (trash) filter. **Close Blog** (desktop) closes a blog.
+**Steps:** start page "(more)" → table of blogs with a badge set per language (missing / machine translated / total; "(+3d)" = days until that language closes). Links (open) (edit) (closed) (trash) filter. **Close blog** (desktop, only for blogs in `edit`) closes a blog.
 
 **Good to know:**
-- **Close Blog** closes the whole issue **at once, without confirmation and without checking the languages**. Everything in it is locked for late teams. Undo: G-13-BLOGDETAIL (status back to `edit`).
+- **Close blog** closes the whole issue after one confirmation, **without checking the languages**. Everything in it is locked for late teams. Undo: G-9-UNDOAUTO (**Reopen blog** with a reason).
 - When to close the old blog by hand, and who does it, is a team rule (Auto Blog Close may do it). Your team decides this; ask in your language channel.
 
 ---
@@ -648,7 +648,7 @@ The message does not name the articles.
 ### G-9-UNDOAUTO — Undo an automatic close
 **Goal:** "Our language / the whole blog was closed, but we need a change."
 **Who:** full users.
-**Steps:** language: **[Edit Blog Detail]** → **Reopen**. Whole blog: **[Edit Blog Detail]** → **Edit** → **Status** `edit` → **OK**.
+**Steps:** language: **[Edit Blog Detail]** → **Reopen**. Whole blog: **[Edit Blog Detail]** → type the reason into **Reason for reopening** → **Reopen blog**. The reason is shown under the status until the blog is closed again.
 
 **Good to know:** Auto Blog Close closes a blog once enough newer blogs are in edit (default 2) and every active language is closed or untouched (default 14 days). Nobody is told.
 
@@ -674,7 +674,7 @@ Three locks look the same:
 2. **Title, blog, category, position, collection** are read-only as soon as **any** closed or exported language does not say `no translation` in this article, or the blog is closed.
 3. **Everything** is locked when the whole blog is **closed** (Close Blog or Auto Blog Close).
 
-**Steps:** look at the language badges (black font = closed) and the blog status → ask that team → reopen (G-9-REOPEN) or set the blog back to `edit` (G-13-BLOGDETAIL) → change → close again. Articles in Future, TBC and Trash are never locked. The review does **not** lock anything.
+**Steps:** look at the language badges (black font = closed) and the blog status → ask that team → reopen (G-9-REOPEN) or reopen the blog (G-9-UNDOAUTO) → change → close again. Articles in Future, TBC and Trash are never locked. The review does **not** lock anything.
 
 Answers below: reason · how to see it · who fixes it · kind (domain = the situation, config = admin setting, technical = service or bug).
 
@@ -730,7 +730,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-26 — Why did Auto Translate skip my language?** Your language is not "active" (your team closed none of the last blogs), the text was not empty, it already ran for this blog, or DeepL failed ("Problem with translation" comments; not retried). Fix: an admin (settings, DeepL); translate by hand. Domain / config / technical.
 
-**W-27 — Why is everything in the issue locked although we were not done?** The whole blog was closed: by **Close Blog** (one click, no check) or by Auto Blog Close (old blog, languages idle). Fix: any full user sets the status back to `edit` (G-9-UNDOAUTO). Domain.
+**W-27 — Why is everything in the issue locked although we were not done?** The whole blog was closed: by **Close blog** (one confirmation, no check of the languages) or by Auto Blog Close (old blog, languages idle). Fix: any full user presses **Reopen blog** with a reason (G-9-UNDOAUTO). Domain.
 
 **W-28 — Why is there no Translate Blog menu, or why did it translate nothing?** The admins enable it only for some users; it hides for a closed target. It translates nothing with "DeeplTranslator Online", without a DeepL key, or into an exported language; errors are silent. Fix: an admin; you (use the right service). Config / technical.
 
@@ -838,7 +838,7 @@ Page → **More** → **Move / rename** or **Delete** → confirm. Links to the 
 ## 13. Occasional and admin tasks
 
 ### G-13-BLOGDETAIL — Edit the blog details
-**[Edit Blog Detail]** → **Edit** → Name, period, **Status** (`open`, `edit`, `closed`, `trash`), **Categories** (YAML, order = heading order), **Team (XX)** (overrides the automatic team line) → **OK**. Setting `closed` locks everything; setting `edit` undoes a blog close. Deleting a category leaves its articles in an invisible category. A YAML error shows a raw parser message. **List of all articles** opens the blog's article list.
+**[Edit Blog Detail]** shows the status with one button per possible step: **Start edit** (open → edit), **Back to collecting** (edit → open), **Close blog** (edit → closed), **Reopen blog** (closed → edit, needs a reason), **Move to trash**, **Restore from trash** (back to the status before). Close, back to collecting and trash ask first. **Edit** → Name, period, **Categories** (YAML, order = heading order), **Team (XX)** (overrides the automatic team line) → **OK**. Closing locks everything; **Reopen blog** undoes it. Deleting a category leaves its articles in an invisible category. A YAML error shows a raw parser message. **List of all articles** opens the blog's article list.
 
 ### G-13-STAT — Blog statistics
 **[Statistic]** → counts per user and field; a number opens those articles. A user appears for a language only with enough activity (3 collection changes, 2 text changes or 1 review).
@@ -884,7 +884,8 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **Review comment**: a reviewer's note on a language; counts as one review.
 - **Did Export (XX)**: marks a language exported (for languages reviewed outside OSMBC); locks its texts.
 - **Close (language)**: marks a language finished; locks its texts and, for articles with text in it, title/category/blog.
-- **Close Blog**: closes the whole issue from the blog list, without confirmation.
+- **Close blog**: closes the whole issue (blog list or Edit Blog Detail), after a confirmation.
+- **Reopen blog**: undoes a blog close, with a reason (Edit Blog Detail).
 - **Reopen**: undoes a language close (Edit Blog Detail).
 - **Delete Review**: removes all review entries of a language.
 - **Copy From XX**: fills empty texts of a language from another language, where the admins set it up.

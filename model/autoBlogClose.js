@@ -177,7 +177,7 @@ export function runAutoBlogCloseRule(ruleConfig, ignoredUsers, callback) {
     eachSeries(candidates, function(candidate, cb) {
       if (!candidate.plan.close) return cb();
       debug("Auto close blog %s", candidate.blog.name);
-      candidate.blog.setAndSave({ OSMUser: ruleConfig.actorUser }, { status: "closed" }, function(err) {
+      candidate.blog.closeBlog({ OSMUser: ruleConfig.actorUser }, function(err) {
         // a problem with one blog should not stop the others
         if (err) config.logger.error(err);
         cb();

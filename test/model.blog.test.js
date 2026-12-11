@@ -347,7 +347,7 @@ describe("model/blog", function() {
         should.exist(newBlog);
         const id = newBlog.id;
         newBlog.name = "New Title";
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", field: "test" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", field: "test" }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -377,7 +377,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "BadStatusBlog", status: "edit" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "close", name: "Changed" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "close", name: "Changed" }, function(err) {
           should.exist(err);
           should(err.status).eql(400);
           should(err.message).eql("Unknown blog status >close<, allowed: open, edit, closed, trash");
@@ -394,9 +394,9 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "LegacyStatusBlog", status: "close" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "close", name: "Renamed" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "close", name: "Renamed" }, function(err) {
           should.not.exist(err);
-          newBlog.setAndSave({ OSMUser: "user" }, { status: "closed" }, function(err) {
+          newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "closed" }, function(err) {
             should.not.exist(err);
             testutil.getJsonWithId("blog", id, function(err, result) {
               should.not.exist(err);
@@ -418,7 +418,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "TeamStringBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -434,10 +434,10 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "ConflictBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "someone-else" }, { status: "closed" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "someone-else" }, { status: "closed" }, function(err) {
           should.not.exist(err);
           // newBlog's in-memory status is now "closed"; claim a stale "TEST" old-value
-          newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
+          newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
             should.exist(err);
             should(err.message).eql("Field status already changed in DB");
             should(err.status).eql(409);
@@ -472,7 +472,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "PartialOldBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", teamStringDE: "Alice", old: { status: "TEST" } }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", teamStringDE: "Alice", old: { status: "TEST" } }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -509,7 +509,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "SkipBlankBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", teamStringDE: "", old: { status: "TEST" } }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", teamStringDE: "", old: { status: "TEST" } }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -629,7 +629,7 @@ describe("model/blog", function() {
     it("always allows to reopen", function(bddone) {
       blogModule.findOne({ name: "WN1" }, function(err, blog) {
         should.not.exist(err);
-        blog.setAndSave({ OSMUser: "test" }, { closeEN: true }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "test" }, { closeEN: true }, function(err) {
           should.not.exist(err);
           closeWN1("EN", false, function(err, blog) {
             should.not.exist(err);
@@ -1080,7 +1080,7 @@ describe("model/blog", function() {
         should.not.exist(err);
         should.exist(blog);
         // set directly, closeLanguage refuses a language with empty articles (#1137)
-        blog.setAndSave({ OSMUser: "Test" }, { closeEN: true }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "Test" }, { closeEN: true }, function(err) {
           should.not.exist(err);
           blog.copyAllArticles({ OSMUser: "Test" }, "DE", "EN", function(err) {
             should.exist(err);
@@ -1151,7 +1151,7 @@ describe("model/blog", function() {
         should.not.exist(err);
         should.exist(blog);
         // set directly, closeLanguage refuses a language with empty articles (#1137)
-        blog.setAndSave({ OSMUser: "Test" }, { closeEN: true }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "Test" }, { closeEN: true }, function(err) {
           should.not.exist(err);
           blog.copyAllArticles({ OSMUser: "Test" }, "DE", "EN", function(err) {
             should.exist(err);
@@ -1735,7 +1735,7 @@ describe("model/blog", function() {
         }
       }, function(err, blog) {
         should.not.exist(err);
-        blog.setAndSave({ OSMUser: "user" }, { status: "edit" }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit" }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", blog.id, function(err, result) {
             should.not.exist(err);

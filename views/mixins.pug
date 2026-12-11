@@ -298,6 +298,19 @@ mixin voteButtonList(votes)
       if (vote.displayAtTop)
         +voteButton(vote,article)
 
+//- One button of a blog status action (blog.getStatusActions(), POST
+//- /blog/<name>/setStatus, routes/blog.js changeBlogStatus). Close, trash
+//- and back to collecting ask first (osmbc_staff.js form[data-confirm]);
+//- reopening needs a reason.
+mixin blogStatusButton(blog, action)
+  - const _labels = { startEdit: "Start edit", backToCollect: "Back to collecting", closeBlog: "Close blog", reopenBlog: "Reopen blog", trashBlog: "Move to trash", restoreBlog: "Restore from trash" }
+  - const _confirm = { backToCollect: "Set " + blog.name + " back to collecting?", closeBlog: "Close " + blog.name + "?", trashBlog: "Move " + blog.name + " to the trash?" }
+  form.d-inline-flex.gap-1.me-2.mb-2(method="post" action=layout.htmlroot + "/blog/" + blog.name + "/setStatus" data-confirm=_confirm[action])
+    input(type="hidden" name="action" value=action)
+    if action === "reopenBlog"
+      input.form-control.form-control-sm(type="text" name="reason" id="reopenBlogReason_" + blog.name required maxlength=300 placeholder="Reason for reopening" aria-label="Reason for reopening")
+    button.btn.btn-outline-secondary.btn-sm.text-nowrap(type="submit" id="blogStatus_" + action + "_" + blog.name)=_labels[action]
+
 mixin blogStatusTable(blogWithLink, compactView)
   - if (compactView !== true) compactView = false
   - const openBlogs = layout.listOfOpenBlog.slice(0).reverse()

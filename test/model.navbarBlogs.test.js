@@ -122,7 +122,7 @@ describe("model/navbarBlogs", function() {
   it("should reload after a blog changed its status", async function () {
     await getNavbarBlogs();
     const blog = await blogModule.findOne({ name: "WN2" });
-    await new Promise((resolve, reject) => blog.setAndSave(testUser, { status: "edit" }, (err) => err ? reject(err) : resolve()));
+    await new Promise((resolve, reject) => blog.setAndSaveIncludingState(testUser, { status: "edit" }, (err) => err ? reject(err) : resolve()));
     const blogs = await getNavbarBlogs();
     should(names(blogs.open)).eql([]);
     should(names(blogs.edit)).eql(["WN1", "WN2"]);
