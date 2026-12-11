@@ -4,6 +4,22 @@ block additionalMenuRight
   +langMenu(2)
 
 
+mixin categoryTable(categories)
+  - var catLangs = ["EN"].concat(layout.activeLanguages.filter(function(l) { return l !== "EN"; }))
+  .table-responsive
+    table.table.table-sm#categoryTable
+      thead
+        tr
+          th #
+          each l in catLangs
+            th=l
+      tbody
+        each cat, i in categories
+          tr
+            td=i + 1
+            each l in catLangs
+              td=cat[l]
+
 block content
   p
     if info
@@ -40,8 +56,15 @@ block content
         .row
           .col-md-2
             | Categories
-          .col-md-6
-            textarea.form-control(name="categories_yaml",rows=30)=blog._categories_yaml
+          .col-md-10
+            +categoryTable(categories)
+            details#categoryYaml
+              summary Change categories (advanced, rarely needed)
+              p.text-muted.small
+                | One entry per category, in the order of the issue. EN is the name stored in the articles:
+                | a category used by articles of this blog can't be removed or renamed.
+                | Missing languages use the global category translation.
+              textarea.form-control(name="categories_yaml",rows=30)=blog._categories_yaml
 
         .row
           .col-md-12
@@ -156,10 +179,7 @@ block content
 
 
       .row
-        .col
-          | Categories
-        .col
-          pre=blog._categories_yaml
-        .col
-        .col     
-          
+        .col-sm-1
+          p Categories
+        .col-sm-11
+          +categoryTable(categories)
