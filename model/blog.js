@@ -1897,8 +1897,9 @@ export function find(obj1, obj2, callback) {
 export function findClosedInCorrection(callback) {
   debug("findClosedInCorrection");
   const query = {
-    sql: "select id, data from blog where data->>'status' = 'closed' and json_typeof(data->'corrections') = 'array' " +
-      "and exists (select 1 from json_array_elements(data->'corrections') c where c->>'closedAt' is null) order by id",
+    // ::jsonb: tables created by OSMBC use json, older databases jsonb
+    sql: "select id, data from blog where data->>'status' = 'closed' and jsonb_typeof((data->'corrections')::jsonb) = 'array' " +
+      "and exists (select 1 from jsonb_array_elements((data->'corrections')::jsonb) c where c->>'closedAt' is null) order by id",
     params: []
   };
   pgMap.find({ table: "blog", create: create }, query, callback);
