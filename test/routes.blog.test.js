@@ -268,8 +268,9 @@ describe("routes/blog", function() {
     it("should set a review comment", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.post(url, form);
+      const body = await client.post(url, form, { headers: { Referer: baseLink + "/blog/WN333" } });
 
+      // back on the blog page, which lists the review comment
       body.data.should.containEql("Everything is fine");
       const blog = await blogModule.findOne({ name: "WN333" });
       should(blog.reviewCommentEN).eql([{
