@@ -512,7 +512,7 @@ describe("router/article", function() {
       const body = await client.post(url, params);
 
 
-      body.data.should.containEql("Next step: your submission is checked by the editors.");
+      body.data.should.containEql("Submitted, waiting for the editors");
       const article = await articleModule.findById(4);
       delete article._blog;
       // blog and category are left to the editor who accepts it
@@ -1485,7 +1485,7 @@ describe("router/article", function() {
   describe("guest submissions", function() {
     let guestArticle;
     beforeEach(async function() {
-      guestArticle = await articleModule.createNewArticle({ blog: "Guest", title: "Guest map", collection: "see https://example.com/map", categoryEN: "-- no category yet --", firstCollector: "TestUserNonExisting" });
+      guestArticle = await articleModule.createNewArticle({ blog: "Guest", title: "Guest map", collection: "see https://example.com/map", markdownDE: "Eine *neue* Karte", categoryEN: "-- no category yet --", firstCollector: "TestUserNonExisting" });
     });
     async function login(name) {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
@@ -1499,6 +1499,8 @@ describe("router/article", function() {
       body.data.should.containEql("Guest map");
       body.data.should.containEql("Submitted by TestUserNonExisting");
       body.data.should.containEql('href="https://example.com/map"');
+      // the guest's text with its language
+      body.data.should.containEql('<div class="osmbc-guest-text mb-2" lang="DE"><span class="badge text-bg-secondary me-1">DE</span>Eine <em>neue</em> Karte</div>');
       body.data.should.containEql("/article/" + guestArticle.id + "/acceptGuest");
       body.data.should.containEql("/article/" + guestArticle.id + "/denyGuest");
       // menu entry with the count
@@ -1537,7 +1539,7 @@ describe("router/article", function() {
       const client = await login("TestUserNonExisting");
       const body = await client.get(baseLink + "/article/" + guestArticle.id);
       should(body.status).eql(HttpStatus.OK);
-      body.data.should.containEql("Next step: your submission is checked by the editors.");
+      body.data.should.containEql("Submitted, waiting for the editors");
       body.data.should.not.containEql('id="blog"');
       body.data.should.not.containEql('id="categoryEN"');
     });
@@ -1565,7 +1567,7 @@ describe("router/article", function() {
     it("should show the guest no blog choice on the collect page", async function() {
       const client = await login("TestUserNonExisting");
       const body = await client.get(baseLink + "/article/searchandcreate?search=" + encodeURIComponent("https://example.com/new"));
-      body.data.should.containEql("Next step: your submission is checked by the editors.");
+      body.data.should.containEql("The editors choose the issue and category.");
       body.data.should.not.containEql('id="categoryEN"');
     });
   });

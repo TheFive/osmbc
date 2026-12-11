@@ -857,6 +857,7 @@ a.osmbc-wiki-missing {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.osmbc-guest-links {
+.osmbc-guest-links,
+.osmbc-guest-text {
   overflow-wrap: anywhere;
 }

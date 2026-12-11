@@ -79,16 +79,16 @@ block content
         form(name="input",id="input" action=layout.htmlroot+"/article/create", method="post")
           h2 
             | Create Article 
+          if (layout.user.access === "guest")
+            //- blog and category are chosen by the editor who accepts the
+            //- submission (Article.acceptGuestSubmission)
+            p.osmbc-help-text#guestNextStep
+              i.fa.fa-info-circle.me-1(aria-hidden="true")
+              | You send the link and a short text. The editors choose the issue and category.
           .row
             .col-md-6
               div 
-                if (layout.user.access === "guest")
-                  //- blog and category are chosen by the editor who accepts
-                  //- the submission (Article.acceptGuestSubmission)
-                  p#guestNextStep
-                    i.fa.fa-info-circle
-                    |  Next step: your submission is checked by the editors.
-                else
+                unless (layout.user.access === "guest")
                   .row
                     .col-md-2
                       | Blog <br>

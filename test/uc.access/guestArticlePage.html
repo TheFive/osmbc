@@ -89,13 +89,17 @@
       </div>
     </nav>
     <div class="container-fluid">
-      <p><!-- FullAccessArticleView--></p>
+      <p></p>
+      <div class="alert alert-info py-2 mb-2" id="guestNextStep" role="status">
+        <div><i class="fa fa-hourglass-half me-1" aria-hidden="true"></i><b>Submitted, waiting for the editors</b></div>
+        <div>Next step: an editor checks your submission and adds it to an issue and category.</div>
+        <div class="small">You can still improve title and text here. Your start page lists all your submissions.</div>
+      </div><!-- FullAccessArticleView-->
       <form class="d-none" id="textanalyseform" method="POST" action="https://wortliga.de/textanalyse/"><input class="form-control" name="text" id="textanalysefield"></form>
       <form class="d-none" id="noTranslationForm" action="/article/4/notranslation" method="post" hide=""><textarea type="text" name="language">["EN"]</textarea></form>
       <form name="input" id="input" action="/article/4/witholdvalues" method="post"><input type="hidden" name="addComment" id="addCommentOnSave">
         <div class="row"><!-- Block for Buttons in the upper right corner and on the top in mobile-->
           <div class="col-md-6">
-            <p id="guestNextStep"><i class="fa fa-info-circle"></i> Next step: your submission is checked by the editors.</p>
             <div class="form-group row d-none" id="unpublishReasonRow"><label class="col-sm-2 col-form-label" for="unpublishReason">Reason</label>
               <div class="col-md-10">
                 <div class="row g-2">

@@ -10,6 +10,15 @@ block additionalMenuRight
 
 
 block content
+  //- state of a waiting guest submission, first thing the guest sees after
+  //- submitting (collect page redirects here)
+  if (layout.user.access === "guest" && article.isOpenGuestSubmission())
+    .alert.alert-info.py-2.mb-2#guestNextStep(role="status")
+      div
+        i.fa.fa-hourglass-half.me-1(aria-hidden="true")
+        b Submitted, waiting for the editors
+      div Next step: an editor checks your submission and adds it to an issue and category.
+      div.small You can still improve title and text here. Your start page lists all your submissions.
   // FullAccessArticleView
   form.d-none#textanalyseform( method="POST",action="https://wortliga.de/textanalyse/" )
     input.form-control(name = "text" id ="textanalysefield")
@@ -30,12 +39,9 @@ block content
             label.col-md-10=layout.util.dateFormat(article._blog.startDate,"EN") + " - " +layout.util.dateFormat(article._blog.endDate,"EN")
         if (layout.user.access === "guest")
           //- guests choose neither blog nor category: the editor who
-          //- accepts the submission does (Article.acceptGuestSubmission)
-          if (article.isOpenGuestSubmission())
-            p#guestNextStep
-              i.fa.fa-info-circle
-              |  Next step: your submission is checked by the editors.
-          else
+          //- accepts the submission does (Article.acceptGuestSubmission);
+          //- a waiting submission has the alert above instead
+          if (!article.isOpenGuestSubmission())
             div.form-group.row
               label.col-sm-2.col-form-label="Blog"
               label.col-md-10#guestBlog=article.blog

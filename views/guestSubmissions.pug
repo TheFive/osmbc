@@ -18,6 +18,13 @@ block content
         h2.h5.card-title
           a(href=layout.htmlroot + "/article/" + article.id)=article.displayTitle()
         p.text-muted.mb-2="Submitted by " + article.firstCollector
+        //- texts the guest wrote, with their language
+        each lang in layout.languages
+          - var text = article["markdown" + lang]
+          if (text && text.trim() !== "" && text !== "no translation")
+            .osmbc-guest-text.mb-2(lang=lang)
+              span.badge.text-bg-secondary.me-1=lang
+              | !{layout.md_renderInline(text)}
         if article.collection
           p.osmbc-guest-collection=article.collection
           - var links = layout.util.getAllURL(article.collection)
