@@ -2,6 +2,7 @@ import async from "async";
 import should from "should";
 import axios from "axios";
 import config from "../config.js";
+import { withReopenedBlog } from "../model/blogSync/withReopenedBlog.js";
 import blogModule from "../model/blog.js";
 import articleModule from "../model/article.js";
 import logModule from "../model/logModule.js";
@@ -276,9 +277,12 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
     it("should report a conflict (not abort the batch) when the old value no longer matches the live one", async function() {
       // Simulate a real editor having changed the article after the plan
       // was computed, but before this apply call ran.
-      const liveArticle = await articleModule.findById(existingArticleId);
+      // WN100 is closed: the editor's change needs it open meanwhile
+      const liveBlog = await blogModule.findOne({ name: "WN100" });
       await new Promise((resolve, reject) => {
-        liveArticle.setAndSave({ OSMUser: "TheFive" }, { markdownDE: "* changed by a real editor meanwhile", old: { markdownDE: "* original" } }, (err) => (err ? reject(err) : resolve()));
+        withReopenedBlog(liveBlog, { OSMUser: "TheFive" }, function(done) {
+          articleModule.findById(existingArticleId, (err, liveArticle) => err ? done(err) : liveArticle.setAndSave({ OSMUser: "TheFive" }, { markdownDE: "* changed by a real editor meanwhile", old: { markdownDE: "* original" } }, done));
+        }, (err) => (err ? reject(err) : resolve()));
       });
 
       const response = await axios.post(
