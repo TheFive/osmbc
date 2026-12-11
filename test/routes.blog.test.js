@@ -568,10 +568,11 @@ describe("routes/blog", function() {
           const client = testutil.getWrappedAxiosClient();
           await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
           const before = await blogModule.findOne({ name: "WN333" });
-          const body = await client.post(url, { lang: lang, action: action });
+          const body = await client.post(url, { lang: lang, action: action, reason: "a reason" });
 
           should(body.status).eql(HttpStatus.BAD_REQUEST);
-          should(body.data).containEql(`Unknown language &gt;${lang}&lt;`);
+          // a 400 comes as text for the page script
+          should(body.data).containEql(`Unknown language >${lang}<`);
           const blog = await blogModule.findOne({ name: "WN333" });
           should(blog).eql(before);
         });
@@ -624,17 +625,44 @@ describe("routes/blog", function() {
         config.getValue = originalGetValue;
       }
     });
-    it("should reopen a language", async function () {
+    it("should reopen a language for a correction with a reason", async function () {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.post(url, { lang: "DE", action: "editlang" }, { headers: { referrer: baseLink + "/blog/WN333" } });
+      const closed = await blogModule.findOne({ name: "WN333" });
+      closed.closeDE = true;
+      closed.exportedDE = true;
+      await closed.save();
 
+      let body = await client.post(url, { lang: "DE", action: "editlang", reason: " " });
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      should(body.data).eql("Please give a reason");
+      should((await blogModule.findOne({ name: "WN333" })).closeDE).be.true();
+
+      body = await client.post(url, { lang: "DE", action: "editlang", reason: "Link in article wrong" }, { headers: { referrer: baseLink + "/blog/WN333" } });
       should(body.status).eql(200);
       should(body.data).eql("OK");
 
       const blog = await blogModule.findOne({ name: "WN333" });
       should(blog.closeDE).eql(false);
       should(blog.exportedDE).eql(false);
+      should(blog.getOpenCorrection("DE").reasons.map((r) => r.text)).eql(["Link in article wrong"]);
+
+      body = await client.post(url, { lang: "DE", action: "addcorrectionreason", reason: "Picture missing" });
+      should(body.data).eql("OK");
+      should((await blogModule.findOne({ name: "WN333" })).getOpenCorrection("DE").reasons.map((r) => r.text)).eql(["Link in article wrong", "Picture missing"]);
+
+      // status tab: every language, with the correction history
+      const page = await client.get(baseLink + "/blog/edit/WN333");
+      page.data.should.containEql("DE was reopened for a correction by TestUser");
+      page.data.should.containEql("id=\"correctionHistory\"");
+      page.data.should.containEql("Picture missing");
+    });
+    it("should refuse a further reason without an open correction", async function () {
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.post(url, { lang: "DE", action: "addcorrectionreason", reason: "x" });
+      should(body.status).eql(HttpStatus.CONFLICT);
+      should(body.data).eql("WN333 (DE) has no open correction");
     });
     it("should deny denied access user",
       testutil.checkPostUrlWithUser({

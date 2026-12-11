@@ -289,12 +289,14 @@ function editReviewComment(req, res, next) {
 }
 
 // action of a status button (blogReviewButtons) -> blog method
+// (reason: from the reopen form, a correction needs one)
 const blogStatusActions = {
-  startreview: (blog, lang, user, cb) => blog.startReview(lang, user, cb),
-  markexported: (blog, lang, user, cb) => blog.markExported(lang, user, cb),
-  deleteallreviews: (blog, lang, user, cb) => blog.deleteAllReviews(lang, user, cb),
-  closelang: (blog, lang, user, cb) => blog.closeLanguage(lang, user, cb),
-  editlang: (blog, lang, user, cb) => blog.reopenLanguage(lang, user, cb)
+  startreview: (blog, lang, user, reason, cb) => blog.startReview(lang, user, cb),
+  markexported: (blog, lang, user, reason, cb) => blog.markExported(lang, user, cb),
+  deleteallreviews: (blog, lang, user, reason, cb) => blog.deleteAllReviews(lang, user, cb),
+  closelang: (blog, lang, user, reason, cb) => blog.closeLanguage(lang, user, cb),
+  editlang: (blog, lang, user, reason, cb) => blog.reopenLanguage(lang, user, reason, cb),
+  addcorrectionreason: (blog, lang, user, reason, cb) => blog.addCorrectionReason(lang, user, reason, cb)
 };
 
 // action of a blog status button (views/blog/blog_edit.pug, bloglist) ->
@@ -331,11 +333,11 @@ function setBlogStatus(req, res, next) {
     error.status = BAD_REQUEST;
     return next(error);
   }
-  blogStatusActions[action](req.blog, req.body.lang, req.user, function(err) {
+  blogStatusActions[action](req.blog, req.body.lang, req.user, req.body.reason, function(err) {
     // e.g. close refused because articles are not written yet:
     // the page shows the message to the editor
-    if (err && err.status === CONFLICT) {
-      return res.status(CONFLICT).type("text/plain").send(err.message);
+    if (err && (err.status === CONFLICT || err.status === BAD_REQUEST)) {
+      return res.status(err.status).type("text/plain").send(err.message);
     }
     if (err) return next(err);
     res.send("OK");

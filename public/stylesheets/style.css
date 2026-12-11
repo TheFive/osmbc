@@ -238,6 +238,12 @@ table {
   background-color:#39e600;
 }
 
+/* language reopened for a correction (model/blogCorrection.js) */
+.osmbc-label-correctionblog {
+  color:white;
+  background-color:#b35900;
+}
+
 
 .osmbc-color-user {
   color:red;

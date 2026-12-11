@@ -106,7 +106,10 @@ block content
                 span.badge.text-bg-secondary=lang
               //- Status Column
               td
-                if (blog["close" + lang])
+                if blog.getOpenCorrection(lang)
+                  div.badge.rounded-pill.osmbc-label-correctionblog(title="reopened for a correction")
+                    i.fa.fa-wrench
+                else if (blog["close" + lang])
                   div.badge.rounded-pill.osmbc-label-closedblog
                     i.fa.fa-check
                 else if (blog.isReviewStarted(lang))
@@ -146,7 +149,10 @@ block content
               //- Special Column
               td
                 if (blog["close" + lang])
-                  button.btn.btn-warning(id="closebutton" data-lang-status="editlang" data-lang=lang) Reopen
+                  //- reopening a closed language is a correction: reason required
+                  .d-flex.gap-1
+                    input.form-control.form-control-sm(type="text" id="reopenReason" + lang required maxlength=300 placeholder="Reason for the correction" aria-label="Reason for reopening " + lang)
+                    button.btn.btn-warning(id="closebutton" data-lang-status="editlang" data-lang=lang data-reason-input="reopenReason" + lang) Reopen
                 else if (blog["reviewComment" + lang])
                   button.btn.btn-warning(id="deletereviewbutton" data-lang-status="deleteallreviews" data-lang=lang data-confirm=`Delete all reviews of ${blog.name} (${lang})?`) Delete Review
                 else if (copyLanguageFromAnother[lang])
@@ -155,6 +161,31 @@ block content
 
 
 
+      //- correction history (model/blogCorrection.js), open and closed
+      - const _correctionLangs = layout.activeLanguages.filter((l) => blog.getCorrections(l).length > 0)
+      if _correctionLangs.length > 0
+        h3.h5.mt-3 Corrections
+        table.table.table-sm(id="correctionHistory")
+          tr
+            th Language
+            th Reasons
+            th Reopened
+            th Closed again
+          each lang in _correctionLangs
+            each correction in blog.getCorrections(lang)
+              tr
+                td
+                  span.badge.text-bg-secondary=lang
+                td
+                  each reason in correction.reasons
+                    div= reason.text
+                      span.small.text-body-secondary= " (" + reason.user + ")"
+                td= correction.openedBy + " " + layout.moment(correction.openedAt).format("L LT")
+                td
+                  if correction.closedAt
+                    = correction.closedBy + " " + layout.moment(correction.closedAt).format("L LT")
+                  else
+                    span.badge.osmbc-label-correctionblog open
       .row
         .col
           | Categories

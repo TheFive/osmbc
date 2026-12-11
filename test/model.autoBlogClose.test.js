@@ -230,7 +230,8 @@ describe("model/autoBlogClose", function() {
               closed: ["DE"],
               // ES has text but no change by an editor since the blog end 14 days ago
               abandoned: [{ lang: "ES", lastTs: NOW - 14 * DAY }],
-              waiting: [{ lang: "FR", lastTs: NOW - 2 * DAY, idleFromTs: NOW + 12 * DAY }]
+              waiting: [{ lang: "FR", lastTs: NOW - 2 * DAY, idleFromTs: NOW + 12 * DAY }],
+              correction: []
             }]
           });
           blogModule.findOne({ name: "WN101" }, function(err, blog) {

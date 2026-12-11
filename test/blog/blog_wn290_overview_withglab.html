@@ -3667,20 +3667,32 @@ Die Kurvigkeit von Straßen: tortuOSMity von Martin Raifert [[1]](#wn290_Kurvigk
 
       // status buttons of a language (blogReviewButtons); Close and Did Export
       // ask first
+      // Reopen and Add reason send the text of their reason field
       $(document).on("click", "[data-lang-status]", function() {
         const button = $(this);
+        const data = {
+          action: button.data("lang-status"),
+          lang: button.data("lang")
+        };
+        if (button.data("reason-input")) {
+          const reasonField = document.getElementById(button.data("reason-input"));
+          data.reason = reasonField.value.trim();
+          if (data.reason === "") {
+            reasonField.focus();
+            reasonField.reportValidity();
+            return;
+          }
+        }
         if (button.data("confirm") && !window.confirm(button.data("confirm"))) return;
         const label = button.text();
         button.prop("disabled", true);
         button.text("wait ...");
-        jQuery.post(window.htmlroot + "/blog/WN290/setLangStatus", {
-          action: button.data("lang-status"),
-          lang: button.data("lang")
-        }, function() {
+        jQuery.post(window.htmlroot + "/blog/WN290/setLangStatus", data, function() {
           location.reload();
         }).fail(function(err) {
-          // 409: refused with a message for the editor, e.g. articles not written yet
-          if (err.status === 409) {
+          // 409/400: refused with a message for the editor, e.g. articles not
+          // written yet, reason missing
+          if (err.status === 409 || err.status === 400) {
             window.alert(err.responseText);
             button.prop("disabled", false);
             button.text(label);

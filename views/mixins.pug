@@ -311,10 +311,52 @@ mixin blogStatusButton(blog, action)
       input.form-control.form-control-sm(type="text" name="reason" id="reopenBlogReason_" + blog.name required maxlength=300 placeholder="Reason for reopening" aria-label="Reason for reopening")
     button.btn.btn-outline-secondary.btn-sm.text-nowrap(type="submit" id="blogStatus_" + action + "_" + blog.name)=_labels[action]
 
+//- badge of a language reopened for a correction (wrench), links to the blog
+mixin correctionBadge(blog, lang)
+  if layout.user.access === "full"
+    a(href=layout.htmlroot + '/blog/' + blog.name title="reopened for a correction")
+      div.badge.osmbc-label-correctionblog(aria-label=lang + " reopened for a correction")
+        i.fa.fa-wrench
+  else
+    div.badge.osmbc-label-correctionblog(aria-label=lang + " reopened for a correction")
+      i.fa.fa-wrench
+
+//- start page cell of a blog in edit, or of a closed blog with a correction:
+//- closed = only the check, reopened for a correction = only the wrench
+mixin blogLanguageCell(blog, l)
+  - const _state = blog.getLanguageState(l)
+  if _state === "correction"
+    +correctionBadge(blog, l)
+  else if _state === "closed"
+    div.badge.osmbc-label-closedblog
+      i.fa.fa-check
+  else if blog.status !== "closed"
+    - showUneditedFrom = 0
+    if (blog.isReviewStarted(l))
+      div.badge.osmbc-label-reviewblog=(blog.getClosedReviewCount(l))
+      - showUneditedFrom = 1
+    - unedited = blog.getUnEdited(l)
+    if (unedited >= showUneditedFrom )
+      if (layout.user.access === "full")
+        a(href=layout.htmlroot+'/article/list?blog=' + blog.name + '&unwrittenLang=' + l)
+          div.badge.osmbc-not-formulated=unedited
+      else
+        div.badge.osmbc-not-formulated=unedited
+    - autoTranslate = blog.getAutoTranslate(l)
+    if (autoTranslate > 0)
+      div.badge.osmbc-automated-translation=autoTranslate
+    - written = blog.getWritten(l)
+    if (written > 0)
+      if (layout.user.access === "full")
+        a(href=layout.htmlroot+'/article/list?blog=' + blog.name + '&writtenLang=' + l)
+          div.badge.osmbc-label-closedblog=written
+      else
+        div.badge.osmbc-label-closedblog=written
+
 mixin blogStatusTable(blogWithLink, compactView)
   - if (compactView !== true) compactView = false
   - const openBlogs = layout.listOfOpenBlog.slice(0).reverse()
-  - const editBlogs = layout.editBlog.slice(0).reverse()
+  - const editBlogs = layout.editBlog.slice(0).reverse().concat((layout.correctionBlog || []).slice(0).reverse())
   .table-responsive
     table.table.table-sm.blog-status-table(class=compactView ? 'blog-status-table-compact' : '')
       tr.blog-status-header
@@ -329,6 +371,8 @@ mixin blogStatusTable(blogWithLink, compactView)
           if (blogWithLink)
             td.blog-status-blog-head
               a(href=layout.htmlroot+'/blog/' + editBlog.name)=editBlog.name
+              if editBlog.status === "closed"
+                i.fa.fa-wrench.ms-1(title="closed, reopened for a correction" aria-label="closed, reopened for a correction")
           else
             td.blog-status-blog-head=editBlog.name
 
@@ -355,31 +399,7 @@ mixin blogStatusTable(blogWithLink, compactView)
                   div.badge.osmbc-label-closedblog=written
           for editBlog in editBlogs
             td.text-center.blog-status-value
-              if (editBlog["close" + l])
-                div.badge.osmbc-label-closedblog
-                  i.fa.fa-check
-              else
-                - showUneditedFrom = 0
-                if (editBlog.isReviewStarted(l))
-                  div.badge.osmbc-label-reviewblog=(editBlog.getClosedReviewCount(l))
-                  - showUneditedFrom = 1
-                - unedited = editBlog.getUnEdited(l)
-                if (unedited >= showUneditedFrom )
-                  if (layout.user.access === "full")
-                    a(href=layout.htmlroot+'/article/list?blog=' + editBlog.name + '&unwrittenLang=' + l)
-                      div.badge.osmbc-not-formulated=unedited
-                  else
-                    div.badge.osmbc-not-formulated=unedited
-                - autoTranslate = editBlog.getAutoTranslate(l)
-                if (autoTranslate > 0)
-                  div.badge.osmbc-automated-translation=autoTranslate
-                - written = editBlog.getWritten(l)
-                if (written > 0)
-                  if (layout.user.access === "full")
-                    a(href=layout.htmlroot+'/article/list?blog=' + editBlog.name + '&writtenLang=' + l)
-                      div.badge.osmbc-label-closedblog=written
-                  else
-                    div.badge.osmbc-label-closedblog=written
+              +blogLanguageCell(editBlog, l)
 
 mixin helpMenu(configarray)
   li.dropdown.nav-item

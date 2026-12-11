@@ -636,7 +636,7 @@ describe("notification/slackReceiver", function() {
                   channel: "#osmbcblog"
                 })
               .reply(200, "ok");
-            blog.reopenLanguage("PT-PT", { OSMUser: "testuser" }, function(err) {
+            blog.reopenLanguage("PT-PT", { OSMUser: "testuser" }, "test correction", function(err) {
               should.not.exist(err);
               waitForMocksToComplete([slack2b], function(waitErr2) {
                 should.not.exist(waitErr2);

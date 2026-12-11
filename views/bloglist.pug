@@ -37,33 +37,36 @@ block content
                 td= blog.status
                 for lang in listLanguages
                   td
-                    if blog["close"+lang]
-                      - labeltype = "osmbc-label-closedblog"
-                      - urlblog = layout.htmlroot+"/blog/"+blog.name
-
+                    if blog.getOpenCorrection(lang)
+                      +correctionBadge(blog, lang)
                     else
-                      if blog.isReviewStarted(lang)
-                        - labeltype = "osmbc-label-reviewblog"
-                        - urlblog =  layout.htmlroot+"/blog/"+blog.name
+                      if blog["close"+lang]
+                        - labeltype = "osmbc-label-closedblog"
+                        - urlblog = layout.htmlroot+"/blog/"+blog.name
 
                       else
-                        if (blog.status === "edit")
-                          - labeltype = "osmbc-label-editblog"
-                        else
-                          - labeltype = "osmbc-label-openblog"
-                        - urlblog = layout.htmlroot+"/article/list?markdown"+lang+"=&category=!=--unpublished--&blog="+blog.name
+                        if blog.isReviewStarted(lang)
+                          - labeltype = "osmbc-label-reviewblog"
+                          - urlblog =  layout.htmlroot+"/blog/"+blog.name
 
-                    if (blogNumberNotFormulated(blog,lang) > 0)
+                        else
+                          if (blog.status === "edit")
+                            - labeltype = "osmbc-label-editblog"
+                          else
+                            - labeltype = "osmbc-label-openblog"
+                          - urlblog = layout.htmlroot+"/article/list?markdown"+lang+"=&category=!=--unpublished--&blog="+blog.name
+
+                      if (blogNumberNotFormulated(blog,lang) > 0)
+                        a(href=urlblog)
+                          span.badge.osmbc-not-formulated
+                            |#{blogNumberNotFormulated(blog,lang)}
+                      if (blogNumberAutoTranslate(blog,lang) > 0)
+                        a(href=urlblog)
+                          span.badge.osmbc-automated-translation
+                            |#{blogNumberAutoTranslate(blog,lang)}
                       a(href=urlblog)
-                        span.badge.osmbc-not-formulated
-                          |#{blogNumberNotFormulated(blog,lang)}
-                    if (blogNumberAutoTranslate(blog,lang) > 0)
-                      a(href=urlblog)
-                        span.badge.osmbc-automated-translation
-                          |#{blogNumberAutoTranslate(blog,lang)}
-                    a(href=urlblog)
-                      span.badge(class=labeltype)
-                        |#{blogCount(blog,lang)}
+                        span.badge(class=labeltype)
+                          |#{blogCount(blog,lang)}
                     if blog._timeToClose[lang]
                       bold.span=" (+"+blog._timeToClose[lang]+"d)"
 

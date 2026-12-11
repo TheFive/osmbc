@@ -227,6 +227,28 @@ describe("uc/blog", function() {
       should(await detail.getStatusReason()).eql("Reopened: Title of an article was wrong");
       await testutil.safeQuit(driver);
     });
+    it("should reopen a language of a closed blog for a correction and show it on the start page", async function() {
+      await testutil.importData({
+        clear: false,
+        blog: [{ name: "WN259", status: "closed", closeDE: true, closeEN: true, startDate: "2016-05-03T00:00:00Z", endDate: "2016-05-10T00:00:00Z" }],
+        // the languages in use come from the blogs in edit
+        article: [{ blog: "WN260", title: "t", markdownDE: "Text", markdownEN: "Text", categoryEN: "Mapping" }]
+      });
+      const driver = await testutil.getNewDriver("TheFive");
+      const app = new OsmbcApp(driver);
+
+      await app.openBlogDetailPage("WN259");
+      const detail = app.getBlogDetailPage();
+      await detail.reopenLanguage("DE", "Link in the first article is wrong");
+      const notice = await detail.getCorrectionNotice("DE");
+      should(notice).containEql("DE was reopened for a correction by TheFive");
+      should(notice).containEql("Link in the first article is wrong");
+      should(await detail.getCorrectionNotice("EN")).eql("");
+
+      await app.openMainPage();
+      should(await app.getMainPage().getCorrectionBadges()).eql(["DE reopened for a correction"]);
+      await testutil.safeQuit(driver);
+    });
   });
 
   describe("Test with Blog Data", function() {

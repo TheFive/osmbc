@@ -517,7 +517,8 @@ describe("model/blogTransitionScheduler", function() {
                 waiting: [],
                 // the only article has no German or French text yet, so both are blocked (#1137)
                 blocked: [{ lang: "DE", reviews: 2, problems: ["1 article is not written yet. Write a text or \"no translation\", or give it a category."] }, { lang: "FR", reviews: 0, problems: ["1 article is not written yet. Write a text or \"no translation\", or give it a category."] }],
-                done: [] }]
+                done: [],
+                correction: [] }]
             });
             blogModule.findOne({ name: "WN101" }, function(err, blog) {
               should.not.exist(err);

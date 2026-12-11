@@ -17,6 +17,7 @@ import config from "../config.js";
 import language from "./language.js";
 import blogModule from "./blog.js";
 import logModule from "./logModule.js";
+import { openCorrectionOf } from "./blogCorrection.js";
 import translator from "./translator.js";
 import { getKnownMigrationUserNames } from "../notification/migrationFilter.js";
 
@@ -114,24 +115,26 @@ function findCandidates(blogs, keepOpenBlogs) {
  * @param {object} lastActivity language -> timestamp (ms) of the last human change
  * @param {object} ruleConfig from parseAutoBlogClose
  * @param {number} now current time in ms
- * @returns {{close: boolean, closed: string[], abandoned: object[], waiting: object[]}}
+ * @returns {{close: boolean, closed: string[], abandoned: object[], waiting: object[], correction: string[]}}
  *   abandoned/waiting entries: `{ lang, lastTs }`, waiting also `idleFromTs`
- *   (when the language counts as abandoned)
+ *   (when the language counts as abandoned); correction: languages
+ *   reopened for a correction, which keep the blog open until closed again
  */
 export function planBlogClose(blog, previousBlogs, lastActivity, ruleConfig, now) {
-  const plan = { close: false, closed: [], abandoned: [], waiting: [] };
+  const plan = { close: false, closed: [], abandoned: [], waiting: [], correction: [] };
   const endTs = new Date(blog.endDate).getTime() || 0;
   const used = blog._usedLanguages || {};
   ruleConfig.languages.forEach(function(lang) {
     const active = used[lang] || previousBlogs.some((previous) => previous["close" + lang] === true);
     if (!active) return;
     if (blog["close" + lang] === true) return plan.closed.push(lang);
+    if (openCorrectionOf(blog, lang)) return plan.correction.push(lang);
     const lastTs = Math.max(lastActivity[lang] || 0, endTs);
     const idleFromTs = lastTs + ruleConfig.idleDays * DAY_MS;
     if (now >= idleFromTs) return plan.abandoned.push({ lang: lang, lastTs: lastTs });
     plan.waiting.push({ lang: lang, lastTs: lastTs, idleFromTs: idleFromTs });
   });
-  plan.close = plan.waiting.length === 0;
+  plan.close = plan.waiting.length === 0 && plan.correction.length === 0;
   return plan;
 }
 
