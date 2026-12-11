@@ -4,7 +4,7 @@
 
 import { series, each, eachSeries } from "async";
 import { strict as assert } from "assert";
-import { CONFLICT, BAD_REQUEST } from "http-status-codes";
+import { CONFLICT, BAD_REQUEST, FORBIDDEN } from "http-status-codes";
 import _debug from "debug";
 
 
@@ -21,7 +21,8 @@ import logModule from "../model/logModule.js";
 import configModule from "../model/config.js";
 import pgMap from "../model/pgMap.js";
 import translator from "../model/translator.js";
-import { NO_CATEGORY_YET, UNPUBLISHED } from "./specialCategories.js";
+import { NO_CATEGORY_YET, UNPUBLISHED, UNPUBLISH_REASONS } from "./specialCategories.js";
+import { GUEST, isSpecialBlog } from "./specialBlogs.js";
 
 const debug = _debug("OSMBC:model:article");
 
@@ -53,6 +54,45 @@ function addNoTranslationForClosedLanguages(article, targetBlog, data) {
     if (typeof md === "string" && md.trim() !== "") continue;
     data["markdown" + lang] = "no translation";
   }
+}
+
+/**
+ * An error for the caller with an HTTP status.
+ * @param {number} status HTTP status code
+ * @param {string} message text shown to the user
+ * @returns {Error} the error
+ */
+function httpError(status, message) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+/** Fields an editor decides for a guest submission, never the guest. */
+const GUEST_LOCKED_FIELDS = ["blog", "categoryEN"];
+
+/**
+ * Guests submit into the guest blog: an editor picks blog and category when
+ * accepting the submission (acceptGuestSubmission). A new article of a
+ * guest gets them set here, whatever the form sent; a change of them by a
+ * guest is refused. Changes `data` in place.
+ * @param {object} user the user saving
+ * @param {object} article the article before the change
+ * @param {object} data the changes passed to setAndSave
+ * @returns {Error|null} error with status 403 if a guest changes a locked field
+ */
+function applyGuestRules(user, article, data) {
+  if (user.access !== "guest") return null;
+  if (!article.blog) {
+    data.blog = GUEST;
+    data.categoryEN = NO_CATEGORY_YET;
+    return null;
+  }
+  for (const field of GUEST_LOCKED_FIELDS) {
+    if (typeof data[field] === "undefined" || data[field] === article[field]) continue;
+    return httpError(FORBIDDEN, "Guests can not change the " + field + " of an article.");
+  }
+  return null;
 }
 
 /**
@@ -156,6 +196,79 @@ class Article {
     return this.commentList.some((comment) => util.mentions(comment.text, OSMUser));
   }
 
+  /**
+   * An editor takes a guest submission into an issue: the article moves
+   * from the guest blog into `blogName` (open or in edit) with the category
+   * `categoryEN`. Errors carry a status: 403 for anyone but a full user,
+   * 409 if the article is not (any more) in the guest blog, 400 for an
+   * unknown blog, a blog not open or in edit, or a category the blog does
+   * not have.
+   * @param {object} user the accepting editor
+   * @param {object} choice `{ blog, categoryEN }` from the review list
+   * @param {Function} callback (err)
+   */
+  acceptGuestSubmission(user, choice, callback) {
+    debug("acceptGuestSubmission");
+    const self = this;
+    const error = self.#checkGuestReview(user);
+    if (error) return callback(error);
+    const blogName = (choice && typeof choice.blog === "string") ? choice.blog : "";
+    const categoryEN = (choice && typeof choice.categoryEN === "string") ? choice.categoryEN : "";
+    __findOne({ name: blogName }, function (err, blog) {
+      if (err) return callback(err);
+      if (!blog || (blog.status !== "open" && blog.status !== "edit")) {
+        return callback(httpError(BAD_REQUEST, "Blog " + blogName + " is not open for new articles."));
+      }
+      const known = blog.getCategories().some((c) => c.EN === categoryEN);
+      if (!known || categoryEN === UNPUBLISHED || categoryEN === NO_CATEGORY_YET) {
+        return callback(httpError(BAD_REQUEST, "Choose a category of " + blogName + "."));
+      }
+      self.setAndSave(user, { version: self.version, blog: blogName, categoryEN: categoryEN }, callback);
+    });
+  }
+
+  /**
+   * An editor turns down a guest submission: it is unpublished with
+   * `reason` (one of UNPUBLISH_REASONS) and stays in the guest blog. The
+   * comment, addressed to the guest, is required: it tells the guest why.
+   * Errors carry a status like acceptGuestSubmission (403, 409, 400 for
+   * an unknown reason or an empty comment).
+   * @param {object} user the editor
+   * @param {object} answer `{ reason, comment }` from the review list
+   * @param {Function} callback (err)
+   */
+  denyGuestSubmission(user, answer, callback) {
+    debug("denyGuestSubmission");
+    const error = this.#checkGuestReview(user);
+    if (error) return callback(error);
+    const reason = answer && answer.reason;
+    const comment = (answer && typeof answer.comment === "string") ? answer.comment.trim() : "";
+    if (!UNPUBLISH_REASONS.includes(reason)) return callback(httpError(BAD_REQUEST, "Unknown reason " + reason + "."));
+    if (comment === "") return callback(httpError(BAD_REQUEST, "Tell the guest why the submission is denied."));
+    const data = {
+      version: this.version,
+      categoryEN: UNPUBLISHED,
+      unpublishReason: reason,
+      addComment: "@" + this.firstCollector + " " + comment
+    };
+    this.setAndSave(user, data, callback);
+  }
+
+  /**
+   * Whether this article is a guest submission still waiting for an
+   * editor: in the guest blog and not denied.
+   * @returns {boolean} true while it waits for accept or deny
+   */
+  isOpenGuestSubmission() {
+    return this.blog === GUEST && this.categoryEN !== UNPUBLISHED;
+  }
+
+  #checkGuestReview(user) {
+    if (!user || user.access !== "full") return httpError(FORBIDDEN, "Only full editors review guest submissions.");
+    if (!this.isOpenGuestSubmission()) return httpError(CONFLICT, "This article is no open guest submission (any more).");
+    return null;
+  }
+
   getCommentRead(user) {
     debug("Article.prototype.getCommentUnread");
     if (!this.commentList) return false;
@@ -251,6 +364,9 @@ class Article {
       }
       delete data.old;
     }
+
+    const guestError = applyGuestRules(user, self, data);
+    if (guestError) return callback(guestError);
 
     // check to set the commentStatus to open
     if (data.comment && !self.commentStatus) {
@@ -986,7 +1102,7 @@ function find(obj, order, callback) {
       };
     }
     if (typeof obj.blog === "string") {
-      if ((obj.blog === "Future") || (obj.blog === "TBC") || (obj.blog === "Trash")) {
+      if (isSpecialBlog(obj.blog)) {
         createFunction = function() {
           return create({ _blog: null });
         };
@@ -1166,6 +1282,18 @@ Article.prototype.remove = pgMap.remove;
 
 
 
+/**
+ * The guest submissions waiting for an editor (Article.isOpenGuestSubmission),
+ * oldest first.
+ * @param {Function} callback (err, articles)
+ */
+function findOpenGuestSubmissions(callback) {
+  find({ blog: GUEST }, { column: "id" }, function (err, list) {
+    if (err) return callback(err);
+    return callback(null, list.filter((article) => article.isOpenGuestSubmission()));
+  });
+}
+
 const articleModule = {
   calculateDerivedFromChangesForList: calculateDerivedFromChangesForList,
   isMarkdown: isMarkdown,
@@ -1175,6 +1303,7 @@ const articleModule = {
   findUserEditFieldsArticles: findUserEditFieldsArticles,
   findEmptyUserCollectedArticles: findEmptyUserCollectedArticles,
   find: find,
+  findOpenGuestSubmissions: findOpenGuestSubmissions,
   createNewArticle: createNewArticle,
   create: create,
   pg: pg,

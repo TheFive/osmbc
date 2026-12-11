@@ -41,6 +41,13 @@ mixin tbcMenu
               if (layout.tbcOwnArticleNumber > 0)
                 span.badge.rounded-pill.osmbc-badge-user=layout.tbcOwnArticleNumber
 
+//- guest submissions waiting for an editor, only when there are some
+mixin guestSubmissionMenu
+  if (layout && layout.user && layout.user.hasFullAccess() && layout.guestSubmissions > 0)
+    li.navbar-item.active
+      a.nav-link#guestSubmissions(href=layout.htmlroot + '/article/guest') Guest Articles
+        span.badge.rounded-pill.osmbc-badge-user=layout.guestSubmissions
+
 mixin inboxMenu
   if (layout && layout.user)
     li.navbar-item.active
@@ -66,6 +73,7 @@ mixin articleMenu
         a.dropdown-item#articleMenuTrash(href=layout.htmlroot + '/article/list?blog=Trash') Trash
         a.dropdown-item#articleMenuTBC(href=layout.htmlroot + '/article/list?blog=TBC') TBC
         a.dropdown-item#articleMenuFuture(href=layout.htmlroot + '/article/list?blog=Future') Future
+        a.dropdown-item#articleMenuGuest(href=layout.htmlroot + '/article/list?blog=Guest') Guest (all)
         a.dropdown-item#articleMenuNoBlog(href=layout.htmlroot + '/article/list?blog=') No Blog
 
 mixin toolMenu
@@ -181,6 +189,7 @@ block all
                 +inboxMenu
                 
                 +tbcMenu
+                +guestSubmissionMenu
                 +myGuestArticleMenu
                 +firstBlogOfList(listall,2)
                 +articleMenu    

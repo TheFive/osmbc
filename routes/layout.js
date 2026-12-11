@@ -69,7 +69,7 @@ function navbarDataFor(user, blogs) {
   let userMentions = 0;
   let mainLangMentions = 0;
   let secondLangMentions = 0;
-  for (const blog of [...listOfOpenBlog, ...listOfEditBlog, ...listOfReviewBlog]) {
+  for (const blog of [...listOfOpenBlog, ...listOfEditBlog, ...listOfReviewBlog, blogs.guest]) {
     const m = blog.mentionsFor(user);
     mentions.set(blog.name, m);
     userMentions += calculateUnreadMessages(m.userMention, user.OSMUser);
@@ -85,6 +85,8 @@ function navbarDataFor(user, blogs) {
     editBlog: blogs.edit.slice(),
     correctionBlog: blogs.correction.slice(),
     tbc: blogs.tbc,
+    guestBlog: blogs.guest,
+    guestSubmissions: (user.access === "full") ? blogs.guestSubmissions : 0,
     tbcOwnArticleNumber: blogs.tbc.mentionsFor(user).tbcOwnArticleNumber,
     userMentions,
     mainLangMentions,
@@ -172,6 +174,8 @@ function prepareRenderLayout(req, res, next) {
       editBlog: result.editBlog,
       correctionBlog: result.correctionBlog,
       tbc: result.tbc,
+      guestBlog: result.guestBlog,
+      guestSubmissions: result.guestSubmissions,
       activeLanguages: activeLanguages,
       mobileView: mobileView,
       mobileLang: mobileLang,

@@ -851,3 +851,13 @@ a.osmbc-wiki-missing {
 .osmbc-mobile .osmbc-helpbot-rate {
   min-height: 44px;
 }
+
+/* guest submission review list (views/guestSubmissions.pug) */
+.osmbc-guest-collection {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.osmbc-guest-links,
+.osmbc-guest-text {
+  overflow-wrap: anywhere;
+}

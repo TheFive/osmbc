@@ -96,38 +96,7 @@
         <div class="row"><!-- Block for Buttons in the upper right corner and on the top in mobile-->
           <div class="col-md-6">
             <div class="form-group row"><label class="col-sm-2 col-form-label">Blog Date</label><label class="col-md-10">06/11/2015 - 12/11/2015</label></div>
-            <div class="form-group row"><a class="col-sm-2 col-form-label" href="/blog/WN251">Blog</a>
-              <div class="col-md-10"><select class="form-control af" id="blog" name="blog">
-                  <option value="WN251" selected="selected">WN251 </option>
-                  <option value="Future" disabled="disabled">Future </option>
-                </select><textarea class="d-none form-control" id="old_blog" name="old_blog" rows="1" hide="">WN251</textarea></div>
-            </div>
-            <div class="form-group row"><label class="col-sm-2 col-form-label">Category</label>
-              <div class="col-md-10"><textarea class="d-none form-control" id="old_categoryEN" name="old_categoryEN" rows="1" hide="">Mapping</textarea><select class="form-control af" id="categoryEN" name="categoryEN">
-                  <option value="-- no category yet --">-- no category yet --</option>
-                  <option value="Picture">Picture</option>
-                  <option value="[Actual Category]">[Actual Category]</option>
-                  <option value="About us">About us</option>
-                  <option value="Weekly exercise:">Weekly exercise:</option>
-                  <option value="Mapping" selected="">Mapping</option>
-                  <option value="Community">Community</option>
-                  <option value="Imports">Imports</option>
-                  <option value="OpenStreetMap Foundation">OpenStreetMap Foundation</option>
-                  <option value="Events">Events</option>
-                  <option value="Humanitarian OSM">Humanitarian OSM</option>
-                  <option value="Maps">Maps</option>
-                  <option value="switch2OSM">switch2OSM</option>
-                  <option value="Open Data">Open Data</option>
-                  <option value="Licences">Licences</option>
-                  <option value="Software">Software</option>
-                  <option value="Programming">Programming</option>
-                  <option value="Releases">Releases</option>
-                  <option value="Did you know …">Did you know …</option>
-                  <option value="Other “geo” things">Other “geo” things</option>
-                  <option value="Upcoming Events">Upcoming Events</option>
-                  <option value="--unpublished--">--unpublished--</option>
-                </select></div>
-            </div>
+            <div class="form-group row"><label class="col-sm-2 col-form-label">Blog</label><label class="col-md-10" id="guestBlog">WN251</label></div>
             <div class="form-group row d-none" id="unpublishReasonRow"><label class="col-sm-2 col-form-label" for="unpublishReason">Reason</label>
               <div class="col-md-10">
                 <div class="row g-2">
@@ -148,7 +117,7 @@
             <div class="form-group row">
               <div class="col-md-2"></div>
               <div class="col-md-10">
-                <p class="osmbc-help-text" id="categoryDisplay">Quality assurance, editors, maps for mapper, tools for mapping, tagging</p>
+                <p class="osmbc-help-text" id="categoryDisplay"></p>
               </div>
             </div><!-- Display Predecessor Row-->
           </div>
@@ -183,6 +152,7 @@
         <div class="form-group row"><label class="col-md-1">Submission</label>
           <div class="col-md-10">
             <div class="badge text-bg-danger" id="collection_unsaved" style="display:none">unsaved</div><textarea class="form-control af" id="collection" name="collection" rows="2">This is the collection text</textarea><textarea class="d-none form-control" id="old_collection" name="old_collection" rows="1" hide="">This is the collection text</textarea>
+            <p class="osmbc-help-text" id="guestCollectionHelp">The links your submission is about. Your text for the news goes in the text field below.</p>
           </div>
         </div>
         <div class="form-group row" id="LinkArea">
@@ -192,9 +162,7 @@
               <p></p>
             </div>
           </div>
-          <div class="col-md-4">
-            <p class="osmbc-help-text d-none d-lg-block">Drag me to a markdown field, or paste an URL into selected text to create an markdown link.</p>
-          </div>
+          <div class="col-md-4"></div>
         </div>
         <div class="row">
           <div class="col-md-1"></div>

@@ -13,10 +13,19 @@ block content
         a(href="https://www.weeklyosm.eu/this-news-should-be-in-weeklyosm")="How to use OSMBC guest mode"
         span=" to get more information."
       h2="Your Articles"
+      p.osmbc-help-text New submissions wait until an editor adds them to an issue.
       table.table.table-sm
         for a in articles
           tr
-            td=a.blog
+            //- guest submissions: say what happens with them
+            if (a.isOpenGuestSubmission())
+              td
+                span.badge.text-bg-info.guestSubmissionState Waiting for the editors
+            else if (a.blog === "Guest")
+              td
+                span.badge.text-bg-secondary.guestSubmissionState Not taken
+            else
+              td=a.blog
             td
               p=a.categoryEN
               p

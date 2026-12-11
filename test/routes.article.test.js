@@ -157,7 +157,9 @@ describe("router/article", function() {
 
 
       should(body.status).eql(HttpStatus.OK);
-      body.data.should.containEql('<option value="BLOG" selected="selected">BLOG </option>');
+      // guests see the blog, but get no blog or category selection
+      body.data.should.containEql('id="guestBlog">BLOG<');
+      body.data.should.not.containEql('id="categoryEN"');
     });
     it("should deny for guest user for non self collected", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
@@ -173,7 +175,7 @@ describe("router/article", function() {
       const body = await client.get(baseLink + "/article/3");
 
 
-      body.data.should.containEql('<option value="BLOG" selected="selected">BLOG </option>');
+      body.data.should.containEql('id="guestBlog">BLOG<');
     });
   });
 
@@ -504,22 +506,23 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
-    it("should deny non existing user", async function () {
+    it("should put a guest's article into the guest blog", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });
       const body = await client.post(url, params);
 
 
-      body.data.should.containEql("unpublishReason");
+      body.data.should.containEql("Submitted, waiting for the editors");
       const article = await articleModule.findById(4);
       delete article._blog;
+      // blog and category are left to the editor who accepts it
       should(article).eql({
         id: "4",
         version: 2,
         commentStatus: "close",
-        blog: "BLOG",
+        blog: "Guest",
         collection: "COLLECTION",
-        categoryEN: "categoryEN",
+        categoryEN: "-- no category yet --",
         title: "title",
         unpublishReason: "unpublishReason",
         unpublishReference: "unpublishReference",
@@ -1479,6 +1482,99 @@ describe("router/article", function() {
       });
     });
   });
+  describe("guest submissions", function() {
+    let guestArticle;
+    beforeEach(async function() {
+      guestArticle = await articleModule.createNewArticle({ blog: "Guest", title: "Guest map", collection: "see https://example.com/map", markdownDE: "Eine *neue* Karte", categoryEN: "-- no category yet --", firstCollector: "TestUserNonExisting" });
+    });
+    async function login(name) {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: name, password: name });
+      return client;
+    }
+    it("should list waiting submissions with accept and deny for full users", async function() {
+      const client = await login("TestUser");
+      const body = await client.get(baseLink + "/article/guest");
+      should(body.status).eql(HttpStatus.OK);
+      body.data.should.containEql("Guest map");
+      body.data.should.containEql("Submitted by TestUserNonExisting");
+      body.data.should.containEql('href="https://example.com/map"');
+      // the guest's text with its language
+      body.data.should.containEql('<span class="badge text-bg-secondary">DE</span></div>Eine <em>neue</em> Karte</div>');
+      // same order as the article editor: title, collection, text
+      should(body.data.indexOf("Guest map")).be.below(body.data.indexOf("see https://example.com/map"));
+      should(body.data.indexOf("see https://example.com/map")).be.below(body.data.indexOf("Eine <em>neue</em> Karte"));
+      body.data.should.containEql("/article/" + guestArticle.id + "/acceptGuest");
+      body.data.should.containEql("/article/" + guestArticle.id + "/denyGuest");
+      // menu entry with the count
+      body.data.should.containEql('id="guestSubmissions"');
+    });
+    it("should not show the list to guests", async function() {
+      const client = await login("TestUserNonExisting");
+      const body = await client.get(baseLink + "/article/guest");
+      should(body.status).eql(HttpStatus.FORBIDDEN);
+    });
+    it("should accept a submission into a blog", async function() {
+      const client = await login("TestUser");
+      const body = await client.post(baseLink + "/article/" + guestArticle.id + "/acceptGuest", { blog: "BLOG", categoryEN: "Mapping" });
+      should(body.status).eql(HttpStatus.OK);
+      body.data.should.containEql("No guest submissions waiting.");
+      body.data.should.not.containEql('id="guestSubmissions"');
+      const stored = await articleModule.findById(guestArticle.id);
+      should(stored.blog).eql("BLOG");
+      should(stored.categoryEN).eql("Mapping");
+    });
+    it("should show the error of a refused accept", async function() {
+      const client = await login("TestUser");
+      const body = await client.post(baseLink + "/article/" + guestArticle.id + "/acceptGuest", { blog: "BLOG", categoryEN: "Nonsense" });
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      body.data.should.containEql("Choose a category of BLOG.");
+    });
+    it("should deny a submission with a comment", async function() {
+      const client = await login("TestUser");
+      const body = await client.post(baseLink + "/article/" + guestArticle.id + "/denyGuest", { reason: "not relevant", comment: "No OSM content." });
+      should(body.status).eql(HttpStatus.OK);
+      const stored = await articleModule.findById(guestArticle.id);
+      should(stored.categoryEN).eql("--unpublished--");
+      should(stored.commentList.map((c) => c.text)).containEql("@TestUserNonExisting No OSM content.");
+    });
+    it("should show the guest the next step and no blog choice", async function() {
+      const client = await login("TestUserNonExisting");
+      const body = await client.get(baseLink + "/article/" + guestArticle.id);
+      should(body.status).eql(HttpStatus.OK);
+      body.data.should.containEql("Submitted, waiting for the editors");
+      body.data.should.not.containEql('id="blog"');
+      body.data.should.not.containEql("Drag me to a markdown field");
+      body.data.should.containEql("The links your submission is about.");
+      body.data.should.not.containEql('id="categoryEN"');
+    });
+    it("should refuse a guest moving the submission", async function() {
+      const client = await login("TestUserNonExisting");
+      const body = await client.post(baseLink + "/article/" + guestArticle.id + "/witholdvalues", { blog: "BLOG", old_blog: "Guest" });
+      should(body.status).eql(HttpStatus.FORBIDDEN);
+      should((await articleModule.findById(guestArticle.id)).blog).eql("Guest");
+    });
+    it("should show the guest the state of the submission on the start page", async function() {
+      const client = await login("TestUserNonExisting");
+      let body = await client.get(baseLink + "/osmbc");
+      body.data.should.containEql("Waiting for the editors");
+      const editor = await login("TestUser");
+      await editor.post(baseLink + "/article/" + guestArticle.id + "/denyGuest", { reason: "old", comment: "Too old." });
+      body = await client.get(baseLink + "/osmbc");
+      body.data.should.containEql("Not taken");
+    });
+    it("should list the guest's newest article first on the start page", async function() {
+      const client = await login("TestUserNonExisting");
+      const body = await client.get(baseLink + "/osmbc");
+      // article 1 (blog BLOG) was collected before the guest submission
+      should(body.data.indexOf("Guest map")).be.below(body.data.indexOf("/article/1\""));
+    });
+    it("should show the guest no blog choice on the collect page", async function() {
+      const client = await login("TestUserNonExisting");
+      const body = await client.get(baseLink + "/article/searchandcreate?search=" + encodeURIComponent("https://example.com/new"));
+      body.data.should.containEql("The editors choose the issue and category.");
+      body.data.should.containEql("After saving you can add your text for the news.");
+      body.data.should.not.containEql('id="categoryEN"');
+    });
+  });
 });
-
-

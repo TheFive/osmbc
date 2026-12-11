@@ -29,6 +29,7 @@ import _markdownIt from "markdown-it";
 import { ZipArchive } from "archiver";
 import blogRenderer from "../render/BlogRenderer.js";
 import { UNPUBLISHED } from "./specialCategories.js";
+import { isSpecialBlog, GUEST } from "./specialBlogs.js";
 import { checkCategoryList, checkRemovedCategories } from "./blogCategories.js";
 import { BLOG_STATUS, statusActionsFor, planStatusAction, checkReason, isStateField } from "./blogStatus.js";
 import { openCorrectionOf, languagesInCorrection, correctionsForLanguage, openCorrection, addReason, closeCorrection } from "./blogCorrection.js";
@@ -55,7 +56,7 @@ function getGlobalCategories() {
 
 function sanitizeBlogKey(blog) {
   if (blog === undefined || blog === null) return blog;
-  if (blog === "TBC" || blog === "Trash" || blog === "Future") return blog;
+  if (isSpecialBlog(blog)) return blog;
   const str = blog.replace(/[^WN0-9]/gim, "");
   return str.trim();
 }
@@ -2677,6 +2678,16 @@ const pg = pgObject;
 
 
 
+/**
+ * Pseudo blog of the guest submissions (articles with blog "Guest"), like
+ * getTBC: no record in the database, only there to collect the mentions in
+ * those articles for the inbox (calculateStatus, mentionsFor).
+ * @returns {Blog} a new, unsaved blog object
+ */
+export function getGuestSubmissionBlog() {
+  return create({ name: GUEST, version: -1, status: "submissions" });
+}
+
 export function getTBC() {
   debug("getTBC");
   const blog = create({ name: "TBC", version: -1, status: "Action List" });
@@ -2707,6 +2718,7 @@ const blogModule = {
   findBlogsClosedSince: findBlogsClosedSince,
   buildClosedSinceExportZip: buildClosedSinceExportZip,
   getTBC: getTBC,
+  getGuestSubmissionBlog: getGuestSubmissionBlog,
   create: create,
   sortArticles: sortArticles,
   sanitizeBlogKey: sanitizeBlogKey,
