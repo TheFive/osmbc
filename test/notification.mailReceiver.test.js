@@ -341,7 +341,7 @@ describe("notification/mailReceiver", function() {
         // reset sinon spy:
         const mailChecker = sinon.spy(function(obj, doit) { return doit(null, { response: "t" }); });
         MailReceiverForTestOnly.transporter.sendMail = mailChecker;
-        blog.setAndSave({ OSMUser: "testuser" }, { status: "edit" }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "testuser" }, { status: "edit" }, function(err) {
           should.not.exist(err);
 
           const expectedResults = [{

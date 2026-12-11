@@ -76,7 +76,7 @@ Notes on the structure:
 | Review comment | The note a reviewer leaves on the language ("what I checked/changed"); counts as one review. |
 | Did Export (XX) | For languages reviewed in WordPress: marks the language as exported; locks its texts; then the final review happens in WordPress. |
 | Close (language) | Marks language XX of the issue finished; locks its texts and, for articles with text in XX, title/category/blog for everyone. |
-| Close Blog | Sets the whole issue to `closed` (blog list, no confirmation). |
+| Close blog | Sets the whole issue to `closed` (blog list or blog details, after a confirmation); Reopen blog undoes it with a reason. |
 | Reopen | Undo a language close (in Edit Blog Detail). |
 | Delete Review | Removes all review entries of a language (back to "not in review"). |
 | Copy From XX | Fills the empty texts of a language from another language (e.g. BR from PT), configured per language. |

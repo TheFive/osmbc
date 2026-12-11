@@ -124,10 +124,13 @@
           <p>Status</p>
         </div>
         <div class="col-sm-3">
-          <p>edit</p>
+          <p id="blogStatus">edit</p>
         </div>
-        <div class="col-sm-3"></div>
-        <div class="col-sm-5"> </div>
+        <div class="col-sm-8">
+          <form class="d-inline-flex gap-1 me-2 mb-2" method="post" action="/blog/WN290/setStatus" data-confirm="Set WN290 back to collecting?"><input type="hidden" name="action" value="backToCollect"><button class="btn btn-outline-secondary btn-sm text-nowrap" type="submit" id="blogStatus_backToCollect_WN290">Back to collecting</button></form>
+          <form class="d-inline-flex gap-1 me-2 mb-2" method="post" action="/blog/WN290/setStatus" data-confirm="Close WN290?"><input type="hidden" name="action" value="closeBlog"><button class="btn btn-outline-secondary btn-sm text-nowrap" type="submit" id="blogStatus_closeBlog_WN290">Close blog</button></form>
+          <form class="d-inline-flex gap-1 me-2 mb-2" method="post" action="/blog/WN290/setStatus" data-confirm="Move WN290 to the trash?"><input type="hidden" name="action" value="trashBlog"><button class="btn btn-outline-secondary btn-sm text-nowrap" type="submit" id="blogStatus_trashBlog_WN290">Move to trash</button></form>
+        </div>
       </div>
       <div class="row">
         <table class="table">

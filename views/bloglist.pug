@@ -69,8 +69,8 @@ block content
 
                 if !layout.mobileView
                   td
-                    if blog.status != "closed"
-                      a(href=layout.htmlroot+"/blog/" + blog.name +"?setStatus=closed") Close Blog
+                    if blog.getStatusActions().includes("closeBlog")
+                      +blogStatusButton(blog, "closeBlog")
                     else
                       |-
   .row

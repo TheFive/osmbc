@@ -57,6 +57,14 @@ export default class OsmbcApp {
     await this._driver.get(osmbcLink("/helpbot"));
   }
 
+  async openBlogListPage(status) {
+    await this._driver.get(osmbcLink("/blog/list" + (status ? "?status=" + status : "")));
+  }
+
+  async openBlogDetailPage(blog) {
+    await this._driver.get(osmbcLink("/blog/edit/" + blog));
+  }
+
   async openUserListPage(filter) {
     if (!filter) filter = "full";
     await this._driver.get(osmbcLink("/usert/list?access=" + filter));

@@ -551,7 +551,7 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
     it("should recompute closeFlags against live state, not a stale client value", async function() {
       const liveBlog = await blogModule.findOne({ name: "WN100" });
       await new Promise((resolve, reject) => {
-        liveBlog.setAndSave({ OSMUser: "TheFive" }, { closeFR: true }, (err) => (err ? reject(err) : resolve()));
+        liveBlog.setAndSaveIncludingState({ OSMUser: "TheFive" }, { closeFR: true }, (err) => (err ? reject(err) : resolve()));
       });
 
       const response = await axios.post(

@@ -208,7 +208,10 @@ can be stopped for every caller, even where today's UI never sends it.
 * **A caller's mistake is an error with `status`, returned through the
   callback before anything is broadcast or saved**: 400 (`BAD_REQUEST`)
   for an invalid value, 409 (`CONFLICT`) for a state that forbids the
-  action. Example: `Blog.setAndSave` refuses an unknown blog status. The
+  action. Example: `Blog.setAndSave` refuses the state fields (`status`,
+  `close<LANG>`, `exported<LANG>`); the blog status changes only through
+  one method per step (`startEdit`, `closeBlog`, `reopenBlog`, …, rules in
+  `model/blogStatus.js`), which answers 409 in the wrong status. The
   error handler in `app.js` turns `err.status` into the HTTP status, so a
   route only needs code of its own when the UI must show the message
   differently (e.g. the 409 text for the close button).

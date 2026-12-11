@@ -297,6 +297,31 @@ const blogStatusActions = {
   editlang: (blog, lang, user, cb) => blog.reopenLanguage(lang, user, cb)
 };
 
+// action of a blog status button (views/blog/blog_edit.pug, bloglist) ->
+// blog method; which actions a blog offers: blog.getStatusActions()
+const blogStatusChanges = {
+  startEdit: (blog, user, reason, cb) => blog.startEdit(user, cb),
+  backToCollect: (blog, user, reason, cb) => blog.backToCollect(user, cb),
+  closeBlog: (blog, user, reason, cb) => blog.closeBlog(user, cb),
+  reopenBlog: (blog, user, reason, cb) => blog.reopenBlog(user, reason, cb),
+  trashBlog: (blog, user, reason, cb) => blog.trashBlog(user, cb),
+  restoreBlog: (blog, user, reason, cb) => blog.restoreBlog(user, cb)
+};
+
+function changeBlogStatus(req, res, next) {
+  debug("changeBlogStatus");
+  const action = req.body.action;
+  if (!Object.hasOwn(blogStatusChanges, action)) {
+    const error = new Error("Unknown action >" + action + "<");
+    error.status = BAD_REQUEST;
+    return next(error);
+  }
+  blogStatusChanges[action](req.blog, req.user, req.body.reason, function(err) {
+    if (err) return next(err);
+    redirectBack(req, res);
+  });
+}
+
 function setBlogStatus(req, res, next) {
   debug("setBlogStatus");
 
@@ -358,9 +383,6 @@ function renderBlogTab(req, res, next) {
   }
 
 
-  let clearParams = false;
-
-
   async.auto({
     dataCollect: function(callback) {
       debug("converter function");
@@ -386,12 +408,10 @@ function renderBlogTab(req, res, next) {
     },
     setStatus: function (callback) {
       if (typeof (req.query.setStatus) !== "undefined") {
-        clearParams = true;
-        const changes = { status: req.query.setStatus };
-        blog.setAndSave(req.user, changes, function(err) {
-          if (err) return callback(err);
-          redirectBack(req, res);
-        });
+        // a GET must not change data: status buttons POST to /setStatus
+        const error = new Error("?setStatus= parameter is not supported any longer");
+        error.status = BAD_REQUEST;
+        return callback(error);
       } else return callback();
     },
     closeInfo: function (callback) {
@@ -417,13 +437,6 @@ function renderBlogTab(req, res, next) {
     debug("renderBlogTab->final function");
     if (err) return next(err);
     assert(res.rendervar);
-    if (clearParams) {
-      const url = htmlroot + "/blog/" + blog.name;
-      let styleParam = "";
-      if (req.query.style) styleParam = "?style=" + req.query.style;
-      res.redirect(url + styleParam);
-      return;
-    }
 
     const apiAuthors = [];
     apiAuthors.push(translator.deeplPro.user);
@@ -521,7 +534,6 @@ function editBlogId(req, res, next) {
       params: params,
       reviewInWP: reviewInWP,
       copyLanguageFromAnother: copyLanguageFromAnother,
-      statusList: blogModule.statusList,
       categories: blog.getCategories(),
       closeInfo: closeInfo
     });
@@ -542,7 +554,6 @@ function postBlogId(req, res, next) {
     name: req.body.name,
     startDate: req.body.startDate,
     endDate: req.body.endDate,
-    status: req.body.status,
     markdownImage: req.body.markdownImage,
     categories: categories
   };
@@ -569,6 +580,7 @@ router.get("/edit/:blog_id", auth.checkRole(["full"]), requireBlog, editBlogId);
 router.post("/edit/:blog_id", auth.checkRole(["full"]), requireBlog, postBlogId);
 router.post("/:blog_id/setReviewComment", auth.checkRole(["full"]), requireBlog, setReviewComment);
 router.post("/:blog_id/editReviewComment/:index", auth.checkRole(["full"]), requireBlog, editReviewComment);
+router.post("/:blog_id/setStatus", auth.checkRole(["full"]), requireBlog, changeBlogStatus);
 router.post("/:blog_id/setLangStatus", auth.checkRole(["full"]), requireBlog, setBlogStatus);
 router.post("/:blog_id/copy/:fromLang/:toLang", auth.checkRole(["full"]), requireBlog, copyAllArticles);
 router.post("/:blog_id/translate/:service/:fromLang/:toLang/", auth.checkRole(["full"]), requireBlog, translateAllArticles);
