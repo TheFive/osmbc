@@ -18,21 +18,24 @@ block content
         h2.h5.card-title
           a(href=layout.htmlroot + "/article/" + article.id)=article.displayTitle()
         p.text-muted.mb-2="Submitted by " + article.firstCollector
-        //- texts the guest wrote, with their language
+        //- same order as the article editor: collection, then the texts
+        if article.collection
+          .osmbc-guest-box.border.rounded.p-2.mb-2
+            .small.text-muted.mb-1 Collection
+            p.osmbc-guest-collection.mb-1=article.collection
+            - var links = layout.util.getAllURL(article.collection)
+            if links.length > 0
+              ul.osmbc-guest-links.mb-0
+                each link in links
+                  li
+                    a(href=link target="_blank" rel="noopener noreferrer")=link
         each lang in layout.languages
           - var text = article["markdown" + lang]
           if (text && text.trim() !== "" && text !== "no translation")
-            .osmbc-guest-text.mb-2(lang=lang)
-              span.badge.text-bg-secondary.me-1=lang
+            .osmbc-guest-box.osmbc-guest-text.border.rounded.p-2.mb-2(lang=lang)
+              .small.text-muted.mb-1
+                span.badge.text-bg-secondary=lang
               | !{layout.md_renderInline(text)}
-        if article.collection
-          p.osmbc-guest-collection=article.collection
-          - var links = layout.util.getAllURL(article.collection)
-          if links.length > 0
-            ul.osmbc-guest-links
-              each link in links
-                li
-                  a(href=link target="_blank" rel="noopener noreferrer")=link
         .row.g-3
           .col-md-7
             form.osmbc-accept-guest(action=layout.htmlroot + "/article/" + article.id + "/acceptGuest" method="post")

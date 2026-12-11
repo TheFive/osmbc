@@ -1500,7 +1500,10 @@ describe("router/article", function() {
       body.data.should.containEql("Submitted by TestUserNonExisting");
       body.data.should.containEql('href="https://example.com/map"');
       // the guest's text with its language
-      body.data.should.containEql('<div class="osmbc-guest-text mb-2" lang="DE"><span class="badge text-bg-secondary me-1">DE</span>Eine <em>neue</em> Karte</div>');
+      body.data.should.containEql('<span class="badge text-bg-secondary">DE</span></div>Eine <em>neue</em> Karte</div>');
+      // same order as the article editor: title, collection, text
+      should(body.data.indexOf("Guest map")).be.below(body.data.indexOf("see https://example.com/map"));
+      should(body.data.indexOf("see https://example.com/map")).be.below(body.data.indexOf("Eine <em>neue</em> Karte"));
       body.data.should.containEql("/article/" + guestArticle.id + "/acceptGuest");
       body.data.should.containEql("/article/" + guestArticle.id + "/denyGuest");
       // menu entry with the count
