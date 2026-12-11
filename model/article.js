@@ -182,6 +182,8 @@ class Article {
       case "predecessorId":
       case "collection":
       case "categoryEN":
+        // an open correction is there to fix exactly such things
+        if (self._blog.hasOpenCorrection()) break;
         for (const l in langlist) {
           if (self._blog["exported" + l] === true && self["markdown" + l] !== "no translation") result = false;
           if (self._blog["close" + l] === true && self["markdown" + l] !== "no translation") result = false;
@@ -191,11 +193,7 @@ class Article {
         break;
       default:
         for (const l in langlist) {
-          if (property === "markdown" + l) {
-            if (self._blog["exported" + l] === true) result = false;
-            if (self._blog["close" + l] === true) result = false;
-          }
-          if (!result) return result;
+          if (property === "markdown" + l && self._blog.isLanguageLocked(l)) return false;
         }
     }
     return result;

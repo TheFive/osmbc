@@ -12,7 +12,7 @@
 // (calculateAutoTranslate), as they need the authors from changes.
 
 import { each } from "async";
-import { getTBC, find } from "./blog.js";
+import { getTBC, find, findClosedInCorrection } from "./blog.js";
 import { onTableWrite } from "./tableWrites.js";
 import _debug from "debug";
 
@@ -32,19 +32,24 @@ function findBlogs(status) {
   return new Promise((resolve, reject) => find({ status: status }, (err, list) => err ? reject(err) : resolve(list)));
 }
 
+function findCorrectionBlogs() {
+  return new Promise((resolve, reject) => findClosedInCorrection((err, list) => err ? reject(err) : resolve(list)));
+}
+
 async function load() {
   debug("load");
-  const [open, edit] = await Promise.all([findBlogs("open"), findBlogs("edit")]);
+  const [open, edit, correction] = await Promise.all([findBlogs("open"), findBlogs("edit"), findCorrectionBlogs()]);
   const tbc = getTBC();
   await new Promise((resolve, reject) => {
-    each([tbc, ...open, ...edit], (blog, cb) => blog.calculateStatus(cb), err => err ? reject(err) : resolve());
+    each([tbc, ...open, ...edit, ...correction], (blog, cb) => blog.calculateStatus(cb), err => err ? reject(err) : resolve());
   });
-  return { tbc, open, edit };
+  return { tbc, open, edit, correction };
 }
 
 /**
- * The menu bar blogs with their status data: `{ tbc, open, edit }` (open
- * and edit as found by blog.find, i.e. ordered by id). Requests arriving
+ * The menu bar blogs with their status data: `{ tbc, open, edit,
+ * correction }` (open and edit as found by blog.find, i.e. ordered by id;
+ * correction: closed blogs with an open correction, for the start page). Requests arriving
  * while the data is loaded share that load. The objects are shared: read
  * only.
  * @param {Function} callback (err, { tbc, open, edit })

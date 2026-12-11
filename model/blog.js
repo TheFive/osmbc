@@ -30,6 +30,7 @@ import { ZipArchive } from "archiver";
 import blogRenderer from "../render/BlogRenderer.js";
 import { UNPUBLISHED } from "./specialCategories.js";
 import { BLOG_STATUS, statusActionsFor, planStatusAction, checkReason, isStateField } from "./blogStatus.js";
+import { openCorrectionOf, languagesInCorrection, correctionsForLanguage, openCorrection, addReason, closeCorrection } from "./blogCorrection.js";
 const markdown = _markdownIt();
 const debug = _debug("OSMBC:model:blog");
 
@@ -599,26 +600,148 @@ class Blog {
   closeLanguage(lang, user, callback) {
     debug("closeLanguage");
     this._changeCloseState(lang, user, true, {
-      check: (cb) => this.checkClosable(lang, user, cb)
+      check: (cb) => this.checkClosable(lang, user, cb),
+      apply: () => closeCorrection(this, lang, user.OSMUser, new Date().toISOString())
     }, callback);
   }
 
   /**
-   * Reopen a closed language (status button "Edit"). The language has to
-   * be exported again, a review that was only started is dropped; real
-   * review comments stay.
+   * Reopen a closed language for a correction (status button "Reopen").
+   * The reason starts a correction (model/blogCorrection.js), shown until
+   * the language is closed again and kept in the history. The language has
+   * to be exported again, a review that was only started is dropped; real
+   * review comments stay. Does nothing if the language is neither closed
+   * nor exported.
    * @param {string} lang configured language id, else error 400
    * @param {object} user acting user (OSMUser)
+   * @param {string} reason why, required (model/blogStatus.js checkReason, 400)
    * @param {function(Error=)} callback
    */
-  reopenLanguage(lang, user, callback) {
+  reopenLanguage(lang, user, reason, callback) {
     debug("reopenLanguage");
+    const languageError = language.checkLanguage(lang);
+    if (languageError) return callback(languageError);
+    const checked = checkReason(reason);
+    if (checked.error) return callback(checked.error);
+    // nothing to correct in a language that is neither closed nor exported
+    if (this["close" + lang] !== true && this["exported" + lang] !== true) return callback();
+    let opened = false;
     this._changeCloseState(lang, user, false, {
       apply: () => {
         this._dropReviewIfOnlyStarted(lang);
         this._resetExportState(lang);
+        openCorrection(this, lang, user.OSMUser, checked.text, new Date().toISOString());
+        opened = true;
       }
+    }, (err) => {
+      if (err || !opened) return callback(err);
+      this._logCorrectionReason(lang, user, checked.text, callback);
+    });
+  }
+
+  /**
+   * Add a further reason to the open correction of a language (a second
+   * problem found while the correction is still open).
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {string} reason required (checkReason, 400)
+   * @param {function(Error=)} callback 409 if the language has no open correction
+   */
+  addCorrectionReason(lang, user, reason, callback) {
+    debug("addCorrectionReason");
+    const languageError = language.checkLanguage(lang);
+    if (languageError) return callback(languageError);
+    const checked = checkReason(reason);
+    if (checked.error) return callback(checked.error);
+    if (!addReason(this, lang, user.OSMUser, checked.text, new Date().toISOString())) {
+      const error = new Error(this.name + " (" + lang + ") has no open correction");
+      error.status = CONFLICT;
+      return callback(error);
+    }
+    this.save((err) => {
+      if (err) return callback(err);
+      this._logCorrectionReason(lang, user, checked.text, callback);
+    });
+  }
+
+  /**
+   * History entry "correction<LANG>" with the reason (blog history).
+   * @param {string} lang language id
+   * @param {object} user acting user (OSMUser)
+   * @param {string} text checked reason
+   * @param {function(Error=)} callback
+   */
+  _logCorrectionReason(lang, user, text, callback) {
+    logModule.log({
+      oid: this.id,
+      blog: this.name,
+      user: user.OSMUser,
+      table: "blog",
+      property: "correction" + lang,
+      to: text,
+      timestamp: new Date()
     }, callback);
+  }
+
+  /**
+   * The open correction of a language, or null.
+   * @param {string} lang language id
+   * @returns {{lang: string, reasons: object[], openedBy: string, openedAt: string}|null}
+   */
+  getOpenCorrection(lang) {
+    return openCorrectionOf(this, lang);
+  }
+
+  /**
+   * All corrections of a language (open and closed), oldest first.
+   * @param {string} lang language id
+   * @returns {object[]}
+   */
+  getCorrections(lang) {
+    return correctionsForLanguage(this, lang);
+  }
+
+  /**
+   * Languages with an open correction.
+   * @returns {string[]}
+   */
+  getLanguagesInCorrection() {
+    return languagesInCorrection(this);
+  }
+
+  /**
+   * Whether texts of `lang` are locked: the language is closed or exported,
+   * or the whole blog is closed and the language has no open correction.
+   * @param {string} lang language id
+   * @returns {boolean}
+   */
+  isLanguageLocked(lang) {
+    if (this["exported" + lang] || this["close" + lang]) return true;
+    return this.status === "closed" && !this.getOpenCorrection(lang);
+  }
+
+  /**
+   * Whether an open correction lifts the lock of title, collection,
+   * category and blog of the articles (see Article.isChangeAllowed).
+   * @returns {boolean}
+   */
+  hasOpenCorrection() {
+    return languagesInCorrection(this).length > 0;
+  }
+
+  /**
+   * State of one language for the views: "correction" (reopened to fix
+   * something), "closed", "exported", "review", or the blog status
+   * ("open", "edit", ...).
+   * @param {string} lang language id
+   * @returns {string}
+   */
+  getLanguageState(lang) {
+    if (this.getOpenCorrection(lang)) return "correction";
+    if (this["close" + lang]) return "closed";
+    if (this["exported" + lang]) return "exported";
+    if (this.isReviewStarted(lang)) return "review";
+    return this.status;
   }
 
   /**
@@ -696,7 +819,9 @@ class Blog {
    * @returns {string[]}
    */
   getStatusActions() {
-    return statusActionsFor(this);
+    const actions = statusActionsFor(this);
+    if (!this.hasOpenCorrection()) return actions;
+    return actions.filter((action) => action !== "closeBlog");
   }
 
   /**
@@ -722,9 +847,15 @@ class Blog {
    * Languages keep their own close state. A reason given when the blog was
    * reopened is cleared.
    * @param {object} user acting user (OSMUser)
-   * @param {function(Error=)} callback 409 if the blog is not in edit
+   * @param {function(Error=)} callback 409 if the blog is not in edit or
+   *   a language has an open correction
    */
   closeBlog(user, callback) {
+    if (this.hasOpenCorrection()) {
+      const error = new Error(this.name + " can not be closed: correction open in " + this.getLanguagesInCorrection().join(", "));
+      error.status = CONFLICT;
+      return callback(error);
+    }
     const extra = this.statusReason ? { statusReason: "" } : {};
     this._changeStatus("closeBlog", user, extra, callback);
   }
@@ -1540,17 +1671,7 @@ class Blog {
   }
 
   isEditable(lang) {
-    debug("isEditabe");
-    let result = true;
-    if (this["exported" + lang]) {
-      result = false;
-    }
-    const closeLANG = this["close" + lang];
-    if (typeof (closeLANG) !== "undefined") {
-      if (closeLANG) result = false;
-    }
-    if (this.status === "closed") result = false;
-    return result;
+    return !this.isLanguageLocked(lang);
   }
 
   getBlogName(lang) {
@@ -1766,6 +1887,22 @@ export function findBlogByRouteIdForUser(id, user, callback) {
 export function find(obj1, obj2, callback) {
   debug("find");
   pgMap.find({ table: "blog", create: create }, obj1, obj2, callback);
+}
+
+/**
+ * Closed blogs with an open correction of a language (model/blogCorrection.js),
+ * ordered by id. They are shown on the start page until the correction ends.
+ * @param {function(Error|null, Blog[]=)} callback
+ */
+export function findClosedInCorrection(callback) {
+  debug("findClosedInCorrection");
+  const query = {
+    // ::jsonb: tables created by OSMBC use json, older databases jsonb
+    sql: "select id, data from blog where data->>'status' = 'closed' and jsonb_typeof((data->'corrections')::jsonb) = 'array' " +
+      "and exists (select 1 from jsonb_array_elements((data->'corrections')::jsonb) c where c->>'closedAt' is null) order by id",
+    params: []
+  };
+  pgMap.find({ table: "blog", create: create }, query, callback);
 }
 
 // find(id,callback)

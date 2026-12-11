@@ -286,7 +286,7 @@ describe("model/blog", function() {
           should(newBlog.isEditable("DE")).be.False();
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         },
-        function (cb3) { newBlog.reopenLanguage("DE", { OSMUser: "Test" }, cb3); },
+        function (cb3) { newBlog.reopenLanguage("DE", { OSMUser: "Test" }, "test correction", cb3); },
         function (cb1) {
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         }
@@ -324,7 +324,7 @@ describe("model/blog", function() {
           should(newBlog.isEditable("EN")).be.False();
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         },
-        function (cb3) { newBlog.reopenLanguage("EN", { OSMUser: "Test" }, cb3); },
+        function (cb3) { newBlog.reopenLanguage("EN", { OSMUser: "Test" }, "test correction", cb3); },
         function (cb1) {
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         }
@@ -573,12 +573,14 @@ describe("model/blog", function() {
     function closeWN1(lang, status, cb) {
       blogModule.findOne({ name: "WN1" }, function(err, blog) {
         should.not.exist(err);
-        blog[status ? "closeLanguage" : "reopenLanguage"](lang, { OSMUser: "test" }, function(err) {
+        const done = function(err) {
           blogModule.findOne({ name: "WN1" }, function(err2, reloaded) {
             should.not.exist(err2);
             cb(err, reloaded);
           });
-        });
+        };
+        if (status) return blog.closeLanguage(lang, { OSMUser: "test" }, done);
+        blog.reopenLanguage(lang, { OSMUser: "test" }, "test correction", done);
       });
     }
     it("refuses to close a language with an empty article or one without category", function(bddone) {
@@ -1517,7 +1519,7 @@ describe("model/blog", function() {
           function(cb) {
             blogModule.findOne({ name: "WN2402" }, function(err, freshBlog) {
               if (err) return cb(err);
-              freshBlog.reopenLanguage("DE", { OSMUser: "test" }, cb);
+              freshBlog.reopenLanguage("DE", { OSMUser: "test" }, "test correction", cb);
             });
           }
         ], function(err) {
@@ -1714,7 +1716,7 @@ describe("model/blog", function() {
         }
       }, function(err, blog) {
         should.not.exist(err);
-        blog.reopenLanguage("DE", { OSMUser: "user" }, function(err) {
+        blog.reopenLanguage("DE", { OSMUser: "user" }, "test correction", function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", blog.id, function(err, result) {
             should.not.exist(err);

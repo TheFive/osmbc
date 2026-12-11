@@ -6,6 +6,7 @@ import language from "./language.js";
 import blogModule from "./blog.js";
 import translator from "./translator.js";
 import { normaliseWeeklyTime, nextWeeklyTimeAtOrAfter } from "../util/weeklyTime.js";
+import { openCorrectionOf } from "./blogCorrection.js";
 import { parseAutoBlogClose, ignoredUsersForActivity, runAutoBlogCloseRule, previewAutoBlogClose, resetAutoBlogClose } from "./autoBlogClose.js";
 import _debug from "debug";
 
@@ -247,11 +248,13 @@ function closeProblemsOf(blog, ruleConfig, user, callback) {
 }
 
 // a language with close problems (articles not written, broken anchors) is
-// never closed (#1137, #1130; closeLanguage refuses it too)
+// never closed (#1137, #1130; closeLanguage refuses it too); a language
+// reopened for a correction is closed by hand only (model/blogCorrection.js)
 function planLanguageClose(blog, ruleConfig, problems) {
-  const plan = { close: [], waiting: [], blocked: [], done: [] };
+  const plan = { close: [], waiting: [], blocked: [], done: [], correction: [] };
   ruleConfig.languages.forEach(function(lang) {
     if (blog["close" + lang] === true) return plan.done.push(lang);
+    if (openCorrectionOf(blog, lang)) return plan.correction.push(lang);
     if (ruleConfig.onlyIfNotExported && blog["exported" + lang] === true) return plan.done.push(lang);
     const reviews = blog.getClosedReviewCount(lang);
     const langProblems = problems[lang] || [];

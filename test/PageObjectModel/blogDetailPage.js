@@ -38,6 +38,23 @@ class BlogDetailPage extends StandardPage {
     await this._waitForNewPage();
   }
 
+  // status tab: reopen a closed language for a correction
+  async reopenLanguage(lang, reason) {
+    await this.assertPage();
+    await (await this._driver.findElement(By.id("reopenReason" + lang))).sendKeys(reason);
+    const button = await this._driver.findElement(By.css(`button[data-lang-status='editlang'][data-lang='${lang}']`));
+    await button.click();
+    await this._waitUntilStale(button, "Reopen did not reload the page within 10s");
+    await this._waitForNewPage();
+  }
+
+  // text of the notice of an open correction, "" if there is none
+  async getCorrectionNotice(lang) {
+    await this.assertPage();
+    const notices = await this._driver.findElements(By.id("correction" + lang));
+    return notices.length > 0 ? notices[0].getText() : "";
+  }
+
   async getStatus() {
     await this.assertPage();
     return (await this._driver.findElement(By.id("blogStatus"))).getText();

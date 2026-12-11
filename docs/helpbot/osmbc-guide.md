@@ -656,11 +656,11 @@ The message does not name the articles.
 **Goal:** "We closed too early" / "start the review again" / "fill BR from PT".
 **Who:** full users.
 **Steps:** blog page → **[Edit Blog Detail]** → language table → column "Special":
-- **Reopen** (language closed): no confirmation. Resets the export state; a review that was only started is dropped, real review comments stay.
+- **Reopen** (language closed): type the reason into **Reason for the correction** first (required), no confirmation. Starts a **correction**: the blog page shows who reopened it and why (**Add reason** adds another problem), the start page and blog list show a wrench, Auto Close leaves it alone, and the blog can't be closed meanwhile. Resets the export state; a review that was only started is dropped, real review comments stay. **Close correction (XX)** lists the reasons and closes it again; all corrections stay listed under "Corrections" in the blog details.
 - **Delete Review** (not closed, review exists): removes all review entries after a confirmation. Auto Review Start may start it again.
 - **Copy From XX** or **Set empty articles to no translation** (not closed, no review yet, only where the admins set a source language): fills only **empty** texts, no confirmation.
 
-**Good to know:** this is the way out of every lock: **Reopen → change → close again**. Ask the team of that language first.
+**Good to know:** this is the way out of every lock: **Reopen with a reason → change → Close correction**. Ask the team of that language first. It also works in a closed blog: there the reopened language and title/collection/category become editable, nothing else.
 
 ---
 
@@ -671,8 +671,8 @@ The message does not name the articles.
 **Who:** full users.
 Three locks look the same:
 1. **Text of language XX** is read-only when XX is **closed or exported** in this blog. Other languages stay editable.
-2. **Title, blog, category, position, collection** are read-only as soon as **any** closed or exported language does not say `no translation` in this article, or the blog is closed.
-3. **Everything** is locked when the whole blog is **closed** (Close Blog or Auto Blog Close).
+2. **Title, blog, category, position, collection** are read-only as soon as **any** closed or exported language does not say `no translation` in this article, or the blog is closed — unless a language of the blog is reopened for a correction (G-9-REOPEN).
+3. **Everything** is locked when the whole blog is **closed** (Close blog or Auto Blog Close), except a language reopened for a correction.
 
 **Steps:** look at the language badges (black font = closed) and the blog status → ask that team → reopen (G-9-REOPEN) or reopen the blog (G-9-UNDOAUTO) → change → close again. Articles in Future, TBC and Trash are never locked. The review does **not** lock anything.
 
@@ -886,7 +886,8 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **Close (language)**: marks a language finished; locks its texts and, for articles with text in it, title/category/blog.
 - **Close blog**: closes the whole issue (blog list or Edit Blog Detail), after a confirmation.
 - **Reopen blog**: undoes a blog close, with a reason (Edit Blog Detail).
-- **Reopen**: undoes a language close (Edit Blog Detail).
+- **Reopen**: undoes a language close for a correction, with a reason (Edit Blog Detail).
+- **Correction** (wrench): a language reopened after it was closed; closed again with **Close correction (XX)**.
 - **Delete Review**: removes all review entries of a language.
 - **Copy From XX**: fills empty texts of a language from another language, where the admins set it up.
 - **Edit Blog Detail**: link at the bottom of the blog page: language table and blog settings.

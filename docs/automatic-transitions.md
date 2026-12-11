@@ -95,8 +95,11 @@ An article added after your language was closed (or copied or moved into
 such a blog) gets `no translation` in your language automatically, so it
 doesn't show up as missing in your preview.
 
-**Undo:** click *Reopen* for your language in the blog's language table.
-After the last check of the day nothing is closed automatically any more.
+**Undo:** click *Reopen* for your language in the blog's language table
+and give a reason. A reopened language is a *correction* (see section 6)
+and is never closed automatically again: close it by hand when the
+correction is done. After the last check of the day nothing is closed
+automatically any more.
 
 ## 5. Auto Blog Close — the whole blog is closed
 
@@ -112,8 +115,32 @@ closed as a whole when every *active* language is done:
 
 So a team that is only late keeps the blog open as long as it works on
 it, and a language nobody looks after any more does not keep the blog
-open forever. A closed blog can't be edited in any language. Admins see
-on the admin page which languages a blog still waits for, and from when
-a language counts as abandoned.
+open forever. A closed blog can't be edited in any language, except
+languages reopened for a correction (section 6). A language in correction
+keeps the blog open, also against Auto Blog Close. Admins see on the admin
+page which languages a blog still waits for, and from when a language
+counts as abandoned.
 
 **Undo:** press **Reopen blog** in the blog details and give a reason.
+
+## 6. Corrections — fixing a finished issue
+
+Something is wrong in an issue whose language is already closed, or whose
+blog is closed. Reopen the language in the blog's language table
+(*Reopen*, a reason is required, e.g. "link in article X wrong"). Then:
+
+- the language shows a wrench instead of the check on the start page and
+  in the blog list; a closed blog with a correction gets its own column on
+  the start page until the correction is closed again;
+- the blog page shows who reopened it, when and why; *Add reason* adds a
+  further problem found while the correction is open;
+- texts of that language can be edited, and title, collection and
+  category of all articles too, as long as any correction of the blog is
+  open; other closed languages stay locked;
+- Auto Close never closes a language in correction, and the whole blog
+  can't be closed while one is open;
+- *Close correction (XX)* lists the reasons before it closes the language
+  again. Every correction stays in the history at the end of the blog
+  details ("Corrections").
+
+After closing, the language is exported again like after the first close.
