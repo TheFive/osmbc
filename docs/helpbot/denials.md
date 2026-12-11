@@ -706,16 +706,18 @@ Patterns behind most of them:
 - **Who can fix:** an admin (config); any full user (reopen).
 - **Message quality:** unclear.
 
-#### BLOG-D19 — Change blog details: categories YAML or status
+#### BLOG-D19 — Change blog details: categories
 - **Action:** BLOG-13
-- **Condition:** YAML parse error → the js-yaml error object
-  (`routes/blog.js:536-540`); unknown status 400 "Unknown blog status >x<,
-  allowed: open, edit, closed, trash" (`model/blog.js:158-162`).
+- **Condition:** categories YAML is no YAML → 400 "Categories are no valid
+  YAML: <parser message>" (`routes/blog.js` `readCategoriesYaml`); no list,
+  entry without EN name, unknown language, EN name twice, workflow category
+  removed → 400; category used by articles of the blog removed or renamed →
+  409 (`model/blogCategories.js`, `Blog.changeCategories`). Status: only
+  through the status buttons.
 - **Kind:** domain
-- **User sees:** error page with the parser message (line/column), or the
-  status message.
-- **Who can fix:** the user.
-- **Message quality:** unclear (YAML) / good (status).
+- **User sees:** error page with the message.
+- **Who can fix:** the user (move the articles to another category first).
+- **Message quality:** good.
 
 #### BLOG-D20 — Everything in an issue is locked (blog closed)
 - **Action:** any change after BLOG-15 "Close Blog" or Auto Blog Close

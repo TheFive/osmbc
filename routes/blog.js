@@ -542,22 +542,34 @@ function editBlogId(req, res, next) {
   });
 }
 
+/**
+ * Reads the categories YAML of the blog form. Missing field = no change.
+ * @param {string|undefined} text YAML from the form
+ * @returns {{categories: (Array|undefined), error: (Error|undefined)}}
+ *   error has status 400 if the text is no YAML
+ */
+function readCategoriesYaml(text) {
+  if (typeof text !== "string" || text.trim() === "") return {};
+  try {
+    return { categories: yamlLoad(text) };
+  } catch (err) {
+    const error = new Error("Categories are no valid YAML: " + err.message);
+    error.status = BAD_REQUEST;
+    return { error: error };
+  }
+}
+
 function postBlogId(req, res, next) {
   debug("postBlogId");
   const blog = req.blog;
 
-  let categories = null;
-  try {
-    if (req.body.categories_yaml) categories = yamlLoad(req.body.categories_yaml);
-  } catch (err) {
-    return next(err);
-  }
+  const { categories, error } = readCategoriesYaml(req.body.categories_yaml);
+  if (error) return next(error);
   const changes = {
     name: req.body.name,
     startDate: req.body.startDate,
     endDate: req.body.endDate,
-    markdownImage: req.body.markdownImage,
-    categories: categories
+    markdownImage: req.body.markdownImage
   };
   // A stored manual override is data, not an issue-era special case.
   // Respect it whenever the payload contains it; do not hide it behind a WN
@@ -566,11 +578,15 @@ function postBlogId(req, res, next) {
     const field = "teamString" + lang;
     if (typeof req.body[field] !== "undefined") changes[field] = req.body[field];
   }
-  blog.setAndSave(req.user, changes, function(err) {
-    if (err) {
-      return next(err);
-    }
-    res.redirect(htmlroot + "/blog/edit/" + blog.name);
+  const changeCategories = (categories === undefined)
+    ? (cb) => cb()
+    : (cb) => blog.changeCategories(req.user, categories, cb);
+  changeCategories(function(err) {
+    if (err) return next(err);
+    blog.setAndSave(req.user, changes, function(err) {
+      if (err) return next(err);
+      res.redirect(htmlroot + "/blog/edit/" + blog.name);
+    });
   });
 }
 
