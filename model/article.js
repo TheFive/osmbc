@@ -68,6 +68,17 @@ function httpError(status, message) {
   return error;
 }
 
+/**
+ * Reads a comment index from a request (string) or from code (number).
+ * @param {number|string} value the index
+ * @returns {number|null} the whole number, or null if it is none
+ */
+function parseCommentIndex(value) {
+  if (typeof value === "number") return Number.isInteger(value) ? value : null;
+  if (typeof value !== "string" || !/^-?\d+$/.test(value.trim())) return null;
+  return parseInt(value, 10);
+}
+
 /** Fields a guest may change besides the texts: what the article page offers them. */
 const GUEST_EDITABLE_FIELDS = ["title", "collection"];
 
@@ -400,7 +411,7 @@ class Article {
 
     const self = this;
 
-    if (data.comment) return callback(new Error("comment in article setAndSave is unsupported"));
+    if (data.comment) return callback(httpError(BAD_REQUEST, "comment in article setAndSave is unsupported"));
     // a new comment is stored with the same save as the other changes, so a
     // failed save stores no comment either (#914)
     const comments = [];
@@ -411,8 +422,7 @@ class Article {
     debug("Version of dataset %s", data.version);
     if (data.version) {
       if (self.version !== parseInt(data.version)) {
-        const error = new Error("Version Number Differs");
-        return callback(error);
+        return callback(httpError(CONFLICT, "Version Number Differs"));
       }
     } else { // no version is given, check all fields for old field
       for (const k in data) {
@@ -422,7 +432,7 @@ class Article {
           delete data[k];
           continue;
         }
-        if (!data.old || typeof (data.old[k]) === "undefined") return callback(new Error("No Version and no History Value for <" + k + "> given"));
+        if (!data.old || typeof (data.old[k]) === "undefined") return callback(httpError(BAD_REQUEST, "No Version and no History Value for <" + k + "> given"));
         let dbValue = self[k];
         if (dbValue) dbValue = dbValue.replace(/(\r\n)/gm, "\n");
         let oldValue = data.old[k];
@@ -448,11 +458,11 @@ class Article {
     if (data.categoryEN === UNPUBLISHED || data.blog === "Trash") {
       if ((!data.unpublishReason || data.unpublishReason.trim() === "") &&
         (!self.unpublishReason || self.unpublishReason.trim() === "")) {
-        return callback(new Error("Missing reason for unpublishing article."));
+        return callback(httpError(BAD_REQUEST, "Missing reason for unpublishing article."));
       }
     }
     if (self.categoryEN !== UNPUBLISHED && data.blog === "Trash") {
-      return callback(new Error("Only unpublished articles can be moved to trash."));
+      return callback(httpError(CONFLICT, "Only unpublished articles can be moved to trash."));
     }
 
 
@@ -503,7 +513,7 @@ class Article {
         // all values that not have to be changed are now deleted.
         // Now check, wether deletion is allowed or not.
         if (!self.isChangeAllowed(k)) {
-          return callback(new Error(k + " can not be edited. Blog is already exported."));
+          return callback(httpError(CONFLICT, k + " can not be edited. Blog is already exported."));
         }
       }
 
@@ -561,7 +571,7 @@ class Article {
     eachSeries(langsToCheck, function(item, cb) {
       featureImage.checkFeatureImage(item.md, function(err, result) {
         if (err) return cb(err);
-        if (result !== "OK") return cb(new Error(item.lang + ": " + result));
+        if (result !== "OK") return cb(httpError(BAD_REQUEST, item.lang + ": " + result));
         return cb();
       });
     }, callback);
@@ -620,7 +630,7 @@ class Article {
       for (const k in data) {
         // Now check, wether deletion is allowed or not.
         if (k !== "action" && !self.isChangeAllowed(k)) {
-          return callback(new Error(k + " can not be edited. Blog is already exported."));
+          return callback(httpError(CONFLICT, k + " can not be edited. Blog is already exported."));
         }
       }
 
@@ -761,7 +771,7 @@ class Article {
     assert.equal(typeof (callback), "function");
 
     // check on empty comment
-    if (text.trim() === "") return callback(new Error("Empty Comment Added"));
+    if (text.trim() === "") return callback(httpError(BAD_REQUEST, "Empty Comment Added"));
     const self = this;
     const stored = self.#pushComment(user, text);
     self.save(function (err) {
@@ -794,13 +804,15 @@ class Article {
     assert.equal(typeof (user), "object");
     assert.equal(typeof (text), "string");
     assert.equal(typeof (callback), "function");
-    if (text.trim() === "") return callback(new Error("Empty Comment Added"));
+    if (text.trim() === "") return callback(httpError(BAD_REQUEST, "Empty Comment Added"));
     text = normaliseArticleNumber(text);
     const self = this;
 
     if (!self.commentList) self.commentList = [];
-    assert(index >= 0);
-    assert(index <= self.commentList.length - 1);
+    index = parseCommentIndex(index);
+    if (index === null || index < 0 || index > self.commentList.length - 1) {
+      return callback(httpError(BAD_REQUEST, "There is no comment with this number."));
+    }
     if (user.OSMUser !== self.commentList[index].user) {
       const error = new Error("Only Writer is allowed to change a commment");
       error.status = CONFLICT;
@@ -848,7 +860,7 @@ class Article {
     if (!self.copyTo) self.copyTo = {};
 
     // check wether it is allready copied to that blog
-    if (self.copyTo[blogName]) return callback(new Error("Article <" + self.title + "> already copied to <" + blogName + ">, ID<" + self.copyTo[blogName] + ">"));
+    if (self.copyTo[blogName]) return callback(httpError(CONFLICT, "Article <" + self.title + "> already copied to <" + blogName + ">, ID<" + self.copyTo[blogName] + ">"));
 
     self.copyTo[blogName] = 0;
     let storeArticle = null;
@@ -876,25 +888,29 @@ class Article {
     ], function (err) { return callback(err); });
   }
 
-  /*
-  Store the number of comments, a user has read.
-  -1 is indicating, nothing is read. (same as a non existing value).
-  The Value has to be between -1 and the length of the comment list -1.
-  */
+  /**
+   * Stores up to which comment `user` has read: -1 = nothing read (same as
+   * no value), an index past the last comment marks all as read.
+   * @param {object} user the reading user
+   * @param {number|string} index index of the last read comment (a string
+   *   from the request is accepted)
+   * @param {Function} callback (err); 400 for an index that is no whole
+   *   number or below -1
+   */
   markCommentRead(user, index, callback) {
     debug("Article.prototype.markCommentRead");
     assert.equal(typeof (user), "object");
     assert.equal(typeof (callback), "function");
     const self = this;
 
+    index = parseCommentIndex(index);
+    if (index === null || index < -1) return callback(httpError(BAD_REQUEST, "Comment index must be a number from -1 on."));
+
     // nothing to read, ignore request.
     if (!self.commentList) return callback();
 
     // Do not mark more comments then necessary as read
     if (index >= self.commentList.length) index = self.commentList.length - 1;
-
-    assert(index >= -1);
-    assert(index <= self.commentList.length - 1);
 
     if (!self.commentRead) self.commentRead = {};
     self.commentRead[user.OSMUser] = index;

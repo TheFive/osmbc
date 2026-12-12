@@ -325,7 +325,7 @@ describe("router/article", function() {
 
       body.data.should.containEql("Your comment is shared between all weekly teams.");
       const article = await articleModule.findById(2);
-      should(article.commentRead.TestUser).eql("0");
+      should(article.commentRead.TestUser).eql(0);
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({
@@ -343,6 +343,13 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "This article is not allowed for guests"
       }));
+    it("should answer 400 for an index that is no number", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(baseLink + "/article/" + id + "/markCommentRead?index=abc");
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      should((await articleModule.findById(2)).commentRead).be.undefined();
+    });
   });
   describe("route GET /article/:id/:action.:tag", function() {
     const url = baseLink + "/article/" + id + "/setTag.tag";
@@ -353,6 +360,13 @@ describe("router/article", function() {
       should(body.data).equal("OK");
       const article = await articleModule.findById(2);
       should(article.tags).eql(["tag"]);
+    });
+    it("should answer 400 for an unknown action", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(baseLink + "/article/" + id + "/deleteAll.tag");
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      body.data.should.containEql("deleteAll is unknown");
     });
 
     it("should deny denied access user",
@@ -806,7 +820,7 @@ describe("router/article", function() {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.post(url, { categoryEN: "--unpublished--", old_categoryEN: "", addComment: "new comment" });
-      should(body.status).eql(HttpStatus.INTERNAL_SERVER_ERROR);
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
       body.data.should.containEql("Missing reason for unpublishing article.");
       const article = await articleModule.findById(2);
       should(article.commentList.map((c) => c.text)).eql(["comment"]);
@@ -852,7 +866,7 @@ describe("router/article", function() {
         markdownDE: "![lead](https://example.com/a.jpg) Caption",
         old_markdownDE: validMd
       });
-      should(body.status).eql(HttpStatus.INTERNAL_SERVER_ERROR);
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
       body.data.should.containEql("must be a relative path starting with /");
       const article = await articleModule.findById(pictureId);
       should(article.markdownDE).eql(validMd);
@@ -866,7 +880,7 @@ describe("router/article", function() {
         markdown: "![lead](/wp-content/missing.jpg) Caption",
         oldMarkdown: validMd
       });
-      should(body.status).eql(HttpStatus.INTERNAL_SERVER_ERROR);
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
       body.data.should.containEql("does not exist (404)");
       should(sitecall.isDone()).be.true();
       const article = await articleModule.findById(pictureId);
@@ -893,7 +907,7 @@ describe("router/article", function() {
         categoryEN: "Picture",
         old_categoryEN: ""
       });
-      should(body.status).eql(HttpStatus.INTERNAL_SERVER_ERROR);
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
       body.data.should.containEql("DE: Picture article needs a feature image");
       const article = await articleModule.findById(2);
       should(article.categoryEN).be.undefined();
@@ -1208,6 +1222,14 @@ describe("router/article", function() {
     const params = {
       comment: "This comment will be changed."
     };
+    it("should answer 400 for a comment number that does not exist", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "Hallo", password: "Hallo" });
+      const body = await client.post(baseLink + "/article/2/editComment/5", params);
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      body.data.should.containEql("There is no comment with this number.");
+      should((await articleModule.findById(2)).commentList[0].text).eql("comment");
+    });
     it("should run with full access user", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "Hallo", password: "Hallo" });

@@ -751,7 +751,7 @@ function doAction(req, res, next) {
   const action = req.params.action;
   const tag = req.params.tag;
 
-  if (["setTag", "unsetTag", "setVote", "unsetVote"].indexOf(action) < 0) return next(new Error(action + " is unknown"));
+  if (["setTag", "unsetTag", "setVote", "unsetVote"].indexOf(action) < 0) return next(Object.assign(new Error(action + " is unknown"), { status: BAD_REQUEST }));
 
 
   const article = req.article;
