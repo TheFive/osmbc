@@ -16,6 +16,8 @@ import auth from "../routes/auth.js";
 import translator from "../model/translator.js";
 import blogTransitionScheduler from "../model/blogTransitionScheduler.js";
 import navbarBlogs from "../model/navbarBlogs.js";
+import { findRecentCorrections } from "../model/blog.js";
+import { countEditorChangesSince, activityTable } from "../model/recentChanges.js";
 
 const debug = _debug("OSMBC:routes:index");
 
@@ -24,6 +26,10 @@ const router = express.Router();
 
 
 const appName = config.getValue("AppName", { mustExist: true });
+
+// start page: change summary of the last hours, corrections closed in the last days
+const RECENT_CHANGES_HOURS = 4;
+const CLOSED_CORRECTION_DAYS = 7;
 /* GET home page. */
 
 // the blog status table (mixin blogStatusTable) shows automated
@@ -42,11 +48,11 @@ function renderHome(req, res, next) {
   todayStart.setHours(0);
   todayStart.setMinutes(0);
   todayStart.setSeconds(0);
-
-
+  const changesSince = new Date(Date.now() - RECENT_CHANGES_HOURS * 3600 * 1000);
 
   async.auto({
-    historie: logModule.find.bind(logModule, { table: "IN(blog,article)" }, { column: "id", desc: true, limit: 20 }),
+    recentChanges: (cb) => countEditorChangesSince(changesSince, cb),
+    corrections: (cb) => findRecentCorrections(new Date(Date.now() - CLOSED_CORRECTION_DAYS * 24 * 3600 * 1000), cb),
     activeUser: userModule.find.bind(userModule, { lastAccess: ">" + date.toISOString() }, { column: "lastAccess", desc: true }),
     fullVisitorsToday: userModule.find.bind(userModule, { lastAccess: ">" + todayStart.toISOString(), access: "full" }, { column: "OSMUser", desc: false }),
     guestVisitorsToday: userModule.find.bind(userModule, { lastAccess: ">" + todayStart.toISOString(), access: "guest" }, { column: "OSMUser", desc: false }),
@@ -67,7 +73,10 @@ function renderHome(req, res, next) {
       guestVisitorsToday: result.guestVisitorsToday,
       newUsers: result.newUsers,
       nextActions: result.nextActions,
-      changes: result.historie
+      activity: activityTable(result.recentChanges, result.corrections),
+      recentChangesHours: RECENT_CHANGES_HOURS,
+      changesSince: changesSince.toISOString(),
+      corrections: result.corrections
     });
   }
   );
@@ -76,30 +85,17 @@ function renderHome(req, res, next) {
 function renderGuestHome(req, res, next) {
   debug("renderGuestHome");
   assert(res.rendervar.layout);
-  const date = new Date();
-  date.setTime(date.getTime() - 1000 * 60 * 10);
-
-  const todayStart = new Date();
-  todayStart.setHours(0);
-  todayStart.setMinutes(0);
-  todayStart.setSeconds(0);
-
-  async.auto({
-    articles: articleModule.find.bind(articleModule, { firstCollector: req.user.OSMUser }, { column: "blog", desc: true }),
-    statusTable: statusTableCounts(res.rendervar.layout)
-  }, function(err, result) {
+  assert(req.user.access === "guest");
+  // newest first: a new submission (blog "Guest") is on top
+  articleModule.find({ firstCollector: req.user.OSMUser }, { column: "id", desc: true }, function(err, articles) {
     if (err) return next(err);
     res.set("content-type", "text/html");
-    const view = "index_guest";
-    assert(req.user.access === "guest");
-
-    res.render(view, {
+    res.render("index_guest", {
       title: appName,
-      articles: result.articles,
+      articles: articles,
       layout: res.rendervar.layout
     });
-  }
-  );
+  });
 }
 
 const userIsOldInDays = config.getValue("userIsOldInDays", { mustExist: true });
@@ -298,6 +294,14 @@ function renderAdminConfigHelp(req, res) {
   res.render("help", { layout: res.rendervar.layout, text: help.getDocText("admin-config.md") });
 }
 
+// what the help bot mark on wiki pages means (docs/wiki.md section 8)
+function renderWikiHelpBotHelp(req, res) {
+  debug("renderWikiHelpBotHelp");
+  assert(res.rendervar.layout);
+  res.set("content-type", "text/html");
+  res.render("help", { layout: res.rendervar.layout, text: "<h1 class=\"h3\">Pages for the help bot</h1>" + help.getDocSection("wiki.md", "helpbot") });
+}
+
 const htmlRoot = config.htmlRoot();
 
 function redirectHome(req, res) {
@@ -312,6 +316,7 @@ router.get("/osmbc", redirectHome);
 router.get("/osmbc/admin", auth.checkRole(["full"]), renderAdminHome);
 router.get("/changelog", auth.checkRole(["full", "guest"]), renderChangelog);
 router.get("/help/admin-config", auth.checkRole(["full"]), renderAdminConfigHelp);
+router.get("/help/wiki-helpbot", auth.checkRole(["full", "guest"]), renderWikiHelpBotHelp);
 router.post("/language", auth.checkRole(["full", "guest"]), languageSwitcher);
 router.post("/languageset", auth.checkRole(["full", "guest"]), languageSetSwitcher);
 router.post("/mobilelanguage", auth.checkRole(["full", "guest"]), mobileLanguageSwitcher);

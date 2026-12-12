@@ -103,9 +103,7 @@ describe("uc/blog", function() {
 
       const blogDetailPage = osmbcAppTheFive.getBlogDetailPage();
 
-      await blogDetailPage.clickEdit();
-      await blogDetailPage.selectStatus("edit");
-      await blogDetailPage.clickOK();
+      await blogDetailPage.clickStatusAction("WN251", "startEdit");
 
       await blogDetailPage.clickBlogMenu("WN251");
 
@@ -205,6 +203,54 @@ describe("uc/blog", function() {
       await testutil.safeQuit(driverUser1);
     });
   });
+  describe("blog status buttons", function() {
+    beforeEach(async function() {
+      await testutil.importData({
+        clear: true,
+        blog: [{ name: "WN260", status: "edit", startDate: "2016-05-10T00:00:00Z", endDate: "2016-05-17T00:00:00Z" }],
+        user: [{ OSMUser: "TheFive", access: "full", mainLang: "DE", email: "a@b.c" }]
+      });
+      nock("https://osmcal.org").get("/api/v2/events/").times(10).reply(200, []);
+    });
+    it("should close a blog in the blog list and reopen it with a reason", async function() {
+      const driver = await testutil.getNewDriver("TheFive");
+      const app = new OsmbcApp(driver);
+
+      await app.openBlogListPage("edit");
+      await app.getBlogListPage().clickCloseBlog("WN260");
+
+      await app.openBlogDetailPage("WN260");
+      const detail = app.getBlogDetailPage();
+      should(await detail.getStatus()).eql("closed");
+      await detail.clickStatusAction("WN260", "reopenBlog", { reason: "Title of an article was wrong" });
+      should(await detail.getStatus()).eql("edit");
+      should(await detail.getStatusReason()).eql("Reopened: Title of an article was wrong");
+      await testutil.safeQuit(driver);
+    });
+    it("should reopen a language of a closed blog for a correction and show it on the start page", async function() {
+      await testutil.importData({
+        clear: false,
+        blog: [{ name: "WN259", status: "closed", closeDE: true, closeEN: true, startDate: "2016-05-03T00:00:00Z", endDate: "2016-05-10T00:00:00Z" }],
+        // the languages in use come from the blogs in edit
+        article: [{ blog: "WN260", title: "t", markdownDE: "Text", markdownEN: "Text", categoryEN: "Mapping" }]
+      });
+      const driver = await testutil.getNewDriver("TheFive");
+      const app = new OsmbcApp(driver);
+
+      await app.openBlogDetailPage("WN259");
+      const detail = app.getBlogDetailPage();
+      await detail.reopenLanguage("DE", "Link in the first article is wrong");
+      const notice = await detail.getCorrectionNotice("DE");
+      should(notice).containEql("DE was reopened for a correction by TheFive");
+      should(notice).containEql("Link in the first article is wrong");
+      should(await detail.getCorrectionNotice("EN")).eql("");
+
+      await app.openMainPage();
+      should(await app.getMainPage().getCorrectionBadges()).eql(["DE reopened for a correction"]);
+      await testutil.safeQuit(driver);
+    });
+  });
+
   describe("Test with Blog Data", function() {
     let driver;
     beforeEach(async function() {

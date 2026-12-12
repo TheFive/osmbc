@@ -17,14 +17,16 @@ import config from "../config.js";
 import language from "./language.js";
 import blogModule from "./blog.js";
 import logModule from "./logModule.js";
+import { openCorrectionOf } from "./blogCorrection.js";
 import translator from "./translator.js";
 import { getKnownMigrationUserNames } from "../notification/migrationFilter.js";
+import { AUTOMATION_USERS } from "./serviceUsers.js";
 
 const debug = _debug("OSMBC:model:autoBlogClose");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // users of automatic steps that are not translators or rule actors
-const SYSTEM_USERS = ["OSMCAL", "autoclose", "autocreate"];
+const SYSTEM_USERS = AUTOMATION_USERS;
 
 let _lastRunTs = null;
 
@@ -114,24 +116,26 @@ function findCandidates(blogs, keepOpenBlogs) {
  * @param {object} lastActivity language -> timestamp (ms) of the last human change
  * @param {object} ruleConfig from parseAutoBlogClose
  * @param {number} now current time in ms
- * @returns {{close: boolean, closed: string[], abandoned: object[], waiting: object[]}}
+ * @returns {{close: boolean, closed: string[], abandoned: object[], waiting: object[], correction: string[]}}
  *   abandoned/waiting entries: `{ lang, lastTs }`, waiting also `idleFromTs`
- *   (when the language counts as abandoned)
+ *   (when the language counts as abandoned); correction: languages
+ *   reopened for a correction, which keep the blog open until closed again
  */
 export function planBlogClose(blog, previousBlogs, lastActivity, ruleConfig, now) {
-  const plan = { close: false, closed: [], abandoned: [], waiting: [] };
+  const plan = { close: false, closed: [], abandoned: [], waiting: [], correction: [] };
   const endTs = new Date(blog.endDate).getTime() || 0;
   const used = blog._usedLanguages || {};
   ruleConfig.languages.forEach(function(lang) {
     const active = used[lang] || previousBlogs.some((previous) => previous["close" + lang] === true);
     if (!active) return;
     if (blog["close" + lang] === true) return plan.closed.push(lang);
+    if (openCorrectionOf(blog, lang)) return plan.correction.push(lang);
     const lastTs = Math.max(lastActivity[lang] || 0, endTs);
     const idleFromTs = lastTs + ruleConfig.idleDays * DAY_MS;
     if (now >= idleFromTs) return plan.abandoned.push({ lang: lang, lastTs: lastTs });
     plan.waiting.push({ lang: lang, lastTs: lastTs, idleFromTs: idleFromTs });
   });
-  plan.close = plan.waiting.length === 0;
+  plan.close = plan.waiting.length === 0 && plan.correction.length === 0;
   return plan;
 }
 
@@ -177,7 +181,7 @@ export function runAutoBlogCloseRule(ruleConfig, ignoredUsers, callback) {
     eachSeries(candidates, function(candidate, cb) {
       if (!candidate.plan.close) return cb();
       debug("Auto close blog %s", candidate.blog.name);
-      candidate.blog.setAndSave({ OSMUser: ruleConfig.actorUser }, { status: "closed" }, function(err) {
+      candidate.blog.closeBlog({ OSMUser: ruleConfig.actorUser }, function(err) {
         // a problem with one blog should not stop the others
         if (err) config.logger.error(err);
         cb();

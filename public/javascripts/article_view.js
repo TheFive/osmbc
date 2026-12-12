@@ -189,7 +189,9 @@ function checkUnpublishReason() {
 // does not store it a second time (#914).
 function saveWithComment() {
   const comment = document.getElementById("comment");
-  if (comment) document.getElementById("addCommentOnSave").value = comment.value;
+  // only the prefilled "@guest " is no comment (commentArea.pug)
+  const written = comment && comment.value.trim() !== (comment.dataset.prefill || "").trim();
+  if (written) document.getElementById("addCommentOnSave").value = comment.value;
   disableUnchanged();
   document.getElementById("input").submit();
 }
@@ -208,6 +210,14 @@ function convertMinusNoTranslation() {
   }
 }
 
+// Hint from the server when places are missing in the generated calendar
+// (Nominatim busy or not reachable). Shown below the field, never put into the text.
+function showCalendarHint(edit, encodedHint) {
+  $(edit).siblings(".osmbc-calendar-hint").remove();
+  if (!encodedHint) return;
+  $("<div>", { class: "alert alert-warning mt-1 osmbc-calendar-hint", text: decodeURIComponent(encodedHint) }).insertAfter($(edit));
+}
+
 function getEventTable(lang, edit, pressedButton) {
   const url = window.htmlroot + "/tool/getEventTable?lang=" + lang;
   $(pressedButton).hide("slow");
@@ -217,10 +227,9 @@ function getEventTable(lang, edit, pressedButton) {
     url: url,
     data: { blogStartDate: window.blogStartDate },
     method: "POST",
-    success: function(data) {
+    success: function(data, status, xhr) {
       if (data) $(edit).val(data).trigger("change");
-
-
+      showCalendarHint(edit, xhr.getResponseHeader("X-OSMBC-Calendar-Hint"));
       return false;
     },
     dataType: "text",

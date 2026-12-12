@@ -12,6 +12,8 @@ import SearchAndCollectPage from "../../test/PageObjectModel/searchAndCollectPag
 import InboxPage from "../../test/PageObjectModel/inboxPage.js";
 import BlogStatisticPage from "../../test/PageObjectModel/blogStatisticPage.js";
 import WikiPage from "../../test/PageObjectModel/wikiPage.js";
+import HelpBotPage from "../../test/PageObjectModel/helpBotPage.js";
+import GuestSubmissionsPage from "../../test/PageObjectModel/guestSubmissionsPage.js";
 import { By, until } from "selenium-webdriver";
 import util from "../../util/util.js";
 import config from "../../config.js";
@@ -50,6 +52,26 @@ export default class OsmbcApp {
   // wiki index without id, else the page (path may carry ?edit etc.)
   async openWikiPage(id) {
     await this._driver.get(osmbcLink("/wiki" + (id ? "/" + id : "")));
+  }
+
+  async openArticlePage(articleId) {
+    await this._driver.get(osmbcLink("/article/" + articleId));
+  }
+
+  async openGuestSubmissionsPage() {
+    await this._driver.get(osmbcLink("/article/guest"));
+  }
+
+  async openHelpBotPage() {
+    await this._driver.get(osmbcLink("/helpbot"));
+  }
+
+  async openBlogListPage(status) {
+    await this._driver.get(osmbcLink("/blog/list" + (status ? "?status=" + status : "")));
+  }
+
+  async openBlogDetailPage(blog) {
+    await this._driver.get(osmbcLink("/blog/edit/" + blog));
   }
 
   async openUserListPage(filter) {
@@ -105,6 +127,14 @@ export default class OsmbcApp {
 
   getWikiPage() {
     return new WikiPage(this._driver);
+  }
+
+  getGuestSubmissionsPage() {
+    return new GuestSubmissionsPage(this._driver);
+  }
+
+  getHelpBotPage() {
+    return new HelpBotPage(this._driver);
   }
 
   getStatisticPage() {

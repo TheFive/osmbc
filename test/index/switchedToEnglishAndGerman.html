@@ -58,7 +58,7 @@
               <li class="navbar-item active"><a class="nav-link" href="/blog/blog">blog<span class="badge rounded-pill osmbc-badge-lang">3</span></a></li>
               <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
                 <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
-                  <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
+                  <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuGuest" href="/article/list?blog=Guest">Guest (all)</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
                 </div>
               </li>
               <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="toolsMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
@@ -88,7 +88,7 @@
                   </form>
                 </div>
               </li>
-              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/1" title="TheFive"><img class="osmbc-avatar" src="/images/avatar.svg" alt="" style="height:40px;width:40px"><span class="d-lg-none">TheFive</span></a></li>
+              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/1" title="TheFive"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">TheFive</span></a></li>
             </ul>
           </div>
         </div>
@@ -124,6 +124,10 @@
                           <div class="badge osmbc-label-closedblog">1</div>
                         </a></td>
                     </tr>
+                    <tr class="blog-status-manage">
+                      <td></td>
+                      <td class="text-center"><a class="small" href="/blog/edit/blog" id="manageBlog_blog" aria-label="Manage blog">Manage</a></td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
@@ -155,14 +159,20 @@
                     <td class="text-center align-middle"><span class="badge osmbc-label-closedblog"><i class="fa fa-check"></i></span></td>
                     <td class="text-start align-middle osmbc-help-text"><span class="osmbc-help-text">language is closed</span></td>
                   </tr>
+                  <tr>
+                    <td class="text-center align-middle"><span class="badge osmbc-label-correctionblog"><i class="fa fa-wrench"></i></span></td>
+                    <td class="text-start align-middle osmbc-help-text"><span class="osmbc-help-text">language is reopened for a correction</span></td>
+                  </tr>
                 </tbody>
               </table>
             </div>
+          </div>
+          <div class="col-12 col-xl-6">
             <h4 class="h5 mt-3">Current Users</h4>
             <table class="table">
               <tbody>
                 <tr>
-                  <td><img class="osmbc-avatar" src="/images/avatar.svg" alt="" style="height:25px;width:25px"></td>
+                  <td><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:25px;width:25px"></td>
                   <td>TheFive </td>
                   <td class="text-body-secondary">a few seconds ago</td>
                 </tr>
@@ -178,65 +188,6 @@
             </table>
             <h4 class="h5 mt-3">Admin View</h4>
             <p><a id="adminlink" href="/osmbc/admin">click here</a> to go to the Admin Section of OSMBC</p>
-          </div>
-          <div class="col-12 col-xl-6 d-none d-lg-block">
-            <h4>Last Changes <a href="/changes/log?date=2016-05"> (more)</a></h4>
-            <table class="table table-striped table-sm">
-              <thead>
-                <tr>
-                  <th></th>
-                  <th>blog</th>
-                  <th>user</th>
-                  <th>table</th>
-                  <th>what</th>
-                  <th>Change</th>
-                  <th>when</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><a href="/changes/4"><i class="fa fa-info-circle"></i></a></td>
-                  <td></td>
-                  <td>test</td>
-                  <td>blog</td>
-                  <td>endDate</td>
-                  <td><span class="osmbc-inserted">2016-06-01T18:00:00.000Z</span>
-                  </td>
-                  <td>a few seconds ago</td>
-                </tr>
-                <tr>
-                  <td><a href="/changes/3"><i class="fa fa-info-circle"></i></a></td>
-                  <td></td>
-                  <td>test</td>
-                  <td>blog</td>
-                  <td>startDate</td>
-                  <td><span class="osmbc-inserted">2016-05-26T18:00:00.000Z</span>
-                  </td>
-                  <td>a few seconds ago</td>
-                </tr>
-                <tr>
-                  <td><a href="/changes/2"><i class="fa fa-info-circle"></i></a></td>
-                  <td></td>
-                  <td>test</td>
-                  <td>blog</td>
-                  <td>status</td>
-                  <td><span class="osmbc-inserted">edit</span>
-                  </td>
-                  <td>a few seconds ago</td>
-                </tr>
-                <tr>
-                  <td><a href="/changes/1"><i class="fa fa-info-circle"></i></a></td>
-                  <td></td>
-                  <td>test</td>
-                  <td>blog</td>
-                  <td>name</td>
-                  <td><span class="osmbc-inserted">blog</span>
-                  </td>
-                  <td>a few seconds ago</td>
-                </tr>
-              </tbody>
-            </table>
-            <p class="osmbc-help-text"><span>only displaying changes: </span><span class="osmbc-inserted">This is inserted text</span><span> </span><span class="osmbc-deleted">and this is removed text</span></p>
           </div>
         </div>
       </div>

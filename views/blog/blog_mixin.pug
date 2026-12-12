@@ -9,7 +9,26 @@ mixin autoCloseBlocked(lang)
       each problem in _blockedProblems
         div= problem
 
+//- open correction of a language: who reopened it, the reasons, and a
+//- field for a further reason (model/blogCorrection.js)
+mixin correctionNotice(lang)
+  - const _correction = blog.getOpenCorrection(lang)
+  if _correction
+    .alert.alert-warning(id="correction" + lang role="status")
+      div
+        i.fa.fa-wrench.me-1
+        = lang + " was reopened for a correction by " + _correction.openedBy + " " + layout.moment(_correction.openedAt).fromNow() + ":"
+      ul.mb-2
+        each reason in _correction.reasons
+          li= reason.text
+            span.small.text-body-secondary= " (" + reason.user + ")"
+      .d-flex.gap-1
+        input.form-control.form-control-sm(type="text" id="correctionReason" + lang required maxlength=300 placeholder="Another reason" aria-label="Another reason for the correction of " + lang)
+        button.btn.btn-sm.btn-outline-secondary.text-nowrap(type="button" id="addCorrectionReason" + lang data-lang-status="addcorrectionreason" data-lang=lang data-reason-input="correctionReason" + lang) Add reason
+
 mixin blogReviewButtons(lang)
+  if (lang !== null)
+    +correctionNotice(lang)
   if (!(blog["close"+lang])) && (lang !== null)
     - _rc = blog["reviewComment"+lang];
     if (_rc)
@@ -24,6 +43,9 @@ mixin blogReviewButtons(lang)
               div Close is blocked:
               each problem in _problems
                 div= problem
+          else if blog.getOpenCorrection(lang)
+            - const _reasons = blog.getOpenCorrection(lang).reasons.map((r) => "- " + r.text).join("\n")
+            button.btn.btn-lg.btn-warning(id="closebutton" data-lang-status="closelang" data-lang=lang data-confirm=`Correction of ${blog.name} (${lang}) done?\n${_reasons}\nClose ${lang} again?`) Close correction (#{lang})
           else
             button.btn.btn-lg.btn-warning(id="closebutton" data-lang-status="closelang" data-lang=lang data-confirm=`Close ${blog.name} (${lang})?`) Close #{blog.name}(#{lang})
         else
@@ -371,17 +393,29 @@ block append scripts_to_execute
 
     // status buttons of a language (blogReviewButtons); Close and Did Export
     // ask first
+    // Reopen and Add reason send the text of their reason field
     $(document).on("click", "[data-lang-status]", function () {
       const button = $(this);
+      const data = { action: button.data("lang-status"), lang: button.data("lang") };
+      if (button.data("reason-input")) {
+        const reasonField = document.getElementById(button.data("reason-input"));
+        data.reason = reasonField.value.trim();
+        if (data.reason === "") {
+          reasonField.focus();
+          reasonField.reportValidity();
+          return;
+        }
+      }
       if (button.data("confirm") && !window.confirm(button.data("confirm"))) return;
       const label = button.text();
       button.prop("disabled", true);
       button.text("wait ...");
-      jQuery.post(window.htmlroot + "/blog/!{blog.name}/setLangStatus", { action: button.data("lang-status"), lang: button.data("lang") }, function () {
+      jQuery.post(window.htmlroot + "/blog/!{blog.name}/setLangStatus", data, function () {
         location.reload();
       }).fail(function (err) {
-        // 409: refused with a message for the editor, e.g. articles not written yet
-        if (err.status === 409) {
+        // 409/400: refused with a message for the editor, e.g. articles not
+        // written yet, reason missing
+        if (err.status === 409 || err.status === 400) {
           window.alert(err.responseText);
           button.prop("disabled", false);
           button.text(label);

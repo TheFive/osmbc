@@ -14,6 +14,7 @@ import userModule from "../model/user.js";
 import articleModule from "../model/article.js";
 import pgMap from "../model/pgMap.js";
 import blogRenderer from "../render/BlogRenderer.js";
+import osmcalLoader from "../model/osmcalLoader.js";
 import { ExportLogWriterForTestOnly } from "../notification/exportLogWriter.js";
 
 function toDateKey(value) {
@@ -127,6 +128,40 @@ describe("model/blog", function() {
           });
         });
       });
+    });
+  });
+  describe("fillEventArticle", function() {
+    let stub;
+    beforeEach(function (bddone) {
+      testutil.clearDB(bddone);
+    });
+    afterEach(function () {
+      if (stub) stub.restore();
+      stub = null;
+    });
+    async function fill(missing) {
+      stub = sinon.stub(osmcalLoader, "getEventCalendarCb").callsFake(function (lang, start, cb) {
+        cb(null, { md: "|Where|What|\n|-|-|\n|Milano|Mapping|\n", missing: missing });
+      });
+      const blog = await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN100", status: "edit" });
+      const article = await articleModule.createNewArticle({ blog: "WN100", categoryEN: "Upcoming Events", title: "Events" });
+      blog._upcomingEvents = article;
+      await new Promise((resolve, reject) => blog.fillEventArticle("EN", (err) => err ? reject(err) : resolve()));
+      return articleModule.findById(article.id);
+    }
+    it("should add a comment by OSMCAL when places are missing (Nominatim did not answer)", async function () {
+      const article = await fill(["Field mapping", "Stammtisch"]);
+      should(article.markdownEN).match(/Milano/);
+      should(article.markdownEN).not.match(/Nominatim/);
+      should(article.commentList.length).eql(1);
+      should(article.commentList[0].user).eql("OSMCAL");
+      should(article.commentList[0].text).eql("Calendar: town and flag missing for 2 event(s) (Field mapping, Stammtisch), " +
+        "Nominatim did not answer (busy or not reachable). Regenerate the calendar later.");
+    });
+    it("should add no comment when all places are known", async function () {
+      const article = await fill([]);
+      should(article.markdownEN).match(/Milano/);
+      should(article.commentList || []).eql([]);
     });
   });
   describe("calculateNewBlogDates", function() {
@@ -251,7 +286,7 @@ describe("model/blog", function() {
           should(newBlog.isEditable("DE")).be.False();
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         },
-        function (cb3) { newBlog.reopenLanguage("DE", { OSMUser: "Test" }, cb3); },
+        function (cb3) { newBlog.reopenLanguage("DE", { OSMUser: "Test" }, "test correction", cb3); },
         function (cb1) {
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         }
@@ -289,7 +324,7 @@ describe("model/blog", function() {
           should(newBlog.isEditable("EN")).be.False();
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         },
-        function (cb3) { newBlog.reopenLanguage("EN", { OSMUser: "Test" }, cb3); },
+        function (cb3) { newBlog.reopenLanguage("EN", { OSMUser: "Test" }, "test correction", cb3); },
         function (cb1) {
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         }
@@ -312,7 +347,7 @@ describe("model/blog", function() {
         should.exist(newBlog);
         const id = newBlog.id;
         newBlog.name = "New Title";
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", field: "test" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", field: "test" }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -342,7 +377,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "BadStatusBlog", status: "edit" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "close", name: "Changed" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "close", name: "Changed" }, function(err) {
           should.exist(err);
           should(err.status).eql(400);
           should(err.message).eql("Unknown blog status >close<, allowed: open, edit, closed, trash");
@@ -359,9 +394,9 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "LegacyStatusBlog", status: "close" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "close", name: "Renamed" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "close", name: "Renamed" }, function(err) {
           should.not.exist(err);
-          newBlog.setAndSave({ OSMUser: "user" }, { status: "closed" }, function(err) {
+          newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "closed" }, function(err) {
             should.not.exist(err);
             testutil.getJsonWithId("blog", id, function(err, result) {
               should.not.exist(err);
@@ -383,7 +418,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "TeamStringBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -399,10 +434,10 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "ConflictBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "someone-else" }, { status: "closed" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "someone-else" }, { status: "closed" }, function(err) {
           should.not.exist(err);
           // newBlog's in-memory status is now "closed"; claim a stale "TEST" old-value
-          newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
+          newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
             should.exist(err);
             should(err.message).eql("Field status already changed in DB");
             should(err.status).eql(409);
@@ -437,7 +472,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "PartialOldBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", teamStringDE: "Alice", old: { status: "TEST" } }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", teamStringDE: "Alice", old: { status: "TEST" } }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -474,7 +509,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "SkipBlankBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", teamStringDE: "", old: { status: "TEST" } }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", teamStringDE: "", old: { status: "TEST" } }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -538,12 +573,14 @@ describe("model/blog", function() {
     function closeWN1(lang, status, cb) {
       blogModule.findOne({ name: "WN1" }, function(err, blog) {
         should.not.exist(err);
-        blog[status ? "closeLanguage" : "reopenLanguage"](lang, { OSMUser: "test" }, function(err) {
+        const done = function(err) {
           blogModule.findOne({ name: "WN1" }, function(err2, reloaded) {
             should.not.exist(err2);
             cb(err, reloaded);
           });
-        });
+        };
+        if (status) return blog.closeLanguage(lang, { OSMUser: "test" }, done);
+        blog.reopenLanguage(lang, { OSMUser: "test" }, "test correction", done);
       });
     }
     it("refuses to close a language with an empty article or one without category", function(bddone) {
@@ -594,7 +631,7 @@ describe("model/blog", function() {
     it("always allows to reopen", function(bddone) {
       blogModule.findOne({ name: "WN1" }, function(err, blog) {
         should.not.exist(err);
-        blog.setAndSave({ OSMUser: "test" }, { closeEN: true }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "test" }, { closeEN: true }, function(err) {
           should.not.exist(err);
           closeWN1("EN", false, function(err, blog) {
             should.not.exist(err);
@@ -1045,7 +1082,7 @@ describe("model/blog", function() {
         should.not.exist(err);
         should.exist(blog);
         // set directly, closeLanguage refuses a language with empty articles (#1137)
-        blog.setAndSave({ OSMUser: "Test" }, { closeEN: true }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "Test" }, { closeEN: true }, function(err) {
           should.not.exist(err);
           blog.copyAllArticles({ OSMUser: "Test" }, "DE", "EN", function(err) {
             should.exist(err);
@@ -1116,7 +1153,7 @@ describe("model/blog", function() {
         should.not.exist(err);
         should.exist(blog);
         // set directly, closeLanguage refuses a language with empty articles (#1137)
-        blog.setAndSave({ OSMUser: "Test" }, { closeEN: true }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "Test" }, { closeEN: true }, function(err) {
           should.not.exist(err);
           blog.copyAllArticles({ OSMUser: "Test" }, "DE", "EN", function(err) {
             should.exist(err);
@@ -1482,7 +1519,7 @@ describe("model/blog", function() {
           function(cb) {
             blogModule.findOne({ name: "WN2402" }, function(err, freshBlog) {
               if (err) return cb(err);
-              freshBlog.reopenLanguage("DE", { OSMUser: "test" }, cb);
+              freshBlog.reopenLanguage("DE", { OSMUser: "test" }, "test correction", cb);
             });
           }
         ], function(err) {
@@ -1679,7 +1716,7 @@ describe("model/blog", function() {
         }
       }, function(err, blog) {
         should.not.exist(err);
-        blog.reopenLanguage("DE", { OSMUser: "user" }, function(err) {
+        blog.reopenLanguage("DE", { OSMUser: "user" }, "test correction", function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", blog.id, function(err, result) {
             should.not.exist(err);
@@ -1700,7 +1737,7 @@ describe("model/blog", function() {
         }
       }, function(err, blog) {
         should.not.exist(err);
-        blog.setAndSave({ OSMUser: "user" }, { status: "edit" }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit" }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", blog.id, function(err, result) {
             should.not.exist(err);

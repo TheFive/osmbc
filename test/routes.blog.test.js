@@ -14,6 +14,7 @@ import mockdate from "mockdate";
 import config from "../config.js";
 import initialiseModules from "../util/initialise.js";
 import blogModule from "../model/blog.js";
+import userModule from "../model/user.js";
 
 
 
@@ -88,6 +89,7 @@ describe("routes/blog", function() {
       ["get", "/blog/edit/WN9999"],
       ["post", "/blog/edit/WN9999"],
       ["post", "/blog/WN9999/setLangStatus"],
+      ["post", "/blog/WN9999/setStatus"],
       ["post", "/blog/WN9999/setReviewComment"]
     ];
     for (const [method, path] of requests) {
@@ -130,7 +132,9 @@ describe("routes/blog", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
       body.data.should.containEql("<h2>WN333</h2>");
-      body.data.should.containEql("<div class=\"col\">Categories</div>");
+      body.data.should.containEql("<p>Categories</p>");
+      body.data.should.containEql("id=\"categoryTable\"");
+      body.data.should.not.containEql("<pre>");
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({
@@ -174,7 +178,7 @@ describe("routes/blog", function() {
   });
   describe("route POST /blog/edit/:blog_id", function () {
     const url = baseLink + "/blog/edit/WN333";
-    const form = { name: "WNNew", status: "closed" };
+    const form = { name: "WNNew" };
     it("should post data on edit blog", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
@@ -183,26 +187,55 @@ describe("routes/blog", function() {
       body.data.should.containEql("<h2>WNNew</h2>");
       const blog = await blogModule.findById(1);
       should(blog.name).eql("WNNew");
-      should(blog.status).eql("closed");
+      should(blog.status).eql("edit");
     });
-    it("should offer exactly the valid status values with matching labels", async function () {
+    it("should change the categories through the YAML field", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const yaml = "- EN: \"-- no category yet --\"\n- EN: Mapping\n  DE: Kartierung\n- EN: \"--unpublished--\"\n";
+      await client.post(url, { name: "WN333", categories_yaml: yaml });
+      const blog = await blogModule.findById(1);
+      should(blog.categories).eql([{ EN: "-- no category yet --" }, { EN: "Mapping", DE: "Kartierung" }, { EN: "--unpublished--" }]);
+    });
+    it("should refuse categories that are no YAML or no list", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const before = (await blogModule.findById(1)).categories;
+      let body = await client.post(url, { name: "WN333", categories_yaml: "- EN: [unclosed" });
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      body.data.should.containEql("Categories are no valid YAML");
+      body = await client.post(url, { name: "WN333", categories_yaml: "just text" });
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      body.data.should.containEql("Categories must be a list of categories");
+      should((await blogModule.findById(1)).categories).eql(before);
+    });
+    it("should keep the categories when the form has no YAML field", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const before = (await blogModule.findById(1)).categories;
+      await client.post(url, { name: "WN333" });
+      should((await blogModule.findById(1)).categories).eql(before);
+    });
+    it("should ignore a status sent by the form (pages opened before the status buttons)", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      await client.post(url, { name: "WNNew", status: "closed" });
+
+      const blog = await blogModule.findById(1);
+      should(blog.name).eql("WNNew");
+      should(blog.status).eql("edit");
+    });
+    it("should have no status field in the form, but status buttons on the page", async function () {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.get(baseLink + "/blog/edit/WN333?edit=true");
+      let body = await client.get(baseLink + "/blog/edit/WN333?edit=true");
+      body.data.should.not.containEql("name=\"status\"");
 
-      for (const s of blogModule.statusList) {
-        body.data.should.match(new RegExp("<option value=\"" + s + "\"( selected(=\"selected\")?)?>" + s + "</option>"));
-      }
-      body.data.should.not.containEql("value=\"close\"");
-    });
-    it("should reject an unknown status", async function () {
-      const client = testutil.getWrappedAxiosClient({ validateStatus: () => true });
-      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const response = await client.post(url, { name: "WNNew", status: "close" });
-
-      should(response.status).eql(HttpStatus.BAD_REQUEST);
-      const blog = await blogModule.findById(1);
-      should(blog.status).not.eql("close");
+      body = await client.get(baseLink + "/blog/edit/WN333");
+      body.data.should.containEql("id=\"blogStatus_closeBlog_WN333\"");
+      body.data.should.containEql("id=\"blogStatus_backToCollect_WN333\"");
+      body.data.should.containEql("id=\"blogStatus_trashBlog_WN333\"");
+      body.data.should.not.containEql("id=\"blogStatus_reopenBlog_WN333\"");
     });
     it("should deny denied access user",
       testutil.checkPostUrlWithUser({
@@ -264,8 +297,9 @@ describe("routes/blog", function() {
     it("should set a review comment", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.post(url, form);
+      const body = await client.post(url, form, { headers: { Referer: baseLink + "/blog/WN333" } });
 
+      // back on the blog page, which lists the review comment
       body.data.should.containEql("Everything is fine");
       const blog = await blogModule.findOne({ name: "WN333" });
       should(blog.reviewCommentEN).eql([{
@@ -408,6 +442,84 @@ describe("routes/blog", function() {
         expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
       }));
   });
+  describe("route GET /blog/:blog_id?tab=Full", function () {
+    async function fullView(langArray) {
+      await testutil.importData({
+        blog: [{ name: "WN335", status: "edit" }],
+        article: [{ blog: "WN335", title: "x", markdownDE: "* Text", categoryEN: "Mapping" }]
+      });
+      const user = await userModule.findOne({ OSMUser: "TestUser" });
+      user.langArray = langArray;
+      await user.save();
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const page = await client.get(baseLink + "/blog/WN335?tab=Full");
+      should(page.status).eql(200);
+      return page.data;
+    }
+    it("should show no second category heading with one language (#1193)", async function () {
+      const html = await fullView(["DE"]);
+      should(html.match(/>Mapping<\/h2>/g).length).eql(1);
+      should(html.includes("undefined</h2>")).be.false();
+    });
+    it("should show the category heading in both languages", async function () {
+      const html = await fullView(["DE", "EN"]);
+      should(html.match(/>Mapping<\/h2>/g).length).eql(2);
+      should(html.includes("undefined</h2>")).be.false();
+    });
+  });
+  describe("route POST /blog/:blog_id/setStatus", function () {
+    const url = baseLink + "/blog/WN333/setStatus";
+    async function login() {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 0, validateStatus: () => true });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      return client;
+    }
+    it("should close the blog and redirect back", async function () {
+      const client = await login();
+      const response = await client.post(url, { action: "closeBlog" }, { headers: { Referer: baseLink + "/blog/list" } });
+      should(response.status).eql(HttpStatus.MOVED_TEMPORARILY);
+      should((await blogModule.findOne({ name: "WN333" })).status).eql("closed");
+    });
+    it("should reopen a closed blog with a reason only", async function () {
+      const client = await login();
+      await client.post(url, { action: "closeBlog" });
+      let response = await client.post(url, { action: "reopenBlog", reason: "" });
+      should(response.status).eql(HttpStatus.BAD_REQUEST);
+      should((await blogModule.findOne({ name: "WN333" })).status).eql("closed");
+      response = await client.post(url, { action: "reopenBlog", reason: "Wrong title" });
+      should(response.status).eql(HttpStatus.MOVED_TEMPORARILY);
+      const blog = await blogModule.findOne({ name: "WN333" });
+      should(blog.status).eql("edit");
+      should(blog.statusReason).eql("Wrong title");
+    });
+    it("should refuse an action that does not fit the status with 409", async function () {
+      const client = await login();
+      const response = await client.post(url, { action: "restoreBlog" });
+      should(response.status).eql(HttpStatus.CONFLICT);
+      should((await blogModule.findOne({ name: "WN333" })).status).eql("edit");
+    });
+    it("should refuse an unknown action with 400", async function () {
+      const client = await login();
+      const response = await client.post(url, { action: "constructor" });
+      should(response.status).eql(HttpStatus.BAD_REQUEST);
+    });
+    it("should no longer change the status with GET ?setStatus=", async function () {
+      const client = await login();
+      const response = await client.get(baseLink + "/blog/WN333?setStatus=closed");
+      should(response.status).eql(HttpStatus.BAD_REQUEST);
+      should((await blogModule.findOne({ name: "WN333" })).status).eql("edit");
+    });
+    it("should deny denied access user",
+      testutil.checkPostUrlWithUser({
+        url: url,
+        form: { action: "closeBlog" },
+        username: "TestUserDenied",
+        password: "TestUserDenied",
+        expectedStatusCode: HttpStatus.FORBIDDEN,
+        expectedMessage: "OSM User >TestUserDenied< has no access rights"
+      }));
+  });
   describe("route POST /blog/:blog_id/setLangStatus", function () {
     const url = baseLink + "/blog/WN333/setLangStatus";
     const form =  { lang: "DE", action: "startreview" };
@@ -486,10 +598,11 @@ describe("routes/blog", function() {
           const client = testutil.getWrappedAxiosClient();
           await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
           const before = await blogModule.findOne({ name: "WN333" });
-          const body = await client.post(url, { lang: lang, action: action });
+          const body = await client.post(url, { lang: lang, action: action, reason: "a reason" });
 
           should(body.status).eql(HttpStatus.BAD_REQUEST);
-          should(body.data).containEql(`Unknown language &gt;${lang}&lt;`);
+          // a 400 comes as text for the page script
+          should(body.data).containEql(`Unknown language >${lang}<`);
           const blog = await blogModule.findOne({ name: "WN333" });
           should(blog).eql(before);
         });
@@ -542,17 +655,44 @@ describe("routes/blog", function() {
         config.getValue = originalGetValue;
       }
     });
-    it("should reopen a language", async function () {
+    it("should reopen a language for a correction with a reason", async function () {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.post(url, { lang: "DE", action: "editlang" }, { headers: { referrer: baseLink + "/blog/WN333" } });
+      const closed = await blogModule.findOne({ name: "WN333" });
+      closed.closeDE = true;
+      closed.exportedDE = true;
+      await closed.save();
 
+      let body = await client.post(url, { lang: "DE", action: "editlang", reason: " " });
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      should(body.data).eql("Please give a reason");
+      should((await blogModule.findOne({ name: "WN333" })).closeDE).be.true();
+
+      body = await client.post(url, { lang: "DE", action: "editlang", reason: "Link in article wrong" }, { headers: { referrer: baseLink + "/blog/WN333" } });
       should(body.status).eql(200);
       should(body.data).eql("OK");
 
       const blog = await blogModule.findOne({ name: "WN333" });
       should(blog.closeDE).eql(false);
       should(blog.exportedDE).eql(false);
+      should(blog.getOpenCorrection("DE").reasons.map((r) => r.text)).eql(["Link in article wrong"]);
+
+      body = await client.post(url, { lang: "DE", action: "addcorrectionreason", reason: "Picture missing" });
+      should(body.data).eql("OK");
+      should((await blogModule.findOne({ name: "WN333" })).getOpenCorrection("DE").reasons.map((r) => r.text)).eql(["Link in article wrong", "Picture missing"]);
+
+      // status tab: every language, with the correction history
+      const page = await client.get(baseLink + "/blog/edit/WN333");
+      page.data.should.containEql("DE was reopened for a correction by TestUser");
+      page.data.should.containEql("id=\"correctionHistory\"");
+      page.data.should.containEql("Picture missing");
+    });
+    it("should refuse a further reason without an open correction", async function () {
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.post(url, { lang: "DE", action: "addcorrectionreason", reason: "x" });
+      should(body.status).eql(HttpStatus.CONFLICT);
+      should(body.data).eql("WN333 (DE) has no open correction");
     });
     it("should deny denied access user",
       testutil.checkPostUrlWithUser({

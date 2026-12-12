@@ -10,6 +10,11 @@
 //   OSMBC_SYNC_STATE_FILE to the command (read by config.js and syncState.js)
 // - drops the database and temp directory afterwards, also on Ctrl-C
 //   (--keep leaves both for debugging)
+// - ends the test browsers of the run first (marked with the temp
+//   directory, see test/browser.js) and deletes their Chrome profiles,
+//   also when the test command crashed
+//   or was killed; this process is separate, so its clean-up still runs.
+//   Not covered: this wrapper itself killed with SIGKILL.
 //
 // config.test.yaml stays untouched; its postgres section is only used for the
 // admin connection that creates and drops the run's database.
@@ -22,6 +27,7 @@ import { spawn } from "child_process";
 import { fileURLToPath } from "url";
 import { load as yamlLoad } from "js-yaml";
 import pg from "pg";
+import { killProcessesWithArgument, removeBrowserProfiles } from "./testProcesses.js";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -89,6 +95,11 @@ let cleanedUp = false;
 async function cleanup() {
   if (cleanedUp) return;
   cleanedUp = true;
+  // browsers are no debugging data: end them also with --keep
+  const browsers = killProcessesWithArgument(tmpDir);
+  if (browsers > 0) console.error("Test run: ended " + browsers + " browser processes left behind");
+  // chromedriver's temp profiles, left behind also by a normal quit()
+  removeBrowserProfiles(tmpDir);
   if (keep) {
     console.log("--keep: leaving database " + dbName + " and " + tmpDir);
     return;

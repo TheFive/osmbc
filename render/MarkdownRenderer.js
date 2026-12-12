@@ -61,7 +61,28 @@ class MarkdownRenderer extends Renderer {
    * @returns {string} A Markdown list item.
    */
   _renderArticleStandard(lang, article) {
-    return `* ${this._renderMarkdownListItem(lang, article)}`;
+    return `* ${this._fitIntoListItem(this._renderMarkdownListItem(lang, article))}`;
+  }
+
+  /**
+   * Makes an article text the content of one list item. The articles of a
+   * category are joined into a single Markdown list, so every line after
+   * the first is indented to stay inside its item (else a "- " list, a
+   * numbered list or a second paragraph of the article ends the item and
+   * lands on the top level, as Hugo showed it on weeklyosm.eu). The blank
+   * line right before a list start is dropped: a list may follow a sentence
+   * directly, and a blank line would make the whole category a "loose" list
+   * (one paragraph per item, wider gaps). Other blank lines stay, so two
+   * paragraphs stay two paragraphs. Line ends become "\n" (texts from the
+   * editor often carry "\r\n").
+   * @param {string} md - The article text without the leading "* ".
+   * @returns {string} The text, ready to follow "* " in a list.
+   */
+  _fitIntoListItem(md) {
+    return md
+      .replace(/\r\n?/g, "\n")
+      .replace(/\n[ \t]*\n(?=[ \t]*(?:[-*+]|1[.)])[ \t])/g, "\n")
+      .replace(/\n(?=[^\n])/g, "\n  ");
   }
 
   /**
@@ -85,8 +106,9 @@ class MarkdownRenderer extends Renderer {
   }
 
   /**
-   * Returns the raw Markdown content of an article for the given language,
-   * falling back to the article's display title if no markdown is present.
+   * Returns the raw Markdown content of an article for the given language
+   * (a leading "* " removed), falling back to the article's display title
+   * if no markdown is present. A list item needs `_fitIntoListItem` on top.
    * @param {string} lang - The language code.
    * @param {object} article - The article object.
    * @returns {string} The markdown text or display title.
@@ -98,8 +120,7 @@ class MarkdownRenderer extends Renderer {
       if (md.substring(0, 2) === "* ") {
         md = md.substring(2, 99999);
       }
-      // Keep nested lists valid by indenting leading bullet points.
-      return md.replace(/^\*/gm, "  *");
+      return md;
     }
     return article.displayTitle(90) + "\n";
   }

@@ -72,8 +72,9 @@ block blogcontent
           .row
             div(class=columnLeftSize)
               |!{renderer.categoryTitle(left_lang,c)}
-            div.d-none.d-md-block(class=columnRightSize)
-              |!{renderer.categoryTitle(right_lang,c)}
+            if twoLanguages
+              div(class=columnRightDesktop)
+                |!{renderer.categoryTitle(right_lang,c)}
 
       for a in articles[c.EN]
         - enable = true;
@@ -136,7 +137,7 @@ block blogcontent
                       if a._lastChange && a._lastChange["markdown" + left_lang]
                         span=" Time: " + layout.moment(a._lastChange["markdown" + left_lang]).fromNow()
 
-                div.d-none.d-md-block(class=columnRightSize)
+                div(class=columnRightDesktop)
                   if right_lang
                     div.osmbc-inline-edit(data-inline-editor=`rdiv${a.id}`)
                       +previewDiv(a, right_lang)

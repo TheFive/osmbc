@@ -11,6 +11,15 @@ import syncState, { STATE_FILE } from "../wp-reconcile/blog-sync-merger/syncStat
 
 const migrationUser = { OSMUser: SYNTHETIC_MIGRATION_USER_NAME };
 
+// WN100 is closed: text changes go through withReopenedBlog, like the
+// real blog sync (routes/api.js applyBlogSync) does
+async function writeArticle(articleId, user, data) {
+  const blog = await blogModule.findOne({ name: "WN100" });
+  await new Promise((resolve, reject) => withReopenedBlog(blog, migrationUser, function(done) {
+    articleModule.findById(articleId, (err, article) => err ? done(err) : article.setAndSave(user, data, done));
+  }, (err) => err ? reject(err) : resolve()));
+}
+
 describe("merger/rollback", function() {
   // rollbackReplace reads the real, gitignored .sync-state.json (not a
   // test-scoped file) via syncState.loadReplacedCreatedIds - preserve
@@ -54,9 +63,7 @@ describe("merger/rollback", function() {
 
     it("should revert a field the migration changed back to its pre-migration value", async function() {
       const article = (await articleModule.find({ blog: "WN100" }))[0];
-      await new Promise((resolve, reject) => {
-        article.setAndSave(migrationUser, { markdownDE: "* corrected by migration", old: { markdownDE: "* original" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(article.id, migrationUser, { markdownDE: "* corrected by migration", old: { markdownDE: "* original" } });
 
       const result = await new Promise((resolve, reject) => rollbackArticle(article.id, (err, r) => (err ? reject(err) : resolve(r))));
       should(result.reverted).eql(["markdownDE"]);
@@ -67,13 +74,9 @@ describe("merger/rollback", function() {
 
     it("should revert to the value before the FIRST migration write, when the migration touched a field more than once", async function() {
       const article = (await articleModule.find({ blog: "WN100" }))[0];
-      await new Promise((resolve, reject) => {
-        article.setAndSave(migrationUser, { markdownDE: "* first migration pass", old: { markdownDE: "* original" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(article.id, migrationUser, { markdownDE: "* first migration pass", old: { markdownDE: "* original" } });
       const reloaded = await articleModule.findById(article.id);
-      await new Promise((resolve, reject) => {
-        reloaded.setAndSave(migrationUser, { markdownDE: "* second migration pass", old: { markdownDE: "* first migration pass" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(reloaded.id, migrationUser, { markdownDE: "* second migration pass", old: { markdownDE: "* first migration pass" } });
 
       const result = await new Promise((resolve, reject) => rollbackArticle(article.id, (err, r) => (err ? reject(err) : resolve(r))));
       should(result.reverted).eql(["markdownDE"]);
@@ -84,13 +87,9 @@ describe("merger/rollback", function() {
 
     it("should report a conflict instead of clobbering a real editor's change made after the migration ran", async function() {
       const article = (await articleModule.find({ blog: "WN100" }))[0];
-      await new Promise((resolve, reject) => {
-        article.setAndSave(migrationUser, { markdownDE: "* corrected by migration", old: { markdownDE: "* original" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(article.id, migrationUser, { markdownDE: "* corrected by migration", old: { markdownDE: "* original" } });
       const afterMigration = await articleModule.findById(article.id);
-      await new Promise((resolve, reject) => {
-        afterMigration.setAndSave({ OSMUser: "TheFive" }, { markdownDE: "* a real editor improved this afterwards", old: { markdownDE: "* corrected by migration" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(afterMigration.id, { OSMUser: "TheFive" }, { markdownDE: "* a real editor improved this afterwards", old: { markdownDE: "* corrected by migration" } });
 
       const result = await new Promise((resolve, reject) => rollbackArticle(article.id, (err, r) => (err ? reject(err) : resolve(r))));
       should(result.conflict).eql(true);
@@ -102,13 +101,9 @@ describe("merger/rollback", function() {
 
     it("should treat reverting to the same value as a no-op (net-zero migration edits)", async function() {
       const article = (await articleModule.find({ blog: "WN100" }))[0];
-      await new Promise((resolve, reject) => {
-        article.setAndSave(migrationUser, { markdownDE: "* temporary", old: { markdownDE: "* original" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(article.id, migrationUser, { markdownDE: "* temporary", old: { markdownDE: "* original" } });
       const reloaded = await articleModule.findById(article.id);
-      await new Promise((resolve, reject) => {
-        reloaded.setAndSave(migrationUser, { markdownDE: "* original", old: { markdownDE: "* temporary" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(reloaded.id, migrationUser, { markdownDE: "* original", old: { markdownDE: "* temporary" } });
 
       const result = await new Promise((resolve, reject) => rollbackArticle(article.id, (err, r) => (err ? reject(err) : resolve(r))));
       should(result.reverted).eql([]);

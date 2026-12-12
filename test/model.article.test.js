@@ -851,6 +851,22 @@ describe("model/article", function() {
       });
     });
   });
+  describe("category states", function() {
+    it("should tell an unpublished article", function() {
+      should(articleModule.create({ categoryEN: "--unpublished--" }).isUnpublished()).be.true();
+      should(articleModule.create({ categoryEN: "Mapping" }).isUnpublished()).be.false();
+    });
+    it("should tell an article without category", function() {
+      should(articleModule.create({}).hasNoCategoryYet()).be.true();
+      should(articleModule.create({ categoryEN: "-- no category yet --" }).hasNoCategoryYet()).be.true();
+      should(articleModule.create({ categoryEN: "Mapping" }).hasNoCategoryYet()).be.false();
+    });
+    it("should explain the unpublish reason in words", function() {
+      should(articleModule.create({ unpublishReason: "doublette" }).unpublishReasonText()).eql("already submitted (duplicate)");
+      should(articleModule.create({ unpublishReason: "own words" }).unpublishReasonText()).eql("own words");
+      should(articleModule.create({}).unpublishReasonText()).eql("");
+    });
+  });
   describe("displayTitle", function() {
     let article;
     it("should return title first", function(bddone) {

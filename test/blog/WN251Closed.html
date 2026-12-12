@@ -57,7 +57,7 @@
               <li class="navbar-item active"></li>
               <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
                 <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
-                  <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
+                  <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuGuest" href="/article/list?blog=Guest">Guest (all)</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
                 </div>
               </li>
               <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="toolsMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
@@ -90,7 +90,7 @@
                   </form>
                 </div>
               </li>
-              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/1" title="TheFive"><img class="osmbc-avatar" src="/images/avatar.svg" alt="" style="height:40px;width:40px"><span class="d-lg-none">TheFive</span></a></li>
+              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/1" title="TheFive"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">TheFive</span></a></li>
             </ul>
           </div>
         </div>
@@ -137,7 +137,7 @@
             </div>
           </div>
         </div>
-        <div class="d-none d-md-block d-none"></div>
+        <div class="d-none"></div>
       </div>
       <div class="row">
         <div class="col-md-12">
@@ -735,20 +735,32 @@ while layout.user["blogSetting"+v]
 
       // status buttons of a language (blogReviewButtons); Close and Did Export
       // ask first
+      // Reopen and Add reason send the text of their reason field
       $(document).on("click", "[data-lang-status]", function() {
         const button = $(this);
+        const data = {
+          action: button.data("lang-status"),
+          lang: button.data("lang")
+        };
+        if (button.data("reason-input")) {
+          const reasonField = document.getElementById(button.data("reason-input"));
+          data.reason = reasonField.value.trim();
+          if (data.reason === "") {
+            reasonField.focus();
+            reasonField.reportValidity();
+            return;
+          }
+        }
         if (button.data("confirm") && !window.confirm(button.data("confirm"))) return;
         const label = button.text();
         button.prop("disabled", true);
         button.text("wait ...");
-        jQuery.post(window.htmlroot + "/blog/WN251/setLangStatus", {
-          action: button.data("lang-status"),
-          lang: button.data("lang")
-        }, function() {
+        jQuery.post(window.htmlroot + "/blog/WN251/setLangStatus", data, function() {
           location.reload();
         }).fail(function(err) {
-          // 409: refused with a message for the editor, e.g. articles not written yet
-          if (err.status === 409) {
+          // 409/400: refused with a message for the editor, e.g. articles not
+          // written yet, reason missing
+          if (err.status === 409 || err.status === 400) {
             window.alert(err.responseText);
             button.prop("disabled", false);
             button.text(label);

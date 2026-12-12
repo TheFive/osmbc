@@ -187,6 +187,8 @@ block content
                             div.text-muted= n + (n === 1 ? " review: " : " reviews: ") + langs.join(", ")
                         each x in b.blocked
                           div.text-muted= "blocked " + x.lang + ": " + x.problems.join(" ")
+                        if b.correction && b.correction.length > 0
+                          div.text-muted= "in correction (closed by hand): " + b.correction.join(", ")
                         if b.done.length > 0
                           div.text-muted= "already closed/exported: " + b.done.join(", ")
                 - var blogClose = upcoming.autoBlogClose
@@ -205,7 +207,9 @@ block content
                       td= b.name
                       td= b.close ? "next run" : "waiting"
                       td
-                        div= b.close ? "blog will be closed" : "waiting for: " + b.waiting.map((w) => w.lang).join(", ")
+                        div= b.close ? "blog will be closed" : "waiting for: " + b.waiting.map((w) => w.lang).concat(b.correction || []).join(", ")
+                        if b.correction && b.correction.length > 0
+                          div.text-muted= "in correction: " + b.correction.join(", ")
                         each w in b.waiting
                           div.text-muted
                             | #{w.lang}: last change 

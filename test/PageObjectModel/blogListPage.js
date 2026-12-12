@@ -28,8 +28,19 @@ export default class BlogListPage extends StandardPage {
     return texts.filter(t => /^[A-Z]{2}$/.test(t));
   }
 
-  async hasCloseBlogLink() {
-    return (await this._driver.findElements(By.xpath("//a[text()='Close Blog']"))).length > 0;
+  async hasCloseBlogButton() {
+    return (await this._driver.findElements(By.css("button[id^='blogStatus_closeBlog_']"))).length > 0;
+  }
+
+  // "Close blog" in the service column, confirmed
+  async clickCloseBlog(blog) {
+    await this.assertPage();
+    const button = await this._driver.findElement(By.id("blogStatus_closeBlog_" + blog));
+    await button.click();
+    await this._driver.wait(until.alertIsPresent(), 2000, "no confirmation asked");
+    await (await this._driver.switchTo().alert()).accept();
+    await this._waitUntilStale(button, "Close blog did not lead to a new page within 10s");
+    await this._waitForNewPage();
   }
 
   async clickBlogInList(blog) {

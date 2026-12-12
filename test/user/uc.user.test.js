@@ -40,6 +40,36 @@ describe("views/user", function() {
     testutil.stopServer();
   });
 
+  it("should tell a user renamed on OSM, on the own page only", async function() {
+    const [theFive] = await userModule.find({ OSMUser: "TheFive" });
+    theFive.osmDisplayName = "NewFive";
+    await new Promise((resolve, reject) => theFive.save((err) => err ? reject(err) : resolve()));
+    const other = await userModule.createNewUser({ OSMUser: "Other", access: "full", osmDisplayName: "OtherNew" });
+    const osmbcApp = new OsmbcApp(driver);
+
+    await osmbcApp.openUserPage(theFive.id);
+    should(await osmbcApp.getUserPage().getOsmNameChangedHint())
+      .startWith("On OpenStreetMap your name is now NewFive. In OSMBC you keep working as TheFive, with your whole history.");
+
+    await osmbcApp.openUserPage(other.id);
+    should(await osmbcApp.getUserPage().getOsmNameChangedHint()).be.null();
+  });
+  it("should switch to the new OSM name and keep working as the new user", async function() {
+    const [theFive] = await userModule.find({ OSMUser: "TheFive" });
+    theFive.osmDisplayName = "NewFive";
+    theFive.osmUserId = "5";
+    await new Promise((resolve, reject) => theFive.save((err) => err ? reject(err) : resolve()));
+    const osmbcApp = new OsmbcApp(driver);
+    await osmbcApp.openUserPage(theFive.id);
+    const userPage = osmbcApp.getUserPage();
+
+    await userPage.switchToOsmName();
+
+    should(await userPage.getUserName()).eql("NewFive");
+    should(await userPage.getOsmNameChangedHint()).be.null();
+    const [old] = await userModule.find({ OSMUser: "TheFive" });
+    should(old.access).eql("denied");
+  });
   it("should not be allowed creating a user twice", async function() {
     // TheFive logs in and creates user Test
     const osmbcApp = new OsmbcApp(driver);

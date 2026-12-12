@@ -305,7 +305,7 @@ describe("notification/slackReceiver", function() {
             })
           .reply(200, "ok");
         should.not.exist(err);
-        blog.setAndSave({ OSMUser: "testuser" }, { status: "edit" }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "testuser" }, { status: "edit" }, function(err) {
           should.not.exist(err);
           waitForMocksToComplete([slack1a, slack1b, slack2a, slack2b], function(waitErr) {
             should.not.exist(waitErr);
@@ -636,7 +636,7 @@ describe("notification/slackReceiver", function() {
                   channel: "#osmbcblog"
                 })
               .reply(200, "ok");
-            blog.reopenLanguage("PT-PT", { OSMUser: "testuser" }, function(err) {
+            blog.reopenLanguage("PT-PT", { OSMUser: "testuser" }, "test correction", function(err) {
               should.not.exist(err);
               waitForMocksToComplete([slack2b], function(waitErr2) {
                 should.not.exist(waitErr2);

@@ -1,6 +1,6 @@
 "use strict;";
 
-import { By } from "selenium-webdriver";
+import { By, until } from "selenium-webdriver";
 import util from "../../util/util.js";
 
 import StandardPage from "./standardPage.js";
@@ -21,10 +21,48 @@ class BlogDetailPage extends StandardPage {
     await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("edit")));
   }
 
-  async selectStatus(status) {
+  // a status button (startEdit, closeBlog, reopenBlog, ...); answers the
+  // confirmation if the button asks, reopenBlog needs options.reason
+  async clickStatusAction(blog, action, options = {}) {
     await this.assertPage();
-    await (await this._driver.findElement(By.id("status"))).click();
-    await (await this._driver.findElement(By.css(`option[value='${status}']`))).click();
+    if (typeof options.reason === "string") {
+      await (await this._driver.findElement(By.id("reopenBlogReason_" + blog))).sendKeys(options.reason);
+    }
+    const button = await this._driver.findElement(By.id("blogStatus_" + action + "_" + blog));
+    await button.click();
+    if (["closeBlog", "backToCollect", "trashBlog"].includes(action)) {
+      await this._driver.wait(until.alertIsPresent(), 2000, "no confirmation asked");
+      await (await this._driver.switchTo().alert()).accept();
+    }
+    await this._waitUntilStale(button, action + " did not lead to a new page within 10s");
+    await this._waitForNewPage();
+  }
+
+  // status tab: reopen a closed language for a correction
+  async reopenLanguage(lang, reason) {
+    await this.assertPage();
+    await (await this._driver.findElement(By.id("reopenReason" + lang))).sendKeys(reason);
+    const button = await this._driver.findElement(By.css(`button[data-lang-status='editlang'][data-lang='${lang}']`));
+    await button.click();
+    await this._waitUntilStale(button, "Reopen did not reload the page within 10s");
+    await this._waitForNewPage();
+  }
+
+  // text of the notice of an open correction, "" if there is none
+  async getCorrectionNotice(lang) {
+    await this.assertPage();
+    const notices = await this._driver.findElements(By.id("correction" + lang));
+    return notices.length > 0 ? notices[0].getText() : "";
+  }
+
+  async getStatus() {
+    await this.assertPage();
+    return (await this._driver.findElement(By.id("blogStatus"))).getText();
+  }
+
+  async getStatusReason() {
+    await this.assertPage();
+    return (await this._driver.findElement(By.id("blogStatusReason"))).getText();
   }
 
   async clickOK() {

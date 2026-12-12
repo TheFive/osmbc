@@ -17,6 +17,14 @@ const fixedUsers = {
   "wp-oldimport": "import"
 };
 
+/**
+ * Names of the automatic steps that write changes: calendar import,
+ * Auto Close and Auto Create (model/blogTransitionScheduler.js,
+ * model/autoBlogClose.js). Not persons either, but no service users for
+ * the credits.
+ */
+export const AUTOMATION_USERS = ["OSMCAL", "autoclose", "autocreate"];
+
 function mapping() {
   const result = { ...fixedUsers };
   for (const t of Object.values(translator)) {
@@ -43,4 +51,13 @@ export function serviceFunction(name) {
  */
 export function isServiceUser(name) {
   return serviceFunction(name) !== null;
+}
+
+/**
+ * All change log user names that are no person: service users and
+ * automatic steps. For activity views that show only what editors did.
+ * @returns {string[]}
+ */
+export function nonPersonUserNames() {
+  return Object.keys(mapping()).concat(AUTOMATION_USERS);
 }

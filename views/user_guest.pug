@@ -4,68 +4,47 @@ extends layout
 
 
 block content
-
-  h1="Edit OSMBC User "+ usershown.OSMUser
-  if (usershown.temporaryGuest === true)
-    h1
-      .badge.text-bg-secondary="You are testing guest feature"
-  form(name="input", action=`${layout.htmlroot}/usert/${usershown.id}`, method="post")
-      +labeledInput("OSMUser","OSMUser",usershown.OSMUser,"The OpenStreetMap user name")
-      +labeledInput("EMail","email",usershown.email,"This mail is used for information about changes. To delete the email just submit a space for this field.")
-
-      if (usershown.emailInvalidation)
-        div.form-group
-          div.col-sm-offset-2.col-sm-4
-            p
-              span
-                |Waiting for validation of EMail
-              span.bg-info=usershown.emailInvalidation
-          div.col-sm-6
-            button.btn.btn-secondary(onclick="javascript:window.document.getElementById('email').value='resend';document.input.submit()") resend
-            button.btn.btn-secondary(onclick="javascript:window.document.getElementById('email').value='none';document.input.submit()") delete email
-
-
-
-
-      +labeledSelect("Language",
-                    "language",
-                     usershown.language,
-                     langlist,
-                     langlist,
-                     "Main Language for the user, used for default values.")
-
-
-
-
-
-
-
-
-
-      form-group
-        div.col-sm-offset-2.col-sm-10
-          input(name="OK" type="submit", class="btn btn-primary",value="Save")
-
-
-
-
-
-
-  .row
-    h1=usershown.OSMUser + " Heatmap"
-    p#heatmap
-
-  .row
-    .col-md-10
-    .col-md-2
-      if (usershown.OSMUser === layout.user.OSMUser)
+  //- profile of a guest: name, mail, language; no editor settings
+  .row.justify-content-center
+    .col-lg-8
+      h1.h3 Your profile
+      if (usershown.temporaryGuest === true)
         p
-          a(href=layout.htmlroot+"/logout") [logout user]
-        if (layout.user.temporaryGuest)
-          p
-            a(href=layout.htmlroot + "/usert/self?becomeFull=true") [Switch back to full]
+          span.badge.text-bg-secondary You are testing guest feature
+      form(name="input", action=`${layout.htmlroot}/usert/${usershown.id}`, method="post")
+        input(type="hidden" name="OSMUser" value=usershown.OSMUser)
+        div.row.mb-3
+          div.col-12.col-md
+            span.col-form-label OpenStreetMap name
+          div.col-12.col-md-5
+            p.form-control-plaintext#guestOSMUser=usershown.OSMUser
+          div.col-12.col-md
+        +labeledInput("EMail","email",usershown.email,"For mails about your submissions. To delete the email just submit a space for this field.")
+        if (usershown.emailInvalidation)
+          div.row.mb-3
+            div.col-12
+              p
+                | Waiting for validation of EMail
+                |
+                span.bg-info=usershown.emailInvalidation
+              div.d-flex.flex-wrap.gap-2
+                button.btn.btn-outline-secondary(type="submit" data-email-action="resend") resend
+                button.btn.btn-outline-secondary(type="submit" data-email-action="none") delete email
+        +labeledSelect("Language",
+                      "language",
+                       usershown.language,
+                       langlist,
+                       langlist,
+                       "The language you write your texts in.")
+        div.d-flex.flex-wrap.gap-2.justify-content-end
+          if (usershown.OSMUser === layout.user.OSMUser)
+            a.btn.btn-outline-secondary#logout(href=layout.htmlroot + "/logout") Log out
+            if (layout.user.temporaryGuest)
+              a.btn.btn-outline-secondary(href=layout.htmlroot + "/usert/self?becomeFull=true") Switch back to full
+          input.btn.btn-primary(name="OK" type="submit" value="Save")
 
-
+      h2.h4.mt-4 Your activity
+      p#heatmap
 
 
 block append scripts_to_load
@@ -76,6 +55,10 @@ block append scripts_to_load
 
 block append scripts_to_execute
   script(nonce=cspNonce).
+    // resend / delete email: the button puts its action into the mail field
+    $(document).on("click", "[data-email-action]", function () {
+      $("#email").val($(this).data("emailAction"));
+    });
     // chart data example
     var chartData = JSON.parse('!{JSON.stringify(userHeatMapArray)}');
     let heatmapData = [];

@@ -20,13 +20,8 @@ mixin collectMenu
     if (layout && layout.user && layout.user.hasFullAccess())
       a.nav-link#collect(href=htmlroot + '/article/create') Collect
     else
-      a.nav-link#collect(href=htmlroot + '/article/create') Submit Link
+      a.nav-link#collect(href=htmlroot + '/article/create') Submit a link
 
-
-mixin myGuestArticleMenu
-  if (layout && layout.user && layout.user.access === "guest")
-    li.navbar-item.active
-      a.nav-link#myArticles(href=htmlroot + '/osmbc.html') My Articles 
 
 mixin tbcMenu
   if (layout && layout.user && layout.user.hasFullAccess())
@@ -40,6 +35,13 @@ mixin tbcMenu
             a.nav-link(href=layout.htmlroot+'/blog/TBC')=layout.tbc.name
               if (layout.tbcOwnArticleNumber > 0)
                 span.badge.rounded-pill.osmbc-badge-user=layout.tbcOwnArticleNumber
+
+//- guest submissions waiting for an editor, only when there are some
+mixin guestSubmissionMenu
+  if (layout && layout.user && layout.user.hasFullAccess() && layout.guestSubmissions > 0)
+    li.navbar-item.active
+      a.nav-link#guestSubmissions(href=layout.htmlroot + '/article/guest') Guest Articles
+        span.badge.rounded-pill.osmbc-badge-user=layout.guestSubmissions
 
 mixin inboxMenu
   if (layout && layout.user)
@@ -66,6 +68,7 @@ mixin articleMenu
         a.dropdown-item#articleMenuTrash(href=layout.htmlroot + '/article/list?blog=Trash') Trash
         a.dropdown-item#articleMenuTBC(href=layout.htmlroot + '/article/list?blog=TBC') TBC
         a.dropdown-item#articleMenuFuture(href=layout.htmlroot + '/article/list?blog=Future') Future
+        a.dropdown-item#articleMenuGuest(href=layout.htmlroot + '/article/list?blog=Guest') Guest (all)
         a.dropdown-item#articleMenuNoBlog(href=layout.htmlroot + '/article/list?blog=') No Blog
 
 mixin toolMenu
@@ -86,7 +89,8 @@ mixin toolMenu
 //- the user is (the issue) and the one mobile language instead of the app name.
 mixin mobileHeader
   - var contextBlog = (typeof blog !== "undefined" && blog && blog.name) ? blog.name : ((typeof article !== "undefined" && article && article.blog) ? article.blog : null)
-  if contextBlog
+  //- blog pages are for editors: guests get the home button
+  if contextBlog && layout.user.hasFullAccess()
     a.navbar-brand.ms-2.me-auto.text-truncate(href=layout.htmlroot + "/blog/" + contextBlog)=contextBlog
   else
     +homeButton("navbar-brand ms-2 me-auto")
@@ -181,7 +185,7 @@ block all
                 +inboxMenu
                 
                 +tbcMenu
-                +myGuestArticleMenu
+                +guestSubmissionMenu
                 +firstBlogOfList(listall,2)
                 +articleMenu    
                 +toolMenu

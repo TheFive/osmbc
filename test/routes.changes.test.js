@@ -138,6 +138,25 @@ describe("routes/changes", function() {
       should(await logWithDate("2016-02")).not.containEql(changeLink);
       should(await logWithDate("2015")).not.containEql(changeLink);
     });
+    it("should filter by time and IN() of fields", async function () {
+      await testutil.importData({
+        change: [
+          { blog: "WN900", table: "article", property: "markdownDE", to: "text DE", timestamp: "2016-05-25T19:00:00.000Z" },
+          { blog: "WN900", table: "blog", property: "reviewCommentDE", to: "review DE", timestamp: "2016-05-25T19:00:00.000Z" },
+          { blog: "WN900", table: "article", property: "markdownEN", to: "text EN", timestamp: "2016-05-25T19:00:00.000Z" },
+          { blog: "WN900", table: "article", property: "markdownDE", to: "old DE", timestamp: "2016-05-25T10:00:00.000Z" }
+        ]
+      });
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const query = "?date=" + encodeURIComponent(">2016-05-25T16:00:00.000Z") + "&blog=WN900&property=" +
+        encodeURIComponent("IN(markdownDE,reviewCommentDE,closeDE,exportedDE,correctionDE)");
+      const body = (await client.get(url + query)).data;
+      should(body).containEql("text DE");
+      should(body).containEql("review DE");
+      should(body).not.containEql("text EN");
+      should(body).not.containEql("old DE");
+    });
     it("should keep the prefix match for other date texts", async function () {
       should(await logWithDate("2016-01-26T21")).containEql(changeLink);
       should(await logWithDate("2016-01-26T22")).not.containEql(changeLink);

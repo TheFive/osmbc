@@ -29,15 +29,15 @@ import _markdownIt from "markdown-it";
 import { ZipArchive } from "archiver";
 import blogRenderer from "../render/BlogRenderer.js";
 import { UNPUBLISHED } from "./specialCategories.js";
+import { isSpecialBlog, GUEST } from "./specialBlogs.js";
+import { checkCategoryList, checkRemovedCategories } from "./blogCategories.js";
+import { BLOG_STATUS, statusActionsFor, planStatusAction, checkReason, isStateField } from "./blogStatus.js";
+import { openCorrectionOf, languagesInCorrection, correctionsForLanguage, openCorrection, addReason, closeCorrection } from "./blogCorrection.js";
 const markdown = _markdownIt();
 const debug = _debug("OSMBC:model:blog");
 
-// The only values blog.status may take. Code all over checks for these exact
-// strings (e.g. "closed" in isEditable / findBlogsForOutstandingExport and the
-// article SQL filters), so an unknown value silently behaves like an open blog.
-// setAndSave rejects anything else; views/blog/blog_edit.pug builds its
-// dropdown from this list.
-export const BLOG_STATUS = ["open", "edit", "closed", "trash"];
+// Status values and transitions: model/blogStatus.js
+export { BLOG_STATUS };
 
 // Marker entries in reviewComment<lang> (not comments): review of the
 // language started, personal review of a user running.
@@ -56,7 +56,7 @@ function getGlobalCategories() {
 
 function sanitizeBlogKey(blog) {
   if (blog === undefined || blog === null) return blog;
-  if (blog === "TBC" || blog === "Trash" || blog === "Future") return blog;
+  if (isSpecialBlog(blog)) return blog;
   const str = blog.replace(/[^WN0-9]/gim, "");
   return str.trim();
 }
@@ -142,8 +142,63 @@ class Blog {
   // present in `data` unconditionally (see notification/messageCenter.js),
   // so a lingering `old` key would otherwise turn into a bogus "property:
   // old" changes-log row, in addition to corrupting the blog's own data.
+  //
+  // State fields (status, close<LANG>, exported<LANG>, see
+  // model/blogStatus.js isStateField) can't be changed here: use the status
+  // actions (startEdit, closeBlog, ...) or closeLanguage / reopenLanguage.
+  // A state field sent with its current value is ignored (forms opened
+  // before this rule still send `status`).
   setAndSave(user, data, callback) {
     debug("setAndSave");
+    util.requireTypes([user, data, callback], ["object", "object", "function"]);
+    for (const key of Object.keys(data)) {
+      if (!isStateField(key)) continue;
+      if (data[key] === this[key]) {
+        delete data[key];
+        continue;
+      }
+      const error = new Error("Blog field " + key + " can only be changed with the status buttons");
+      error.status = BAD_REQUEST;
+      return callback(error);
+    }
+    this.setAndSaveIncludingState(user, data, callback);
+  }
+
+  /**
+   * Replaces the category list of the blog (order = order in the issue).
+   * Checks the form (400, see model/blogCategories.js) and refuses to
+   * remove or rename a category that articles of this blog use (409).
+   * An unchanged list is no change.
+   * @param {object} user acting user (OSMUser)
+   * @param {Array} categories new list, entries `{ EN, DE, ... }`
+   * @param {function(Error=)} callback
+   */
+  changeCategories(user, categories, callback) {
+    debug("changeCategories");
+    if (JSON.stringify(categories) === JSON.stringify(this.categories)) return callback();
+    const formError = checkCategoryList(categories, this.categories);
+    if (formError) return callback(formError);
+    const self = this;
+    articleModule.find({ blog: this.name }, function(err, articles) {
+      if (err) return callback(err);
+      const used = articles.map((a) => a.categoryEN);
+      const inUseError = checkRemovedCategories(self.categories, categories, used);
+      if (inUseError) return callback(inUseError);
+      self.setAndSave(user, { categories: categories }, callback);
+    });
+  }
+
+  /**
+   * setAndSave that also writes state fields (status, close<LANG>,
+   * exported<LANG>) without any transition rule. Only for blog sync
+   * (model/blogSync/withReopenedBlog.js, routes/api.js), which mirrors
+   * another instance's state, and for the status actions in this class.
+   * @param {object} user acting user (OSMUser), for log and notifications
+   * @param {object} data changed fields, optional `old` claims (see setAndSave)
+   * @param {function(Error=)} callback
+   */
+  setAndSaveIncludingState(user, data, callback) {
+    debug("setAndSaveIncludingState");
     util.requireTypes([user, data, callback], ["object", "object", "function"]);
     const self = this;
 
@@ -402,11 +457,14 @@ class Blog {
     if (typeof oldMd === "undefined") oldMd = "";
     if (oldMd && eventArticle["markdown" + lang].length > 10) return callback();
 
-    osmcalLoader.getEventMdCb(lang, this.startDate, function (err, result) {
+    osmcalLoader.getEventCalendarCb(lang, this.startDate, function (err, result) {
       if (err) return callback(err);
       const data = { old: {} };
-      data["markdown" + lang] = result;
+      data["markdown" + lang] = result.md;
       data.old["markdown" + lang] = oldMd;
+      // places Nominatim did not give: tell the editors, outside the exported text
+      const hint = osmcalLoader.missingPlacesHint(result.missing);
+      if (hint) data.addComment = hint;
       eventArticle.setAndSave({ OSMUser: "OSMCAL" }, data, callback);
     });
   }
@@ -568,26 +626,148 @@ class Blog {
   closeLanguage(lang, user, callback) {
     debug("closeLanguage");
     this._changeCloseState(lang, user, true, {
-      check: (cb) => this.checkClosable(lang, user, cb)
+      check: (cb) => this.checkClosable(lang, user, cb),
+      apply: () => closeCorrection(this, lang, user.OSMUser, new Date().toISOString())
     }, callback);
   }
 
   /**
-   * Reopen a closed language (status button "Edit"). The language has to
-   * be exported again, a review that was only started is dropped; real
-   * review comments stay.
+   * Reopen a closed language for a correction (status button "Reopen").
+   * The reason starts a correction (model/blogCorrection.js), shown until
+   * the language is closed again and kept in the history. The language has
+   * to be exported again, a review that was only started is dropped; real
+   * review comments stay. Does nothing if the language is neither closed
+   * nor exported.
    * @param {string} lang configured language id, else error 400
    * @param {object} user acting user (OSMUser)
+   * @param {string} reason why, required (model/blogStatus.js checkReason, 400)
    * @param {function(Error=)} callback
    */
-  reopenLanguage(lang, user, callback) {
+  reopenLanguage(lang, user, reason, callback) {
     debug("reopenLanguage");
+    const languageError = language.checkLanguage(lang);
+    if (languageError) return callback(languageError);
+    const checked = checkReason(reason);
+    if (checked.error) return callback(checked.error);
+    // nothing to correct in a language that is neither closed nor exported
+    if (this["close" + lang] !== true && this["exported" + lang] !== true) return callback();
+    let opened = false;
     this._changeCloseState(lang, user, false, {
       apply: () => {
         this._dropReviewIfOnlyStarted(lang);
         this._resetExportState(lang);
+        openCorrection(this, lang, user.OSMUser, checked.text, new Date().toISOString());
+        opened = true;
       }
+    }, (err) => {
+      if (err || !opened) return callback(err);
+      this._logCorrectionReason(lang, user, checked.text, callback);
+    });
+  }
+
+  /**
+   * Add a further reason to the open correction of a language (a second
+   * problem found while the correction is still open).
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {string} reason required (checkReason, 400)
+   * @param {function(Error=)} callback 409 if the language has no open correction
+   */
+  addCorrectionReason(lang, user, reason, callback) {
+    debug("addCorrectionReason");
+    const languageError = language.checkLanguage(lang);
+    if (languageError) return callback(languageError);
+    const checked = checkReason(reason);
+    if (checked.error) return callback(checked.error);
+    if (!addReason(this, lang, user.OSMUser, checked.text, new Date().toISOString())) {
+      const error = new Error(this.name + " (" + lang + ") has no open correction");
+      error.status = CONFLICT;
+      return callback(error);
+    }
+    this.save((err) => {
+      if (err) return callback(err);
+      this._logCorrectionReason(lang, user, checked.text, callback);
+    });
+  }
+
+  /**
+   * History entry "correction<LANG>" with the reason (blog history).
+   * @param {string} lang language id
+   * @param {object} user acting user (OSMUser)
+   * @param {string} text checked reason
+   * @param {function(Error=)} callback
+   */
+  _logCorrectionReason(lang, user, text, callback) {
+    logModule.log({
+      oid: this.id,
+      blog: this.name,
+      user: user.OSMUser,
+      table: "blog",
+      property: "correction" + lang,
+      to: text,
+      timestamp: new Date()
     }, callback);
+  }
+
+  /**
+   * The open correction of a language, or null.
+   * @param {string} lang language id
+   * @returns {{lang: string, reasons: object[], openedBy: string, openedAt: string}|null}
+   */
+  getOpenCorrection(lang) {
+    return openCorrectionOf(this, lang);
+  }
+
+  /**
+   * All corrections of a language (open and closed), oldest first.
+   * @param {string} lang language id
+   * @returns {object[]}
+   */
+  getCorrections(lang) {
+    return correctionsForLanguage(this, lang);
+  }
+
+  /**
+   * Languages with an open correction.
+   * @returns {string[]}
+   */
+  getLanguagesInCorrection() {
+    return languagesInCorrection(this);
+  }
+
+  /**
+   * Whether texts of `lang` are locked: the language is closed or exported,
+   * or the whole blog is closed and the language has no open correction.
+   * @param {string} lang language id
+   * @returns {boolean}
+   */
+  isLanguageLocked(lang) {
+    if (this["exported" + lang] || this["close" + lang]) return true;
+    return this.status === "closed" && !this.getOpenCorrection(lang);
+  }
+
+  /**
+   * Whether an open correction lifts the lock of title, collection,
+   * category and blog of the articles (see Article.isChangeAllowed).
+   * @returns {boolean}
+   */
+  hasOpenCorrection() {
+    return languagesInCorrection(this).length > 0;
+  }
+
+  /**
+   * State of one language for the views: "correction" (reopened to fix
+   * something), "closed", "exported", "review", or the blog status
+   * ("open", "edit", ...).
+   * @param {string} lang language id
+   * @returns {string}
+   */
+  getLanguageState(lang) {
+    if (this.getOpenCorrection(lang)) return "correction";
+    if (this["close" + lang]) return "closed";
+    if (this["exported" + lang]) return "exported";
+    if (this.isReviewStarted(lang)) return "review";
+    return this.status;
   }
 
   /**
@@ -655,11 +835,104 @@ class Blog {
     const time = new Date().getTime();
     const endDateBlog = (new Date(this.endDate)).getTime();
     if (endDateBlog <= time) {
-      const changes = { status: "edit" };
-      this.setAndSave({ OSMUser: "autoclose" }, changes, function (err) {
-        cb(err);
-      });
+      this.startEdit({ OSMUser: "autoclose" }, cb);
     } else cb();
+  }
+
+  /**
+   * Status actions possible in the blog's current status (names as in
+   * model/blogStatus.js), for the status buttons.
+   * @returns {string[]}
+   */
+  getStatusActions() {
+    const actions = statusActionsFor(this);
+    if (!this.hasOpenCorrection()) return actions;
+    return actions.filter((action) => action !== "closeBlog");
+  }
+
+  /**
+   * Collecting has ended: open -> edit (button or Auto Edit).
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if the blog is not open
+   */
+  startEdit(user, callback) {
+    this._changeStatus("startEdit", user, {}, callback);
+  }
+
+  /**
+   * Back to collecting: edit -> open (e.g. Auto Edit ran too early).
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if the blog is not in edit
+   */
+  backToCollect(user, callback) {
+    this._changeStatus("backToCollect", user, {}, callback);
+  }
+
+  /**
+   * Close the whole blog: edit -> closed (button or Auto Blog Close).
+   * Languages keep their own close state. A reason given when the blog was
+   * reopened is cleared.
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if the blog is not in edit or
+   *   a language has an open correction
+   */
+  closeBlog(user, callback) {
+    if (this.hasOpenCorrection()) {
+      const error = new Error(this.name + " can not be closed: correction open in " + this.getLanguagesInCorrection().join(", "));
+      error.status = CONFLICT;
+      return callback(error);
+    }
+    const extra = this.statusReason ? { statusReason: "" } : {};
+    this._changeStatus("closeBlog", user, extra, callback);
+  }
+
+  /**
+   * Reopen a closed blog: closed -> edit, with the editor's reason (kept in
+   * `statusReason` until the blog is closed again, and in the history).
+   * Export markers (exportedBy) are cleared, languages stay closed.
+   * @param {object} user acting user (OSMUser)
+   * @param {string} reason required, see model/blogStatus.js checkReason (400)
+   * @param {function(Error=)} callback 409 if the blog is not closed
+   */
+  reopenBlog(user, reason, callback) {
+    const checked = checkReason(reason);
+    if (checked.error) return callback(checked.error);
+    this._changeStatus("reopenBlog", user, { statusReason: checked.text }, callback);
+  }
+
+  /**
+   * Move the blog to the trash; its status is kept for restoreBlog.
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if it is in the trash already
+   */
+  trashBlog(user, callback) {
+    this._changeStatus("trashBlog", user, { statusBeforeTrash: this.status }, callback);
+  }
+
+  /**
+   * Take the blog out of the trash, back to the status it had before
+   * (edit if that is not known).
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if it is not in the trash
+   */
+  restoreBlog(user, callback) {
+    this._changeStatus("restoreBlog", user, { statusBeforeTrash: "" }, callback);
+  }
+
+  /**
+   * Frame of the status actions: check the transition, then write the new
+   * status with `extra` fields through setAndSaveIncludingState (log,
+   * notifications).
+   * @param {string} action name in model/blogStatus.js
+   * @param {object} user acting user (OSMUser)
+   * @param {object} extra further state fields to write
+   * @param {function(Error=)} callback
+   */
+  _changeStatus(action, user, extra, callback) {
+    debug("_changeStatus %s", action);
+    const plan = planStatusAction(this, action);
+    if (plan.error) return callback(plan.error);
+    this.setAndSaveIncludingState(user, Object.assign({}, extra, { status: plan.to }), callback);
   }
 
   createTeamString(lang, callback) {
@@ -1424,17 +1697,7 @@ class Blog {
   }
 
   isEditable(lang) {
-    debug("isEditabe");
-    let result = true;
-    if (this["exported" + lang]) {
-      result = false;
-    }
-    const closeLANG = this["close" + lang];
-    if (typeof (closeLANG) !== "undefined") {
-      if (closeLANG) result = false;
-    }
-    if (this.status === "closed") result = false;
-    return result;
+    return !this.isLanguageLocked(lang);
   }
 
   getBlogName(lang) {
@@ -1650,6 +1913,56 @@ export function findBlogByRouteIdForUser(id, user, callback) {
 export function find(obj1, obj2, callback) {
   debug("find");
   pgMap.find({ table: "blog", create: create }, obj1, obj2, callback);
+}
+
+/**
+ * Closed blogs with an open correction of a language (model/blogCorrection.js),
+ * ordered by id. They are shown on the start page until the correction ends.
+ * @param {function(Error|null, Blog[]=)} callback
+ */
+export function findClosedInCorrection(callback) {
+  debug("findClosedInCorrection");
+  const query = {
+    // ::jsonb: tables created by OSMBC use json, older databases jsonb
+    sql: "select id, data from blog where data->>'status' = 'closed' and jsonb_typeof((data->'corrections')::jsonb) = 'array' " +
+      "and exists (select 1 from jsonb_array_elements((data->'corrections')::jsonb) c where c->>'closedAt' is null) order by id",
+    params: []
+  };
+  pgMap.find({ table: "blog", create: create }, query, callback);
+}
+
+/**
+ * Corrections for the start page: every open one, and the ones closed
+ * since `since`. Open ones first (newest first), then closed ones
+ * (last closed first).
+ * @param {Date} since closed corrections before this time are left out
+ * @param {function(Error|null, Array<{blog: string, correction: object}>=)} callback
+ *   `correction` is the entry of `blog.corrections` (model/blogCorrection.js)
+ */
+export function findRecentCorrections(since, callback) {
+  debug("findRecentCorrections");
+  const sinceIso = since.toISOString();
+  const query = {
+    // ::jsonb: tables created by OSMBC use json, older databases jsonb
+    sql: "select id, data from blog where jsonb_typeof((data->'corrections')::jsonb) = 'array' " +
+      "and exists (select 1 from jsonb_array_elements((data->'corrections')::jsonb) c " +
+      "where c->>'closedAt' is null or c->>'closedAt' >= $1) order by id",
+    params: [sinceIso]
+  };
+  pgMap.find({ table: "blog", create: create }, query, function(err, blogs) {
+    if (err) return callback(err);
+    const open = [];
+    const closed = [];
+    for (const blog of blogs) {
+      for (const correction of blog.corrections) {
+        if (!correction.closedAt) open.push({ blog: blog.name, correction: correction });
+        else if (correction.closedAt >= sinceIso) closed.push({ blog: blog.name, correction: correction });
+      }
+    }
+    open.sort((a, b) => b.correction.openedAt.localeCompare(a.correction.openedAt));
+    closed.sort((a, b) => b.correction.closedAt.localeCompare(a.correction.closedAt));
+    return callback(null, open.concat(closed));
+  });
 }
 
 // find(id,callback)
@@ -2365,6 +2678,16 @@ const pg = pgObject;
 
 
 
+/**
+ * Pseudo blog of the guest submissions (articles with blog "Guest"), like
+ * getTBC: no record in the database, only there to collect the mentions in
+ * those articles for the inbox (calculateStatus, mentionsFor).
+ * @returns {Blog} a new, unsaved blog object
+ */
+export function getGuestSubmissionBlog() {
+  return create({ name: GUEST, version: -1, status: "submissions" });
+}
+
 export function getTBC() {
   debug("getTBC");
   const blog = create({ name: "TBC", version: -1, status: "Action List" });
@@ -2395,6 +2718,7 @@ const blogModule = {
   findBlogsClosedSince: findBlogsClosedSince,
   buildClosedSinceExportZip: buildClosedSinceExportZip,
   getTBC: getTBC,
+  getGuestSubmissionBlog: getGuestSubmissionBlog,
   create: create,
   sortArticles: sortArticles,
   sanitizeBlogKey: sanitizeBlogKey,

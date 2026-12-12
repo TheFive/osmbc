@@ -617,6 +617,10 @@ function getWrappedAxiosClient(options) {
 
   return {
     request: request,
+    // e.g. the osmbc_view cookie the browser sets for the phone view
+    setCookie(name, value) {
+      cookieStore.set(name, value);
+    },
     get(url, config) {
       return request({ ...(config || {}), method: "get", url: url });
     },

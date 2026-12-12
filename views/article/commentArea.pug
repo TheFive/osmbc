@@ -56,7 +56,11 @@ if (article.commentList)
   .col
     if (!params.editComment)
       form(target="iframeform" name="AddComment",id="AddComment", action=`${layout.htmlroot}/article/${article.id}/addComment?reload=false`, method="post")
-        textarea.form-control(spellcheck = "true" name="comment" id="comment" rows=7 data-fit-content placeholder="Your comment is shared between all weekly teams. \nSo please use english if possible. Do not hesitate to use your language and address your team with @LANG.\nTo solve a comment use #solved, and to reopen #open in your text.\nUse @OSMUser to address any special editor.")
+        //- a guest submission: a question to the guest is the usual comment,
+        //- so the field starts with @guest (delete it for an internal note;
+        //- guests see only comments that mention them)
+        - var prefill = (layout.user.hasFullAccess() && article.isOpenGuestSubmission() && article.firstCollector) ? "@" + article.firstCollector + " " : ""
+        textarea.form-control(spellcheck = "true" name="comment" id="comment" rows=7 data-fit-content data-prefill=prefill placeholder="Your comment is shared between all weekly teams. \nSo please use english if possible. Do not hesitate to use your language and address your team with @LANG.\nTo solve a comment use #solved, and to reopen #open in your text.\nUse @OSMUser to address any special editor.")=prefill
         div.d-flex.flex-wrap.gap-2.mt-2
           button.btn.btn-primary(name= "AddComment" type = "button" data-submit="form#AddComment" data-field="#comment" data-redraw=commentAreaUrl) Add Comment
           if article.commentStatus !== "solved"

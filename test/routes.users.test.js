@@ -265,7 +265,7 @@ describe("router/user", function() {
       await client.post(baseLink + "/login", { username: "TestUserNewGuest", password: "TestUserNewGuest" });
       const body = await client.get(baseLink + "/usert/TestUserNewGuest");
 
-      body.data.should.containEql("<h1>TestUserNewGuest Heatmap</h1>");
+      body.data.should.containEql("id=\"guestOSMUser\">TestUserNewGuest<");
     });
     it("should not show user data of other user for fresh created guest user", async function() {
       const client = testutil.getWrappedAxiosClient();

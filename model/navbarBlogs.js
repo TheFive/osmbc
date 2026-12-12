@@ -12,7 +12,8 @@
 // (calculateAutoTranslate), as they need the authors from changes.
 
 import { each } from "async";
-import { getTBC, find } from "./blog.js";
+import { getTBC, getGuestSubmissionBlog, find, findClosedInCorrection } from "./blog.js";
+import articleModule from "./article.js";
 import { onTableWrite } from "./tableWrites.js";
 import _debug from "debug";
 
@@ -32,19 +33,31 @@ function findBlogs(status) {
   return new Promise((resolve, reject) => find({ status: status }, (err, list) => err ? reject(err) : resolve(list)));
 }
 
+function countGuestSubmissions() {
+  return new Promise((resolve, reject) => articleModule.findOpenGuestSubmissions((err, list) => err ? reject(err) : resolve(list.length)));
+}
+
+function findCorrectionBlogs() {
+  return new Promise((resolve, reject) => findClosedInCorrection((err, list) => err ? reject(err) : resolve(list)));
+}
+
 async function load() {
   debug("load");
-  const [open, edit] = await Promise.all([findBlogs("open"), findBlogs("edit")]);
+  const [open, edit, correction, guestSubmissions] = await Promise.all([findBlogs("open"), findBlogs("edit"), findCorrectionBlogs(), countGuestSubmissions()]);
   const tbc = getTBC();
+  const guest = getGuestSubmissionBlog();
   await new Promise((resolve, reject) => {
-    each([tbc, ...open, ...edit], (blog, cb) => blog.calculateStatus(cb), err => err ? reject(err) : resolve());
+    each([tbc, guest, ...open, ...edit, ...correction], (blog, cb) => blog.calculateStatus(cb), err => err ? reject(err) : resolve());
   });
-  return { tbc, open, edit };
+  return { tbc, guest, open, edit, correction, guestSubmissions };
 }
 
 /**
- * The menu bar blogs with their status data: `{ tbc, open, edit }` (open
- * and edit as found by blog.find, i.e. ordered by id). Requests arriving
+ * The menu bar blogs with their status data: `{ tbc, open, edit,
+ * correction }` (open and edit as found by blog.find, i.e. ordered by id;
+ * correction: closed blogs with an open correction, for the start page;
+ * guest: pseudo blog of the guest submissions, for inbox mentions;
+ * guestSubmissions: number of guest submissions waiting for an editor). Requests arriving
  * while the data is loaded share that load. The objects are shared: read
  * only.
  * @param {Function} callback (err, { tbc, open, edit })

@@ -94,7 +94,7 @@ describe("uc/blog mobile inline editor", function() {
       const blogListPage = new BlogListPage(driver);
       await driver.get(osmbcLink("/blog/list"));
       should(await blogListPage.getLanguageColumns()).eql(["DE"]);
-      should(await blogListPage.hasCloseBlogLink()).be.False();
+      should(await blogListPage.hasCloseBlogButton()).be.False();
       should(await blogListPage.hasHorizontalScroll()).be.False();
       should(await blogListPage.tapTargetsTooSmall("table td a", { width: 32 })).eql([]);
     });

@@ -648,7 +648,7 @@ describe("router/api", function() {
         const blog3000 = await waitUntilExported("WN3000", "HugoDownload", "DE");
 
         await new Promise((resolve, reject) => {
-          blog3000.reopenLanguage("DE", { OSMUser: "user" }, (err) => (err ? reject(err) : resolve()));
+          blog3000.reopenLanguage("DE", { OSMUser: "user" }, "test correction", (err) => (err ? reject(err) : resolve()));
         });
         const reopened = await blogModule.findOne({ name: "WN3000" });
         await new Promise((resolve, reject) => {

@@ -37,10 +37,10 @@ export function withReopenedBlog(blog, user, action, callback, restoreOverrides 
     openData["exported" + l] = false;
   }
   const restoreData = { ...original, ...restoreOverrides };
-  blog.setAndSave(user, openData, function(err) {
+  blog.setAndSaveIncludingState(user, openData, function(err) {
     if (err) return callback(err);
     action(function(actionErr, actionResult) {
-      blog.setAndSave(user, restoreData, function(restoreErr) {
+      blog.setAndSaveIncludingState(user, restoreData, function(restoreErr) {
         if (actionErr) return callback(actionErr);
         if (restoreErr) return callback(restoreErr);
         callback(null, actionResult);

@@ -52,9 +52,8 @@
           </div>
           <div class="offcanvas-body flex-grow-1">
             <ul class="navbar-nav align-items-lg-center">
-              <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Submit Link</a></li>
+              <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Submit a link</a></li>
               <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-user">1</span></a></li>
-              <li class="navbar-item active"><a class="nav-link" id="myArticles" href="/osmbc.html">My Articles </a></li>
             </ul>
             <ul class="navbar-nav ms-auto align-items-lg-center">
               <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
@@ -62,22 +61,7 @@
                   <div class="dropdown-divider"></div><span class="dropdown-item-text text-muted small" id="osmbcVersion">OSMBC T.V.S</span>
                 </div>
               </li>
-              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">EN</a>
-                  <div class="dropdown-divider"> </div><a class="dropdown-item" id="langset_Active" onclick="chooseLanguageSet('Active' ,'set')">Active</a>
-                </div>
-              </li>
-              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">--</a>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" onclick="chooseLanguage('lang2','none')">none</a><a class="dropdown-item disabled">EN</a>
-                  <div class="dropdown-divider"></div>
-                  <form class="p-1">
-                    <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text">
-                      <div class="btn btn-primary" id="saveNewSet" onclick="chooseLanguageSet('','save')">Add Set</div>
-                    </div>
-                  </form>
-                </div>
-              </li>
-              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/2" title="GuestUser"><img class="osmbc-avatar" src="/images/avatar.svg" alt="" style="height:40px;width:40px"><span class="d-lg-none">GuestUser</span></a></li>
+              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/2" title="GuestUser"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">GuestUser</span></a></li>
             </ul>
           </div>
         </div>
@@ -90,7 +74,7 @@
           <div class="row">
             <div class="d-none d-md-block col-md-3"></div>
             <div class="col col-md-6"><input class="form-control" id="searchField" type="text" name="search" value="new Info">
-              <p class="osmbc-help-text" align="center">Please check your link for duplicates before submit it.</p>
+              <p class="osmbc-help-text" align="center">Search for your link first: maybe it was already submitted.</p>
             </div>
             <div class="col-auto col-md"><button class="btn btn-lg btn-primary" id="searchButton" name="SearchNow" type="submit" disabled="">Search</button></div>
           </div>
@@ -101,52 +85,18 @@
       </div>
       <div class="row">
         <form name="input" id="input" action="/article/create" method="post">
-          <h2> Create Article </h2>
+          <h2>Submit a link</h2>
+          <p class="osmbc-help-text" id="guestNextStep"><i class="fa fa-info-circle me-1" aria-hidden="true"></i>You send the link and a short text. The editors choose the issue and category.</p>
           <div class="row">
             <div class="col-md-6">
-              <div>
-                <div class="row">
-                  <div class="col-md-2">Blog <br></div>
-                  <div class="col-md-10"><select class="form-control af" id="blog" name="blog">
-                      <option value="WN251">WN251 </option>
-                      <option value="Future">Future </option>
-                    </select></div>
-                </div>
-                <div class="row">
-                  <div class="col-md-2">Category <br></div>
-                  <div class="col-md-10"><select class="form-control" id="categoryEN" name="categoryEN" style="background-color: rgb(253, 198, 205);">
-                      <option value="-- no category yet --">-- no category yet --</option>
-                      <option value="Picture">Picture</option>
-                      <option value="[Actual Category]">[Actual Category]</option>
-                      <option value="About us">About us</option>
-                      <option value="Weekly exercise:">Weekly exercise:</option>
-                      <option value="Mapping">Mapping</option>
-                      <option value="Community">Community</option>
-                      <option value="Imports">Imports</option>
-                      <option value="OpenStreetMap Foundation">OpenStreetMap Foundation</option>
-                      <option value="Events">Events</option>
-                      <option value="Humanitarian OSM">Humanitarian OSM</option>
-                      <option value="Maps">Maps</option>
-                      <option value="switch2OSM">switch2OSM</option>
-                      <option value="Open Data">Open Data</option>
-                      <option value="Licences">Licences</option>
-                      <option value="Software">Software</option>
-                      <option value="Programming">Programming</option>
-                      <option value="Releases">Releases</option>
-                      <option value="Did you know …">Did you know …</option>
-                      <option value="Other “geo” things">Other “geo” things</option>
-                      <option value="Upcoming Events">Upcoming Events</option>
-                      <option value="--unpublished--">--unpublished--</option>
-                    </select></div>
-                </div>
-              </div>
+              <div> </div>
             </div>
             <div class="col-md-6">
               <div class="row">
                 <div class="col-md-7">
-                  <p class="osmbc-help-text" id="categoryDisplay">If you do not have any idea, which category to use.</p>
+                  <p class="osmbc-help-text" id="categoryDisplay"></p>
                 </div>
-                <div class="col-md-5 d-flex align-items-center gap-2"><button class="btn btn-lg btn-primary" id="OK" disabled="">OK</button><a class="btn btn-outline-secondary" href="/article/create" role="button">Cancel</a></div>
+                <div class="col-md-5 d-flex align-items-center gap-2"><button class="btn btn-lg btn-primary" id="OK" disabled="">Submit</button><a class="btn btn-outline-secondary" href="/article/create" role="button">Cancel</a></div>
               </div>
             </div>
           </div>
@@ -156,7 +106,9 @@
           </div>
           <div class="row">
             <div class="col-md-1">Submission <br></div>
-            <div class="col-md-11"><textarea class="form-control" name="collection" rows="7" placeholder="put your link or info here">new Info</textarea></div>
+            <div class="col-md-11"><textarea class="form-control" name="collection" rows="7" placeholder="put your link or info here">new Info</textarea>
+              <p class="osmbc-help-text" id="guestCollectionHelp">The links your submission is about. After saving you can add your text for the news.</p>
+            </div>
           </div>
         </form>
       </div>

@@ -34,6 +34,7 @@ export const editorialKeys = [
 // sub keys are editorial.
 export const mixedKeys = {
   FirstDraftConfig: ["apiKey"],
+  HelpBotConfig: ["apiKey", "model", "effort", "logDirectory"],
   Transition: ["enabled", "scheduleCron", "runOnStart"],
   // who may read/write and the Mattermost channel are editorial
   wiki: ["directory", "autoPush", "maxUploadBytes"]
@@ -50,7 +51,7 @@ export const technicalKeys = [
   "exportlog_directory", "exportlog_prefix", "exportlog_dateformat",
   "cache_directory", "profile_directory", "editorial_config",
   "logInfoTemplate", "User-Agent", "media folder", "Feature Image Base URL",
-  "slack", "slacktool", "MattermostUserNotification", "DeeplProConfig", "blogSyncReplaceMaxBlogNumber",
+  "slack", "slacktool", "CalendarPlaceCache", "MattermostUserNotification", "DeeplProConfig", "blogSyncReplaceMaxBlogNumber",
   "AppName", "style", "extraStyle", "bootstrap", "jquery", "twitter"
 ];
 

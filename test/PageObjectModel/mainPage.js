@@ -23,6 +23,14 @@ class MainPage extends StandardPage {
     await this._assertUrl([osmbcLink("/index"), osmbcLink("/")]);
   }
 
+  // start page status table: "<blog> <lang>" of every language reopened
+  // for a correction (wrench badge)
+  async getCorrectionBadges() {
+    await this.assertPage();
+    const badges = await this._driver.findElements(By.css(".blog-status-table .osmbc-label-correctionblog"));
+    return Promise.all(badges.map((badge) => badge.getAttribute("aria-label")));
+  }
+
   async getFirstHeader() {
     await this.assertPage();
     const header = await this._driver.findElement(By.css("h2.d-none.d-sm-block"));

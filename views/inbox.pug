@@ -53,6 +53,8 @@ block content
   - bloglist = bloglist.concat(layout.listOfOpenBlog)
   - bloglist = bloglist.concat(layout.listOfEditBlog)
   - bloglist = bloglist.concat(layout.listOfReviewBlog)
+  //- comments in guest submissions (questions, deny reasons)
+  - if (layout.guestBlog) bloglist = bloglist.concat([layout.guestBlog])
 
 
   .row

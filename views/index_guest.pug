@@ -1,75 +1,38 @@
 extends layout
 
-block additionalMenuRight  
-  +langMenu(2)
+//- Start page of a guest: submit a link, see the own submissions and what
+//- happened with them. No editor statistics, no language sets.
 
 block content
-  .row
-    .col
-      h2.d-none.d-sm-block="Welcome to OSM BC"
-      h2.d-block.d-sm-none="OSM BC"
+  .row.justify-content-center
+    .col-lg-8
+      h1.h3 Welcome to OSMBC
       p.osmbc-help-text
-        span="You are logged in as guest. Please refer to "
-        a(href="https://www.weeklyosm.eu/this-news-should-be-in-weeklyosm")="How to use OSMBC guest mode"
-        span=" to get more information."
-      h2="Your Articles"
-      table.table.table-sm
-        for a in articles
-          tr
-            td=a.blog
-            td
-              p=a.categoryEN
-              p
-                a(href=layout.htmlroot+"/article/"+a.id)=a.displayTitle()
-                if (a.categoryEN ==="--unpublished--")
-                  p=a.unpublishReason
-                  if a.unpublishReference
-                    p=a.unpublishReference
-
-
-
-    .col-md-4
-      .row
-        h3="Current Production Status"
-      div
-        +blogStatusTable(true, true)
-      .mt-1.mb-2
-        small.osmbc-help-text Badge legend
-        table.table.table-sm.w-auto.mb-0
-          tbody
-            tr
-              td.text-center.align-middle
-                span.badge.osmbc-label-openblog open
-              td.text-start.align-middle 
-                span.osmbc-help-text number of pending articles in open blogs
-            tr
-              td.text-center.align-middle
-                span.badge.osmbc-not-formulated edit
-              td.text-start.align-middle.osmbc-help-text 
-                span.osmbc-help-text number of pending articles in edit blogs
-            tr
-              td.text-center.align-middle
-                span.badge.osmbc-automated-translation auto
-              td.text-start.align-middle.osmbc-help-text 
-                span.osmbc-help-text number of automated translations
-            tr
-              td.text-center.align-middle
-                span.badge.osmbc-label-reviewblog review
-              td.text-start.align-middle.osmbc-help-text
-                span.osmbc-help-text number of reviews
-            tr
-              td.text-center.align-middle
-                span.badge.osmbc-label-closedblog 5
-              td.text-start.align-middle.osmbc-help-text
-                span.osmbc-help-text number of written articles
-            tr
-              td.text-center.align-middle
-                span.badge.osmbc-label-closedblog
-                  i.fa.fa-check
-              td.text-start.align-middle.osmbc-help-text
-                span.osmbc-help-text language is closed
-
-
-
-
-  div.footer
+        | You are logged in as guest: you can submit links for the weekly news.
+        | More in
+        |
+        a(href="https://www.weeklyosm.eu/this-news-should-be-in-weeklyosm") How to use OSMBC guest mode
+        | .
+      p
+        a.btn.btn-primary#guestSubmitLink(href=layout.htmlroot + "/article/create") Submit a link
+      h2.h4.mt-4 Your submissions
+      p.osmbc-help-text New submissions wait until an editor adds them to an issue.
+      if articles.length === 0
+        p#noSubmissions You have not submitted anything yet.
+      ul.list-group.osmbc-guest-submissions
+        each a in articles
+          li.list-group-item
+            div
+              a(href=layout.htmlroot + "/article/" + a.id)=a.displayTitle()
+            div.mt-1
+              //- what happened with the submission
+              if (a.isOpenGuestSubmission())
+                span.badge.text-bg-info.guestSubmissionState Waiting for the editors
+              else if (a.isUnpublished())
+                span.badge.text-bg-secondary.guestSubmissionState Not taken
+                if a.unpublishReasonText()
+                  span.ms-2.osmbc-help-text=a.unpublishReasonText()
+              else if (a.blog === "Future")
+                span.badge.text-bg-success.guestSubmissionState Kept for a later issue
+              else
+                span.badge.text-bg-success.guestSubmissionState="Taken for " + a.blog

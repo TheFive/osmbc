@@ -96,6 +96,20 @@ that matter most, in short:
   reminds of this after edits of those files (it does not see edits made
   through shell scripts).
 
+## User guide (help bot)
+
+- `docs/helpbot/osmbc-guide.md` says, built from the software, how each
+  use case works (where to click, who may, why something is not
+  possible; stable IDs `G-…`/`W-…`). The help bot answers from it.
+  Whoever changes what users see or can do — a label, menu entry,
+  button, step, page, access or lock rule — updates the affected step in
+  the same commit, or adds one. Editorial rules (what is news, who does
+  what) are team rules in the wiki, not in the guide.
+- Wiki pages marked `helpbot: true` are production data, not in the
+  repo: never edit them from here; note the needed text changes for the
+  next deploy instead. Before a release both are checked (see
+  `docs/development.md` "Changelog and releases").
+
 ## Web UI
 
 - Before changing views, client scripts or `style.css`, read

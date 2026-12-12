@@ -208,7 +208,10 @@ can be stopped for every caller, even where today's UI never sends it.
 * **A caller's mistake is an error with `status`, returned through the
   callback before anything is broadcast or saved**: 400 (`BAD_REQUEST`)
   for an invalid value, 409 (`CONFLICT`) for a state that forbids the
-  action. Example: `Blog.setAndSave` refuses an unknown blog status. The
+  action. Example: `Blog.setAndSave` refuses the state fields (`status`,
+  `close<LANG>`, `exported<LANG>`); the blog status changes only through
+  one method per step (`startEdit`, `closeBlog`, `reopenBlog`, …, rules in
+  `model/blogStatus.js`), which answers 409 in the wrong status. The
   error handler in `app.js` turns `err.status` into the HTTP status, so a
   route only needs code of its own when the UI must show the message
   differently (e.g. the 409 text for the close button).
@@ -241,6 +244,18 @@ has its own review, export and close state (`reviewCommentXX`,
 `exportedXX`, `closeXX`). Several transitions can run automatically by
 time (`Transition` in the config, see [config.md](config.md)
 "Automatic transitions").
+
+Besides the issues, articles can sit in special blogs without a blog
+record (`model/specialBlogs.js`): `Future` (kept for later), `TBC`,
+`Trash` and `Guest`. A guest's new article always goes to `Guest`
+without category (`setAndSave`, `applyGuestRules`); guests never change
+blog or category. An editor reviews the waiting submissions on
+`/article/guest` (menu entry "Guest Articles" with their number, only
+when some wait): `Article.acceptGuestSubmission` moves one into an open
+blog or one in edit with a category, `denyGuestSubmission` unpublishes
+it with a reason and a comment to the guest. Mentions in guest
+submissions reach the inbox through the pseudo blog
+`getGuestSubmissionBlog` (like `getTBC`).
 
 Languages are configured in `languages`. Every per-language text is a
 field with the language code as suffix (`markdownDE` on the article,
@@ -279,7 +294,7 @@ the main language or `@all`, then the second language).
 ### Menu bar data is cached
 
 `routes/layout.js` runs for every page and shows the TBC, open and edit
-blogs with their counts. `model/navbarBlogs.js` keeps them with the part
+blogs with their counts and the number of waiting guest submissions. `model/navbarBlogs.js` keeps them with the part
 of the derived data that is the same for every user; the user's mentions
 come from `Blog.mentionsFor` per request. The cache is dropped after every
 write to `article`, `blog` or `changes` in the process

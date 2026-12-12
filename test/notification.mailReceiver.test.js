@@ -341,7 +341,7 @@ describe("notification/mailReceiver", function() {
         // reset sinon spy:
         const mailChecker = sinon.spy(function(obj, doit) { return doit(null, { response: "t" }); });
         MailReceiverForTestOnly.transporter.sendMail = mailChecker;
-        blog.setAndSave({ OSMUser: "testuser" }, { status: "edit" }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "testuser" }, { status: "edit" }, function(err) {
           should.not.exist(err);
 
           const expectedResults = [{
@@ -543,7 +543,8 @@ describe("notification/mailReceiver", function() {
     it("should mail a guest's submission also to users who want guest submissions, marked as guest", function (bddone) {
       collect(guest, function() {
         should(recipients()).eql(["allnew@mail.bc", "guestwatcher@mail.bc"]);
-        should(mailChecker.getCall(0).args[0].subject).eql("[TESTBC] WN1 added: T (guest Visitor)");
+        // a guest's submission waits in the guest blog for the editors
+        should(mailChecker.getCall(0).args[0].subject).eql("[TESTBC] Guest added: T (guest Visitor)");
         bddone();
       });
     });
