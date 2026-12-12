@@ -90,8 +90,23 @@ The `npm` scripts run through `tools/run-tests.mjs`. For every run it
    `OSMBC_TEST_DB`, `OSMBC_TEST_TMPDIR` and `OSMBC_SYNC_STATE_FILE`
    (`config.js` and `syncState.js` read them; `config.test.yaml` is not
    changed),
-5. drops the database and deletes the temp directory afterwards, also
-   after Ctrl-C.
+5. ends the run's test browsers that are still running and deletes their
+   Chrome profiles, then drops the database and deletes the temp
+   directory, also after Ctrl-C or when the test process crashed.
+
+Test browsers: every Chrome of a UI test carries the run's temp directory
+in its command line (`--osmbc-test-browser=…`, its chromedriver in
+`--log-path=…`), so only that run's browsers are ended, never your own
+Chrome or a parallel run (`tools/testProcesses.js`, uses `ps`: macOS and
+Linux). Within a run, `test/browserCleanup.mjs` quits browsers a test
+left open (e.g. quit at the end of its body, after a failed check) after
+each test, and browsers a test file left open (a browser start that
+outlasted its hook's timeout) when the next file starts; `test/browser.js`
+ends open browsers on `process.exit()`. A browser shared by several tests
+must be started in `before`, not in a test body. chromedriver leaves its temp profile
+(`org.chromium.Chromium.scoped_dir.*`, several MB) behind even on a
+normal quit; it is deleted after every quit. Without the wrapper none of
+this applies.
 
 So several test runs can run at the same time, in different worktrees or
 in the same one. CI uses the same scripts. Two `npm test` runs in the same
