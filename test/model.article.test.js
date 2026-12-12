@@ -724,6 +724,86 @@ describe("model/article", function() {
       });
     });
   });
+  // Refusals carry the status the user gets (docs/architecture.md
+  // "Checking input: in the model"): 400 for bad input, 409 for a request
+  // the article's current state does not allow. Nothing is stored.
+  describe("refusals with a status", function() {
+    const editor = { OSMUser: "Editor", access: "full" };
+    const call = (object, method, ...args) => new Promise((resolve) => object[method](...args, (err) => resolve(err || null)));
+    const reload = (id) => articleModule.findById(id);
+    let article;
+    beforeEach(async function() {
+      await testutil.importData({
+        clear: true,
+        blog: [{ name: "WN1", status: "open" }, { name: "WNexported", status: "edit", exportedEN: true }],
+        article: [
+          { id: 1, blog: "WN1", categoryEN: "Mapping", title: "Published", commentList: [{ user: "Editor", text: "first" }] },
+          { id: 2, blog: "WNexported", categoryEN: "Mapping", title: "Exported", markdownEN: "text" }
+        ]
+      });
+      article = await reload(1);
+    });
+    it("should refuse an outdated version with 409", async function() {
+      const err = await call(article, "setAndSave", editor, { version: article.version + 1, title: "new" });
+      should(err).have.properties({ message: "Version Number Differs", status: 409 });
+      should((await reload(1)).title).eql("Published");
+    });
+    it("should refuse a change without version and old value with 400", async function() {
+      const err = await call(article, "setAndSave", editor, { title: "new" });
+      should(err).have.property("status", 400);
+    });
+    it("should refuse unpublishing without a reason with 400", async function() {
+      const err = await call(article, "setAndSave", editor, { version: article.version, categoryEN: "--unpublished--" });
+      should(err).have.properties({ message: "Missing reason for unpublishing article.", status: 400 });
+      should((await reload(1)).categoryEN).eql("Mapping");
+    });
+    it("should refuse moving a published article to trash with 409", async function() {
+      const err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash", unpublishReason: "duplicate" });
+      should(err).have.properties({ message: "Only unpublished articles can be moved to trash.", status: 409 });
+      should((await reload(1)).blog).eql("WN1");
+    });
+    it("should move an unpublished article to trash", async function() {
+      let err = await call(article, "setAndSave", editor, { version: article.version, categoryEN: "--unpublished--", unpublishReason: "duplicate" });
+      should(err).be.null();
+      article = await reload(1);
+      err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash" });
+      should(err).be.null();
+      should((await reload(1)).blog).eql("Trash");
+    });
+    it("should refuse a text of an exported language with 409", async function() {
+      const exported = await reload(2);
+      const err = await call(exported, "setAndSave", editor, { version: exported.version, markdownEN: "changed" });
+      should(err).have.properties({ message: "markdownEN can not be edited. Blog is already exported.", status: 409 });
+      should((await reload(2)).markdownEN).eql("text");
+    });
+    it("should refuse copying an article twice into the same blog with 409", async function() {
+      should(await call(article, "copyToBlog", "WNexported", [])).be.null();
+      const err = await call(article, "copyToBlog", "WNexported", []);
+      should(err).have.property("status", 409);
+      should(err.message).match(/already copied to <WNexported>/);
+    });
+    for (const index of [-1, 1, "1", "abc", "", 0.5]) {
+      it(`should refuse editing comment number ${JSON.stringify(index)} with 400`, async function() {
+        const err = await call(article, "editComment", editor, index, "changed");
+        should(err).have.properties({ message: "There is no comment with this number.", status: 400 });
+        should((await reload(1)).commentList[0].text).eql("first");
+      });
+    }
+    it("should edit a comment given by a number string from the request", async function() {
+      should(await call(article, "editComment", editor, "0", "changed")).be.null();
+      should((await reload(1)).commentList[0].text).eql("changed");
+    });
+    for (const index of [-2, "-2", "abc", "", null]) {
+      it(`should refuse marking comments read up to ${JSON.stringify(index)} with 400`, async function() {
+        const err = await call(article, "markCommentRead", editor, index);
+        should(err).have.property("status", 400);
+      });
+    }
+    it("should mark all comments read for an index past the last one", async function() {
+      should(await call(article, "markCommentRead", editor, "7")).be.null();
+      should((await reload(1)).commentRead).eql({ Editor: 0 });
+    });
+  });
   describe("findById with a database error", function() {
     afterEach(function() { sinon.restore(); });
     it("should call the callback only once, with the error", function(bddone) {
@@ -1150,7 +1230,7 @@ describe("model/article", function() {
           should.exist(article);
           article.addCommentFunction({ OSMUser: "" }, "", function checkErr(err) {
             should.exist(err);
-            should(err).eql(new Error("Empty Comment Added"));
+            should(err).have.properties({ message: "Empty Comment Added", status: 400 });
             cb();
           });
         });
@@ -1329,7 +1409,7 @@ describe("model/article", function() {
           should.not.exist(err);
           article.editComment({ OSMUser: "Test" }, 0, " ", function checkErr(err) {
             should.exist(err);
-            should(err).eql(new Error("Empty Comment Added"));
+            should(err).have.properties({ message: "Empty Comment Added", status: 400 });
             cb();
           }
           );
