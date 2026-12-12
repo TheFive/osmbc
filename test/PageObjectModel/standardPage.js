@@ -22,11 +22,6 @@ export default class StandardPage extends Page {
     await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("inbox")));
   }
 
-  async clickMyArticlesMenu() {
-    await this.assertPage();
-    await this._clickAndWaitForNavigation(await this._driver.findElement(By.css("a.nav-link#myArticles")));
-  }
-
   // menu entry "Guest Articles": number of waiting guest submissions, 0
   // when the entry is not shown
   async getGuestSubmissionCount() {

@@ -755,7 +755,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-37 — Why do I (guest) get "has not enough access rights" or "not allowed for guests"?** Guests may open only their own submissions and articles where a comment mentions them; no blog pages, lists, search, history, admin. Fix: any full user gives full access (G-0-FULLACCESS) or mentions you. Domain.
 
-**W-38 — Why are fields and menus missing for me as a guest?** Guests can't change the blog, translate, vote, see history or use "no translation to rest", and see only their own comments and those mentioning them. The Translate menu's "Configure …" leads nowhere. By design.
+**W-38 — Why are fields and menus missing for me as a guest?** Guests can't choose or change the issue or category, translate, vote, see history or use "no translation to rest", and see only their own comments and those mentioning them. Translation and language menus are not shown to guests. By design.
 
 **W-39 — Why can't I log in, or why am I logged out?** A failed OSM login returns silently to the login page (retry, delete cookies). "has no access rights. Please contact …" = account blocked (ask a full user). "User … does not exist" = guest creation is off (admin). A login loop can be a duplicate account (admin). Long idle time ends the session. Domain / config / technical.
 
@@ -800,12 +800,12 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 ### G-11-SUBMIT — Submit a news link as a guest
 **Goal:** "I want to suggest a news item."
 **Who:** guests.
-**Steps:** menu **Submit Link** → paste the link → **Search** (check for duplicates: "Please check your link for duplicates before submit it.") → **Submission** (your text/notes), **Title** → **OK**.
+**Steps:** menu **Submit a link** (or the button on the start page) → paste the link → **Search** ("Search for your link first: maybe it was already submitted.") → **Submission** (your text/notes), **Title** → **Submit**.
 
-**Good to know:** the Blog field offers only open blogs and Future. Links in the search results lead to pages a guest can't open. What the team accepts: see the wiki.
+**Good to know:** a guest doesn't choose the issue or category: every submission waits until an editor takes it into an issue or declines it with a comment. The search lists what was already submitted with its state; only own submissions (and those mentioning the guest) are links. What the team accepts: see the wiki.
 
 ### G-11-MYLINKS — What happened to my links
-Start page / **My Articles** → "Your Articles" with blog, category, title and, if not published, the reason and reference. The blog names are links, but blog pages are for full users only.
+Start page (Home) → **Your submissions**: every submission with its state: "Waiting for the editors", "Taken for WNxxx", "Kept for a later issue" or "Not taken" with the reason. A declined submission also has a comment from the editor on the article page.
 
 ### G-11-ANSWER — Answer a comment on my submission
 Inbox or mail link → article → comment box → **Add Comment**. Guests see only their own comments and those mentioning them. **Editors:** mention the guest (`@name`) so they can see and answer; a mention also opens the article to the guest.

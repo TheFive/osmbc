@@ -23,11 +23,6 @@ mixin collectMenu
       a.nav-link#collect(href=htmlroot + '/article/create') Submit a link
 
 
-mixin myGuestArticleMenu
-  if (layout && layout.user && layout.user.access === "guest")
-    li.navbar-item.active
-      a.nav-link#myArticles(href=htmlroot + '/osmbc.html') Your submissions
-
 mixin tbcMenu
   if (layout && layout.user && layout.user.hasFullAccess())
     li.navbar-item.active
@@ -191,7 +186,6 @@ block all
                 
                 +tbcMenu
                 +guestSubmissionMenu
-                +myGuestArticleMenu
                 +firstBlogOfList(listall,2)
                 +articleMenu    
                 +toolMenu
