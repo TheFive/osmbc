@@ -297,6 +297,9 @@ function getWikiConfig() {
 
 // deprecate Values
 getValue("diableOldEditor", { deprecated: true });
+// collecting from Mattermost (POST /slack/create/:team) was removed, the
+// block held its tokens
+getValue("slack", { deprecated: true });
 
 
 const config = {

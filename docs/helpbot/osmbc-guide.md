@@ -100,7 +100,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 **Steps:** avatar in the menu bar (phone: in the side panel, with your name) → change fields → **Save**.
 - **Author for Blog**: the name printed in the issue's author list. Markdown links are allowed; `anonymous` hides you.
 - **Language**: your main language. Not the same as the language pair in the menu bar (G-0-LANGPAIR). It is used for collect drafts and skipped by **no translation to rest**.
-- **Mattermost User**: your Mattermost name, exactly. Needed for collecting from Mattermost and for Mattermost direct messages.
+- **Mattermost User**: your Mattermost name, exactly. Needed for Mattermost direct messages.
 - **Translation Services Used (One to One)** / **(One to Many)**: see G-5-TRANSLATE.
 - **Num Languages**: languages on the article page (2–4).
 - **Public Profile** / **Public Markdown**: a public page about you. Only you can change it.
@@ -260,16 +260,9 @@ The five steps (each one only if your installation switched it on; times and num
 - A failure shows "First Draft failed: …". The text may be a raw technical message (also when the AI credit is used up). Known problem: tell an admin if it repeats.
 - Whether and how to use AI drafts (check against the source?) is a team rule. Your team decides this; see the wiki or ask in your language channel.
 
-### G-2-MATTERMOST — Collect from Mattermost
+### G-2-MATTERMOST — Collect from Mattermost (no longer possible)
 **Goal:** "I want to drop a link from the chat into OSMBC."
-**Who:** users with **Mattermost User** set, where the admins set it up.
-**Steps:** set **Mattermost User** in your profile first → in Mattermost send the link with the command your team uses → answer "Article: … created in your TBC Folder." → sort it (G-2-TBC).
-
-**Good to know:**
-- "I never heard from you. Please enter your Slack Name in OSMBC" = your **Mattermost User** is empty or wrong. "registered more than once": tell an admin.
-- "Please enter an url." = the text was no link.
-- No answer at all can mean the page title could not be loaded. Collect it in OSMBC instead.
-- Which command: see the wiki (bookmarklet/mail pages there may be outdated).
+Not possible any more: the Mattermost command that created TBC articles was removed (unused for years, and it let anyone create articles in another user's name). Collect the link in OSMBC (G-2-COLLECT), also on the phone (G-0-PHONE).
 
 ### G-2-TBC — Sort TBC into blogs
 **Goal:** "Links sent from outside should go into the right issue."
@@ -749,7 +742,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-34 — Why is "My Empty Collections" always empty?** Known problem in the software. Use the start page badges ("not written" in your language) instead; tell an admin. Technical.
 
-**W-35 — Why did my Mattermost link not arrive?** Your **Mattermost User** is missing or wrong (bot answers "I never heard from you…"), the text was no URL, or the page title could not be loaded (no answer at all). Look in **TBC**, not in the issue. Fix: you (profile); an admin (integration). Domain / config / technical.
+**W-35 — Why did my Mattermost link not arrive?** Collecting from Mattermost was removed (G-2-MATTERMOST); the command creates nothing any more. Collect the link in OSMBC (G-2-COLLECT). Software.
 
 **W-36 — Why are link marks or the link card missing?** The link check request failed (reload), or you are a guest (guests' links are never checked). Fix: you (reload). Technical / by design.
 

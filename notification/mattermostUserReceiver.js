@@ -3,7 +3,7 @@
 // The user's wishes are the same as for mail (UserConfigFilter); the user
 // picks the way with notifyVia ("mail", "mattermost", "both") and names
 // the Mattermost account in the existing field SlackUser ("Mattermost
-// User", also used for collecting from Mattermost). The message goes
+// User"). The message goes
 // through the incoming webhook of the team named in the config
 //
 //   MattermostUserNotification:

@@ -29,20 +29,6 @@ slacktool:
   osmde: https://missingmattermost.example.com/services/osmde
   theweeklyosm: https://missingmattermost.example.com/services/theweeklyosm
 
-slack:
-  blog:
-    DE:
-      hook: https://missingmattermost.example.com/services/blogKey
-      channel: "#osmbcblog"
-    default:
-      hook: https://missingmattermost.example.com/services/blogKeyWeekly
-      channel: "#osmbcblog"
-  article:
-    wn:
-      hook: https://missingmattermost.example.com/services/articleKey
-      channel: "#osmbcarticle"
-      token: testtoken
-
 # Editorial wiki. tools/run-tests.mjs moves the directory into the
 # temp dir of each test run.
 wiki:
