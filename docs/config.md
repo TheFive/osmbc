@@ -101,7 +101,7 @@ a map of *where to look*, not a restatement of every field.
 | `postgres` | `{database, username, password, server, port, postgresLogStatements?}`. `test` env also sets `postgres.initialise: true` (creates the DB/tables before running). |
 | `url`, `htmlroot` | Public base URL and the path prefix every route/asset is mounted under (often empty in `test`). |
 | `slacktool` | Outbound Mattermost/Slack webhook endpoints for blog/article notifications. |
-| `slack` | Removed (it held the tokens for collecting from Mattermost, `POST /slack/create/:team`). OSMBC logs an error at start while it is still there; delete the block. |
+| `slack` | Removed (it held the tokens for collecting from Mattermost, `POST /slack/create/:team`). OSMBC does not start while it is still there (error "Deprecated Value … 'slack'" in the log); delete the block before updating. |
 | `MattermostUserNotification` | Optional. `team: <key of slacktool>`: users may get their notifications as Mattermost direct message, see [Notifications](#notifications). Missing = mail only. |
 | `SMTP`, `EmailSender`, `AllowedMailAddresses` | Outbound mail transport and sender/recipient allowlist. |
 | `maillog_*` | Where `MailReceiver` logs what it *would* send, independent of SMTP. |
