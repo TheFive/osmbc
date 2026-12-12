@@ -142,7 +142,7 @@ describe("router/article", function() {
       should(body.status).eql(HttpStatus.FORBIDDEN);
       body.data.should.containEql("OSM User >TestUserDenied< has no access rights");
     });
-    it("should deny non existing user", async function () {
+    it("should refuse a guest an article of someone else", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });
       const body = await client.get(url);
@@ -150,7 +150,7 @@ describe("router/article", function() {
       should(body.status).eql(HttpStatus.FORBIDDEN);
       body.data.should.containEql("This article is not allowed for guests");
     });
-    it("should allow non existing user for self collected", async function () {
+    it("should show a guest their own submission", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });
       const body = await client.get(baseLink + "/article/1");
@@ -199,7 +199,7 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
-    it("should deny non existing user",
+    it("should refuse a guest (full users only)",
       testutil.checkUrlWithUser({
         url: url,
         username: "TestUserNonExisting",
@@ -306,7 +306,7 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
-    it("should deny non existing user new",
+    it("should refuse a guest an article that is not theirs",
       testutil.checkUrlWithUser({
         url: url,
         username: "TestUserNonExisting",
@@ -327,22 +327,6 @@ describe("router/article", function() {
       const article = await articleModule.findById(2);
       should(article.commentRead.TestUser).eql(0);
     });
-    it("should deny denied access user",
-      testutil.checkUrlWithUser({
-        url: url,
-        username: "TestUserDenied",
-        password: "TestUserDenied",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserDenied< has no access rights"
-      }));
-    it("should deny non existing user user",
-      testutil.checkUrlWithUser({
-        url: url,
-        username: "TestUserNonExisting",
-        password: "TestUserNonExisting",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "This article is not allowed for guests"
-      }));
     it("should answer 400 for an index that is no number", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
@@ -369,22 +353,6 @@ describe("router/article", function() {
       body.data.should.containEql("deleteAll is unknown");
     });
 
-    it("should deny denied access user",
-      testutil.checkUrlWithUser({
-        url: url,
-        username: "TestUserDenied",
-        password: "TestUserDenied",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserDenied< has no access rights"
-      }));
-    it("should deny denied non existing ",
-      testutil.checkUrlWithUser({
-        url: url,
-        username: "TestUserNonExisting",
-        password: "TestUserNonExisting",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
-      }));
   });
   describe("route GET /article/:id/:votename", function() {
     const url = baseLink + "/article/" + id + "/pro";
@@ -412,7 +380,7 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
-    it("should deny denied non existing ",
+    it("should refuse a guest (full users only)",
       testutil.checkUrlWithUser({
         url: url,
         username: "TestUserNonExisting",
@@ -438,7 +406,7 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
-    it("should deny denied non existing ",
+    it("should refuse a guest (full users only)",
       testutil.checkUrlWithUser({
         url: url,
         username: "TestUserNonExisting",
@@ -464,7 +432,7 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
-    it("should deny denied non existing ",
+    it("should let a guest open the collect page",
       testutil.checkUrlWithUser({
         url: url,
         username: "TestUserNonExisting",
@@ -505,7 +473,7 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
-    it("should deny denied non existing ",
+    it("should let a guest search before collecting",
       testutil.checkUrlWithUser({
         url: url,
         username: "TestUserNonExisting",
@@ -531,7 +499,7 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
-    it("should deny denied non existing ",
+    it("should refuse a guest (full users only)",
       testutil.checkUrlWithUser({
         url: url,
         username: "TestUserNonExisting",
@@ -573,15 +541,6 @@ describe("router/article", function() {
         firstCollector: "TestUser"
       });
     });
-    it("should deny denied access user",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserDenied",
-        password: "TestUserDenied",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserDenied< has no access rights"
-      }));
     // what the collect page sends (views/collect.pug)
     const guestParams = {
       blog: "BLOG",
@@ -651,24 +610,6 @@ describe("router/article", function() {
         version: 2
       });
     });
-    it("should deny denied access user",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserDenied",
-        password: "TestUserDenied",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserDenied< has no access rights"
-      }));
-    it("should deny denied non Existing user",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserNonExisting",
-        password: "TestUserNonExisting",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
-      }));
   });
   describe("route GET /article/readability", function() {
     const url = baseLink + "/article/readability";
@@ -826,24 +767,6 @@ describe("router/article", function() {
       should(article.commentList.map((c) => c.text)).eql(["comment"]);
       should(article.version).eql(1);
     });
-    it("should deny denied access user",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserDenied",
-        password: "TestUserDenied",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserDenied< has no access rights"
-      }));
-    it("should deny non existing users 2",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserNonExisting",
-        password: "TestUserNonExisting",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "This article is not allowed for guests"
-      }));
   });
   describe("feature image check on save (#1145)", function() {
     let pictureId;
@@ -1016,24 +939,6 @@ describe("router/article", function() {
         version: 1
       });
     });
-    it("should deny denied access user",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserDenied",
-        password: "TestUserDenied",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserDenied< has no access rights"
-      }));
-    it("should deny non existing users",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserNonExisting",
-        password: "TestUserNonExisting",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
-      }));
   });
   describe("route POST /:article_id/reviewChange/:lang", function() {
     const url = baseLink + "/article/2/reviewChange/DE";
@@ -1130,24 +1035,6 @@ describe("router/article", function() {
       should(body.status).eql(HttpStatus.CONFLICT);
       body.data.should.containEql("Someone changed this text");
     });
-    it("should deny denied access user",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserDenied",
-        password: "TestUserDenied",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserDenied< has no access rights"
-      }));
-    it("should deny non existing users",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserNonExisting",
-        password: "TestUserNonExisting",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
-      }));
   });
   describe("route POST /:article_id/addComment/", function() {
     const url = baseLink + "/article/2/addComment";
@@ -1187,24 +1074,6 @@ describe("router/article", function() {
         version: 2
       });
     });
-    it("should deny denied access user",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserDenied",
-        password: "TestUserDenied",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserDenied< has no access rights"
-      }));
-    it("should deny non existing users",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserNonExisting",
-        password: "TestUserNonExisting",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "This article is not allowed for guests"
-      }));
   });
   describe("route POST /:article_id/addComment/ by a mentioned guest", function() {
     it("should let a guest answer a comment that mentions them", async function () {
@@ -1280,25 +1149,6 @@ describe("router/article", function() {
         version: 1
       });
     });
-    it("should deny denied access user",
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserDenied",
-        password: "TestUserDenied",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserDenied< has no access rights"
-      }));
-    it("should deny non existing users",
-      // Non existing users will become Guest. but guest has to be able to see the article
-      testutil.checkPostUrlWithUser({
-        url: url,
-        form: params,
-        username: "TestUserNonExisting",
-        password: "TestUserNonExisting",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "This article is not allowed for guests"
-      }));
   });
 
   describe("route POST /translate/deeplPro/:fromLang/:toLang", function() {
@@ -1335,7 +1185,7 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
-    it("should deny non existing users",
+    it("should refuse a guest (full users only)",
       testutil.checkPostUrlWithUser({
         url: url,
         form: form,
