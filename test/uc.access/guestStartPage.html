@@ -52,29 +52,13 @@
           </div>
           <div class="offcanvas-body flex-grow-1">
             <ul class="navbar-nav align-items-lg-center">
-              <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Submit Link</a></li>
+              <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Submit a link</a></li>
               <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-user">1</span></a></li>
-              <li class="navbar-item active"><a class="nav-link" id="myArticles" href="/osmbc.html">My Articles </a></li>
             </ul>
             <ul class="navbar-nav ms-auto align-items-lg-center">
               <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a><a class="dropdown-item" href="https://github.com/TheFive/osmbc/blob/master/CHANGELOG.md">Changelog</a><a class="dropdown-item" href="/wiki">Wiki</a>
                   <div class="dropdown-divider"></div><span class="dropdown-item-text text-muted small" id="osmbcVersion">OSMBC T.V.S</span>
-                </div>
-              </li>
-              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">EN</a>
-                  <div class="dropdown-divider"> </div><a class="dropdown-item" id="langset_Active" onclick="chooseLanguageSet('Active' ,'set')">Active</a>
-                </div>
-              </li>
-              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">--</a>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" onclick="chooseLanguage('lang2','none')">none</a><a class="dropdown-item disabled">EN</a>
-                  <div class="dropdown-divider"></div>
-                  <form class="p-1">
-                    <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text">
-                      <div class="btn btn-primary" id="saveNewSet" onclick="chooseLanguageSet('','save')">Add Set</div>
-                    </div>
-                  </form>
                 </div>
               </li>
               <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/2" title="GuestUser"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">GuestUser</span></a></li>
@@ -85,71 +69,20 @@
     </nav>
     <div class="container-fluid">
       <p></p>
-      <div class="row">
-        <div class="col">
-          <h2 class="d-none d-sm-block">Welcome to OSM BC</h2>
-          <h2 class="d-block d-sm-none">OSM BC</h2>
-          <p class="osmbc-help-text"><span>You are logged in as guest. Please refer to </span><a href="https://www.weeklyosm.eu/this-news-should-be-in-weeklyosm">How to use OSMBC guest mode</a><span> to get more information.</span></p>
-          <h2>Your Articles</h2>
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <h1 class="h3">Welcome to OSMBC</h1>
+          <p class="osmbc-help-text">You are logged in as guest: you can submit links for the weekly news.
+            More in
+            <a href="https://www.weeklyosm.eu/this-news-should-be-in-weeklyosm">How to use OSMBC guest mode</a>.
+          </p>
+          <p><a class="btn btn-primary" id="guestSubmitLink" href="/article/create">Submit a link</a></p>
+          <h2 class="h4 mt-4">Your submissions</h2>
           <p class="osmbc-help-text">New submissions wait until an editor adds them to an issue.</p>
-          <table class="table table-sm"></table>
-        </div>
-        <div class="col-md-4">
-          <div class="row">
-            <h3>Current Production Status</h3>
-          </div>
-          <div>
-            <div class="table-responsive">
-              <table class="table table-sm blog-status-table blog-status-table-compact">
-                <tbody>
-                  <tr class="blog-status-header">
-                    <td class="blog-status-lang-head"></td>
-                    <td class="blog-status-blog-head"><a href="/blog/WN251">WN251</a></td>
-                  </tr>
-                  <tr class="blog-status-row">
-                    <td class="text-center blog-status-lang-head">EN</td>
-                    <td class="text-center blog-status-value">
-                      <div class="badge osmbc-label-openblog">2</div>
-                      <div class="badge osmbc-label-closedblog">1</div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div class="mt-1 mb-2"><small class="osmbc-help-text">Badge legend</small>
-            <table class="table table-sm w-auto mb-0">
-              <tbody>
-                <tr>
-                  <td class="text-center align-middle"><span class="badge osmbc-label-openblog">open</span></td>
-                  <td class="text-start align-middle"> <span class="osmbc-help-text">number of pending articles in open blogs</span></td>
-                </tr>
-                <tr>
-                  <td class="text-center align-middle"><span class="badge osmbc-not-formulated">edit</span></td>
-                  <td class="text-start align-middle osmbc-help-text"> <span class="osmbc-help-text">number of pending articles in edit blogs</span></td>
-                </tr>
-                <tr>
-                  <td class="text-center align-middle"><span class="badge osmbc-automated-translation">auto</span></td>
-                  <td class="text-start align-middle osmbc-help-text"> <span class="osmbc-help-text">number of automated translations</span></td>
-                </tr>
-                <tr>
-                  <td class="text-center align-middle"><span class="badge osmbc-label-reviewblog">review</span></td>
-                  <td class="text-start align-middle osmbc-help-text"><span class="osmbc-help-text">number of reviews</span></td>
-                </tr>
-                <tr>
-                  <td class="text-center align-middle"><span class="badge osmbc-label-closedblog">5</span></td>
-                  <td class="text-start align-middle osmbc-help-text"><span class="osmbc-help-text">number of written articles</span></td>
-                </tr>
-                <tr>
-                  <td class="text-center align-middle"><span class="badge osmbc-label-closedblog"><i class="fa fa-check"></i></span></td>
-                  <td class="text-start align-middle osmbc-help-text"><span class="osmbc-help-text">language is closed</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <p id="noSubmissions">You have not submitted anything yet.</p>
+          <ul class="list-group osmbc-guest-submissions"></ul>
         </div>
       </div>
-      <div class="footer"></div>
       <p></p>
     </div><!-- /container--><!-- Bootstrap core JavaScript--><!-- ==================================================--><!-- Placed at the end of the document so the pages load faster-->
     <script src="/javascripts/jquery.min.js"></script>

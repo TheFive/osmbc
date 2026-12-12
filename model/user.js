@@ -255,8 +255,11 @@ class User {
         };
       }
     }
+    // without getLang before, langArray is not filled yet; computed here
+    // without filling it, so nothing extra is stored with the user
+    const languages = this.langArray || [this.getMainLang(), this.getSecondLang(), this.getLang3(), this.getLang4()].filter((l) => l);
     return {
-      languages: this.langArray,
+      languages: languages,
       translationServices: this.translationServices,
       translationServicesMany: this.translationServicesMany
     };

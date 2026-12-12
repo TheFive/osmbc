@@ -85,31 +85,17 @@ function renderHome(req, res, next) {
 function renderGuestHome(req, res, next) {
   debug("renderGuestHome");
   assert(res.rendervar.layout);
-  const date = new Date();
-  date.setTime(date.getTime() - 1000 * 60 * 10);
-
-  const todayStart = new Date();
-  todayStart.setHours(0);
-  todayStart.setMinutes(0);
-  todayStart.setSeconds(0);
-
-  async.auto({
-    // newest first: a new submission (blog "Guest") is on top
-    articles: articleModule.find.bind(articleModule, { firstCollector: req.user.OSMUser }, { column: "id", desc: true }),
-    statusTable: statusTableCounts(res.rendervar.layout)
-  }, function(err, result) {
+  assert(req.user.access === "guest");
+  // newest first: a new submission (blog "Guest") is on top
+  articleModule.find({ firstCollector: req.user.OSMUser }, { column: "id", desc: true }, function(err, articles) {
     if (err) return next(err);
     res.set("content-type", "text/html");
-    const view = "index_guest";
-    assert(req.user.access === "guest");
-
-    res.render(view, {
+    res.render("index_guest", {
       title: appName,
-      articles: result.articles,
+      articles: articles,
       layout: res.rendervar.layout
     });
-  }
-  );
+  });
 }
 
 const userIsOldInDays = config.getValue("userIsOldInDays", { mustExist: true });

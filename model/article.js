@@ -21,8 +21,8 @@ import logModule from "../model/logModule.js";
 import configModule from "../model/config.js";
 import pgMap from "../model/pgMap.js";
 import translator from "../model/translator.js";
-import { NO_CATEGORY_YET, UNPUBLISHED, UNPUBLISH_REASONS } from "./specialCategories.js";
-import { GUEST, isSpecialBlog } from "./specialBlogs.js";
+import { NO_CATEGORY_YET, UNPUBLISHED, UNPUBLISH_REASONS, UNPUBLISH_REASON_TEXTS } from "./specialCategories.js";
+import { GUEST, TRASH, isSpecialBlog } from "./specialBlogs.js";
 
 const debug = _debug("OSMBC:model:article");
 
@@ -255,12 +255,39 @@ class Article {
   }
 
   /**
+   * Whether the article is unpublished: it stays with its blog (or the
+   * guest blog) but is never published (reason in `unpublishReason`).
+   * @returns {boolean} true for the category UNPUBLISHED
+   */
+  isUnpublished() {
+    return this.categoryEN === UNPUBLISHED;
+  }
+
+  /**
+   * The unpublish reason in words (UNPUBLISH_REASON_TEXTS), for guests;
+   * an unknown reason as it is stored, none as "".
+   * @returns {string} the reason in words
+   */
+  unpublishReasonText() {
+    if (!this.unpublishReason) return "";
+    return UNPUBLISH_REASON_TEXTS[this.unpublishReason] || this.unpublishReason;
+  }
+
+  /**
+   * Whether the article still waits for an editor to choose its category.
+   * @returns {boolean} true for the category NO_CATEGORY_YET or none
+   */
+  hasNoCategoryYet() {
+    return !this.categoryEN || this.categoryEN === NO_CATEGORY_YET;
+  }
+
+  /**
    * Whether this article is a guest submission still waiting for an
    * editor: in the guest blog and not denied.
    * @returns {boolean} true while it waits for accept or deny
    */
   isOpenGuestSubmission() {
-    return this.blog === GUEST && this.categoryEN !== UNPUBLISHED;
+    return this.blog === GUEST && !this.isUnpublished();
   }
 
   #checkGuestReview(user) {
@@ -990,7 +1017,7 @@ class Article {
    * @returns {string} "unpublished", "noTranslation", "unwritten" or "written"
    */
   textStatus(lang) {
-    if (this.categoryEN === UNPUBLISHED) return "unpublished";
+    if (this.isUnpublished()) return "unpublished";
     const m = this["markdown" + lang];
     if (m === "no translation") return "noTranslation";
     if (!m || this.categoryEN === NO_CATEGORY_YET) return "unwritten";
@@ -1166,16 +1193,16 @@ function findEmptyUserCollectedArticles(lang, user, callback) {
   const query = "select distinct on (article.id) article.id as id, article.data as data from article, changes,blog \
            where (article.id)::text = changes.data->>'oid' and changes.data->>'table'='article' \
            and changes.data->>'blog' = blog.data->>'name' \
-           and article.data->>'blog' != 'Trash' \
+           and article.data->>'blog' != $3 \
            and changes.data->>'property' = 'collection' \
-           and article.data->>'categoryEN' != '--unpublished--' \
+           and article.data->>'categoryEN' != $4 \
            and changes.data->>'user' = $1 \
            and blog.data->>'status' != 'closed' \
            and ((blog.data->concat( 'exported' , $2::character)) is null or blog.data->>concat('exported', $2) != 'true') \
            and ((article.data->>concat('markdown',$2) ) is null or article.data->>concat('markdown', $2) = '')";
   const queryObject = {
     sql: query,
-    params: [user, lang]
+    params: [user, lang, TRASH, UNPUBLISHED]
   };
   pgMap.find({ table: "article", create: create }, queryObject, callback);
 }

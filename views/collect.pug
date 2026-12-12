@@ -22,7 +22,7 @@ block content
             input#searchField(type="text",class="form-control",name ="search",value=search)
             if showCollect
               if (layout && layout.user && layout.user.access === "guest")
-                p.osmbc-help-text(align="center") Please check your link for duplicates before submit it.
+                p.osmbc-help-text(align="center") Search for your link first: maybe it was already submitted.
               else
                 p.osmbc-help-text(align="center") Please check your link for duplicates before collect it.
           div.col-auto.col-md
@@ -34,7 +34,27 @@ block content
       - if (show === "all") show = foundArticles.length;
       - show = parseInt(show);
 
-      if (foundArticles.length>0)
+      if (foundArticles.length > 0 && layout.user.access === "guest")
+        //- guests: titles only (no other people's texts, no editor pages),
+        //- a link only to articles they may open
+        div#guestFound
+          p Already submitted or in the news:
+          ul.list-group
+            each article, count in foundArticles
+              if (count < show)
+                li.list-group-item
+                  if article.isOpenForGuest(layout.user.OSMUser)
+                    a(href=layout.htmlroot + "/article/" + article.id)=article.displayTitle()
+                  else
+                    span=article.displayTitle()
+                  span.ms-2.osmbc-help-text
+                    if article.isOpenGuestSubmission()
+                      | waiting for the editors
+                    else if article.isUnpublished()
+                      | not taken
+                    else
+                      =article.blog
+      else if (foundArticles.length>0)
         p#articleCounter
           a(style={color:'Gray'}) 
             | Displaying #{(show>foundArticles.length)?foundArticles.length:show} of #{foundArticles.length} results.
@@ -77,8 +97,10 @@ block content
   .row
       if (foundArticles && showCollect)
         form(name="input",id="input" action=layout.htmlroot+"/article/create", method="post")
-          h2 
-            | Create Article 
+          if (layout.user.access === "guest")
+            h2 Submit a link
+          else
+            h2 Create Article
           if (layout.user.access === "guest")
             //- blog and category are chosen by the editor who accepts the
             //- submission (Article.acceptGuestSubmission)
@@ -117,7 +139,7 @@ block content
                     button.btn.btn-lg.btn-primary(id="OKWithDraft" type="button" disabled)="Save with draft"
                 else
                   .col-md-5.d-flex.align-items-center.gap-2
-                    button.btn.btn-lg.btn-primary(id="OK")="OK"
+                    button.btn.btn-lg.btn-primary(id="OK")=(layout.user.access === "guest") ? "Submit" : "OK"
                     a(href=layout.htmlroot+`/article/create` class="btn btn-outline-secondary" role="button") Cancel
 
           //- with duplicates found, no autofocus: on phones the browser

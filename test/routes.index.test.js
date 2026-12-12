@@ -140,7 +140,7 @@ describe("routes/index", function() {
         username: "TestUserNonExisting",
         password: "TestUserNonExisting",
         expectedStatusCode: HttpStatus.OK,
-        expectedMessage: "You are logged in as guest. Please refer to "
+        expectedMessage: "Your submissions"
       }));
   });
   describe("route GET / next automatic actions", function() {

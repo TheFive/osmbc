@@ -52,34 +52,13 @@
           </div>
           <div class="offcanvas-body flex-grow-1">
             <ul class="navbar-nav align-items-lg-center">
-              <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Submit Link</a></li>
+              <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Submit a link</a></li>
               <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-user">1</span></a></li>
-              <li class="navbar-item active"><a class="nav-link" id="myArticles" href="/osmbc.html">My Articles </a></li>
-              <li class="dropdown navbar-item d-none d-sm-block" id="translation"><a class="nav-link dropdown-toggle" id="articleTranslateMenu" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Translate</a>
-                <ul class="dropdown-menu" id="articleTranslationDropdown" aria-labelledby="articleTranslateMenu" style="overflow-y: auto;">
-                  <div class="dropdown-divider"></div><a class="dropdown-item" onclick="location.href='/usert/2';">Configure your Translation services</a>
-                </ul>
-              </li>
             </ul>
             <ul class="navbar-nav ms-auto align-items-lg-center">
               <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a><a class="dropdown-item" href="https://github.com/TheFive/osmbc/blob/master/CHANGELOG.md">Changelog</a><a class="dropdown-item" href="/wiki">Wiki</a>
                   <div class="dropdown-divider"></div><span class="dropdown-item-text text-muted small" id="osmbcVersion">OSMBC T.V.S</span>
-                </div>
-              </li>
-              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">EN</a>
-                  <div class="dropdown-divider"> </div><a class="dropdown-item" id="langset_Active" onclick="chooseLanguageSet('Active' ,'set')">Active</a>
-                </div>
-              </li>
-              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">--</a>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" onclick="chooseLanguage('lang2','none')">none</a><a class="dropdown-item disabled">EN</a>
-                  <div class="dropdown-divider"></div>
-                  <form class="p-1">
-                    <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text">
-                      <div class="btn btn-primary" id="saveNewSet" onclick="chooseLanguageSet('','save')">Add Set</div>
-                    </div>
-                  </form>
                 </div>
               </li>
               <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/2" title="GuestUser"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">GuestUser</span></a></li>
@@ -222,7 +201,7 @@ Sample: OpenCage data published an interview with David Overton, the doer behind
         </div>
         <div class="row">
           <div class="col">
-            <form target="iframeform" name="AddComment" id="AddComment" action="/article/3/addComment?reload=false" method="post"><textarea class="form-control" spellcheck="true" name="comment" id="comment" rows="7" data-fit-content="" placeholder="Your comment is shared between all weekly teams. 
+            <form target="iframeform" name="AddComment" id="AddComment" action="/article/3/addComment?reload=false" method="post"><textarea class="form-control" spellcheck="true" name="comment" id="comment" rows="7" data-fit-content="" data-prefill="" placeholder="Your comment is shared between all weekly teams. 
 So please use english if possible. Do not hesitate to use your language and address your team with @LANG.
 To solve a comment use #solved, and to reopen #open in your text.
 Use @OSMUser to address any special editor."></textarea>

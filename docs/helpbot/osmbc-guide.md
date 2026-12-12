@@ -162,7 +162,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 **Who:** everybody.
 - A blog has one status: **open** (collecting), **edit** (writing, translating, reviewing), **closed** (finished, everything locked), **trash** (thrown away).
 - Inside an edit blog every language has its own state: no review yet → **review started** ("Review XX") → for some languages **exported** ("Export XX") → **closed** ("Close XX").
-- Special "blogs" that are not issues: **TBC** (to be collected: links sent in from outside), **Future** (for a later issue), **Trash** (thrown-away articles).
+- Special "blogs" that are not issues: **TBC** (to be collected: links sent in from outside), **Guest** (guest submissions waiting for an editor, G-11-REVIEW), **Future** (for a later issue), **Trash** (thrown-away articles).
 - What locks what: only **close** and **export** lock texts, the review does not (W-01).
 
 **Good to know:** the real weekly times come from your installation; old wiki pages may differ. The admin page shows the planned times (G-1-AUTO).
@@ -285,7 +285,7 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-2-LISTS — Get article lists
 **Goal:** "Show me the trash / TBC / future articles / what is unwritten."
 **Who:** full users.
-**Steps:** menu **Search** → **My Empty Collections**, **Trash**, **TBC**, **Future**, **No Blog**; or click a badge in the start page table (e.g. not written in a language).
+**Steps:** menu **Search** → **My Empty Collections**, **Trash**, **TBC**, **Future**, **Guest (all)** (also accepted and denied ones), **No Blog**; or click a badge in the start page table (e.g. not written in a language).
 
 **Good to know:** known problem: **My Empty Collections** stays empty. Use the start page badges instead, and tell an admin if you need it.
 
@@ -529,7 +529,7 @@ Pencil ("Edit comment") next to **your own** comment → edit → **Update** / *
 **Steps:** menu **Inbox** → "Inbox Direct Mention:" (`@you`) and "Inbox Indirect Mention:" (your first and second language, `@all`) per blog → envelope marks read → title opens the article. Option "show read messages".
 
 **Good to know:**
-- Only articles in **open** and **edit** blogs from the menu list: not closed blogs, not an edit blog where your first language is closed, not Future/TBC/Trash.
+- Only articles in **open** and **edit** blogs from the menu list, plus the guest submissions (blog Guest): not closed blogs, not an edit blog where your first language is closed, not Future/TBC/Trash.
 - **Solved threads never show.**
 - It uses your **desktop** language pair, also on the phone.
 - Menu badges: unread direct mentions, unread mentions of your first and second language.
@@ -755,7 +755,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-37 — Why do I (guest) get "has not enough access rights" or "not allowed for guests"?** Guests may open only their own submissions and articles where a comment mentions them; no blog pages, lists, search, history, admin. Fix: any full user gives full access (G-0-FULLACCESS) or mentions you. Domain.
 
-**W-38 — Why are fields and menus missing for me as a guest?** Guests can't change the blog, translate, vote, see history or use "no translation to rest", and see only their own comments and those mentioning them. The Translate menu's "Configure …" leads nowhere. By design.
+**W-38 — Why are fields and menus missing for me as a guest?** Guests can't choose or change the issue or category, translate, vote, see history or use "no translation to rest", and see only their own comments and those mentioning them. Translation and language menus are not shown to guests. By design.
 
 **W-39 — Why can't I log in, or why am I logged out?** A failed OSM login returns silently to the login page (retry, delete cookies). "has no access rights. Please contact …" = account blocked (ask a full user). "User … does not exist" = guest creation is off (admin). A login loop can be a duplicate account (admin). Long idle time ends the session. Domain / config / technical.
 
@@ -800,12 +800,23 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 ### G-11-SUBMIT — Submit a news link as a guest
 **Goal:** "I want to suggest a news item."
 **Who:** guests.
-**Steps:** menu **Submit Link** → paste the link → **Search** (check for duplicates: "Please check your link for duplicates before submit it.") → **Submission** (your text/notes), **Title** → **OK**.
+**Steps:** menu **Submit a link** (or the button on the start page) → paste the link → **Search** ("Search for your link first: maybe it was already submitted.") → **Submission** (your text/notes), **Title** → **Submit**.
 
-**Good to know:** the Blog field offers only open blogs and Future. Links in the search results lead to pages a guest can't open. What the team accepts: see the wiki.
+**Good to know:** a guest doesn't choose the issue or category: every submission waits until an editor takes it into an issue or declines it with a comment. The search lists what was already submitted with its state; only own submissions (and those mentioning the guest) are links. What the team accepts: see the wiki.
 
 ### G-11-MYLINKS — What happened to my links
-Start page / **My Articles** → "Your Articles" with blog, category, title and, if not published, the reason and reference. The blog names are links, but blog pages are for full users only.
+Start page (Home) → **Your submissions**: every submission with its state: "Waiting for the editors", "Taken for WNxxx", "Kept for a later issue" or "Not taken" with the reason. A declined submission also has a comment from the editor on the article page.
+
+### G-11-REVIEW — Check guest submissions (full users)
+**Goal:** "Take a guest's link into the issue, or decline it."
+**Who:** full users.
+**Steps:** menu **Guest Articles** (the number = submissions waiting; the entry is only there while some wait) → per submission: choose the issue (open blogs and blogs in edit) and the category → **Accept**; or choose a reason, write a comment for the guest → **Deny**.
+
+**Good to know:**
+- New guest submissions always land in **Guest**, never directly in an issue; guests can't choose the issue or category.
+- **Deny** sets the article to `--unpublished--` with the reason and adds your comment as `@guest …`; the guest sees it on the article page and the state "Not taken" on their start page. The article stays in Guest (find it under Search → **Guest (all)**).
+- A question first: open the article (title link) and comment with `@name`; the comment field is already filled with `@name ` for open guest submissions (left as is, saving adds no comment). The submission stays in the list until accepted or denied.
+- Notifications about new submissions: "New Submissions" `only by guests` (G-0-NOTIFY).
 
 ### G-11-ANSWER — Answer a comment on my submission
 Inbox or mail link → article → comment box → **Add Comment**. Guests see only their own comments and those mentioning them. **Editors:** mention the guest (`@name`) so they can see and answer; a mention also opens the article to the guest.
@@ -814,7 +825,7 @@ Inbox or mail link → article → comment box → **Add Comment**. Guests see o
 As G-3-WRITE → **Save**. Guests can't translate, vote, see history or change the blog. Editors can be notified ("Text Changes by Guests", G-0-NOTIFY).
 
 ### G-11-GUESTVIEW — Try the guest view / log out (full users)
-Own profile → **Switch temporary to Guest** (badge "User is testing guest mode"); back with **[Switch back to full]** on the guest profile. **logout user** is only on your own profile.
+Own profile → **Switch temporary to Guest** (badge "User is testing guest mode"); back with **Switch back to full** on the guest profile. **logout user** is only on your own profile (as a guest: **Log out**).
 
 ---
 
@@ -896,6 +907,7 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **Edit Blog Detail**: link at the bottom of the blog page: language table and blog settings.
 - **TBC**: "to be collected": holding area for links sent in from outside, to be sorted into an issue.
 - **Future**: holding area for articles for a later issue; shown as "Future Articles" in blog views.
+- **Guest** (blog): guest submissions waiting for an editor's Accept or Deny (G-11-REVIEW).
 - **Trash** (article): thrown-away articles; reachable only after unpublishing.
 - **No Blog**: list of articles without any blog.
 - **Article**: one news item with title, collection, category, texts, comments.

@@ -54,7 +54,8 @@ block content
                             - labeltype = "osmbc-label-editblog"
                           else
                             - labeltype = "osmbc-label-openblog"
-                          - urlblog = layout.htmlroot+"/article/list?markdown"+lang+"=&category=!=--unpublished--&blog="+blog.name
+                          //- same filter as the start page status table (Article.textStatus)
+                          - urlblog = layout.htmlroot+"/article/list?blog="+blog.name+"&unwrittenLang="+lang
 
                       if (blogNumberNotFormulated(blog,lang) > 0)
                         a(href=urlblog)

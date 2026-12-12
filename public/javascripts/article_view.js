@@ -189,7 +189,9 @@ function checkUnpublishReason() {
 // does not store it a second time (#914).
 function saveWithComment() {
   const comment = document.getElementById("comment");
-  if (comment) document.getElementById("addCommentOnSave").value = comment.value;
+  // only the prefilled "@guest " is no comment (commentArea.pug)
+  const written = comment && comment.value.trim() !== (comment.dataset.prefill || "").trim();
+  if (written) document.getElementById("addCommentOnSave").value = comment.value;
   disableUnchanged();
   document.getElementById("input").submit();
 }
