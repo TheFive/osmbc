@@ -813,42 +813,49 @@ describe("model/article", function() {
       });
     });
   });
+  // "My Empty Collections": articles the user collected that still need
+  // their text in the user's language. Every article has a category, so
+  // each one is left out for exactly the reason in its title.
   describe("findEmptyUserCollectedArticles", function() {
+    const collected = (oid, blog, user = "test") => ({ blog, property: "collection", user, oid, table: "article" });
     before(function (bddone) {
       testutil.importData({
         clear: true,
-        blog: [{ name: "WN1", exportedDE: true, status: "edit" },
+        blog: [{ name: "WNexportedDE", exportedDE: true, status: "edit" },
           { name: "WNclosed", status: "closed" },
-          { name: "WN2", status: "open" },
-          { name: "WrongBlog", status: "open" }],
-        article: [{ blog: "WN1", title: "first", id: 1 },
-          { blog: "WN2", title: "second", categoryEN: "cat", markdownEN: "Hallole", id: 2 },
-          { blog: "WNclosed", title: "third", id: 3 },
-          { blog: "WN1", title: "forth", id: 4 },
-          { blog: "WrongBlog", title: "fifth", categoryEN: "cat", id: 5 }],
-        change: [{ blog: "WN1", property: "collection", user: "test", oid: 1, table: "article" },
-          { blog: "WN2", property: "collection", user: "test", oid: 2, table: "article" },
-          { blog: "WN2", property: "collection", user: "test", oid: 2, table: "article" },
-          { blog: "WN2", property: "collection", user: "test", oid: 2, table: "article" },
-          { blog: "WNclosed", property: "collection", user: "test", oid: 3, table: "article" },
-          { blog: "WN2", property: "collection", user: "test2", oid: 4, table: "article" },
-          { blog: "WrongBlog", property: "markdownDE", user: "test", oid: 5, table: "article" }]
+          { name: "WN2", status: "open" }],
+        article: [
+          { id: 1, blog: "WN2", categoryEN: "Mapping", title: "empty" },
+          { id: 2, blog: "WN2", categoryEN: "Mapping", title: "empty text", markdownDE: "" },
+          { id: 3, blog: "WN2", categoryEN: "Mapping", title: "DE written", markdownDE: "Text" },
+          { id: 4, blog: "WNexportedDE", categoryEN: "Mapping", title: "DE exported" },
+          { id: 5, blog: "WNclosed", categoryEN: "Mapping", title: "blog closed" },
+          { id: 6, blog: "WN2", categoryEN: "Mapping", title: "collected by another user" },
+          { id: 7, blog: "WN2", categoryEN: "Mapping", title: "only text changed by the user" },
+          { id: 8, blog: "Trash", categoryEN: "Mapping", title: "in trash" },
+          { id: 9, blog: "WN2", categoryEN: "--unpublished--", title: "unpublished" }],
+        change: [collected(1, "WN2"), collected(1, "WN2"),
+          collected(2, "WN2"),
+          collected(3, "WN2"),
+          collected(4, "WNexportedDE"),
+          collected(5, "WNclosed"),
+          collected(6, "WN2", "test2"),
+          { blog: "WN2", property: "markdownDE", user: "test", oid: 7, table: "article" },
+          collected(8, "WN2"),
+          collected(9, "WN2")]
       }, bddone);
     });
-    it("should find all empty article for a user (DE)", function(bddone) {
-      articleModule.findEmptyUserCollectedArticles("DE", "test", function(err, result) {
-        should.not.exist(err);
-        should(result.length).eql(1);
-        should(result[0].title).eql("second");
-        bddone();
-      });
+    function titles(lang) {
+      return new Promise((resolve, reject) => articleModule.findEmptyUserCollectedArticles(lang, "test", (err, result) => {
+        if (err) return reject(err);
+        resolve(result.map((a) => a.title).sort());
+      }));
+    }
+    it("should list only articles without text in the language, once each (DE)", async function() {
+      should(await titles("DE")).eql(["empty", "empty text"]);
     });
-    it("should find all empty article for a user (EN)", function(bddone) {
-      articleModule.findEmptyUserCollectedArticles("EN", "test", function(err, result) {
-        should.not.exist(err);
-        should(result.length).eql(0);
-        bddone();
-      });
+    it("should leave out nothing language specific for another language (EN)", async function() {
+      should(await titles("EN")).eql(["DE exported", "DE written", "empty", "empty text"]);
     });
   });
   describe("category states", function() {

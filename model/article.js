@@ -1243,7 +1243,7 @@ function findEmptyUserCollectedArticles(lang, user, callback) {
            and article.data->>'categoryEN' != $4 \
            and changes.data->>'user' = $1 \
            and blog.data->>'status' != 'closed' \
-           and ((blog.data->concat( 'exported' , $2::character)) is null or blog.data->>concat('exported', $2) != 'true') \
+           and ((blog.data->concat('exported', $2::text)) is null or blog.data->>concat('exported', $2::text) != 'true') \
            and ((article.data->>concat('markdown',$2) ) is null or article.data->>concat('markdown', $2) = '')";
   const queryObject = {
     sql: query,
