@@ -211,6 +211,21 @@ async function quitBrowsersRequestedBefore(time) {
 }
 
 /**
+ * Quit every browser whose start was asked for at or after `time` and that
+ * is still open. Called by the mocha root hooks after each test with the
+ * test's start: a test that quits its browsers at the end of its body
+ * leaves them open when a check fails before.
+ * @param {number} time performance.now() value, start of the test
+ * @returns {Promise<number>} how many browsers were quit
+ */
+async function quitBrowsersRequestedSince(time) {
+  const leftOver = [...openBrowsers].filter((entry) => entry.requestedAt >= time);
+  if (leftOver.length > 0) console.error(`Quitting ${leftOver.length} browser(s) the test left open`);
+  await Promise.all(leftOver.map(quitBrowser));
+  return leftOver.length;
+}
+
+/**
  * Quit all browsers still open (end of the run).
  * @returns {Promise<number>} how many browsers were open
  */
@@ -372,4 +387,4 @@ async function safeQuit(driver) {
   }
 }
 
-export { getNewDriver, startBrowser, safeQuit, quitBrowsersRequestedBefore, quitAllBrowsers, openBrowserCount };
+export { getNewDriver, startBrowser, safeQuit, quitBrowsersRequestedBefore, quitBrowsersRequestedSince, quitAllBrowsers, openBrowserCount };

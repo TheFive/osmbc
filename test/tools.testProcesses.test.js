@@ -37,6 +37,13 @@ function crashingTestProcess(ending) {
   `;
 }
 
+// for a failing check: what is still in a profile that should be gone
+function leftOver(dir) {
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).join(", ") : "";
+  const processes = findProcessesWithArgument(dir).length;
+  return `profile ${dir} still exists: ${files}; ${processes} processes use it`;
+}
+
 function reportedRun(output) {
   const match = output.match(/^RUN (.*)$/m);
   should.exist(match, "no RUN line in:\n" + output);
@@ -84,7 +91,7 @@ describe("tools/testProcesses: test browsers end with their run", function() {
       should(profiles.length).eql(1);
       should(result.stderr).match(/ended \d+ browser processes left behind/);
       should(findProcessesWithArgument(runDir)).eql([]);
-      should(fs.existsSync(profiles[0])).be.false();
+      should(fs.existsSync(profiles[0])).be.false(leftOver(profiles[0]));
       should(fs.existsSync(runDir)).be.false();
     });
     it("should be ended by the exit handler on process.exit()", function() {
@@ -99,7 +106,7 @@ describe("tools/testProcesses: test browsers end with their run", function() {
         should(reported.profiles.length).eql(1);
         should(result.status).eql(1);
         should(findProcessesWithArgument(runDir)).eql([]);
-        should(fs.existsSync(reported.profiles[0])).be.false();
+        should(fs.existsSync(reported.profiles[0])).be.false(leftOver(reported.profiles[0]));
       } finally {
         killProcessesWithArgument(runDir);
         fs.rmSync(runDir, { recursive: true, force: true });
@@ -121,6 +128,14 @@ describe("tools/testProcesses: test browsers end with their run", function() {
   });
 
   describe("browsers no test quit", function() {
+    // the root hook test/browserCleanup.mjs quits it after this test
+    it("should leave a browser open, as a test whose check failed before its quit", async function() {
+      await startBrowser();
+      should(openBrowserCount()).eql(1);
+    });
+    it("should find it quit after that test", function() {
+      should(openBrowserCount()).eql(0);
+    });
     it("should be quit when the next test file starts (start outlasted a hook timeout)", async function() {
       await startBrowser();
       should(openBrowserCount()).eql(1);

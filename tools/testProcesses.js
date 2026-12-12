@@ -15,6 +15,22 @@ import os from "os";
 import path from "path";
 import { execFileSync } from "child_process";
 
+// all processes as { pid, ppid, zombie, args }, empty if ps failed
+function listProcesses() {
+  let list;
+  try {
+    list = execFileSync("ps", ["-A", "-o", "pid=,ppid=,stat=,args="], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  } catch (_err) {
+    return [];
+  }
+  const processes = [];
+  for (const line of list.split("\n")) {
+    const match = line.trim().match(/^(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/);
+    if (match) processes.push({ pid: Number(match[1]), ppid: Number(match[2]), zombie: match[3].startsWith("Z"), args: match[4] });
+  }
+  return processes;
+}
+
 /**
  * Process ids whose command line contains `text`, without the calling
  * process itself.
@@ -22,35 +38,56 @@ import { execFileSync } from "child_process";
  * @returns {number[]} matching process ids, empty if none or ps failed
  */
 export function findProcessesWithArgument(text) {
-  let list;
-  try {
-    list = execFileSync("ps", ["-A", "-o", "pid=,args="], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  } catch (_err) {
-    return [];
+  return listProcesses().filter((p) => p.args.includes(text) && p.pid !== process.pid).map((p) => p.pid);
+}
+
+// the matching processes and all their descendants: Chrome's helpers
+// (zygote, renderers on Linux) don't carry the marker, and on Linux they
+// keep running and writing into the profile for a moment when only the
+// main process is killed (CI 2026-12-12)
+function processTreeWithArgument(text) {
+  const processes = listProcesses();
+  const tree = new Set(processes.filter((p) => p.args.includes(text) && p.pid !== process.pid).map((p) => p.pid));
+  let grown = true;
+  while (grown) {
+    grown = false;
+    for (const p of processes) {
+      if (tree.has(p.ppid) && !tree.has(p.pid) && p.pid !== process.pid) {
+        tree.add(p.pid);
+        grown = true;
+      }
+    }
   }
-  const pids = [];
-  for (const line of list.split("\n")) {
-    const match = line.trim().match(/^(\d+)\s+(.*)$/);
-    if (!match || !match[2].includes(text)) continue;
-    const pid = Number(match[1]);
-    if (pid !== process.pid) pids.push(pid);
-  }
-  return pids;
+  return [...tree];
+}
+
+// whether one of the processes still runs; a zombie (killed, not yet
+// reaped by its parent) runs no more and writes nothing
+function anyRunning(pids) {
+  return listProcesses().some((p) => pids.includes(p.pid) && !p.zombie);
+}
+
+// synchronous sleep, usable in a process "exit" handler
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 /**
- * End every process whose command line contains `text` with SIGKILL.
- * SIGKILL because a test browser left behind may hang and ignore SIGTERM
- * (seen 2026-12-12), and the test run is over for it anyway.
- * Synchronous, so it also works in a process "exit" handler.
+ * End every process whose command line contains `text`, and all their
+ * child processes, with SIGKILL; wait (up to 3 s) until they are gone, so
+ * their files can be deleted afterwards. SIGKILL because a test browser
+ * left behind may hang and ignore SIGTERM (seen 2026-12-12), and the test
+ * run is over for it anyway. Synchronous, so it also works in a process
+ * "exit" handler.
  * @param {string} text a folder only this run's browsers use; must not be
  *   empty or a general path, else unrelated processes are hit
  * @returns {number} how many processes got the signal
  */
 export function killProcessesWithArgument(text) {
   if (!text || text.length < 8) throw new Error("killProcessesWithArgument: refusing a short pattern: " + text);
+  const pids = processTreeWithArgument(text);
   let killed = 0;
-  for (const pid of findProcessesWithArgument(text)) {
+  for (const pid of pids) {
     try {
       process.kill(pid, "SIGKILL");
       killed++;
@@ -58,12 +95,14 @@ export function killProcessesWithArgument(text) {
       // already gone
     }
   }
+  for (let waited = 0; waited < 3000 && anyRunning(pids); waited += 50) sleepSync(50);
   return killed;
 }
 
 // the temp profile chromedriver creates for every session; it is left
 // behind even by a normal quit() (seen 2026-12-12: 1696 folders, 9.4 GB)
-const PROFILE_NAME = /^org\.chromium\.Chromium\.scoped_dir\.\w+$/;
+// (macOS: org.chromium.Chromium.scoped_dir.XXXXXX; Linux may add a dot)
+const PROFILE_NAME = /^\.?org\.chromium\.Chromium\.(scoped_dir\.)?\w+$/;
 
 /**
  * Chrome profile folders a chromedriver log names (`--user-data-dir=`),
