@@ -262,6 +262,19 @@ npm version <x.y.z|patch|minor|major> -m "chore(release): %s"
 git push origin master <x.y.z>
 ```
 
+Then publish a GitHub Release for the tag, not only the tag: Renovate on
+installations that deploy OSMBC with their own tooling (e.g. an Ansible
+role) learns about new versions from the GitHub Releases.
+
+```
+gh release create <x.y.z> -R TheFive/osmbc --title <x.y.z> --notes-file <notes.md>
+```
+
+`-R` is needed when the checkout has more than one remote. The notes
+describe in words what changed for editors and admins: only what is live
+with this version (a feature behind a configuration is announced when it
+is switched on), no measurements or before/after numbers.
+
 `npm version` bumps `package.json`/`package-lock.json`, runs the
 `version` script (`npm run changelog` + stage `CHANGELOG.md`), commits
 everything as one release commit and tags exactly that commit (`.npmrc`
