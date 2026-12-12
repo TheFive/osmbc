@@ -1,5 +1,29 @@
 # Changelog
 
+## [4.14.0](https://github.com/TheFive/osmbc/tree/4.14.0) (2026-12-12)
+
+[Full Changelog](https://github.com/TheFive/osmbc/compare/4.13.0...4.14.0)
+
+**Features:**
+
+- blog: reopen a closed language as a correction with a reason
+- index: corrections, 4 h change summary and manage links on the start page
+- index: editor activity as table, only article changes by persons
+- blog: show categories as a table, change them only with checks
+- article: guest submissions wait for an editor
+- guest: guest pages of their own instead of editor pages with gaps
+
+**Fixed bugs:**
+
+- slack: remove collecting from Mattermost
+- blog: change the blog status only through status actions
+- blog: find closed blogs in correction on jsonb databases too
+- index: guest start page lists the newest article first
+- calendar: missing-places hint no longer blames a rate limit [#1192](https://github.com/TheFive/osmbc/issues/1192)
+- test: end test browsers with their run, also after a crash
+- test: end Chrome's helper processes too, quit browsers a test left open
+- guest: drop the menu entry that only repeated the start page
+
 ## [4.13.0](https://github.com/TheFive/osmbc/tree/4.13.0) (2026-12-07)
 
 [Full Changelog](https://github.com/TheFive/osmbc/compare/4.12.0...4.13.0)
