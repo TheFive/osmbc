@@ -248,8 +248,11 @@ time (`Transition` in the config, see [config.md](config.md)
 Besides the issues, articles can sit in special blogs without a blog
 record (`model/specialBlogs.js`): `Future` (kept for later), `TBC`,
 `Trash` and `Guest`. A guest's new article always goes to `Guest`
-without category (`setAndSave`, `applyGuestRules`); guests never change
-blog or category. An editor reviews the waiting submissions on
+without category (`setAndSave`, `applyGuestRules`). Guests change only
+title, collection and the texts of configured languages
+(`isGuestEditable`), on every route: any other changed field (blog,
+category, position, unpublish reason, comment state …) is refused with
+403 in the model, not only hidden on the page. An editor reviews the waiting submissions on
 `/article/guest` (menu entry "Guest Articles" with their number, only
 when some wait): `Article.acceptGuestSubmission` moves one into an open
 blog or one in edit with a category, `denyGuestSubmission` unpublishes

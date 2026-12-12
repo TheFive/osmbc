@@ -568,10 +568,17 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
+    // what the collect page sends (views/collect.pug)
+    const guestParams = {
+      blog: "BLOG",
+      categoryEN: "categoryEN",
+      title: "title",
+      collection: "COLLECTION"
+    };
     it("should put a guest's article into the guest blog", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });
-      const body = await client.post(url, params);
+      const body = await client.post(url, guestParams);
 
 
       body.data.should.containEql("Submitted, waiting for the editors");
@@ -581,15 +588,22 @@ describe("router/article", function() {
       should(article).eql({
         id: "4",
         version: 2,
-        commentStatus: "close",
         blog: "Guest",
         collection: "COLLECTION",
         categoryEN: "-- no category yet --",
         title: "title",
-        unpublishReason: "unpublishReason",
-        unpublishReference: "unpublishReference",
         firstCollector: "TestUserNonExisting"
       });
+    });
+    it("should refuse a guest's new article with fields only editors set", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });
+      for (const field of ["commentStatus", "unpublishReason", "unpublishReference", "predecessorId"]) {
+        const body = await client.post(url, Object.assign({ [field]: "x" }, guestParams));
+        should(body.status).eql(HttpStatus.FORBIDDEN);
+      }
+      const stored = await articleModule.find({ title: "title" });
+      should(stored).eql([]);
     });
   });
   describe("route POST /:article_id", function() {
@@ -1615,6 +1629,20 @@ describe("router/article", function() {
       const body = await client.post(baseLink + "/article/" + guestArticle.id + "/witholdvalues", { blog: "BLOG", old_blog: "Guest" });
       should(body.status).eql(HttpStatus.FORBIDDEN);
       should((await articleModule.findById(guestArticle.id)).blog).eql("Guest");
+    });
+    it("should refuse a guest posting fields the page does not offer them", async function() {
+      const client = await login("TestUserNonExisting");
+      const posts = [
+        { predecessorId: "1", old_predecessorId: "" },
+        { unpublishReason: "duplicate", old_unpublishReason: "" }
+      ];
+      for (const post of posts) {
+        const body = await client.post(baseLink + "/article/" + guestArticle.id + "/witholdvalues", post);
+        should(body.status).eql(HttpStatus.FORBIDDEN);
+      }
+      const stored = await articleModule.findById(guestArticle.id);
+      should(stored.predecessorId).be.undefined();
+      should(stored.unpublishReason).be.undefined();
     });
     it("should show the guest the state of the submission on the start page", async function() {
       const client = await login("TestUserNonExisting");

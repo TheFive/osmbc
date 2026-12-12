@@ -68,28 +68,73 @@ function httpError(status, message) {
   return error;
 }
 
-/** Fields an editor decides for a guest submission, never the guest. */
-const GUEST_LOCKED_FIELDS = ["blog", "categoryEN"];
+/** Fields a guest may change besides the texts: what the article page offers them. */
+const GUEST_EDITABLE_FIELDS = ["title", "collection"];
+
+/**
+ * Tells whether a guest may change `field`: title, collection and the text
+ * of a configured language. Everything else (blog, category, position,
+ * unpublish reason, comment state …) is decided by editors.
+ * @param {string} field name of the article field
+ * @returns {boolean} true if a guest may change it
+ */
+function isGuestEditable(field) {
+  if (GUEST_EDITABLE_FIELDS.includes(field)) return true;
+  if (!field.startsWith("markdown")) return false;
+  return language.checkLanguage(field.substring("markdown".length)) === null;
+}
+
+/**
+ * Tells whether `data` would change `field` of `article`; unchanged values
+ * and empty values for unset fields are no change (forms send them).
+ * @param {object} article the article before the change
+ * @param {object} data the changes passed to setAndSave
+ * @param {string} field the field to look at
+ * @returns {boolean} true if the field would change
+ */
+function changesField(article, data, field) {
+  const value = data[field];
+  if (typeof value === "undefined") return false;
+  if (isSameValue(value, article[field])) return false;
+  return !(value === "" && typeof article[field] === "undefined");
+}
+
+/**
+ * Tells whether `field` of setAndSave's data is no article content: the
+ * version always, the first collector only on a guest's new article (the
+ * router sets it to the guest).
+ * @param {string} field key in setAndSave's data
+ * @param {boolean} isNew true for a guest's new article
+ * @returns {boolean} true if the key needs no guest check
+ */
+function isGuestMetaKey(field, isNew) {
+  if (field === "version") return true;
+  return isNew && ["blog", "categoryEN", "firstCollector"].includes(field);
+}
 
 /**
  * Guests submit into the guest blog: an editor picks blog and category when
  * accepting the submission (acceptGuestSubmission). A new article of a
- * guest gets them set here, whatever the form sent; a change of them by a
- * guest is refused. Changes `data` in place.
+ * guest gets them set here, whatever the form sent. Otherwise a guest may
+ * change only title, collection and texts (isGuestEditable); any other
+ * changed field is refused, so a guest who may open an article (own
+ * submission, mentioned in a comment) cannot move it, unpublish it or
+ * change its position in the issue. Changes `data` in place.
  * @param {object} user the user saving
  * @param {object} article the article before the change
  * @param {object} data the changes passed to setAndSave
- * @returns {Error|null} error with status 403 if a guest changes a locked field
+ * @returns {Error|null} error with status 403 if a guest changes another field
  */
 function applyGuestRules(user, article, data) {
   if (user.access !== "guest") return null;
-  if (!article.blog) {
+  const isNew = !article.blog;
+  if (isNew) {
     data.blog = GUEST;
     data.categoryEN = NO_CATEGORY_YET;
-    return null;
   }
-  for (const field of GUEST_LOCKED_FIELDS) {
-    if (typeof data[field] === "undefined" || data[field] === article[field]) continue;
+  for (const field in data) {
+    if (isGuestEditable(field) || isGuestMetaKey(field, isNew)) continue;
+    if (!changesField(article, data, field)) continue;
     return httpError(FORBIDDEN, "Guests can not change the " + field + " of an article.");
   }
   return null;

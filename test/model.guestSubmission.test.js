@@ -75,6 +75,73 @@ describe("model/article guest submissions", function() {
     });
   });
 
+  // A guest may open an editor's article when a comment mentions them
+  // (Article.isOpenForGuest). The article page offers them title,
+  // collection and texts; the model must refuse everything else, whatever
+  // a hand-made POST sends.
+  describe("a guest changing an article in an issue", function() {
+    let article;
+    beforeEach(async function() {
+      article = await submit(editor, {
+        blog: "WN1",
+        categoryEN: "Mapping",
+        title: "Editor's title",
+        predecessorId: "0"
+      });
+      const err = await call(article, "setAndSave", editor, { version: article.version, addComment: "@Guest1 can you add a link?" });
+      should(err).be.null();
+      article = await reload(article.id);
+      should(article.isOpenForGuest("Guest1")).be.true();
+    });
+
+    const allowed = [
+      ["title", "Guest's title"],
+      ["collection", "https://example.com/more"],
+      ["markdownDE", "Text auf Deutsch"],
+      ["markdownEN", "English text"]
+    ];
+    for (const [field, value] of allowed) {
+      it(`should let the guest change ${field}`, async function() {
+        const err = await call(article, "setAndSave", guest, { version: article.version, [field]: value });
+        should(err).be.null();
+        should((await reload(article.id))[field]).eql(value);
+      });
+    }
+
+    const refused = [
+      ["blog", "WN2"],
+      ["categoryEN", "Events"],
+      ["predecessorId", "4711"],
+      ["unpublishReason", "duplicate"],
+      ["unpublishReference", "see other article"],
+      ["commentStatus", "solved"],
+      ["firstCollector", "Guest1"],
+      ["markdownXX", "text in an unknown language"]
+    ];
+    for (const [field, value] of refused) {
+      it(`should refuse the guest changing ${field} and store nothing`, async function() {
+        const err = await call(article, "setAndSave", guest, { version: article.version, title: "Guest's title", [field]: value });
+        should(err).have.property("status", 403);
+        const stored = await reload(article.id);
+        should(stored.title).eql("Editor's title");
+        should(stored[field]).eql(article[field]);
+      });
+    }
+
+    it("should accept unchanged values of fields the guest may not change", async function() {
+      const err = await call(article, "setAndSave", guest, {
+        version: article.version,
+        blog: "WN1",
+        categoryEN: "Mapping",
+        predecessorId: "0",
+        unpublishReason: "",
+        title: "Guest's title"
+      });
+      should(err).be.null();
+      should((await reload(article.id)).title).eql("Guest's title");
+    });
+  });
+
   describe("accept", function() {
     it("should move a submission into an open blog with the category", async function() {
       const article = await submit(guest, { title: "A map" });
