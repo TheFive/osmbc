@@ -226,6 +226,68 @@ describe("router/article", function() {
         expectedMessage: "This article is not allowed for guests"
       }));
   });
+  describe("guest pages (quick wins)", function() {
+    async function guestClient() {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });
+      return client;
+    }
+    it("should list found articles for guests without blog links and texts", async function () {
+      const client = await guestClient();
+      const body = await client.get(baseLink + "/article/searchandcreate?search=Testartikel");
+
+      should(body.status).eql(HttpStatus.OK);
+      const found = body.data.match(/<div id="guestFound">[\s\S]*?<\/ul>/)[0];
+      // own submission and the one with a mention are links, the other one is plain text
+      found.should.containEql('href="/article/1"');
+      found.should.containEql('href="/article/3"');
+      found.should.not.containEql('href="/article/2"');
+      found.should.not.containEql("/blog/");
+      body.data.should.not.containEql("Dies ist ein grosser Testartikel");
+    });
+    it("should show no translation or language set menu to guests", async function () {
+      const client = await guestClient();
+      const body = await client.get(baseLink + "/article/1");
+
+      should(body.status).eql(HttpStatus.OK);
+      body.data.should.not.containEql('id="articleTranslateMenu"');
+      body.data.should.not.containEql('id="langset_');
+      body.data.should.containEql("userLanguages =  JSON.parse('[\"EN\"]')");
+    });
+    it("should link the phone header of guests to the start page, not to the blog", async function () {
+      const client = await guestClient();
+      client.setCookie("osmbc_view", "mobile");
+      const body = await client.get(baseLink + "/article/1");
+
+      should(body.status).eql(HttpStatus.OK);
+      body.data.should.containEql('id="mobileLangMenu"');
+      body.data.should.not.containEql('href="/blog/BLOG"');
+    });
+    it("should link the phone header of editors to the blog", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      client.setCookie("osmbc_view", "mobile");
+      const body = await client.get(baseLink + "/article/1");
+
+      body.data.should.containEql('href="/blog/BLOG"');
+    });
+    it("should prefill the editor's comment on a guest submission with the guest", async function () {
+      const article = await articleModule.createNewArticle({ blog: "Guest", title: "guest link", firstCollector: "SomeGuest" });
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(baseLink + "/article/" + article.id + "/commentArea");
+
+      body.data["#commentArea"].should.containEql('data-prefill="@SomeGuest "');
+      body.data["#commentArea"].should.match(/id="comment"[^>]*>@SomeGuest <\/textarea>/);
+    });
+    it("should not prefill the comment of an article in an issue", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(baseLink + "/article/1/commentArea");
+
+      body.data["#commentArea"].should.containEql('data-prefill=""');
+    });
+  });
   describe("route GET /article/:id/commentArea", function() {
     const url = baseLink + "/article/" + id + "/commentArea";
     it("should run with full access user", async function () {
@@ -394,7 +456,7 @@ describe("router/article", function() {
         username: "TestUserNonExisting",
         password: "TestUserNonExisting",
         expectedStatusCode: HttpStatus.OK,
-        expectedMessage: "<p class=\"osmbc-help-text\" align=\"center\">Please check your link for duplicates before submit it.</p>"
+        expectedMessage: "Search for your link first: maybe it was already submitted."
       }));
   });
   describe("route GET /searchandcreate", function() {
@@ -435,7 +497,7 @@ describe("router/article", function() {
         username: "TestUserNonExisting",
         password: "TestUserNonExisting",
         expectedStatusCode: HttpStatus.OK,
-        expectedMessage: "<p class=\"osmbc-help-text\" align=\"center\">Please check your link for duplicates before submit it.</p>"
+        expectedMessage: "Search for your link first: maybe it was already submitted."
       }));
   });
   describe("route GET /search", function() {

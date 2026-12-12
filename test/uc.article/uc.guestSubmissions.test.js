@@ -84,4 +84,26 @@ describe("uc.article guest submissions", function() {
     should(await articlePage.hasBlogOrCategoryChoice()).be.False();
     should(await articlePage.hasHorizontalScroll()).be.False();
   });
+
+  it("should prefill the editor's comment with the guest, and save no comment if left as is", async function() {
+    driver = await testutil.getNewDriver("TheFive");
+    const app = new OsmbcApp(driver);
+    const [article] = await articleModule.find({ title: "A new map" });
+    await app.openArticlePage(article.id);
+    const articlePage = app.getArticlePage();
+    should(await articlePage.getCommentInput()).eql("@GuestUser ");
+
+    await articlePage.fillTitleInput("A new map of Fulda");
+    await articlePage.clickSave();
+    let saved = await articleModule.findById(article.id);
+    should(saved.title).eql("A new map of Fulda");
+    should(saved.commentList || []).eql([]);
+
+    // a typed comment goes with the next save
+    await articlePage.fillTitleInput("A new map of Kassel");
+    await articlePage.fillCommentInput("@GuestUser Please add the source.");
+    await articlePage.clickSave();
+    saved = await articleModule.findById(article.id);
+    should(saved.commentList.map((c) => c.text)).eql(["@GuestUser Please add the source."]);
+  });
 });

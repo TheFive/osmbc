@@ -20,13 +20,13 @@ mixin collectMenu
     if (layout && layout.user && layout.user.hasFullAccess())
       a.nav-link#collect(href=htmlroot + '/article/create') Collect
     else
-      a.nav-link#collect(href=htmlroot + '/article/create') Submit Link
+      a.nav-link#collect(href=htmlroot + '/article/create') Submit a link
 
 
 mixin myGuestArticleMenu
   if (layout && layout.user && layout.user.access === "guest")
     li.navbar-item.active
-      a.nav-link#myArticles(href=htmlroot + '/osmbc.html') My Articles 
+      a.nav-link#myArticles(href=htmlroot + '/osmbc.html') Your submissions
 
 mixin tbcMenu
   if (layout && layout.user && layout.user.hasFullAccess())
@@ -94,7 +94,8 @@ mixin toolMenu
 //- the user is (the issue) and the one mobile language instead of the app name.
 mixin mobileHeader
   - var contextBlog = (typeof blog !== "undefined" && blog && blog.name) ? blog.name : ((typeof article !== "undefined" && article && article.blog) ? article.blog : null)
-  if contextBlog
+  //- blog pages are for editors: guests get the home button
+  if contextBlog && layout.user.hasFullAccess()
     a.navbar-brand.ms-2.me-auto.text-truncate(href=layout.htmlroot + "/blog/" + contextBlog)=contextBlog
   else
     +homeButton("navbar-brand ms-2 me-auto")

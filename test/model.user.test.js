@@ -400,6 +400,12 @@ describe("model/user", function() {
       });
     });
   });
+  describe("getLanguages", function() {
+    it("should give the user's languages without an earlier getLang call", function() {
+      const user = userModule.create({ OSMUser: "guest", mainLang: "DE", secondLang: "EN" });
+      should(user.getLanguages()).eql(["DE", "EN"]);
+    });
+  });
   describe("avatars", function() {
     beforeEach(function() {
       avatarTest.flush();

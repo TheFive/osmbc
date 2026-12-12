@@ -78,7 +78,8 @@ mixin saveButton
 //- translation from every language that already has text, EN first (most
 //- languages translate from English). Uses translate() in article_view.js.
 mixin mobileTranslateButtons(lang)
-  if (!article["markdown" + lang] && article.isChangeAllowed("markdown" + lang))
+  //- translating is for editors (routes /article/translate/* are full only)
+  if (layout.user.hasFullAccess() && !article["markdown" + lang] && article.isChangeAllowed("markdown" + lang))
     - const sources = layout.languages.filter((l) => l !== lang && article["markdown" + l] && article["markdown" + l] !== "no translation")
     - sources.sort((a, b) => (a === "EN") ? -1 : (b === "EN") ? 1 : 0)
     - const services = layout.user.getTranslations().filter((service) => layout.user.useOneTranslation(service))
@@ -203,8 +204,9 @@ mixin articleTranslateMenu(langFrom,langTo,service)
 
 
 mixin translationMenu
-  //- small screens: Translate buttons at the text field replace this menu
-  if !layout.mobileView
+  //- small screens: Translate buttons at the text field replace this menu;
+  //- translating is for editors only
+  if !layout.mobileView && layout.user.hasFullAccess()
     - let emptyMenu = true
     li.dropdown.navbar-item#translation.d-none.d-sm-block
       a.nav-link.dropdown-toggle#articleTranslateMenu(href='#', data-bs-toggle='dropdown',role='button',aria-haspopup="true",aria-expanded="false") Translate
@@ -285,7 +287,7 @@ block append scripts_to_execute
     emojiShortcut = JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(languageFlags.shortcut)))}`)));
     emojiList =     JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(languageFlags.emoji)))}`)));
     linkAttributes = JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(linkAttributes)))}`)));
-    userLanguages =  JSON.parse('!{JSON.stringify(layout.user.langArray)}');
+    userLanguages =  JSON.parse('!{JSON.stringify(layout.user.langArray || layout.user.getLanguages())}');
     blogStartDate = '!{ (blog) ? blog.startDate : new Date().toISOString()}'
     translationServices = JSON.parse('!{JSON.stringify(translationServices)}');
     urlWoErrorWhileEdit = JSON.parse('!{JSON.stringify(urlWoErrorWhileEdit)}');

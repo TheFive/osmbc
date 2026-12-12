@@ -173,7 +173,7 @@ describe("uc/index", function() {
     it("should throw an error if user not exits", async function() {
       driver = await testutil.getNewDriver("TheFiveNotExist");
       await driver.get(osmbcLink("/osmbc"));
-      await (await driver).findElement(By.xpath('//span[contains(text(),"You are logged in as guest. ")]'));
+      await (await driver).findElement(By.id("guestSubmitLink"));
       const user = await userModule.findOne({ OSMUser: "TheFiveNotExist" });
       should(user).eql({
         OSMUser: "TheFiveNotExist",

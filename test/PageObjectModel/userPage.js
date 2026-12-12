@@ -116,6 +116,9 @@ class UserPage extends Page {
 
   async getUserName() {
     await this.assertPage();
+    // guest profile: the name is shown as text (user_guest.pug)
+    const guestName = await this._driver.findElements(By.id("guestOSMUser"));
+    if (guestName.length > 0) return guestName[0].getText();
     const ele = await this._driver.findElement(By.xpath("//h1[1]"));
     const text = await ele.getText();
     return text.substring(16, 99);
