@@ -110,7 +110,7 @@ class User {
 
     // check and react on Mail Change
     if (data.email && data.email.trim() !== "" && data.email !== self.email) {
-      const err = Error("EMail address can only be changed by the user himself, after he has logged in.");
+      const err = Error("The email address can only be changed by its user, after logging in.");
       err.status = UNAUTHORIZED;
       if (self.access === "denied" && data.email !== "none") return callback(err);
       if (self.OSMUser !== user.OSMUser && self.hasLoggedIn()) return callback(err);
@@ -137,7 +137,7 @@ class User {
     }
     const defaultChangeToNo = ((!self.publicProfile || self.publicProfile.trim() === "") && data.publicProfile === "No");
     if (!defaultChangeToNo && (self.publicProfile !== data.publicProfile) && (user.OSMUser !== self.OSMUser)) {
-      const err = Error("Public Profile can only be changed by the user himself");
+      const err = Error("The public profile can only be changed by its user");
       err.status = UNAUTHORIZED;
       return callback(err);
     }

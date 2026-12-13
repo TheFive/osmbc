@@ -7,13 +7,13 @@ mixin leftcolumn
       if block
         block
       else
-        p No Content provided
+        p No content provided
   else
     .col-md-5
       if block
         block
       else
-        p No Content provided
+        p No content provided
 
 mixin rightcolumn
   if (params.right_lang !== null)
@@ -21,13 +21,13 @@ mixin rightcolumn
       if block
         block
       else
-        p No Content provided
+        p No content provided
   else
     .col-md-5.d-none
       if block
         block
       else
-        p No Content provided
+        p No content provided
 
 mixin articleMarkdown(lang,disabled)
   - var d = disabled

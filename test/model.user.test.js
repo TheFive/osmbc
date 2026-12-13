@@ -340,7 +340,7 @@ describe("model/user", function() {
         should.not.exist(err);
         // First set a new EMail Address for the WelcomeMe user, by InviteYou.
         user.setAndSave({ OSMUser: "InviteYou" }, { email: "WelcomeMe@newemail.org" }, function (err) {
-          const expectedErr = new Error("EMail address can only be changed by the user himself, after he has logged in.");
+          const expectedErr = new Error("The email address can only be changed by its user, after logging in.");
           expectedErr.status = 401;
           should(err).eql(expectedErr);
           bddone();
@@ -352,7 +352,7 @@ describe("model/user", function() {
         should.not.exist(err);
         // First set a new EMail Address for the WelcomeMe user, by InviteYou.
         user.setAndSave({ OSMUser: "InviteYou" }, { email: "WelcomeMe@newemail.org" }, function (err) {
-          const expectedErr = new Error("EMail address can only be changed by the user himself, after he has logged in.");
+          const expectedErr = new Error("The email address can only be changed by its user, after logging in.");
           expectedErr.status = 401;
           should(err).eql(expectedErr);
           bddone();

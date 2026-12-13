@@ -85,7 +85,7 @@ describe("routes/index", function() {
       let body = await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       body = await client.get(url);
       body.data.should.containEql("<title>TESTBC</title>");
-      body.data.should.containEql('<h2 class="d-none d-sm-block">Welcome to OSM BC</h2>');
+      body.data.should.containEql('<h2 class="d-none d-sm-block">Welcome to OSMBC</h2>');
       body.data.should.containEql("Full Access Index Page");
     });
     it("should show corrections, the change summary and the manage links", async function () {

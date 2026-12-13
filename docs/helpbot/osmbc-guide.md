@@ -76,7 +76,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 - The switch moves access, settings, picture and API key to the new name. The old account is locked and notes who replaced it.
 - What you did so far (articles, comments, reviews, history) **stays under the old name**; it is not renamed. Mentions of `@OldName` no longer reach you after the switch.
 - If OSMBC already has a user with the new name that has done something (or is a full user), the switch is refused: ask an admin.
-- The field **OSMUser** can't be changed by hand once an account has logged in ("User already logged in, namechange not possible.").
+- The field **OSMUser** can't be changed by hand once an account has logged in ("The user has already logged in, the name can't be changed.").
 
 ### G-0-EMAIL — Enter and confirm my e-mail
 **Goal:** "OSMBC shows a red bar about my e-mail."
@@ -225,7 +225,7 @@ The five steps (each one only if your installation switched it on; times and num
 **Who:** full users (guests: G-11-SUBMIT).
 **Steps:**
 1. Menu **Collect** → paste the link (or words) → **Search** (needs 2 characters).
-2. Check the hits: is it a duplicate? Tap/click a row to see its texts. "Show All" for more than 15 hits. With hits, OSMBC says "The search found N article(s) above. Please check that this is not a duplicate."
+2. Check the hits: is it a duplicate? Tap/click a row to see its texts. "Show all" for more than 15 hits. With hits, OSMBC says "The search found N article(s) above. Please check that this is not a duplicate."
 3. "Create Article": **Blog** (default: the first open blog), **Category** (its description is shown), **Title**, **Collection**.
 4. **OK** (needs a title of at least 6 characters) → the new article opens.
 
@@ -572,7 +572,7 @@ Article page → table **History** at the bottom (user, what, inserted/removed t
 **Steps:**
 1. Blog page → review card "Review XX" → **Start Personal Review**. The card shows "<you> is reviewing since …".
 2. Read and correct, best in the tab **Review** (G-8-REVIEWTAB).
-3. Type what you checked/changed into "Please Type your Review here" → **Review**. Or **Stop review** to end without a comment.
+3. Type what you checked/changed into "Please type your review here" → **Review**. Or **Stop review** to end without a comment.
 
 **Good to know:**
 - The card appears only after the review started (G-8-READY), and is gone after close.
@@ -639,7 +639,7 @@ The message does not name the articles.
 ### G-9-EXPORT — Export / download the issue
 **Goal:** "I need the finished issue for publishing."
 **Who:** full users, desktop.
-**Steps:** blog page → download menu → "Export by language" (per export format and language), "Export all languages" (only once a language is closed; lists the closed ones), "Download corresponding Headers."; or the preview per language (**Edit** goes back).
+**Steps:** blog page → download menu → "Export by language" (per export format and language), "Export all languages" (only once a language is closed; lists the closed ones), "Download the matching headers."; or the preview per language (**Edit** goes back).
 
 **Good to know:** a warning triangle = unwritten articles in that language. Admins set the export formats. Publishing steps are a team process: see the wiki.
 
@@ -820,7 +820,7 @@ Inbox or mail link → article → comment box → **Add Comment**. Guests see o
 As G-3-WRITE → **Save**. Guests can't translate, vote, see history or change the blog. Editors can be notified ("Text Changes by Guests", G-0-NOTIFY).
 
 ### G-11-GUESTVIEW — Try the guest view / log out (full users)
-Own profile → **Switch temporary to Guest** (badge "User is testing guest mode"); back with **Switch back to full** on the guest profile. **logout user** is only on your own profile (as a guest: **Log out**).
+Own profile → **Switch to guest mode temporarily** (badge "User is testing guest mode"); back with **Switch back to full** on the guest profile. **logout user** is only on your own profile (as a guest: **Log out**).
 
 ---
 

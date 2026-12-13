@@ -135,7 +135,7 @@ Notes on the structure:
 | Mark as read (envelope) | Marks this comment and all before it as read for you. |
 | Vote | Configured buttons (e.g. thumbs up/down) to show opinion on an article. |
 | Guest / full / denied | Access levels: guest = new login, may submit links; full = editor; denied = blocked. |
-| Switch temporary to Guest | Lets a full user see OSMBC as a guest. |
+| Switch to guest mode temporarily | Lets a full user see OSMBC as a guest. |
 | Author for Blog | Your name in the issue's author list (`anonymous` hides you). |
 | Mattermost User | Your Mattermost name in the profile; needed for Mattermost collect and direct messages. |
 | Notify via | Mail and/or Mattermost direct message. |
@@ -697,7 +697,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 HIDDEN] Exported languages are left to the team.
 
 #### BLOG-10 — Export / download the issue
-- [P2 TERM] Export profile, "Export by language", "Export all languages", "Download corresponding Headers", preview tabs.
+- [P2 TERM] Export profile, "Export by language", "Export all languages", "Download the matching headers", preview tabs.
 - [P2 HIDDEN] Desktop only; "Export all languages" only once a language is closed; warning triangle = unwritten articles (→ BLOG-D21, BLOG-D22).
 - [P2 ORDER] Publishing steps per target (WordPress paste in Text mode, author, headers) — team process.
 - [P2 WIKI] `/wiki/osmbc/how-to-publish` and `/wiki/osmbc/export-how-to-publish-an-issue` (WordPress-specific, partly German, "to be continued"); `/wiki/osmbc/principles` "Exporting" ("view preview / previewEN") outdated. Current publishing path: gap 13.
@@ -744,7 +744,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 GOAL] Editors can get notified of guest text changes ("Text Changes by Guests", USR-07).
 
 #### USR-03 — Try the guest view / log out
-- [P3 TERM] Switch temporary to Guest / Switch back to full.
+- [P3 TERM] Switch to guest mode temporarily / Switch back to full.
 - [P3 HIDDEN] Logout only on your own profile page; switch back only for a temporary guest (→ USR-D13).
 
 ### Chapter 12 — Team knowledge (wiki)

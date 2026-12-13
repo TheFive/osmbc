@@ -553,7 +553,7 @@ function readCategoriesYaml(text) {
   try {
     return { categories: yamlLoad(text) };
   } catch (err) {
-    const error = new Error("Categories are no valid YAML: " + err.message);
+    const error = new Error("Categories are not valid YAML: " + err.message);
     error.status = BAD_REQUEST;
     return { error: error };
   }

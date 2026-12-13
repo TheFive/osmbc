@@ -735,7 +735,7 @@ Patterns behind most of them:
 - **Action:** BLOG-10
 - **Condition:** export menu desktop only (`views/blog/blogheader.pug:251`);
   profiles only with `guiEnabled` (`routes/layout.js:150-153`); "Export all
-  languages" and "Download corresponding Headers" only when at least one
+  languages" and "Download the matching headers" only when at least one
   language is closed (`views/blog/blogheader.pug:267`, `:290`).
 - **Kind:** config / domain
 - **User sees:** menu or entries missing.
@@ -986,8 +986,8 @@ Patterns behind most of them:
 
 #### USR-D01 — Change the OSM name of a user who has logged in
 - **Action:** ADM-06 (renamed OSM user), USR-02
-- **Condition:** `model/user.js:129-134`; field read-only with "User
-  already logged in, namechange not possible." (`views/user.pug:46-47`).
+- **Condition:** `model/user.js:129-134`; field read-only with "The user
+  has already logged in, the name can't be changed." (`views/user.pug:46-47`).
 - **Kind:** domain
 - **User sees:** read-only field with that text; server 403 with the same
   meaning.
@@ -1007,8 +1007,8 @@ Patterns behind most of them:
 - **Condition:** only the user himself once he logged in; never for a denied
   user (`model/user.js:96-99`), 401.
 - **Kind:** domain
-- **User sees:** "EMail address can only be changed by the user himself,
-  after he has logged in."
+- **User sees:** "The email address can only be changed by its user,
+  after logging in."
 - **Who can fix:** that user.
 - **Message quality:** good.
 
@@ -1047,7 +1047,7 @@ Patterns behind most of them:
 - **Action:** USR-02
 - **Condition:** `model/user.js:116-122`, 401.
 - **Kind:** domain
-- **User sees:** "Public Profile can only be changed by the user himself".
+- **User sees:** "The public profile can only be changed by its user".
 - **Who can fix:** that user.
 - **Message quality:** good.
 

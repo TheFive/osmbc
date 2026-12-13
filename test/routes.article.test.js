@@ -443,7 +443,7 @@ describe("router/article", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
 
-      body.data.should.containEql('<p class="osmbc-help-text" align="center">Please check your link for duplicates before collect it.</p>');
+      body.data.should.containEql('<p class="osmbc-help-text" align="center">Please check your link for duplicates before you submit it.</p>');
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({
@@ -469,7 +469,7 @@ describe("router/article", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
 
-      body.data.should.containEql('<p class="osmbc-help-text" align="center">Please check your link for duplicates before collect it.</p>');
+      body.data.should.containEql('<p class="osmbc-help-text" align="center">Please check your link for duplicates before you submit it.</p>');
       body.data.should.containEql('<input class="form-control" id="searchField" type="text" name="search" value="hallo">');
       // nothing found: the title gets the focus, no duplicate hint
       body.data.should.match(/<textarea[^>]*id="title"[^>]*autofocus/);

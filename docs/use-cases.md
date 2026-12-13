@@ -1089,12 +1089,12 @@ case.
 - **Refused / exceptions:**
   - `ART-20.E1` — **When:** a field I changed was saved by someone else
     since I loaded the page. **Result:** 409 "Field `<field>` already
-    changed in DB" with the hint "Important Hint for Changed Texts";
+    changed in DB" with the hint "Note on changed texts";
     nothing saved, also no comment. **Decided in:** model
     `Article.setAndSave`, view `error.pug`.
   - `ART-20.E2` — **When:** a hand-made `POST /article/<id>` with an old
     `version`. **Result:** 409 "Version Number Differs" with the hint
-    "Important Hint for Version Conflicts". No page uses this route.
+    "Note on version conflicts". No page uses this route.
     **Decided in:** model `Article.setAndSave`.
   - `ART-20.E3` — **When:** "Mark Auto Translation OK" on a text changed in
     between. **Result:** 409 "Field `markdownXX` already changed in DB"
@@ -1277,7 +1277,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
     `startreview` and `reviewing...` are reserved (refused).
 - **Steps:** review card "Review XX" → **Start Personal Review** → the
   card shows "<user> is reviewing since …" → read and correct (BLOG-08) →
-  type into "Please Type your Review here" → **Review**, or **Stop
+  type into "Please type your review here" → **Review**, or **Stop
   review** (ends without a comment). Links **[changes]** in the card show
   the language's text changes since the review start (per reviewer: their
   changes).
@@ -1352,7 +1352,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   warning triangle marks languages with unwritten articles.
 - **Steps:** download dropdown → "Export by language" (per profile; with
   more than three languages each profile opens a language list) / "Export
-  all languages" / "Download corresponding Headers."; or the preview tabs
+  all languages" / "Download the matching headers."; or the preview tabs
   per language (`/blog/<name>/preview?lang=XX`, **Edit** goes back).
 
 ### BLOG-11 — Translate the whole blog in one go
@@ -1479,7 +1479,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   - For a URL OSMBC fetches the page title as title; if that fails the
     title is "Something is wrong with url" and the collection gets
     "Please Review URL: …".
-  - Up to 15 hits are shown ("Show All" for more); a hint above the title
+  - Up to 15 hits are shown ("Show all" for more); a hint above the title
     says "The search found N article(s) above. Please check that this is
     not a duplicate." and the title is then **not** focused.
   - **OK** is enabled from 6 characters of title.
@@ -1543,7 +1543,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   (open blogs: pending/auto/written; edit blogs: closed check mark, review
   count, not written, auto, written; badges link to article lists),
   "Badge legend", "Current Users", "Editors Today", "Guest Visitors
-  Today", "Welcome To The Team", **Next Automatic Action** (AUTO-01),
+  Today", "Welcome to the team", **Next Automatic Action** (AUTO-01),
   "Admin View — click here", and (≥ lg) "Last Changes (more)".
 - **Mobile:** the legend opens on tap, the row of the mobile language is
   the tall one; no admin link, no last changes.
@@ -1674,7 +1674,7 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
 - **Goal:** "What does a guest see?" / "Log me out."
 - **Role:** full.
 - **Frequency:** rare.
-- **Steps:** own profile → **Switch temporary to Guest** (badge "User is
+- **Steps:** own profile → **Switch to guest mode temporarily** (badge "User is
   testing guest mode"; back with **[Switch back to full]** on the guest
   profile) / **logout user**.
 - **Preconditions/limits:** logout only on the own profile page.

@@ -203,7 +203,7 @@ describe("routes/blog", function() {
       const before = (await blogModule.findById(1)).categories;
       let body = await client.post(url, { name: "WN333", categories_yaml: "- EN: [unclosed" });
       should(body.status).eql(HttpStatus.BAD_REQUEST);
-      body.data.should.containEql("Categories are no valid YAML");
+      body.data.should.containEql("Categories are not valid YAML");
       body = await client.post(url, { name: "WN333", categories_yaml: "just text" });
       should(body.status).eql(HttpStatus.BAD_REQUEST);
       body.data.should.containEql("Categories must be a list of categories");
@@ -420,7 +420,7 @@ describe("routes/blog", function() {
       const body = await client.post(baseLink + "/blog/secondblog/editReviewComment/1", form);
 
 
-      body.data.should.containEql("Index out of Range");
+      body.data.should.containEql("index out of range");
       should(body.status).eql(500);
     });
     it("should deny denied access user",
