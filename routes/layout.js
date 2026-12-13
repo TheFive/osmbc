@@ -53,7 +53,9 @@ const layoutConst = {
 // Menu bar data for one user from the shared navbar blogs
 // (model/navbarBlogs.js): the blog lists (copies, the blogs themselves are
 // shared and read only), the unread mention counts for the Inbox badges,
-// the user's mentions per blog for the Inbox page, the languages in use.
+// the user's mentions per blog for the Inbox page (closed blogs with an
+// open correction included, see Blog.correctionMentionsFor), the
+// languages in use.
 function navbarDataFor(user, blogs) {
   const mainLang = user.getMainLang();
   const usedLanguages = {};
@@ -69,8 +71,9 @@ function navbarDataFor(user, blogs) {
   let userMentions = 0;
   let mainLangMentions = 0;
   let secondLangMentions = 0;
-  for (const blog of [...listOfOpenBlog, ...listOfEditBlog, ...listOfReviewBlog, blogs.guest]) {
-    const m = blog.mentionsFor(user);
+  const correction = new Set(blogs.correction);
+  for (const blog of [...listOfOpenBlog, ...listOfEditBlog, ...listOfReviewBlog, ...blogs.correction, blogs.guest]) {
+    const m = correction.has(blog) ? blog.correctionMentionsFor(user) : blog.mentionsFor(user);
     mentions.set(blog.name, m);
     userMentions += calculateUnreadMessages(m.userMention, user.OSMUser);
     mainLangMentions += calculateUnreadMessages(m.mainLangMention, user.OSMUser);

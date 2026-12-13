@@ -1508,6 +1508,10 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   - Only articles in **open** and **edit** blogs from the menu lists
     (R-BLOGFIELD — not closed blogs, not an edit blog where my first
     language is closed, not Future/TBC/Trash).
+  - Exception: a **closed** blog with a language reopened for a
+    correction: direct `@me` mentions, and mentions of my first or second
+    language (or `@all`) only while that language is in correction.
+    **Decided in:** `Blog.correctionMentionsFor`, `routes/layout.js`.
   - **Solved** threads never appear.
   - Per article one list: a direct `@me` anywhere in the thread wins over
     a language mention; then my first language (or `@all`), then my second

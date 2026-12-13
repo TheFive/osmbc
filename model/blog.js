@@ -1684,6 +1684,23 @@ class Blog {
     return result;
   }
 
+  /**
+   * mentionsFor for a closed blog with an open correction (inbox): direct
+   * mentions of the user always count; mentions of the user's first or
+   * second language (or "all") only while that language is reopened for
+   * a correction, so old unsolved language comments of the closed issue
+   * stay out of everybody else's inbox.
+   * @param {object} user a User or a plain object with OSMUser
+   * @returns {{userMention: Array, mainLangMention: Array, secondLangMention: Array, tbcOwnArticleNumber: number}} mentions
+   */
+  correctionMentionsFor(user) {
+    const result = this.mentionsFor(user);
+    const [mainLang, secondLang] = languagePair(user);
+    if (!mainLang || !this.getOpenCorrection(mainLang)) result.mainLangMention = [];
+    if (!secondLang || !this.getOpenCorrection(secondLang)) result.secondLangMention = [];
+    return result;
+  }
+
   getCategories() {
     debug("getCategories");
     let result = getGlobalCategories();
