@@ -4172,7 +4172,7 @@ See where the roads are exciting (or boring) [[1]](#wn290_Kurvigkeit) |  [tortuO
       });
 
       function callAndRedraw(call, redraw) {
-        $.get("" + call, function(data) {
+        $.post("" + call, function(data) {
           let j = $.getJSON("" + redraw, function(json) {
             for (k in json) {
               var el = document.createElement("div");

@@ -688,7 +688,7 @@
       });
 
       function callAndRedraw(call, redraw) {
-        $.get("" + call, function(data) {
+        $.post("" + call, function(data) {
           let j = $.getJSON("" + redraw, function(json) {
             for (k in json) {
               var el = document.createElement("div");
