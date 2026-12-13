@@ -1674,53 +1674,37 @@ describe("model/article", function() {
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
     });
   });
+  // What an editor may still change in an article, by the state of its
+  // blog (Article.isChangeAllowed). The article page shows locked fields
+  // readonly (routes.article.locks.test.js), setAndSave refuses them.
   describe("isChangeAllowed", function() {
-    it("should forbid editing of main attributes with one exported language", function(bddone) {
-      const blog = blogModule.create({ name: "blog", exportedEN: true });
-      const article =  articleModule.create({ blog: "blog", _blog: blog });
-      should(article.isChangeAllowed("title")).be.false();
-      should(article.isChangeAllowed("predecessorId")).be.false();
-      should(article.isChangeAllowed("categoryEN")).be.false();
-      bddone();
-    });
-    it("should forbid editing of main attributes with one closed language", function(bddone) {
-      const blog =  blogModule.create({ name: "blog", closeEN: true });
-      const article = articleModule.create({ blog: "blog", _blog: blog });
-      should(article.isChangeAllowed("title")).be.false();
-      should(article.isChangeAllowed("categoryEN")).be.false();
-      should(article.isChangeAllowed("predecessorId")).be.false();
-      bddone();
-    });
-    it("should forbid editing of markdown attributes with one closed language", function(bddone) {
-      const blog =  blogModule.create({ name: "blog", closeEN: true });
-      const article = articleModule.create({ blog: "blog", _blog: blog });
-      should(article.isChangeAllowed("markdownEN")).be.false();
-      should(article.isChangeAllowed("markdownDE")).be.true();
-      should(article.isChangeAllowed("markdownES")).be.true();
-      bddone();
-    });
-    it("should allow editing if language is closed, but article is no translation", function(bddone) {
-      const blog =  blogModule.create({ name: "blog", closeEN: true, exportedDE: true });
-      const article = articleModule.create({ blog: "blog", _blog: blog, markdownEN: "no translation", markdownDE: "no translation" });
-      should(article.isChangeAllowed("markdownEN")).be.false();
-      should(article.isChangeAllowed("markdownDE")).be.false();
-      should(article.isChangeAllowed("markdownES")).be.true();
-      should(article.isChangeAllowed("title")).be.true();
-      should(article.isChangeAllowed("blog")).be.true();
-      should(article.isChangeAllowed("predecessorId")).be.true();
-      should(article.isChangeAllowed("categoryEN")).be.true();
-      bddone();
-    });
-    it("should allow editing if nothing is closed / exported", function(bddone) {
-      const blog = blogModule.create({ name: "blog" });
-      const article =  articleModule.create({ blog: "blog", _blog: blog });
-      should(article.isChangeAllowed("title")).be.true();
-      should(article.isChangeAllowed("predecessor")).be.true();
-      should(article.isChangeAllowed("categoryEN")).be.true();
-      should(article.isChangeAllowed("markdownEN")).be.true();
-      should(article.isChangeAllowed("markdownDE")).be.true();
-      should(article.isChangeAllowed("markdownES")).be.true();
-      bddone();
+    const MAIN_FIELDS = ["title", "blog", "predecessorId", "collection", "categoryEN"];
+    const correctionDE = [{ lang: "DE", reasons: [{ text: "typo", user: "a" }], openedBy: "a", openedAt: "2026-12-01" }];
+    // blog state, article texts, then what may change: the main fields
+    // (all of MAIN_FIELDS) and the texts DE / EN
+    const cases = [
+      { state: "nothing closed", blog: { status: "edit" }, main: true, DE: true, EN: true },
+      { state: "EN exported", blog: { status: "edit", exportedEN: true }, main: false, DE: true, EN: false },
+      { state: "EN closed", blog: { status: "edit", closeEN: true }, main: false, DE: true, EN: false },
+      { state: "blog closed", blog: { status: "closed" }, main: false, DE: false, EN: false },
+      { state: "blog closed, DE reopened for a correction", blog: { status: "closed", corrections: correctionDE }, main: true, DE: true, EN: false },
+      // "no translation" in the closed language does not lock the main fields
+      { state: "EN closed, article has no translation in EN", blog: { status: "edit", closeEN: true }, article: { markdownEN: "no translation" }, main: true, DE: true, EN: false }
+    ];
+    for (const c of cases) {
+      it(`should lock what a blog with ${c.state} does not allow`, function() {
+        const blog = blogModule.create(Object.assign({ name: "blog" }, c.blog));
+        const article = articleModule.create(Object.assign({ blog: "blog", _blog: blog }, c.article));
+        const allowed = {};
+        for (const field of [...MAIN_FIELDS, "markdownDE", "markdownEN"]) allowed[field] = article.isChangeAllowed(field);
+        const expected = { markdownDE: c.DE, markdownEN: c.EN };
+        for (const field of MAIN_FIELDS) expected[field] = c.main;
+        should(allowed).eql(expected);
+      });
+    }
+    it("should allow everything for an article without blog record (special blogs)", function() {
+      const article = articleModule.create({ blog: "Future", _blog: null });
+      for (const field of [...MAIN_FIELDS, "markdownDE"]) should(article.isChangeAllowed(field)).be.true(field);
     });
   });
   describe("isMarkdown", function() {
