@@ -54,6 +54,8 @@ block content
   - bloglist = bloglist.concat(layout.listOfOpenBlog)
   - bloglist = bloglist.concat(layout.listOfEditBlog)
   - bloglist = bloglist.concat(layout.listOfReviewBlog)
+  //- closed issues with a language reopened for a correction
+  - if (layout.correctionBlog) bloglist = bloglist.concat(layout.correctionBlog)
   //- comments in guest submissions (questions, deny reasons)
   - if (layout.guestBlog) bloglist = bloglist.concat([layout.guestBlog])
 

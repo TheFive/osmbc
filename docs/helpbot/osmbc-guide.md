@@ -525,6 +525,7 @@ Pencil ("Edit comment") next to **your own** comment → edit → **Update** / *
 
 **Good to know:**
 - Only articles in **open** and **edit** blogs from the menu list, plus the guest submissions (blog Guest): not closed blogs, not an edit blog where your first language is closed, not Future/TBC/Trash.
+- A **closed** blog with a language reopened for a correction (G-9-REOPEN) shows too: comments mentioning `@you`, and mentions of your first or second language (or `@all`) only while that language is in correction. To reach a language team in a closed issue: reopen their language with a reason, then comment `@XX`.
 - **Solved threads never show.**
 - It uses your **desktop** language pair, also on the phone.
 - Menu badges: unread direct mentions, unread mentions of your first and second language.

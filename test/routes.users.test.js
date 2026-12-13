@@ -4,6 +4,7 @@ import nock from "nock";
 import config from "../config.js";
 import HttpStatus from "http-status-codes";
 import userModule from "../model/user.js";
+import blogModule from "../model/blog.js";
 import testutil from "./testutil.js";
 import logModule from "../model/logModule.js";
 import initialiseModules from "../util/initialise.js";
@@ -47,6 +48,25 @@ describe("router/user", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
       body.data.should.containEql("<h2>Inbox Direct Mention:</h2>");
+    });
+    it("should show language mentions of a closed blog while the language is reopened for a correction", async function () {
+      await new Promise((resolve, reject) => testutil.importData({
+        user: [{ OSMUser: "TheFive", access: "full", langArray: ["FR", "EN"] }],
+        blog: [{ name: "WN3", status: "closed", closeDE: true, closeFR: true }],
+        article: [{
+          blog: "WN3",
+          title: "Town name in Paris",
+          commentStatus: "open",
+          commentList: [{ user: "x", timestamp: "2026-12-13T10:00:00.000Z", text: "@FR please fix the town name" }]
+        }]
+      }, (err) => err ? reject(err) : resolve()));
+      const blog = await blogModule.findOne({ name: "WN3" });
+      await new Promise((resolve, reject) => blog.reopenLanguage("FR", { OSMUser: "TestUser" }, "wrong town name", (err) => err ? reject(err) : resolve()));
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TheFive", password: "TheFive" });
+      const body = await client.get(url);
+      body.data.should.containEql("FR mentions: 1");
+      body.data.should.containEql("Town name in Paris");
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({

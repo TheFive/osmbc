@@ -201,6 +201,50 @@ describe("model/navbarBlogs", function() {
       should(blogs.tbc.mentionsFor(userModule.create({ OSMUser: "other" })).tbcOwnArticleNumber).eql(0);
     });
 
+    describe("closed blog with a language reopened for a correction (inbox)", function() {
+      const comment = (text) => ({ commentStatus: "open", commentList: [{ user: "x", timestamp: "2026-12-13T10:00:00.000Z", text: text }] });
+      beforeEach(async function () {
+        const blog = await blogModule.createNewBlog(testUser, { name: "WN3", status: "closed", closeDE: true, closeEN: true, closeFR: true }, true);
+        await articleModule.createNewArticle({ blog: "WN3", ...comment("@FR please fix the name") });
+        await articleModule.createNewArticle({ blog: "WN3", ...comment("@DE old question") });
+        await articleModule.createNewArticle({ blog: "WN3", ...comment("@reader can you check?") });
+        await new Promise((resolve, reject) => blog.reopenLanguage("FR", { OSMUser: "user" }, "wrong town name", (err) => err ? reject(err) : resolve()));
+        navbarBlogs.invalidate();
+      });
+
+      it("should list the closed blog among the correction blogs", async function () {
+        const blogs = await getNavbarBlogs();
+        should(names(blogs.correction)).eql(["WN3"]);
+      });
+
+      it("should give the language team of the correction its language mentions", async function () {
+        const blogs = await getNavbarBlogs();
+        const frEditor = userModule.create({ OSMUser: "anna", langArray: ["FR", "EN"] });
+        const mentions = blogs.correction[0].correctionMentionsFor(frEditor);
+        should(mentions.mainLangMention.length).eql(1);
+        should(mentions.mainLangMention[0].commentList[0].text).eql("@FR please fix the name");
+        should(mentions.userMention.length).eql(0);
+      });
+
+      it("should count the second language only while it is in correction", async function () {
+        const blogs = await getNavbarBlogs();
+        const enEditor = userModule.create({ OSMUser: "ben", langArray: ["EN", "FR"] });
+        const mentions = blogs.correction[0].correctionMentionsFor(enEditor);
+        should(mentions.mainLangMention.length).eql(0);
+        should(mentions.secondLangMention.length).eql(1);
+      });
+
+      it("should leave out mentions of closed languages but keep direct mentions", async function () {
+        const blogs = await getNavbarBlogs();
+        const reader = userModule.create({ OSMUser: "reader", langArray: ["DE", "EN"] });
+        const mentions = blogs.correction[0].correctionMentionsFor(reader);
+        should(mentions.mainLangMention.length).eql(0);
+        should(mentions.secondLangMention.length).eql(0);
+        should(mentions.userMention.length).eql(1);
+        should(mentions.userMention[0].commentList[0].text).eql("@reader can you check?");
+      });
+    });
+
     it("should return new lists for every call, not change the shared blog", async function () {
       const reader = userModule.create({ OSMUser: "reader", langArray: ["DE", "EN"] });
       const blogs = await getNavbarBlogs();
