@@ -255,8 +255,14 @@ it is due instead at the first time with that weekday and hour after
 `endDate`. `weekday` is `SUN`…`SAT` or 0–6, and `hour`/`minute` default
 to 12:00. The time is calculated in the timezone of the server process.
 An invalid value makes the rule fall back to `delayDays`. Without a
-`recheck` a rule acts only within one hour after its due time, so a blog
-whose window was missed (e.g. server down) is not processed later.
+`recheck` a rule acts at every sweep within one hour after its due time
+(with `scheduleCron: "*/15 * * * *"` and due time 12:00: at 12:00, 12:15,
+12:30, 12:45 and 13:00), so a language that gets ready in that hour is
+handled at the next sweep, and a blog whose window was missed (e.g.
+server down) is not processed later. The admin preview and the help bot
+show this window per blog, taken from the configuration (for a
+`scheduleCron` that is no simple `*/N` interval: "at every scheduler
+run").
 
 **Recheck** (Auto Review Start and Auto Language Close). With
 `recheck: { everyMinutes, until }` the rule checks the blog again from

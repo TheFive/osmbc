@@ -193,18 +193,19 @@ The blog page shows: unsolved comments "N(*)", a progress bar (written / machine
 ### G-1-AUTO — What OSMBC does automatically
 **Goal:** "When will DeepL fill my texts, when does review start, when is my language closed?"
 **Who:** full users.
-**Steps:** start page **Next Automatic Action** (one line) → admin page (desktop), table "Upcoming automatic actions": per step the blog, time, rechecks, and per language why it waits ("waiting: XX (3 not written)", "1 review: XX", "blocked XX: …").
+**Steps:** start page **Next Automatic Action** (one line) → admin page (desktop), table "Upcoming automatic actions": per step the blog, time, its check window ("then every 15 min until 13:00"), and per language why it waits ("waiting: XX (3 not written)", "1 review: XX", "blocked XX: …").
 
 The five steps (each one only if your installation switched it on; times and numbers are set by the admins):
 - **Auto Edit**: when collecting ends, the open blog goes to edit and the next blog is created.
 - **Auto Translate**: empty texts of active languages get a DeepL translation, once per blog and language (G-5-AUTOCHECK).
-- **Auto Review Start**: starts the review of a language once every article is written, then rechecks hourly (G-8-UNDOAUTOREVIEW).
-- **Auto Close**: closes a language with enough reviews by different people (default 2) if nothing blocks it (G-9-AUTOCLOSE).
+- **Auto Review Start**: starts the review of a language once every article is written, checked again until the end of its window (G-8-UNDOAUTOREVIEW).
+- **Auto Close**: closes a language with enough reviews by different people (default 2) if nothing blocks it, checked again until the end of its window (G-9-AUTOCLOSE).
 - **Auto Blog Close**: closes an old blog once newer blogs are in edit and every active language is closed or idle (G-9-UNDOAUTO).
 
 **Good to know:**
 - Automatic steps act under their own names: `autoclose` (Auto Edit), `autotranslate`, `autoreview-start`, `autoclose-review` (Auto Close), `autoclose-blog`; DeepL in article histories: `deeplPro API Call`.
 - "Automatic transitions are switched off" on the admin page = nothing automatic happens on this installation.
+- **Check window:** a step does not act only at its time, it checks again until the end of a window and acts once a language is ready. Without a recheck the window is one hour, checked at every scheduler run (e.g. every 15 min); with a recheck as the admins set it (e.g. hourly until 24:00). Example: time 12:00, checks every 15 min, second review at 12:20 → closed at 12:30. After the window ends nothing happens automatically for that blog: do the step by hand. Window and number of reviews of your installation: admin page, or the asker context.
 
 ### G-1-BLOGLIST — See all blogs, close an old one
 **Goal:** "Which issues are still open?"
@@ -562,7 +563,7 @@ Article page → table **History** at the bottom (user, what, inserted/removed t
 **Who:** full users.
 **Steps:** **[Edit Blog Detail]** → your language row → **Delete Review** → confirm.
 
-**Good to know:** Auto Review Start starts a language once every article is written (text or `no translation`; machine texts count; `-- no category yet --` does not). It rechecks hourly, so **empty the article you still work on**, else it starts again. Or ask the admins to switch it off for your language.
+**Good to know:** Auto Review Start starts a language once every article is written (text or `no translation`; machine texts count; `-- no category yet --` does not). It checks again until the end of its window (G-1-AUTO), so **empty the article you still work on**, else it starts again. Or ask the admins to switch it off for your language.
 
 ### G-8-REVIEW — Do my personal review
 **Goal:** "I want to proofread my language and say what I did."
@@ -630,7 +631,7 @@ The message does not name the articles.
 ### G-9-AUTOCLOSE — "Auto Close could not close …"
 **Goal:** "Why was my reviewed language not closed?"
 **Who:** full users.
-**Steps:** read the yellow box on the blog page (same reasons as G-9-BLOCKED) → fix → the next hourly check (or **Close**) closes it.
+**Steps:** read the yellow box on the blog page (same reasons as G-9-BLOCKED) → fix → the next check in the window (G-1-AUTO) closes it; after the window ended: **Close** by hand.
 
 **Good to know:** the box appears only when Auto Close is due, the language has enough reviews and something blocks it; the language channel gets one message. **Too few reviews shows nothing** outside the admin page ("1 review: XX"). Exported languages are left to the team.
 
@@ -720,7 +721,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-23 — Why is there Close but no "ready for review" (or the reverse)?** Close appears only after the review started; "ready for review" only before. So you see one or the other. Domain.
 
-**W-24 — Why was my language not closed automatically?** Too few reviews by different people (shown only on the admin page), something blocks it (yellow box), it is exported (left to the team), Auto Close is off, or the check failed. Fix: the team (second review, fix the problem) or close by hand. Domain / config.
+**W-24 — Why was my language not closed automatically?** Too few reviews by different people (shown only on the admin page), something blocks it (yellow box), it got ready only after the end of the check window (G-1-AUTO), it is exported (left to the team), Auto Close is off, or the check failed. Fix: the team (second review, fix the problem) or close by hand. Domain / config.
 
 **W-25 — Why did the review not start automatically, or start too early?** Not started: an article is unwritten, machine texts are not accepted on your installation, the step is off, or it failed (e.g. osmcal down). Too early: every article counted as written, including unchecked machine texts. Fix: the team; Delete Review (G-8-UNDOAUTOREVIEW). Domain / config.
 

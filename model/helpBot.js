@@ -133,6 +133,12 @@ function nextActions() {
   return new Promise((resolve, reject) => getNextActions((err, result) => err ? reject(err) : resolve(result)));
 }
 
+/**
+ * A time as the bot reads it, e.g. "Sun 20 Dec, 12:00".
+ * @param {number} ts time in ms
+ * @param {string} timezone IANA timezone of the server process
+ * @returns {string} weekday, day, month, hour and minute
+ */
 function formatTime(ts, timezone) {
   return new Date(ts).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: timezone });
 }
@@ -149,10 +155,23 @@ async function automaticSteps() {
   const off = Object.keys(ruleText).filter((rule) => next.switchedOn && next.switchedOn[rule] === false);
   if (off.length > 0) lines.push("Switched off on this installation (the team does these by hand): " + off.map((rule) => ruleText[rule]).join("; "));
   if (next.actions.length === 0) lines.push("Next automatic steps: none planned");
+  if (next.switchedOn && next.switchedOn.close) {
+    lines.push("Auto Close needs " + next.minReviews + " review(s) by different people per language");
+  }
   for (const action of next.actions) {
-    lines.push("Next automatic step: " + (ruleText[action.rule] ?? action.rule) + " for " + action.name + " at " + formatTime(action.ts, next.timezone));
+    lines.push("Next automatic step: " + (ruleText[action.rule] ?? action.rule) + " for " + action.name + " at " +
+      formatTime(action.ts, next.timezone) + windowText(action, next.timezone));
   }
   return lines;
+}
+
+// "checked every 15 min until …": a rule acts at every check in its window,
+// so a language that gets ready in between is handled at the next check
+function windowText(action, timezone) {
+  if (!action.untilTs) return "";
+  const every = action.everyMinutes ? "every " + action.everyMinutes + " min" : "at every scheduler run";
+  return ", checked again " + every + " until " + formatTime(action.untilTs, timezone) +
+    " (a language that gets ready in between is handled at the next check, nothing happens after the end)";
 }
 
 function openBlogs() {
@@ -320,6 +339,7 @@ const helpBot = {
     setWikiStore: setWikiStore,
     wikiPagesFor: wikiPagesFor,
     askerContext: askerContext,
+    formatTime: formatTime,
     checkInput: checkInput,
     readableError: readableError
   }
