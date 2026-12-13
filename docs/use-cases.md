@@ -32,7 +32,8 @@ other areas and rules keep the format of the second pass for now.
   Editors' comment field on a waiting guest submission starts with
   "@guest " (ART-08.E8).
 - **Corrected (old text was wrong):** R-LOCK said unpublish reason and
-  reference follow the text rule — they are never locked (R-LOCK.11).
+  reference follow the text rule — they were never locked. Since
+  `fix/article-input-checks` they lock with the main fields (R-LOCK.11).
   ART-05 said predecessor options are disabled when *their own*
   predecessor is locked — all other options are disabled when the
   article's predecessor is locked. ART-14 said "shorter than 10
@@ -168,11 +169,12 @@ title, collection, texts and the blog select):
   also not a comment typed before **Save**. A locked field sent with its
   unchanged value is ignored, not refused. **Decided in:** model
   `Article.setAndSave`, `Article.reviewChanges`.
-- **R-LOCK.11** — any state. **Result:** unpublish reason and reference
-  can always be changed (`isChangeAllowed` locks no field outside the two
-  groups above), comments can always be written and edited, votes always
-  set. **Decided in:** model `Article.isChangeAllowed` (default branch),
-  `addCommentFunction`, `setVote`.
+- **R-LOCK.11** — the main fields are locked (R-LOCK.2–.4). **Result:**
+  unpublish reason and reference are locked with them: the reference is
+  read-only, the reason offers only its current value; a save anyway:
+  R-LOCK.10 (409). Comments can always be written and edited, votes
+  always set. **Decided in:** model `Article.isChangeAllowed`, view
+  `article.pug`; `addCommentFunction`, `setVote`.
 
 Way out of a lock: a full user reopens the language with a reason
 (BLOG-12, it becomes a correction), changes the article and closes the
@@ -303,11 +305,11 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | ID | Goal (in the user's words) | Role | Frequency | Refusal cases |
 |----|----------------------------|------|-----------|---------------|
 | ART-01 | Open an article and see where it stands | full, guest | per article (very high) | 7 |
-| ART-02 | Write or fix the text in my language and save it | full (guest: GST-05) | per article × language (very high) | 11 |
+| ART-02 | Write or fix the text in my language and save it | full (guest: GST-05) | per article × language (very high) | 12 |
 | ART-03 | Translate an article with a translation service | full | per article × language (very high) | 6 |
 | ART-04 | Turn a link into a markdown link | full, guest | per article (high) | 3 |
-| ART-05 | Move an article to another blog/category or set its position | full | per issue, several | 7 |
-| ART-06 | Unpublish an article with a reason | full | per issue, a few | 5 |
+| ART-05 | Move an article to another blog/category or set its position | full | per issue, several | 10 |
+| ART-06 | Unpublish an article with a reason | full | per issue, a few | 6 |
 | ART-07 | Mark the remaining languages as "no translation" | full | per issue, several | 7 |
 | ART-08 | Comment, mention someone or a team, solve a thread | full, guest | per issue, many | 8 |
 | ART-09 | Edit my own comment / mark comments as read | full, guest | weekly | 6 |
@@ -319,7 +321,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | ART-15 | Throw away my unsaved changes | full, guest | rare | 2 |
 | ART-16 | See who changed what in an article | full | rare | 3 |
 | ART-17 | Run the German text analysis | full, guest (DE) | rare | 1 |
-| ART-18 | Let Claude write a first draft of an empty text | visibleFor (full, guest) | per article, often where enabled | 8 |
+| ART-18 | Let Claude write a first draft of an empty text | visibleFor (full, guest) | per article, often where enabled | 9 |
 | ART-19 | Edit the lead picture article | full | per issue, once | 5 |
 | ART-20 | Save although someone else changed the article | full, guest | rare | 3 |
 | ART-21 | Find out why I can't change a text, the category or the blog | full, guest | per issue, some | 5 |
@@ -510,6 +512,11 @@ case.
     setAndSave is unsupported". **Decided in:** model `Article.setAndSave`.
   - `ART-02.E11` — **When:** a guest's save changes a field other than
     title, collection or a text. **Result:** R-GUEST.5 (403).
+  - `ART-02.E12` — **When:** a hand-made save, inline save
+    (`setMarkdown/:lang`), review (`reviewChange/:lang`) or blog sync sends
+    a text for a language that is not configured. **Result:** 400
+    "Unknown language >XX<", nothing saved or logged. **Decided in:** model
+    `Article.setAndSave`, `reviewChanges` (`checkMarkdownLanguages`).
 - **Screens and controls:** `+saveButton` / `+cancelButton` in
   `.col-md-7.text-end.d-none.d-lg-block`, `.markdownEdit`,
   `.markdownMessage`, `#<field>_unsaved`, hidden `#addCommentOnSave`,
@@ -637,6 +644,23 @@ case.
     `-- no category yet --` until a category is chosen.
   - `ART-05.E7` — **When:** a guest. **Result:** no fields (R-GUEST.7); a
     hand-made change: R-GUEST.5 (403).
+  - `ART-05.E8` — **When:** a hand-made save moves the article to a blog
+    the list does not offer. **Result:** closed or trashed blog: 409 "Blog
+    WNxxx is closed, articles can not be moved there."; the guest blog: 409
+    "Articles can not be moved into the guest submissions."; a name that is
+    no blog: 400 "Unknown blog >name<.". `Future`, `TBC` and `Trash` (ART-06)
+    are accepted. An edit blog in which my first language is closed is not
+    offered (R-BLOGFIELD.4) but accepted. **Decided in:** model
+    `Article.setAndSave` (`checkBlogTarget`).
+  - `ART-05.E9` — **When:** a hand-made save sets a category that is not
+    in the blog's category list (the global list for `Future`/`TBC`).
+    **Result:** 400 "Unknown category >name<.". A category no longer in the
+    list stays as it is when other fields are saved. **Decided in:** model
+    (`checkCategory`).
+  - `ART-05.E10` — **When:** a hand-made save sets a predecessor that is
+    not "None" (empty), "First" (`0`) or another article of the same blog.
+    **Result:** 400 "Unknown predecessor >id<.". **Decided in:** model
+    (`checkPredecessor`).
 - **Screens and controls:** `+blogSelector`, `#categoryEN`,
   `#predecessorId`; blog lists from `routes/layout.js`.
 - **Mobile:** native selects; Save in the save bar.
@@ -667,10 +691,13 @@ case.
   - `ART-06.E3` — **When:** the category is locked. **Result:**
     `--unpublished--` can't be chosen (R-LOCK.9).
   - `ART-06.E4` — **When:** the article is already unpublished.
-    **Result:** reason and reference stay changeable in every state
-    (R-LOCK.11).
+    **Result:** reason and reference stay changeable until the main fields
+    are locked (R-LOCK.11).
   - `ART-06.E5` — **When:** a guest. **Result:** no category field; a
     hand-made change: R-GUEST.5 (403).
+  - `ART-06.E6` — **When:** a hand-made save sets a reason that is not one
+    of the five in the list. **Result:** 400 "Unknown reason >text<.".
+    **Decided in:** model (`checkUnpublishReason`).
 - **Screens and controls:** `#unpublishReasonRow`, `#unpublishReason`,
   `#unpublishReference`, `showHideUnpublishReason()`,
   `checkUnpublishReason()`. Test: `test/uc.article/uc.article.unpublish.test.js`.
@@ -1004,6 +1031,10 @@ case.
   - `ART-18.E8` — **When:** a guest in `visibleFor`. **Result:** works on
     articles open to them (R-GUEST.1/.2), without the issue as context.
     **Decided in:** model `issueContext`.
+  - `ART-18.E9` — **When:** a hand-made request for a language whose text
+    is not empty in the database. **Result:** 409 "Markdown XX is not
+    empty, a draft only fills an empty text.", Claude is not asked.
+    **Decided in:** model `firstDraft.draftIntoArticle`.
 - **Screens and controls:** `firstDraftMenu`, `.firstDraftItem`,
   `article_view.js` `firstDraft()` → `POST /article/:id/firstdraft/:lang`.
 - **Mobile:** buttons **First Draft <url>** above the empty field.

@@ -1037,7 +1037,7 @@ function applyBlogSync(req, res, next) {
     articleModule.find({ blog: blog.name }, function(err, articles) {
       if (err) return cb(err);
       async.eachSeries(articles, function(article, cbEach) {
-        article.setAndSave(migrationUser, { categoryEN: UNPUBLISHED, unpublishReason: REPLACE_UNPUBLISH_REASON, version: article.version }, function(err) {
+        article.setAndSaveFromSync(migrationUser, { categoryEN: UNPUBLISHED, unpublishReason: REPLACE_UNPUBLISH_REASON, version: article.version }, function(err) {
           if (err) {
             result.errors.push({ id: article.id, error: "trash(unpublish): " + err.message });
             return cbEach();
@@ -1047,7 +1047,7 @@ function applyBlogSync(req, res, next) {
               result.errors.push({ id: article.id, error: "trash(reload): " + err.message });
               return cbEach();
             }
-            reloaded.setAndSave(migrationUser, { blog: "Trash", unpublishReason: REPLACE_UNPUBLISH_REASON, version: reloaded.version }, function(err) {
+            reloaded.setAndSaveFromSync(migrationUser, { blog: "Trash", unpublishReason: REPLACE_UNPUBLISH_REASON, version: reloaded.version }, function(err) {
               if (err) {
                 result.errors.push({ id: article.id, error: "trash(move): " + err.message });
               } else {
@@ -1103,7 +1103,7 @@ function applyBlogSync(req, res, next) {
         if (err) return cbEach(err);
         fields.version = article.version;
         fields.firstCollector = SYNTHETIC_MIGRATION_USER_NAME;
-        article.setAndSave(migrationUser, fields, function(err) {
+        article.setAndSaveFromSync(migrationUser, fields, function(err) {
           if (err) {
             result.errors.push({ localId: item.localId, error: err.message });
             return cbEach();
@@ -1127,7 +1127,7 @@ function applyBlogSync(req, res, next) {
         : wantedPredecessorId; // already a shared/pre-existing id, no remap needed
       articleModule.findById(createdId, function(err, article) {
         if (err) return cbEach(err);
-        article.setAndSave(migrationUser, { predecessorId: remotePredecessorId, old: { predecessorId: article.predecessorId || "" } }, function(err) {
+        article.setAndSaveFromSync(migrationUser, { predecessorId: remotePredecessorId, old: { predecessorId: article.predecessorId || "" } }, function(err) {
           if (err) result.errors.push({ localId: item.localId, error: err.message });
           cbEach();
         });
@@ -1151,7 +1151,7 @@ function applyBlogSync(req, res, next) {
           result.errors.push({ id: item.id, error: "Article not found" });
           return cbEach();
         }
-        article.setAndSave(migrationUser, { ...item.changes, old: item.old }, function(err) {
+        article.setAndSaveFromSync(migrationUser, { ...item.changes, old: item.old }, function(err) {
           if (err) {
             if (err.status === CONFLICT) {
               result.conflicts.push({ id: item.id, error: err.message, detail: err.detail });

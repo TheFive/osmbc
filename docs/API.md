@@ -149,7 +149,7 @@ for bookmarklets.
 | `OSMUser` | one of `OSMUser`/`email` | Existing OSMBC user name to attribute the collection to. |
 | `email` | one of `OSMUser`/`email` | Alternative to `OSMUser`; resolved to a user via `email`. |
 | `title` | no | Article title. Auto-fetched from the first URL in `collection` if omitted (falls back to `"NOT GIVEN"` if no URL is found). |
-| `categoryEN` | no | Defaults to `"-- no category yet --"`. |
+| `categoryEN` | no | Defaults to `"-- no category yet --"`. Must be a category of the global category list (`categorytranslation`), else `400`. |
 | `markdown{LANG}` | no | Per-language markdown body, e.g. `markdownDE`, `markdownEN` (one field per configured language). |
 | `markdown` | no | Un-suffixed markdown; assigned to the resolved user's own language. |
 

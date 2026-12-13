@@ -11,7 +11,7 @@ import util from "../util/util.js";
 import { fetchExternalPage } from "../util/externalPage.js";
 import DraftContextRenderer, { DRAFT_MARKER, PLACEHOLDER_PREFIX } from "../render/DraftContextRenderer.js";
 import { CLAUDE_AI } from "./serviceUsers.js";
-import { BAD_REQUEST } from "http-status-codes";
+import { BAD_REQUEST, CONFLICT } from "http-status-codes";
 import { UNPUBLISHED } from "./specialCategories.js";
 import { isVisibleForValue } from "../util/visibleFor.js";
 
@@ -259,11 +259,15 @@ const claudeUser = { OSMUser: CLAUDE_AI };
 async function draftIntoArticle(user, article, options) {
   debug("draftIntoArticle %s %s", article.id, options.lang);
   checkLanguage(options.lang);
+  const field = "markdown" + options.lang;
+  // a draft fills an empty text only; it never replaces what someone wrote
+  if (typeof article[field] === "string" && article[field].trim() !== "") {
+    throw Object.assign(new Error("Markdown " + options.lang + " is not empty, a draft only fills an empty text."), { status: CONFLICT });
+  }
   const urls = (typeof article.collection === "string") ? util.getAllURL(article.collection) : [];
   if (!urls.includes(options.url)) throw badRequest("The url is not in the collection of the article");
   const context = await issueContext(user, options.lang, article.blog, article.id);
   const markdown = await createDraft({ lang: options.lang, url: options.url, context: context });
-  const field = "markdown" + options.lang;
   await saveArticle(article, claudeUser, { [field]: markdown, old: { [field]: options.old ?? "" } });
   return article[field];
 }

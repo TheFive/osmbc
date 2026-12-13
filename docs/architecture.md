@@ -215,6 +215,13 @@ can be stopped for every caller, even where today's UI never sends it.
   error handler in `app.js` turns `err.status` into the HTTP status, so a
   route only needs code of its own when the UI must show the message
   differently (e.g. the 409 text for the close button).
+* **Values the page offers as a choice are checked too** — a select is
+  no check. `Article.setAndSave` accepts only a blog the article may move
+  to, a category of that blog, a predecessor in the same blog, a known
+  unpublish reason and texts of configured languages (only changed fields,
+  so old data stays saveable). The blog sync copies another instance's
+  values and calls `setAndSaveFromSync`, which skips these choices but not
+  version, language and lock checks.
 * **`assert` is for programming errors only** (a wrong type from our own
   code). A value that can come from a request is not one: an `assert`
   there becomes a 500 and hides the real cause.

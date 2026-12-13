@@ -267,6 +267,15 @@ describe("model/firstDraft", function() {
           .be.rejectedWith({ status: 400 });
         should(create.called).be.false();
       });
+      it("[ART-18.E9] should refuse a draft for a text that is not empty", async function() {
+        await new Promise((resolve, reject) => current.setAndSave(full, { markdownEN: "Written by Bob", old: { markdownEN: "" } }, (err) => (err) ? reject(err) : resolve()));
+        const party = await loadParty();
+
+        await should(firstDraft.draftIntoArticle(full, party, { lang: "EN", url: partyUrl, old: "Written by Bob" }))
+          .be.rejectedWith({ status: 409 });
+        should(create.called).be.false();
+        should((await loadParty()).markdownEN).eql("Written by Bob");
+      });
       it("should not overwrite a text changed in the meantime", async function() {
         await new Promise((resolve, reject) => current.setAndSave(full, { markdownEN: "Typed by Bob", old: { markdownEN: "" } }, (err) => (err) ? reject(err) : resolve()));
         nock("https://news.example.org").get("/party").reply(200, page, { "Content-Type": "text/html" });

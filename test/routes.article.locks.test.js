@@ -88,6 +88,14 @@ describe("router/article locks on the page", function() {
     // a closed blog is never offered as a target, only shown as the current one
     should(blogOptions($)).eql({ WN1: "disabled", WN2: "disabled", WN3: "disabled", Future: "disabled", WN4: "selected" });
   });
+  it("[R-LOCK.11] should offer only the current unpublish reason while the main fields are locked", async function() {
+    const locked = await openArticlePage(ARTICLE.enClosed);
+    should(locked("#unpublishReference").attr("readonly")).not.be.undefined();
+    should(locked("#unpublishReason option:not([disabled])").map((i, o) => locked(o).attr("value")).get()).eql([""]);
+    const open = await openArticlePage(ARTICLE.inEdit);
+    should(open("#unpublishReference").attr("readonly")).be.undefined();
+    should(open("#unpublishReason option[disabled]").length).eql(0);
+  });
   it("[R-BLOGFIELD.7] should offer Trash only for an unpublished article", async function() {
     const $ = await openArticlePage(ARTICLE.unpublished);
     should(blogOptions($)).eql({ WN1: "selectable", WN2: "selected", WN3: "selectable", Future: "selectable", Trash: "selectable" });

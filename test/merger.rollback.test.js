@@ -16,7 +16,7 @@ const migrationUser = { OSMUser: SYNTHETIC_MIGRATION_USER_NAME };
 async function writeArticle(articleId, user, data) {
   const blog = await blogModule.findOne({ name: "WN100" });
   await new Promise((resolve, reject) => withReopenedBlog(blog, migrationUser, function(done) {
-    articleModule.findById(articleId, (err, article) => err ? done(err) : article.setAndSave(user, data, done));
+    articleModule.findById(articleId, (err, article) => err ? done(err) : article.setAndSaveFromSync(user, data, done));
   }, (err) => err ? reject(err) : resolve()));
 }
 
@@ -123,7 +123,7 @@ describe("merger/rollback", function() {
       const blog = await blogModule.findOne({ name: "WN100" });
       await new Promise((resolve, reject) => {
         withReopenedBlog(blog, migrationUser, function(done) {
-          article.setAndSave(migrationUser, { markdownDE: "* corrected", categoryEN: "Community", old: { markdownDE: "* original", categoryEN: "Mapping" } }, done);
+          article.setAndSaveFromSync(migrationUser, { markdownDE: "* corrected", categoryEN: "Community", old: { markdownDE: "* original", categoryEN: "Mapping" } }, done);
         }, (err) => (err ? reject(err) : resolve()));
       });
 
@@ -148,11 +148,11 @@ describe("merger/rollback", function() {
     // blog -> "Trash", each a separate setAndSave (see model/article.js).
     function trashLikeReplaceRun(blog, article, cb) {
       withReopenedBlog(blog, migrationUser, function(done) {
-        article.setAndSave(migrationUser, { categoryEN: "--unpublished--", unpublishReason: "superseded by rebuild", version: article.version }, function(err) {
+        article.setAndSaveFromSync(migrationUser, { categoryEN: "--unpublished--", unpublishReason: "superseded by rebuild", version: article.version }, function(err) {
           if (err) return done(err);
           articleModule.findById(article.id, function(err, reloaded) {
             if (err) return done(err);
-            reloaded.setAndSave(migrationUser, { blog: "Trash", unpublishReason: "superseded by rebuild", version: reloaded.version }, done);
+            reloaded.setAndSaveFromSync(migrationUser, { blog: "Trash", unpublishReason: "superseded by rebuild", version: reloaded.version }, done);
           });
         });
       }, cb);
@@ -163,7 +163,7 @@ describe("merger/rollback", function() {
       withReopenedBlog(blog, migrationUser, function(done) {
         articleModule.createNewArticle(function(err, article) {
           if (err) return done(err);
-          article.setAndSave(migrationUser, { ...fields, version: article.version }, function(err) {
+          article.setAndSaveFromSync(migrationUser, { ...fields, version: article.version }, function(err) {
             done(err, article);
           });
         });

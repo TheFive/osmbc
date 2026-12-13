@@ -188,7 +188,7 @@ describe("router/api", function() {
     it("should work more infos", async function () {
       const body = await axios.post(
         baseLink + "/api/collectArticle/testapikey.TBC",
-        { collection: "simple Text with https://www.link.ong/something", email: "simple@test.test", title: "Title", markdownDE: "Hier der erste Text", markdownEN: "Some Text in English", categoryEN: "category given" },
+        { collection: "simple Text with https://www.link.ong/something", email: "simple@test.test", title: "Title", markdownDE: "Hier der erste Text", markdownEN: "Some Text in English", categoryEN: "Mapping" },
         { validateStatus: (status) => true });
 
       should(body.data).eql("Article Collected in TBC.");
@@ -198,7 +198,7 @@ describe("router/api", function() {
         {
           id: "1",
           version: 2,
-          categoryEN: "category given",
+          categoryEN: "Mapping",
           markdownDE: "Hier der erste Text",
           markdownEN: "Some Text in English",
           blog: "TBC",
