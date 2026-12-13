@@ -49,7 +49,7 @@ describe("model/osmcalLoader", function () {
   });
   describe("getEventMD", function () {
     describe("broken API's", function () {
-      it("should handle error in OSMCAL API Call", async function () {
+      it("[Q-REL-03.1] should handle error in OSMCAL API Call", async function () {
         nock("https://osmcal.org")
           .get("/api/v2/events/")
           .replyWithError("something unexpeced happened");
@@ -320,7 +320,7 @@ describe("model/osmcalLoader", function () {
         should(cachedPlace(event(2).location.coords).address.town).eql("T2");
         should(nominatim.isDone()).be.true();
       });
-      it("should stop after Nominatim asks to slow down", async function () {
+      it("[Q-REL-03.2] should stop after Nominatim asks to slow down", async function () {
         const nominatim = nock("https://nominatim.openstreetmap.org");
         nominatim.get(/\/reverse.*/).reply(429, "slow down");
         const more = nock("https://nominatim.openstreetmap.org").get(/\/reverse.*/).reply(200, {});

@@ -74,7 +74,7 @@ describe("model/htmltitle", function() {
     const result = await htmltitle.getTitle("https://www.gesetze-im-internet.de/satdsig/BJNR259000007.html");
     should(result).eql("SatDSiG - Gesetz zum Schutz vor Gefährdung der Sicherheit der Bundesrepublik Deutschland durch das Verbreiten von hochwertigen Erdfernerkundungsdaten");
   });
-  it("should handle timeout", async function() {
+  it("[Q-REL-03.3] should handle timeout", async function() {
     nock("https://www.test.de")
       .get("/testdd")
       .delayConnection(3000)

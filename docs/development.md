@@ -120,6 +120,25 @@ with the next free number, and names it in the tests that check it.
 Areas of the catalogue not yet converted to numbered cases get the text
 change only; converting an area is its own piece of work.
 
+**Quality scenarios and technical tests.** What happens when something
+around the user fails (database down, a notification channel or an
+outside service fails) is described in `docs/quality-scenarios.md`, with
+IDs like `Q-REL-01.2`; tests name them the same way, and
+`coverage:usecases` reads both catalogues. A test that checks a building
+block on its own (parser, helper, config loader) and fits neither
+catalogue carries `[tech]` in its title; whole files of such tests are
+listed in `TECH_FILES` of `tools/use-case-coverage.mjs` (`render.*`,
+`util*`, `config.*`, `model.pgMap`, `model.db` …). Rules per level:
+
+- UI and phone tests (`uc.*`) always name a use case; `[tech]` does not
+  count there.
+- Router and model tests name a use case, a quality scenario, or carry
+  `[tech]`.
+
+`npm run coverage:usecases -- --untagged` lists the tests that do
+neither, per file, and a table per level with assigned / tech /
+untagged. Like the missing IDs, this is a work list, not a gate.
+
 Which level a case belongs on: see "Who may call a route" above and the
 level table in `.claude/agents/test-reviewer.md` — the cheapest level that
 can see the result (model for the rule, router for status and rendered

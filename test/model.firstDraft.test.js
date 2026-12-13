@@ -157,7 +157,7 @@ describe("model/firstDraft", function() {
       should(params.output_config.format).be.undefined();
       should(params.messages[0].content).not.containEql("working title");
     });
-    it("should fail if the page can not be loaded", async function() {
+    it("[Q-REL-03.5] should fail if the page can not be loaded", async function() {
       nock("https://news.example.org").get("/missing").reply(404, "not found");
 
       await should(firstDraft.createDraft({ lang: "EN", url: "https://news.example.org/missing" })).be.rejected();
@@ -167,7 +167,7 @@ describe("model/firstDraft", function() {
       await should(firstDraft.createDraft({ lang: "EN", url: "file:///etc/passwd" })).be.rejectedWith(/Not a valid url/);
       should(create.called).be.false();
     });
-    it("should fail when Claude declines", async function() {
+    it("[Q-REL-03.6] should fail when Claude declines", async function() {
       nock("https://news.example.org").get("/party").reply(200, page, { "Content-Type": "text/html" });
       create.resolves({ stop_reason: "refusal", content: [] });
 

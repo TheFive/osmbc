@@ -1,10 +1,11 @@
 // tools/use-case-coverage.mjs: business test coverage by the case IDs of
-// docs/use-cases.md that tests name in their titles.
+// docs/use-cases.md and docs/quality-scenarios.md that tests name in their
+// titles.
 import should from "should";
-import fs from "node:fs";
-import path from "node:path";
-import config from "../config.js";
-import { parseCatalogue, idsInTitle, levelOfFile, countTests, buildReport, listTests } from "../tools/use-case-coverage.mjs";
+import {
+  parseCatalogue, readCatalogues, idsInTitle, levelOfFile, countTests, buildReport, listTests,
+  isTechnical, sortByAssignment
+} from "../tools/use-case-coverage.mjs";
 
 describe("tools/use-case-coverage", function() {
   it("should read use cases, rules and their numbered cases from the catalogue", function() {
@@ -23,6 +24,7 @@ describe("tools/use-case-coverage", function() {
   it("should take every ID in square brackets from a test title", function() {
     should(idsInTitle("model/article [R-LOCK.3] should lock [ART-02, ART-02.E1] texts")).eql(["R-LOCK.3", "ART-02", "ART-02.E1"]);
     should(idsInTitle("should handle [object Object] and [1] without IDs")).eql([]);
+    should(idsInTitle("[Q-REL-03.10] should not repeat [tech]")).eql(["Q-REL-03.10"]);
   });
   it("should tell the test level from the file name", function() {
     should(levelOfFile("test/model.article.test.js")).eql("model");
@@ -45,10 +47,32 @@ describe("tools/use-case-coverage", function() {
     ]);
     should(report.unknown.map((row) => row.id)).eql(["ART-99"]);
   });
-  it("should find every ID that a test of the suite names in docs/use-cases.md", function() {
+  it("should read quality scenarios with their numbered cases", function() {
+    const catalogue = parseCatalogue([
+      "### Q-REL-01 — The database fails during a request",
+      "  - `Q-REL-01.2` — **Stimulus:** the database is back. **Response:** works again."
+    ].join("\n"));
+    should([...catalogue.keys()]).eql(["Q-REL-01", "Q-REL-01.2"]);
+  });
+  it("should count [tech] and building-block files as technical, UI tests never", function() {
+    should(isTechnical({ fullTitle: "model/pgMap should build a query", file: "test/model.pgMap.test.js" })).be.true();
+    should(isTechnical({ fullTitle: "model/article [tech] should copy", file: "test/model.article.test.js" })).be.true();
+    should(isTechnical({ fullTitle: "model/article should copy", file: "test/model.article.test.js" })).be.false();
+    should(isTechnical({ fullTitle: "uc [tech] should click", file: "test/uc.article/uc.article.test.js" })).be.false();
+  });
+  it("should sort tests into assigned, technical and untagged per level", function() {
+    const result = sortByAssignment([
+      { fullTitle: "a [ART-02] x", file: "test/model.article.test.js" },
+      { fullTitle: "b [tech] y", file: "test/model.article.test.js" },
+      { fullTitle: "c z", file: "test/model.article.test.js" },
+      { fullTitle: "d [tech] click", file: "test/uc.article/uc.article.test.js" }
+    ]);
+    should(result.perLevel).eql({ model: { assigned: 1, tech: 1, untagged: 1 }, ui: { assigned: 0, tech: 0, untagged: 1 } });
+    should(result.untagged.map((test) => test.fullTitle)).eql(["c z", "d [tech] click"]);
+  });
+  it("should find every ID that a test of the suite names in the catalogues", function() {
     this.timeout(60000);
-    const catalogue = parseCatalogue(fs.readFileSync(path.join(config.getDirName(), "docs", "use-cases.md"), "utf8"));
-    const report = buildReport(catalogue, countTests(listTests()));
-    should(report.unknown.map((row) => row.id)).eql([], "IDs named in tests but missing in docs/use-cases.md");
+    const report = buildReport(readCatalogues(), countTests(listTests()));
+    should(report.unknown.map((row) => row.id)).eql([], "IDs named in tests but missing in docs/use-cases.md / docs/quality-scenarios.md");
   });
 });
