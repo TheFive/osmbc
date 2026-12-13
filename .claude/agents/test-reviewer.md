@@ -27,7 +27,7 @@ Read first, before judging anything:
 - `docs/ui-guidelines.md` — phone mode, phone tests through page objects.
 - `coverage-thresholds.json`, `package.json` scripts `test:*`,
   `.mocharc.json`.
-- `docs/mobile/use-cases.md` if it exists (use-case catalogue, IDs like
+- `docs/use-cases.md` if it exists (use-case catalogue, IDs like
   `ART-03`) — the yardstick for completeness of the UI level.
 
 ## The test levels as the project defines them
@@ -79,8 +79,14 @@ Project rules for tests (check them, don't just repeat them):
      project rule) has a success test and its error cases (400/409/403).
    - Access per role on the router level (full / guest / denied / not
      logged in) for every route that changes data.
-   - Each use case of the catalogue: is there a UI test, desktop and
-     phone where the phone flow differs?
+   - Each use case of the catalogue and each of its refusal cases
+     (`ART-02.E1`, `R-LOCK.3`): is there a test on the right level, and
+     does it name the ID in its title? `npm run coverage:usecases --
+     --area <ID prefix>` lists them per level (docs/development.md
+     "Business test coverage"); a case the catalogue lacks is a finding
+     for the catalogue (`use-case-analyst`).
+   - Each use case: is there a UI test, desktop and phone where the phone
+     flow differs?
    - Use coverage output if it exists (`coverage/`), but say what the
      uncovered lines *mean* (which rule is unprotected).
 4. **Right level** — is each check on the cheapest level that can see it?

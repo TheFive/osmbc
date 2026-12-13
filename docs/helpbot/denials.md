@@ -10,7 +10,7 @@ Built from the code of branch `feature/help-bot` (state of `master` after
 
 Use-case IDs (ART-05, BLOG-09 …) and the shared rules R-LOCK, R-BLOGFIELD,
 R-GUEST, R-STATUS, R-MOBILE, R-CONFLICT refer to
-[`docs/mobile/use-cases.md`](../mobile/use-cases.md). Line numbers are
+[`docs/use-cases.md`](../use-cases.md). Line numbers are
 `file:line` in this branch; they drift with every change, so search for
 the quoted code when a number no longer fits.
 

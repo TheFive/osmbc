@@ -1,6 +1,6 @@
 # What the OSMBC user guide must explain (newcomer's view)
 
-Review of the 76 use cases in [`docs/mobile/use-cases.md`](../mobile/use-cases.md)
+Review of the 76 use cases in [`docs/use-cases.md`](../use-cases.md)
 from the point of view of a **new weeklyOSM editor**: what is *not*
 self-explanatory, and so must be in the guide the help bot answers from.
 Inputs: the use cases (state after 4.11.1), the denials catalogue

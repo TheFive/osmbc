@@ -1,10 +1,51 @@
 # OSMBC use-case catalogue
 
 Built from the code only (routes, views, client scripts, models,
-`docs/*.md`, `test/uc.*`), state of `master` at the end of November 2026
-(after 4.11.1). Main reader: whoever writes the user guide / help-bot
-knowledge (`docs/helpbot/`). The mobile notes are kept, but secondary;
-they are **hints**, not verdicts.
+`docs/*.md`, `test/**`). Readers: the user guide / help bot
+(`docs/helpbot/`), the tests (case IDs, see "How to read this") and the
+mobile review. The mobile notes are **hints**, not verdicts. State of the
+code: area **Article** and the rules R-LOCK, R-BLOGFIELD, R-GUEST as of
+`master` mid-December 2026 (after 4.14.0 plus the merged guest and
+article-lock branches); all other areas as of the end of November 2026
+(after 4.11.1).
+
+## Change note (2026-12-13, third pass: Article)
+
+Only the area **Article** and the shared rules **R-LOCK**, **R-BLOGFIELD**
+and **R-GUEST** were checked against the current code and converted to
+the new format (numbered **Refused / exceptions** with case IDs). All
+other areas and rules keep the format of the second pass for now.
+
+- **Checked:** ART-01 … ART-21, R-LOCK, R-BLOGFIELD, R-GUEST.
+- **New format:** every Article use case has **Refused / exceptions**
+  (`ART-nn.En`: when, result, decided in); the three rules have numbered
+  cases (`R-LOCK.n`, `R-BLOGFIELD.n`, `R-GUEST.n`). The overview table has
+  a column with the number of refusal cases.
+- **Changed by the code since the second pass:** a closed blog now locks
+  all texts, except languages reopened for a correction; an open
+  correction lifts the lock of title, collection, blog, category and
+  predecessor (R-LOCK.4/.5). Guest submissions go to the special blog
+  `Guest`; guests change only title, collection and texts, other fields
+  are refused with 403 (R-GUEST.5/.6); guests lost the Translate menu and
+  the Blog / Category fields (R-GUEST.7); guests have their own collect
+  search (R-GUEST.10). Article refusals answer 400/409 instead of 500.
+  Editors' comment field on a waiting guest submission starts with
+  "@guest " (ART-08.E8).
+- **Corrected (old text was wrong):** R-LOCK said unpublish reason and
+  reference follow the text rule — they are never locked (R-LOCK.11).
+  ART-05 said predecessor options are disabled when *their own*
+  predecessor is locked — all other options are disabled when the
+  article's predecessor is locked. ART-14 said "shorter than 10
+  characters" — the calendar is filled when the text has 10 characters or
+  fewer. ART-11 said "up to five other articles" without the exceptions
+  (Upcoming Events / Releases not checked, Trash and unpublished not
+  counted). R-GUEST said guests never see search — they have the collect
+  search.
+- **Added:** **ART-22** "Accept or deny a guest submission" (review list
+  `/article/guest`). No Article use case was removed.
+- **Case IDs:** all `ART-nn.En`, `R-LOCK.n`, `R-BLOGFIELD.n`, `R-GUEST.n`
+  are new; R-LOCK.1–.7 follow the rows of the table test
+  "isChangeAllowed" in `test/model.article.test.js`.
 
 ## Change note (2026-11-28, second pass)
 
@@ -42,6 +83,12 @@ catalogue into a base for a user guide.
   differs in mobile mode (see R-MOBILE).
 - **Rules R-…** below are shared hidden rules that many use cases refer
   to. They answer most "why can't I …?" questions.
+- **Case IDs** (converted areas only): the normal path of a use case has
+  the use case ID (`ART-02`); every refusal or exception has its own ID
+  (`ART-02.E3`), every case of a shared rule too (`R-LOCK.4`). Tests name
+  the case they check in square brackets in the `it()` title, e.g.
+  `it("[ART-02.E3] should refuse …")`. IDs are stable: a case that no
+  longer applies is removed, its number is not reused.
 
 ## Shared rules
 
@@ -61,55 +108,171 @@ catalogue into a base for a user guide.
   blog.
 
 ### R-LOCK — Which article fields are locked (`Article.isChangeAllowed`)
-- **Text of language XX** (`markdownXX`): locked when XX is closed or
-  exported in the article's blog. Other languages stay editable.
-- **Title, blog, category, predecessor (position), collection:** locked as
-  soon as **any** language that has a real text in this article (anything
-  but `no translation`) is closed or exported, **or** the whole blog is
-  `closed`. So one fast team that closed early blocks category or blog
-  changes for everybody.
-- Unpublish reason / reference follow the text rule (default branch).
-- In the UI: locked text fields are read-only, the language badge has a
-  black font ("black font: language closed"), locked selects offer only
-  the current value, title/collection are read-only. A request that tries
-  anyway gets "`<field>` can not be edited. Blog is already exported."
-- Way out: a full user reopens the language (BLOG-12), changes it, closes
-  again.
-- Articles in `Future`, `TBC`, `Trash` (no real blog) are never locked.
+Decided in `model/article.js` `Article.isChangeAllowed`, with
+`Blog.isLanguageLocked` and `Blog.hasOpenCorrection` (`model/blog.js`).
+The article fields fall into three groups:
+- **Text** of language XX (`markdownXX`): locked when XX is closed or
+  exported in the article's blog, **or** the whole blog is closed and XX
+  has no open correction.
+- **Main fields** (title, collection, blog, category, predecessor): locked
+  when **any** language in which this article has a real text (anything
+  but `no translation`) is closed or exported, **or** the blog is closed.
+  This lock does not apply while **any** language of the blog has an open
+  correction (BLOG-12), whatever its blog status. So one fast team that
+  closed early blocks category or blog changes for everybody.
+- **Never locked:** unpublish reason and reference, comments, votes.
+
+Cases (one per state; "main" = the five main fields). The first seven are
+the rows of the table test in `test/model.article.test.js`
+"isChangeAllowed":
+
+- **R-LOCK.1** — nothing closed (blog `open` or `edit`). **Result:** all
+  texts and main fields editable.
+- **R-LOCK.2** — language EN exported, the article has an EN text.
+  **Result:** EN text locked, main fields locked, the other texts
+  editable.
+- **R-LOCK.3** — language EN closed, the article has an EN text.
+  **Result:** as R-LOCK.2.
+- **R-LOCK.4** — blog closed. **Result:** all texts and all main fields
+  locked.
+- **R-LOCK.5** — blog closed, DE reopened for a correction. **Result:** DE
+  text editable, the other texts locked, main fields editable.
+- **R-LOCK.6** — EN closed, the article has `no translation` in EN.
+  **Result:** EN text locked; main fields not locked by EN (editable if no
+  other language locks them).
+- **R-LOCK.7** — article without a blog record: the special blogs
+  `Future`, `TBC`, `Trash`, `Guest`, or a blog name that does not exist.
+  **Result:** nothing locked.
+
+UI and request cases (`test/routes.article.locks.test.js` checks
+title, collection, texts and the blog select):
+
+- **R-LOCK.8** — a text is locked (R-LOCK.2–.6). **Result:** on the article
+  page the text field is read-only and its language badge has a black font
+  ("black font: language closed", also for exported languages and closed
+  blogs); no Translate entry, Translate button, First Draft entry or
+  **(Re)Generate Calendar** for it; it does not count for **no
+  translation to rest**. **Decided in:** views `article_mixin.pug`
+  (`markdownWithPreview`, `articleTranslateMenu`, `mobileTranslateButtons`,
+  `firstDraftMenu`, `noTranslationButton`), `mixins.pug` `languageDisplay`.
+- **R-LOCK.9** — the main fields are locked (R-LOCK.2–.4). **Result:**
+  **Title** and **Collection** read-only; **Blog**: only the current blog
+  is selectable, every other option is disabled; **Category** and
+  **Predecessor**: every option except the current one is disabled.
+  **Decided in:** view `article.pug`, `mixins.pug` `blogSelector`.
+- **R-LOCK.10** — a save changes a locked field anyway (an old page, a
+  form in another tab, a hand-made request; also "Mark Auto Translation
+  OK" and First Draft on a locked text). **Result:** 409 "`<field>` can not
+  be edited. Blog is already exported." on the error page (the text says
+  "exported" for closed languages and closed blogs too); nothing is saved,
+  also not a comment typed before **Save**. A locked field sent with its
+  unchanged value is ignored, not refused. **Decided in:** model
+  `Article.setAndSave`, `Article.reviewChanges`.
+- **R-LOCK.11** — any state. **Result:** unpublish reason and reference
+  can always be changed (`isChangeAllowed` locks no field outside the two
+  groups above), comments can always be written and edited, votes always
+  set. **Decided in:** model `Article.isChangeAllowed` (default branch),
+  `addCommentFunction`, `setVote`.
+
+Way out of a lock: a full user reopens the language with a reason
+(BLOG-12, it becomes a correction), changes the article and closes the
+correction again.
 
 ### R-BLOGFIELD — What the "Blog" field offers (`views/mixins.pug` `blogSelector`)
-In this order:
-1. every `open` blog (no suffix);
-2. full users only: every `edit` blog in which **my first language** has
-   no review yet, suffix "(Edit)";
-3. full users only: every `edit` blog in which my first language is in
-   review and not closed, suffix "(Review XX)" (XX = my first language);
-4. `Future`;
-5. `Trash` — only when the article's **saved** category is
-   `--unpublished--` (the model refuses "Only unpublished articles can be
-   moved to trash." otherwise);
-6. `TBC` — only on instances whose `appName` has one particular legacy
-   value (hard-coded in `blogSelector`); elsewhere TBC is never offered;
-7. the article's current blog, if none of the above contains it (e.g. a
-   closed blog, or an edit blog where my language is closed).
+Only full users see the field (guests: R-GUEST.7). The lists come from
+`routes/layout.js` `navbarDataFor` (the same lists feed the menu bar and
+the Inbox). "My first language" is the first language of the desktop
+language pair (`User.getMainLang`), on phones too. Options appear in the
+order of the cases below.
 
-Consequences: `closed` blogs are never offered, and an `edit` blog in
-which **my first language is already closed** is not offered either
-(lists in `routes/layout.js`; the same lists feed the menu bar and the
-Inbox). On the article page the whole field is read-only for guests and
-when R-LOCK applies. Moving an article into a blog where some languages
-are already closed or exported writes `no translation` into its empty
-texts of those languages (#1133).
+- **R-BLOGFIELD.1** — blog with status `open`. **Result:** offered, no
+  suffix.
+- **R-BLOGFIELD.2** — blog in `edit`, my first language has no review
+  entry yet. **Result:** offered with the suffix "(Edit)". The rule only
+  looks at the review entry: a language closed without one still shows the
+  blog here.
+- **R-BLOGFIELD.3** — blog in `edit`, review of my first language started
+  and not closed. **Result:** offered with the suffix "(Review XX)", XX =
+  my first language.
+- **R-BLOGFIELD.4** — blog in `edit`, my first language reviewed and
+  closed. **Result:** not offered.
+- **R-BLOGFIELD.5** — blog `closed` (also with an open correction) or in
+  `trash`. **Result:** never offered as a target.
+- **R-BLOGFIELD.6** — `Future`. **Result:** always offered.
+- **R-BLOGFIELD.7** — `Trash`. **Result:** offered only when the article's
+  **saved** category is `--unpublished--`. A request that moves another
+  article to Trash: 409 "Only unpublished articles can be moved to
+  trash."; a move to Trash with no reason stored or sent: 400 "Missing
+  reason for unpublishing article." (the page stops earlier at the reason
+  field, ART-06). **Decided in:** view `blogSelector`, model
+  `Article.setAndSave`.
+- **R-BLOGFIELD.8** — `TBC`. **Result:** offered only on instances whose
+  `appName` has one particular legacy value (hard-coded in
+  `blogSelector`); elsewhere never.
+- **R-BLOGFIELD.9** — `Guest`. **Result:** never offered as a target;
+  guest submissions are moved by ART-22. An editor who opens a guest
+  submission sees `Guest` as the current blog (R-BLOGFIELD.10).
+- **R-BLOGFIELD.10** — the article's current blog is in none of the lists
+  above (a closed blog, an edit blog where my first language is closed,
+  `Guest`, `Trash` …). **Result:** added at the end and selected.
+- **R-BLOGFIELD.11** — the main fields are locked (R-LOCK.9). **Result:**
+  all options except the current blog are disabled.
+- **R-BLOGFIELD.12** — the target blog has languages that are already
+  closed or exported. **Result:** on the move the article's empty texts in
+  those languages become `no translation` (#1133). **Decided in:** model
+  `addNoTranslationForClosedLanguages` (`Article.setAndSave`).
 
-### R-GUEST — What a guest may open
-- Guests see only articles they collected themselves (`firstCollector`)
-  or in which a comment mentions them (`@name`, `Article.isOpenForGuest`).
-  Anything else: "This article is not allowed for guests" (403).
-- Guests never see blog pages, lists, history, search, user lists or the
-  admin page (all `full` only). Another user's profile: "Not allowed for
-  guests."
-- In comments guests see only their own comments and those mentioning
-  them; the Inbox shows them only direct mentions.
+### R-GUEST — What a guest may open and change
+Every new OSM login is a guest (GST-01). Decided in `routes/article.js`
+`requireOpenForGuest` (`Article.isOpenForGuest`), `auth.checkRole` and
+model `applyGuestRules`.
+
+- **R-GUEST.1** — the guest collected the article (`firstCollector`).
+  **Result:** may open it, comment, and change what R-GUEST.5 allows.
+- **R-GUEST.2** — a comment of the article mentions the guest (`@name`,
+  the exact name). **Result:** as R-GUEST.1.
+- **R-GUEST.3** — any other article. **Result:** 403 "This article is not
+  allowed for guests" for the page, the comment area, adding / editing
+  comments, "mark as read", saving and First Draft.
+- **R-GUEST.4** — an article route for full users only (votes, tags,
+  translate, readable text, feature image check, inline text save of the
+  blog views, "Mark Auto Translation OK", "no translation to rest",
+  `POST /article/<id>`, article lists, article search, guest review list,
+  accept / deny) or `POST /tool/getEventTable`. **Result:** 403 "OSM User
+  >name< has not enough access rights".
+- **R-GUEST.5** — a guest saves an article they may open. **Result:** title,
+  collection and the texts of configured languages are saved (R-LOCK
+  applies as for everybody); any other field that would change (blog,
+  category, predecessor, unpublish reason, comment state …): 403 "Guests
+  can not change the `<field>` of an article.", nothing saved. Fields sent
+  with their unchanged value are ignored. **Decided in:** model
+  `applyGuestRules` (`GUEST_EDITABLE_FIELDS`).
+- **R-GUEST.6** — a guest creates an article. **Result:** it goes to the
+  special blog `Guest` with the category `-- no category yet --`, whatever
+  the form sent; it waits for an editor (ART-22).
+- **R-GUEST.7** — the article page for a guest. **Result:** no Blog,
+  Category or Predecessor field (a waiting submission shows the notice
+  "Submitted, waiting for the editors", otherwise the blog name as text),
+  no votes, no "no translation to rest", no Translate menu or buttons, no
+  history, no drag hint; "Submission" instead of "Collection"; First Draft
+  only if `FirstDraftConfig.visibleFor` includes guests. **Decided in:**
+  views `article.pug`, `article_mixin.pug`.
+- **R-GUEST.8** — comments. **Result:** a guest sees only their own
+  comments and those that mention them; the Inbox shows them only comments
+  that mention them. **Decided in:** views `commentArea.pug`, `inbox.pug`.
+- **R-GUEST.9** — blog pages, article lists, the article search
+  (`/article/search`), history, user lists, admin page. **Result:** 403
+  "OSM User >name< has not enough access rights". Another user's profile:
+  "Not allowed for guests."
+- **R-GUEST.10** — a guest searches on the collect page. **Result:** only
+  titles, a link only for articles of R-GUEST.1/.2, and a state ("waiting
+  for the editors", "not taken", or the blog name). **Decided in:** view
+  `collect.pug`.
+- **R-GUEST.11** — a `denied` account, or not logged in. **Result:**
+  denied: 403 "OSM User >name< has no access rights. Please contact …
+  Team to enable your account."; not logged in: redirect to `/login`, back
+  to the requested page after the login. **Decided in:** `routes/auth.js`
+  `ensureAuthenticated`.
 
 ### R-MOBILE — Mobile mode
 - Below 992 px viewport width OSMBC renders a **mobile mode** (cookie
@@ -137,88 +300,91 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 
 ## Overview
 
-| ID | Goal (in the user's words) | Role | Frequency |
-|----|----------------------------|------|-----------|
-| ART-01 | Open an article and see where it stands | full | per article (very high) |
-| ART-02 | Write or fix the text in my language and save it | full | per article × language (very high) |
-| ART-03 | Translate an article with a translation service | full | per article × language (very high) |
-| ART-04 | Turn a link into a markdown link | full | per article (high) |
-| ART-05 | Move an article to another blog/category or set its position | full | per issue, several |
-| ART-06 | Unpublish an article with a reason | full | per issue, a few |
-| ART-07 | Mark the remaining languages as "no translation" | full | per issue, several |
-| ART-08 | Comment, mention someone or a team, solve a thread | full, guest | per issue, many |
-| ART-09 | Edit my own comment / mark comments as read | full, guest | weekly |
-| ART-10 | Vote on an article | full | per issue, several |
-| ART-11 | Check whether the link was already used | full | per article |
-| ART-12 | Read the linked page's text inside OSMBC | full | per article, sometimes |
-| ART-13 | Insert a language flag / emoji | full | per issue, a few |
-| ART-14 | Get the event calendar text | full | per issue × language |
-| ART-15 | Throw away my unsaved changes | full | rare |
-| ART-16 | See who changed what in an article | full | rare |
-| ART-17 | Run the German text analysis | full (DE) | rare |
-| ART-18 | Let Claude write a first draft of an empty text | full, guest (config) | per article, often where enabled |
-| ART-19 | Edit the lead picture article | full | per issue, once |
-| ART-20 | Save although someone else changed the article | full, guest | rare |
-| ART-21 | Find out why I can't change a text, the category or the blog | full | per issue, some |
-| BLOG-01 | Open the current issue and see how far my language is | full | daily during an issue |
-| BLOG-02 | Quickly fix an article in the blog overview | full | per issue, many |
-| BLOG-03 | Read and edit the full text, two languages side by side | full | per issue |
-| BLOG-04 | Change what the blog views show / filter articles | full | weekly |
-| BLOG-05 | Set my language ready for review | full | per issue × language |
-| BLOG-06 | Do my personal review and write the review comment | full | per issue × reviewer |
-| BLOG-07 | Change my review comment | full | per issue, some |
-| BLOG-08 | Correct texts in the Review tab / confirm a machine translation | full | per issue, many |
-| BLOG-09 | Close my language (or confirm it was exported) | full | per issue × language |
-| BLOG-10 | Export / download the issue | full | per issue × language |
-| BLOG-11 | Translate the whole blog in one go | full (config) | per issue |
-| BLOG-12 | Reopen a language, delete its reviews, copy texts from another language | full | rare |
-| BLOG-13 | Edit the blog details (name, dates, status, categories, team) | full | rare |
-| BLOG-14 | Look at the blog statistics | full | rare |
-| BLOG-15 | See all blogs and close a finished one | full | per issue |
-| BLOG-16 | Create a blog by hand | full | rare |
-| BLOG-17 | Sort the TBC list into blogs | full | weekly |
-| BLOG-18 | Find out why my language can't be closed and fix it | full | per issue, some |
-| COL-01 | Collect a new link for the next issue | full | weekly, many |
-| COL-02 | Search existing articles | full | weekly |
-| COL-03 | Work through my inbox | full, guest | daily |
-| COL-04 | Get a list of articles (my empty collections, trash, unwritten …) | full | weekly |
-| COL-05 | See on the start page what needs to be done | full | daily |
-| COL-06 | Collect a link from Mattermost | full | weekly, some |
-| COL-07 | Collect a link with a First Draft | full, guest (config) | weekly, many where enabled |
-| GST-01 | Log in with my OSM account | guest, full | per device / session |
-| GST-02 | Submit a news link as a guest | guest | occasional |
-| GST-03 | See what happened to my submitted links | guest | occasional |
-| GST-04 | Answer a comment on my submission | guest | occasional |
-| GST-05 | Write or correct the text of my submission | guest | occasional |
-| USR-01 | Switch my language pair / language set (desktop) | full, guest | weekly |
-| USR-02 | Change my profile (email, author name, public profile) | full, guest | rare |
-| USR-03 | Try the guest view / log out | full | rare |
-| USR-04 | Look at another editor's profile | full | rare |
-| USR-05 | Find help (Help menu, wiki, version) | full, guest | rare |
-| USR-06 | Choose the language I work in on my phone | full, guest | per device, sometimes |
-| USR-07 | Choose which notifications I get, by mail or Mattermost | full, guest | once, then rare |
-| USR-08 | Confirm my e-mail address | full, guest | once |
-| LINK-01 | Say whether a link that can't be checked exists | full | per issue, some |
-| LINK-02 | Look through all checked links / undo an answer | full | rare |
-| AUTO-01 | See what OSMBC will do automatically next | full | weekly |
-| AUTO-02 | Check the machine translations after Auto Translate | full | per issue × language |
-| AUTO-03 | Undo an automatic review start | full | rare |
-| AUTO-04 | React to "Auto Close could not close …" | full | per issue, some |
-| AUTO-05 | Undo an automatic language close or blog close | full | rare |
-| WIKI-01 | Read and search the wiki | full (config) | weekly |
-| WIKI-02 | Create or edit a wiki page, insert an image | full (config) | weekly, some |
-| WIKI-03 | See a page's history, compare, restore an old version | full (config) | rare |
-| WIKI-04 | Move, rename or delete a wiki page | full (config) | rare |
-| ADM-01 | Check the admin start page | full | weekly |
-| ADM-02 | Edit a configuration (categories, votes, help menu, channels …) | full | rare |
-| ADM-03 | Find users in the user lists | full | rare |
-| ADM-05 | Search the change history | full | rare |
-| ADM-06 | Give someone full access (or block them), handle a renamed OSM user | full | per new editor |
-| ADM-07 | Change the First Draft prompt | full (config) | rare |
+| ID | Goal (in the user's words) | Role | Frequency | Refusal cases |
+|----|----------------------------|------|-----------|---------------|
+| ART-01 | Open an article and see where it stands | full, guest | per article (very high) | 7 |
+| ART-02 | Write or fix the text in my language and save it | full (guest: GST-05) | per article × language (very high) | 11 |
+| ART-03 | Translate an article with a translation service | full | per article × language (very high) | 6 |
+| ART-04 | Turn a link into a markdown link | full, guest | per article (high) | 3 |
+| ART-05 | Move an article to another blog/category or set its position | full | per issue, several | 7 |
+| ART-06 | Unpublish an article with a reason | full | per issue, a few | 5 |
+| ART-07 | Mark the remaining languages as "no translation" | full | per issue, several | 7 |
+| ART-08 | Comment, mention someone or a team, solve a thread | full, guest | per issue, many | 8 |
+| ART-09 | Edit my own comment / mark comments as read | full, guest | weekly | 6 |
+| ART-10 | Vote on an article | full | per issue, several | 4 |
+| ART-11 | Check whether the link was already used | full, guest | per article | 4 |
+| ART-12 | Read the linked page's text inside OSMBC | full | per article, sometimes | 3 |
+| ART-13 | Insert a language flag / emoji | full, guest | per issue, a few | 2 |
+| ART-14 | Get the event calendar text | full | per issue × language | 4 |
+| ART-15 | Throw away my unsaved changes | full, guest | rare | 2 |
+| ART-16 | See who changed what in an article | full | rare | 3 |
+| ART-17 | Run the German text analysis | full, guest (DE) | rare | 1 |
+| ART-18 | Let Claude write a first draft of an empty text | visibleFor (full, guest) | per article, often where enabled | 8 |
+| ART-19 | Edit the lead picture article | full | per issue, once | 5 |
+| ART-20 | Save although someone else changed the article | full, guest | rare | 3 |
+| ART-21 | Find out why I can't change a text, the category or the blog | full, guest | per issue, some | 5 |
+| ART-22 | Accept or deny a guest submission | full | weekly, many | 9 |
+| BLOG-01 | Open the current issue and see how far my language is | full | daily during an issue | – (not converted) |
+| BLOG-02 | Quickly fix an article in the blog overview | full | per issue, many | – (not converted) |
+| BLOG-03 | Read and edit the full text, two languages side by side | full | per issue | – (not converted) |
+| BLOG-04 | Change what the blog views show / filter articles | full | weekly | – (not converted) |
+| BLOG-05 | Set my language ready for review | full | per issue × language | – (not converted) |
+| BLOG-06 | Do my personal review and write the review comment | full | per issue × reviewer | – (not converted) |
+| BLOG-07 | Change my review comment | full | per issue, some | – (not converted) |
+| BLOG-08 | Correct texts in the Review tab / confirm a machine translation | full | per issue, many | – (not converted) |
+| BLOG-09 | Close my language (or confirm it was exported) | full | per issue × language | – (not converted) |
+| BLOG-10 | Export / download the issue | full | per issue × language | – (not converted) |
+| BLOG-11 | Translate the whole blog in one go | full (config) | per issue | – (not converted) |
+| BLOG-12 | Reopen a language, delete its reviews, copy texts from another language | full | rare | – (not converted) |
+| BLOG-13 | Edit the blog details (name, dates, status, categories, team) | full | rare | – (not converted) |
+| BLOG-14 | Look at the blog statistics | full | rare | – (not converted) |
+| BLOG-15 | See all blogs and close a finished one | full | per issue | – (not converted) |
+| BLOG-16 | Create a blog by hand | full | rare | – (not converted) |
+| BLOG-17 | Sort the TBC list into blogs | full | weekly | – (not converted) |
+| BLOG-18 | Find out why my language can't be closed and fix it | full | per issue, some | – (not converted) |
+| COL-01 | Collect a new link for the next issue | full | weekly, many | – (not converted) |
+| COL-02 | Search existing articles | full | weekly | – (not converted) |
+| COL-03 | Work through my inbox | full, guest | daily | – (not converted) |
+| COL-04 | Get a list of articles (my empty collections, trash, unwritten …) | full | weekly | – (not converted) |
+| COL-05 | See on the start page what needs to be done | full | daily | – (not converted) |
+| COL-06 | Collect a link from Mattermost | full | weekly, some | – (not converted) |
+| COL-07 | Collect a link with a First Draft | full, guest (config) | weekly, many where enabled | – (not converted) |
+| GST-01 | Log in with my OSM account | guest, full | per device / session | – (not converted) |
+| GST-02 | Submit a news link as a guest | guest | occasional | – (not converted) |
+| GST-03 | See what happened to my submitted links | guest | occasional | – (not converted) |
+| GST-04 | Answer a comment on my submission | guest | occasional | – (not converted) |
+| GST-05 | Write or correct the text of my submission | guest | occasional | – (not converted) |
+| USR-01 | Switch my language pair / language set (desktop) | full, guest | weekly | – (not converted) |
+| USR-02 | Change my profile (email, author name, public profile) | full, guest | rare | – (not converted) |
+| USR-03 | Try the guest view / log out | full | rare | – (not converted) |
+| USR-04 | Look at another editor's profile | full | rare | – (not converted) |
+| USR-05 | Find help (Help menu, wiki, version) | full, guest | rare | – (not converted) |
+| USR-06 | Choose the language I work in on my phone | full, guest | per device, sometimes | – (not converted) |
+| USR-07 | Choose which notifications I get, by mail or Mattermost | full, guest | once, then rare | – (not converted) |
+| USR-08 | Confirm my e-mail address | full, guest | once | – (not converted) |
+| LINK-01 | Say whether a link that can't be checked exists | full | per issue, some | – (not converted) |
+| LINK-02 | Look through all checked links / undo an answer | full | rare | – (not converted) |
+| AUTO-01 | See what OSMBC will do automatically next | full | weekly | – (not converted) |
+| AUTO-02 | Check the machine translations after Auto Translate | full | per issue × language | – (not converted) |
+| AUTO-03 | Undo an automatic review start | full | rare | – (not converted) |
+| AUTO-04 | React to "Auto Close could not close …" | full | per issue, some | – (not converted) |
+| AUTO-05 | Undo an automatic language close or blog close | full | rare | – (not converted) |
+| WIKI-01 | Read and search the wiki | full (config) | weekly | – (not converted) |
+| WIKI-02 | Create or edit a wiki page, insert an image | full (config) | weekly, some | – (not converted) |
+| WIKI-03 | See a page's history, compare, restore an old version | full (config) | rare | – (not converted) |
+| WIKI-04 | Move, rename or delete a wiki page | full (config) | rare | – (not converted) |
+| ADM-01 | Check the admin start page | full | weekly | – (not converted) |
+| ADM-02 | Edit a configuration (categories, votes, help menu, channels …) | full | rare | – (not converted) |
+| ADM-03 | Find users in the user lists | full | rare | – (not converted) |
+| ADM-05 | Search the change history | full | rare | – (not converted) |
+| ADM-06 | Give someone full access (or block them), handle a renamed OSM user | full | per new editor | – (not converted) |
+| ADM-07 | Change the First Draft prompt | full (config) | rare | – (not converted) |
 
-Counts: Article 21, Blog/Review 18, Collect/Inbox 7, Guest 5,
+Counts: Article 22, Blog/Review 18, Collect/Inbox 7, Guest 5,
 User/Profile 8, Link check 2, Automatic transitions 5, Wiki 4,
-Admin/Config 6 — 76 in total (ADM-04 removed, its number not reused).
+Admin/Config 6 — 77 in total (ADM-04 removed, its number not reused).
+Refusal cases so far (Article only): 113 in the use cases, plus R-LOCK 11,
+R-BLOGFIELD 12, R-GUEST 11.
 
 ---
 
@@ -227,32 +393,61 @@ Admin/Config 6 — 76 in total (ADM-04 removed, its number not reused).
 Main screen: `views/article/article.pug` + `article_mixin.pug`, rendered
 through `article/article_all_column.pug` (`routes/article.js`
 `renderArticleId`). Client logic: `public/javascripts/article_view.js`.
-Comments: `views/article/commentArea.pug`.
+Comments: `views/article/commentArea.pug`. Business rules and refusals:
+`model/article.js`.
+
+**How refusals show on the article page.** **Save** is a normal form post
+(`POST /article/<id>/witholdvalues`): a refusal opens the error page
+"OSMBC Error" with the message, the status and the buttons **OSMBC Home**,
+**Go Back**, **logout**; OSMBC keeps no typed text, only the browser's
+back button may still have it. Comments, votes, "mark as read", Translate,
+readable text and the calendar are background requests: most of them show
+nothing on a failure (error only in the browser console), as noted per
+case.
 
 ### ART-01 — Open an article and see where it stands
 - **Goal:** "I want to see what this article is about and which languages
   are still missing."
-- **Role:** full; guests see their own articles (R-GUEST).
+- **Role:** full; guest for articles open to them (R-GUEST.1/.2).
 - **Frequency:** per article, very high — every edit, translation and
   comment starts here.
-- **Preconditions/limits:** guests only for articles open to them
-  (R-GUEST). Fields may be read-only (R-LOCK).
+- **Preconditions/limits:** R-GUEST for guests; fields may be read-only
+  (R-LOCK).
 - **Steps:** edit icon (`fa-edit`) in a blog view, a title in the inbox /
   search / lists, or `#12345` in a comment (pasted OSMBC article URLs are
-  turned into `#12345` automatically) → `/article/<id>`. The page shows
-  **Blog Date**, **Blog** (the label is a link to the blog), **Category**
-  with its description, **Predecessor** (full only), vote buttons (full
-  only), a red **"N doub."** button if the link was used before, the
-  language badges with the legend ("green: Article is ready", "light
-  blue: Article is empty", "grey: No Translation", "black font: language
-  closed"), **Title**, **Collection** (guests: **Submission**), the link
-  area, the card "Links to check" (LINK-01), then one text field with
+  turned into `#12345`) → `/article/<id>`. The page shows **Blog Date**,
+  **Blog** (the label links to the blog), **Category** with its
+  description, **Predecessor**, vote buttons, a red **"N doub."** button if
+  the link was used before, the language badges with the legend ("green:
+  Article is ready", "light blue: Article is empty", "grey: No
+  Translation", "black font: language closed"), **Title**, **Collection**,
+  the link area, the card "Links to check" (LINK-01), one text field with
   live preview per shown language, comments, "Votes & Tags ...", "Links
-  used in other Post", "History".
-- If a guest collected the article, full users see "This article was
-  collected by our guest user <name>."
-- Which languages are shown: the user's language pair / set (USR-01); the
-  set "Active" shows every active language.
+  used in other Post", "History". Shown languages: the user's language
+  pair / set (USR-01); the set "Active" shows every active language.
+- **Refused / exceptions:**
+  - `ART-01.E1` — **When:** the id in the URL is not a number. **Result:**
+    404 "Check Article ID in Url, it is not a number (conversion error)".
+    **Decided in:** route `getArticleFromID`.
+  - `ART-01.E2` — **When:** no article with this id. **Result:** 404
+    "Article ID `<n>` does not exist". **Decided in:** route
+    `getArticleFromID`.
+  - `ART-01.E3` — **When:** a guest opens an article not open to them.
+    **Result:** R-GUEST.3 (403).
+  - `ART-01.E4` — **When:** denied account / not logged in. **Result:**
+    R-GUEST.11.
+  - `ART-01.E5` — **When:** the article is in a special blog (`Future`,
+    `TBC`, `Trash`, `Guest`). **Result:** no "Blog Date" row; nothing is
+    locked (R-LOCK.7). **Decided in:** view `article.pug`.
+  - `ART-01.E6` — **When:** a guest opens their waiting submission.
+    **Result:** notice "Submitted, waiting for the editors" with the next
+    step instead of the Blog row (R-GUEST.7). **Decided in:** view
+    `article.pug` `#guestNextStep`.
+  - `ART-01.E7` — **When:** a full user opens an article a guest
+    collected. **Result:** badge "This article was collected by our guest
+    user `<name>`."; while it is a waiting guest submission the comment
+    field starts with "@`<name>` " (ART-08.E8). **Decided in:** views
+    `article.pug`, `commentArea.pug`.
 - **Screens and controls:** `article.pug` `#blog`, `#categoryEN`,
   `#categoryDisplay`, `#predecessorId`, `#voteButtons`,
   `+languageDisplay`, `#title`, `#collection`, `#linkArea`,
@@ -264,32 +459,62 @@ Comments: `views/article/commentArea.pug`.
 ### ART-02 — Write or fix the text of an article in my language and save it
 - **Goal:** "I want to write the news text in my language and have it
   stored."
-- **Role:** full (guest variant: GST-05).
+- **Role:** full (guest variant: GST-05, limits R-GUEST.5).
 - **Frequency:** per article × language, the most frequent action.
-- **Preconditions/limits:**
-  - The field of a closed or exported language is read-only (R-LOCK).
-  - Save is refused on a conflict (R-CONFLICT).
-  - Category **Picture**: Save first checks the feature image
-    (`/article/checkfeatureimage`); a failing check shows the message at
-    the field and does **not** save (ART-19).
-  - Unpublished / Trash without reason: Save stops at the reason field
-    (ART-06).
-  - `-` or `no translation` = this language is not wanted (the field hint
-    says "'no translation' or '-' to specify no translation wanted.").
-  - Warnings under the field while typing (they do not block Save):
-    "Please shorten […]", "Please check links (e.g. …), some looks not to
-    be in collection, nor be a translation link", "Please use a link from
-    collection in article.", "Link … is used twice in markdown",
-    "Feature image "…" must be a relative path starting with /".
+- **Preconditions/limits:** text field not locked (R-LOCK); `-` or `no
+  translation` = this language is not wanted (field hint "'no translation'
+  or '-' to specify no translation wanted."). Warnings under the field
+  while typing do not block Save: "Please shorten […]", "Please check
+  links (e.g. …), some looks not to be in collection, nor be a translation
+  link", "Please use a link from collection in article.", "Link … is used
+  twice in markdown", "Feature image "…" must be a relative path starting
+  with /".
 - **Steps:** open the article (ART-01) → type into the text field of the
   language (Markdown; `^text^` = superscript; live preview below; a red
-  "unsaved" badge and a yellow field show the change) → **Save**
-  (`#saveButton`, top right). Save also stores whatever is typed in the
-  comment box (same request since #914: either both or nothing). Leaving
-  the page with unsaved changes asks first (`beforeunload`).
+  "unsaved" badge and a coloured field show the change) → **Save**
+  (`#saveButton`, top right). Save also stores what is typed in the
+  comment box (same request since #914: both or nothing). Only changed
+  fields are sent, each with the value the page was loaded with.
+- **Refused / exceptions:**
+  - `ART-02.E1` — **When:** nothing changed. **Result:** **Save** and
+    **last Version** disabled; the phone save bar is hidden. **Decided
+    in:** client `showFormState`.
+  - `ART-02.E2` — **When:** the text is locked. **Result:** field
+    read-only (R-LOCK.8); a save anyway: R-LOCK.10 (409).
+  - `ART-02.E3` — **When:** someone saved the same field in between.
+    **Result:** 409 "Field `markdownXX` already changed in DB" (ART-20.E1).
+  - `ART-02.E4` — **When:** category **Picture** and the feature image of
+    a changed text is wrong. **Result:** message at the field (ART-19),
+    nothing sent, typed text stays. **Decided in:** client
+    `checkFeatureImageBeforeSave`.
+  - `ART-02.E5` — **When:** category `--unpublished--` or blog Trash and
+    no reason. **Result:** reason field marked "Choose a reason for
+    unpublishing.", nothing sent (ART-06.E1).
+  - `ART-02.E6` — **When:** the user leaves the page with unsaved changes.
+    **Result:** the browser asks before leaving (`beforeunload`; the
+    browser shows its own text). **Decided in:** client
+    `unloadWindowWarning`.
+  - `ART-02.E7` — **When:** the text is only `-`. **Result:** turned into
+    `no translation` when the field loses focus. **Decided in:** client
+    `convertMinusNoTranslation`.
+  - `ART-02.E8` — **When:** a hand-made save sends a field without its
+    `old_<field>` value. **Result:** 400 "No Version and no History Value
+    for <`field`> given", nothing saved. **Decided in:** model
+    `Article.setAndSave`.
+  - `ART-02.E9` — **When:** a hand-made save sends `markdownXX` for a
+    language that is not configured. **Result:** ignored (the route reads
+    only configured languages). **Decided in:** route
+    `postArticleWithOldValues`.
+  - `ART-02.E10` — **When:** a hand-made `POST /article/<id>` (no UI uses
+    it) sends a field `comment`. **Result:** 400 "comment in article
+    setAndSave is unsupported". **Decided in:** model `Article.setAndSave`.
+  - `ART-02.E11` — **When:** a guest's save changes a field other than
+    title, collection or a text. **Result:** R-GUEST.5 (403).
 - **Screens and controls:** `+saveButton` / `+cancelButton` in
   `.col-md-7.text-end.d-none.d-lg-block`, `.markdownEdit`,
-  `.markdownMessage`, `#<field>_unsaved`, hidden `#addCommentOnSave`.
+  `.markdownMessage`, `#<field>_unsaved`, hidden `#addCommentOnSave`,
+  `old_<field>` hidden fields; client `saveButton`, `saveWithComment`,
+  `disableUnchanged`.
 - **Mobile:** below 992 px the top buttons are replaced by a **save bar
   at the bottom** (`.osmbc-save-bar`: **last Version**, **Save**) that
   appears only once something changed. Hint: `beforeunload` is unreliable
@@ -298,46 +523,62 @@ Comments: `views/article/commentArea.pug`.
 ### ART-03 — Translate an article with a translation service
 - **Goal:** "I want a machine translation into my language that I only
   have to correct."
-- **Role:** full (the translate routes are full-only).
+- **Role:** full.
 - **Frequency:** per article × target language, very high in the
   translation phase.
-- **Preconditions/limits:**
-  - An entry "Translate XX->YY" appears only if XX has a text, YY is
-    **empty**, and YY is not locked (R-LOCK). The menu is built when the
-    page loads: to translate again, empty YY, **Save**, and use the menu
-    on the reloaded page.
-  - Only languages shown on the page (language pair / set) are offered.
-  - Services come from the profile field "Translation Services Used (One
-    to One)": "Deepl Translator API" (`deeplPro`, needs the server's DeepL
-    key, else the request fails), "DeeplTranslator Online" (`deepl`, opens
-    the DeepL website in a new tab — copy the result back by hand),
-    "Simple Text Copy" (`copy`). No service chosen = the menu only shows
-    "Configure your Translation services".
-  - "Translate into many": entries "Translate XX->YY,ZZ" only if the
-    config `manyTranslationEnabled` is not `false`, the service is in
-    "Translation Services Used (One to Many)" and at least two target
-    languages are empty.
-  - DeepL API and copy translate the Markdown; the online variant takes
-    the preview text.
+- **Preconditions/limits:** services come from the profile field
+  "Translation Services Used (One to One)": "Deepl Translator API"
+  (`deeplPro`, needs the server's DeepL key), "DeeplTranslator Online"
+  (`deepl`, opens the DeepL website in a new tab — copy the result back
+  by hand), "Simple Text Copy" (`copy`). Only languages shown on the page
+  (language pair / set) are offered. The menu is built when the page
+  loads: to translate again, empty YY, **Save**, and use the menu on the
+  reloaded page. DeepL API and copy translate the Markdown; the online
+  variant takes the preview text.
 - **Steps:** menu **Translate** (`#articleTranslateMenu`, only on the
   article page) → under "Use <service>:" choose "Translate XX->YY" → the
-  entry shows "Please Wait", then a check mark (or a cross on error) → the
-  text appears in the YY field, **unsaved** → check → **Save** (ART-02).
+  entry shows "Please Wait", then a check mark → the text appears in the
+  YY field, **unsaved** → check → **Save** (ART-02).
+- **Refused / exceptions:**
+  - `ART-03.E1` — **When:** XX has no text, YY is not empty, or YY is
+    locked (R-LOCK.8). **Result:** no entry "Translate XX->YY". **Decided
+    in:** view `translationMenu` / `articleTranslateMenu`.
+  - `ART-03.E2` — **When:** no service chosen in the profile. **Result:**
+    the menu shows only "Configure your Translation services" (phone:
+    link "Configure a translation service to translate from …").
+    **Decided in:** views `translationMenu`, `mobileTranslateButtons`.
+  - `ART-03.E3` — **When:** "Translate into many" ("Translate
+    XX->YY,ZZ") wanted, but the config `manyTranslationEnabled` is
+    `false`, the service is not in "Translation Services Used (One to
+    Many)", or fewer than two target languages are empty. **Result:** no
+    such entry. **Decided in:** view `translationMenu`.
+  - `ART-03.E4` — **When:** DeepL API is chosen but the server has no
+    DeepL key, or DeepL answers with an error. **Result:** the entry shows
+    the check mark and the field receives the error text as if it were the
+    translation ("No license for … configured", DeepL's message, or
+    "Something went wrong with translation in this article."); it is
+    unsaved, so **last Version** removes it. **Decided in:** route
+    `translateWithPlugin` (answers errors with status 200),
+    `model/translator.js`.
+  - `ART-03.E5` — **When:** the request fails (network, 403). **Result:**
+    the entry shows a cross; the field stays as it was. **Decided in:**
+    client `translate`.
+  - `ART-03.E6` — **When:** a guest. **Result:** no menu, no buttons
+    (R-GUEST.7); the translate routes answer 403 (R-GUEST.4).
 - **Screens and controls:** `article_mixin.pug` `translationMenu`,
   `articleTranslateMenu`; `article_view.js` `translate()`.
 - **Mobile:** no menu; above the empty field of the mobile language one
   button **Translate from XX** per language with text (EN first), per
-  service if several; "Configure a translation service to translate from
-  …" if none. Below the field **Show XX** / **Hide XX** opens the second
-  language of the desktop pair, and **Translate → XX** translates into it
-  in one tap (only while the mobile language has text and XX is empty).
+  service if several. Below the field **Show XX** / **Hide XX** opens the
+  second language of the desktop pair, and **Translate → XX** translates
+  into it in one tap (only while the mobile language has text and XX is
+  empty).
 
 ### ART-04 — Turn a link into a markdown link
 - **Goal:** "I want the link in my text without typing Markdown by hand."
-- **Role:** full.
+- **Role:** full; guest (no drag hint).
 - **Frequency:** per article, high.
-- **Preconditions/limits:** the links come from the **Collection** field;
-  only editable text fields receive inserts.
+- **Preconditions/limits:** the links come from the **Collection** field.
 - **Steps:** (a) select a word in the text field and paste a URL →
   `[word](url)`; paste without selection → `[](url)`; (b) desktop ≥ lg:
   drag a link badge from the link area into the field (hint "Drag me to a
@@ -346,38 +587,58 @@ Comments: `views/article/commentArea.pug`.
   link) for a "translated page" link; (c) below lg: buttons **+ Link**
   (wraps the selected text) and **+ translated** next to each link; they
   insert into the field edited last.
+- **Refused / exceptions:**
+  - `ART-04.E1` — **When:** the collection holds no URL. **Result:** the
+    link area is empty, no buttons. **Decided in:** client
+    `onchangeCollection`.
+  - `ART-04.E2` — **When:** the field edited last is read-only (R-LOCK.8)
+    or hidden. **Result:** **+ Link** / **+ translated** insert into the
+    first visible editable field; with none, nothing happens. **Decided
+    in:** client `insertTargetField`.
+  - `ART-04.E3` — **When:** the pasted text is no URL. **Result:** a
+    normal paste. **Decided in:** client `pasteEvent` /
+    `generateMarkdownLink2`.
 - **Screens and controls:** `#linkArea` built by `onchangeCollection()`,
   `linkInsertButtons()`, `insertIntoMarkdown()`, `pasteEvent`.
 - **Mobile:** one block per link: the link badge, **+ Link**,
   **+ translated** and a **⋯** menu ("Readable text", "Page content",
-  "Translated page (XX)"). Drag & drop is not needed any more.
+  "Translated page (XX)"). No drag & drop needed.
 
 ### ART-05 — Move an article to another blog/category or set its position
 - **Goal:** "This news belongs into next week / into another category /
   at the top of its category."
-- **Role:** full (guests: the blog field is read-only on the article
-  page).
+- **Role:** full.
 - **Frequency:** per issue, several.
-- **Preconditions/limits:**
-  - Which blogs are offered: R-BLOGFIELD (never closed blogs; Trash only
-    for saved `--unpublished--`; edit blogs where my first language is
-    closed are missing).
-  - Locked by R-LOCK: as soon as any language with text is closed or
-    exported, or the blog is closed, blog / category / predecessor offer
-    only the current value.
-  - Moving into a blog with closed or exported languages fills the empty
-    texts of those languages with `no translation` (#1133).
-  - Category: the list is the target blog's category list (as stored in
-    the blog), shown as "left / right" language name. The category
-    `-- no category yet --` counts as "not written" for review start and
-    close (BLOG-18).
-  - **Predecessor** (full only): "None", "First", or "after" another
-    article of the same category; options whose own predecessor is
-    locked are disabled.
+- **Preconditions/limits:** blogs offered: R-BLOGFIELD; main fields not
+  locked (R-LOCK.9). Category: the current blog's category list, shown as
+  "left / right" language name; `-- no category yet --` counts as "not
+  written" for review start and close (BLOG-18). **Predecessor**: "None",
+  "First", or another article of the same category.
 - **Steps:** article page → **Blog**, **Category** (description shown
   below), **Predecessor** → **Save**.
+- **Refused / exceptions:**
+  - `ART-05.E1` — **When:** the wanted blog is closed, in trash, or an edit
+    blog where my first language is closed. **Result:** not in the list
+    (R-BLOGFIELD.4/.5).
+  - `ART-05.E2` — **When:** the main fields are locked. **Result:** only
+    the current blog / category / predecessor selectable (R-LOCK.9); a
+    save anyway: R-LOCK.10 (409).
+  - `ART-05.E3` — **When:** move to Trash. **Result:** R-BLOGFIELD.7
+    (only after the article is saved as `--unpublished--`).
+  - `ART-05.E4` — **When:** the target blog has closed or exported
+    languages. **Result:** empty texts of those languages become `no
+    translation` (R-BLOGFIELD.12).
+  - `ART-05.E5` — **When:** blog and category are changed in one save.
+    **Result:** the Category list stays the one of the current blog until
+    the page is reloaded after the save; it is not refreshed when another
+    blog is chosen. **Decided in:** view `article.pug` (list rendered once).
+  - `ART-05.E6` — **When:** an editor moves a waiting guest submission
+    here instead of accepting it (ART-22). **Result:** allowed; it keeps
+    `-- no category yet --` until a category is chosen.
+  - `ART-05.E7` — **When:** a guest. **Result:** no fields (R-GUEST.7); a
+    hand-made change: R-GUEST.5 (403).
 - **Screens and controls:** `+blogSelector`, `#categoryEN`,
-  `#predecessorId`; blog list from `routes/layout.js`.
+  `#predecessorId`; blog lists from `routes/layout.js`.
 - **Mobile:** native selects; Save in the save bar.
 
 ### ART-06 — Unpublish an article with a reason
@@ -385,22 +646,31 @@ Comments: `views/article/commentArea.pug`.
   not be published."
 - **Role:** full.
 - **Frequency:** per issue, a few.
-- **Preconditions/limits:**
-  - A reason is required (client: the field is marked "Choose a reason
-    for unpublishing."; model: "Missing reason for unpublishing
-    article.").
-  - Trash is offered only once the article is **saved** as
-    `--unpublished--`: unpublish first, then move to Trash in a second
-    save (R-BLOGFIELD).
-  - Locked like the category (R-LOCK).
-  - Saving writes an automatic comment "#solved because set to
-    --unpublished--. Reason: …" — this **solves** the comment thread.
-  - Unpublished articles don't count as missing anywhere (review start,
-    close).
-- **Steps:** category `--unpublished--` (or blog Trash) → row **Reason**
-  appears right below the category → choose `old`, `doublette`, `not
-  relevant`, `merged into`, `reported earlier`; optional reference ("e.g.
-  link to the other article") → **Save**.
+- **Preconditions/limits:** category not locked (R-LOCK.9). Saving writes
+  an automatic comment "#solved because set to --unpublished--. Reason: …"
+  (plus the reference), which **solves** the comment thread. Unpublished
+  articles count as missing nowhere (review start, close).
+- **Steps:** category `--unpublished--` → row **Reason** appears right
+  below the category → choose `old`, `doublette`, `not relevant`, `merged
+  into`, `reported earlier`; optional reference ("Reference, e.g. link to
+  the other article") → **Save**. To move it out of the issue: in a
+  second save choose blog **Trash**.
+- **Refused / exceptions:**
+  - `ART-06.E1` — **When:** no reason chosen (and none stored).
+    **Result:** the field is marked "Choose a reason for unpublishing.",
+    nothing sent; a hand-made save: 400 "Missing reason for unpublishing
+    article.". **Decided in:** client `checkUnpublishReason`, model
+    `Article.setAndSave`.
+  - `ART-06.E2` — **When:** Trash wanted before the article is saved as
+    unpublished. **Result:** Trash not offered; a hand-made move: 409
+    (R-BLOGFIELD.7).
+  - `ART-06.E3` — **When:** the category is locked. **Result:**
+    `--unpublished--` can't be chosen (R-LOCK.9).
+  - `ART-06.E4` — **When:** the article is already unpublished.
+    **Result:** reason and reference stay changeable in every state
+    (R-LOCK.11).
+  - `ART-06.E5` — **When:** a guest. **Result:** no category field; a
+    hand-made change: R-GUEST.5 (403).
 - **Screens and controls:** `#unpublishReasonRow`, `#unpublishReason`,
   `#unpublishReference`, `showHideUnpublishReason()`,
   `checkUnpublishReason()`. Test: `test/uc.article/uc.article.unpublish.test.js`.
@@ -410,43 +680,82 @@ Comments: `views/article/commentArea.pug`.
   show it as missing."
 - **Role:** full.
 - **Frequency:** per issue, several.
-- **Preconditions/limits:**
-  - The button **no translation to rest** is shown only if some active
-    language is empty and not locked, and it turns invisible as soon as
-    anything on the page is unsaved (no hint why — save first).
-  - It sets `no translation` in all empty active languages **except the
-    user's own main language** (`setNoTranslationForEmpty` skips
-    `user.mainLang`).
-  - Alternative per language: type `-` or `no translation` and Save.
+- **Preconditions/limits:** the button sends all **active** languages; the
+  server sets `no translation` in each of them that is empty (only spaces
+  counts as empty), except the language stored as `mainLang` in the user
+  record. Alternative per language: type `-` or `no translation` and Save.
 - **Steps:** below the language legend → **no translation to rest** →
   page reloads.
+- **Refused / exceptions:**
+  - `ART-07.E1` — **When:** no active language is both empty and
+    editable. **Result:** no button. **Decided in:** view
+    `noTranslationButton`.
+  - `ART-07.E2` — **When:** something on the page is unsaved. **Result:**
+    the button is invisible, no hint why (save first). **Decided in:**
+    client `showFormState`.
+  - `ART-07.E3` — **When:** the user record has no `mainLang` (users whose
+    languages are stored only as a list). **Result:** the user's own
+    language is set to `no translation` too, if empty. **Decided in:**
+    model `setNoTranslationForEmpty` (reads `user.mainLang`, not
+    `getMainLang()`). Seen in the code, not covered by a test.
+  - `ART-07.E4` — **When:** an active language is empty **and** locked
+    (e.g. a closed blog with a correction in another language). **Result:**
+    409 R-LOCK.10 for that language, nothing saved. **Decided in:** model
+    `setNoTranslationForEmpty` → `setAndSave`. Seen in the code, not
+    covered by a test.
+  - `ART-07.E5` — **When:** someone wrote a text in an empty language
+    after the page was loaded. **Result:** that text is kept. **Decided
+    in:** model (works on the article as stored).
+  - `ART-07.E6` — **When:** a hand-made request with a bad language list.
+    **Result:** 400 "Language list is not valid JSON" / "Language list
+    expected" / "Unknown language >XX<". **Decided in:** route
+    `postArticleNoTranslation`, model `checkLanguageList`.
+  - `ART-07.E7` — **When:** a guest. **Result:** no button; 403
+    (R-GUEST.4).
 - **Screens and controls:** `+noTranslationButton`, `#noTranslationForm`
   → `POST /article/:id/notranslation`.
 
 ### ART-08 — Comment, mention, solve
 - **Goal:** "I want to ask the author or another team something, or tell
   that it's done."
-- **Role:** full, guest (guests: R-GUEST).
+- **Role:** full, guest (R-GUEST.1/.2).
 - **Frequency:** per issue, many — main channel between teams.
-- **Preconditions/limits:**
-  - `@name` mentions a user, `@DE` a language team, `@all` everybody. The
-    name must match exactly and end there (`@derFredX` is no mention of
-    `@derFred`, `@DEx` none of `@DE`).
-  - Every new comment sets the thread to **open** again, unless it
-    contains `#solved`; `#open` reopens explicitly. Editing a comment
-    changes the status only if the edited text contains `#solved` /
-    `#open`.
-  - **Solve Comment** is only shown while the thread is not solved.
-  - Empty comments are refused ("Empty Comment Added").
-  - Guests may comment only where they may open the article (R-GUEST);
-    a guest mentioned in a comment may answer.
-  - Writing a comment marks all earlier comments as read for the writer.
+- **Preconditions/limits:** `@name` mentions a user, `@DE` a language
+  team, `@all` everybody; the name must match exactly and end there.
+  Every new comment sets the thread to **open**, unless it contains
+  `#solved`; `#open` reopens explicitly. Writing a comment marks all
+  earlier comments as read for the writer. Comments are not locked
+  (R-LOCK.11).
 - **Steps:** comment box below the texts (placeholder explains `@LANG`,
   `#solved`, `#open`, `@OSMUser`) → **Add Comment**, or **Solve Comment**
   (appends ` #solved`). The heading "Comments (open|solved)" has a reload
-  icon ("Reload comments"). Comments older than a day show date and time
-  (tooltip: exact time). A comment typed before **Save** of the article
-  is stored with the article (ART-02).
+  button ("Reload comments"). Comments older than a day show date and
+  time (tooltip: exact time). A comment typed before **Save** of the
+  article is stored with the article (ART-02).
+- **Refused / exceptions:**
+  - `ART-08.E1` — **When:** the comment field is empty. **Result:** the
+    buttons do nothing; a hand-made request: 400 "Empty Comment Added".
+    **Decided in:** client (`data-field`), model `addCommentFunction`.
+  - `ART-08.E2` — **When:** the request fails (refused, network).
+    **Result:** nothing visible; the text stays in the field, the comment
+    list is not redrawn; error only in the console. **Decided in:** client
+    `submitAndRedraw`.
+  - `ART-08.E3` — **When:** a guest on an article not open to them.
+    **Result:** R-GUEST.3 (403).
+  - `ART-08.E4` — **When:** a guest reads the comments. **Result:** only
+    their own and those mentioning them (R-GUEST.8).
+  - `ART-08.E5` — **When:** the thread is solved. **Result:** **Solve
+    Comment** is not shown. **Decided in:** view `commentArea.pug`.
+  - `ART-08.E6` — **When:** the mention does not match a name exactly
+    (`@derFredX`, `@DEx`). **Result:** no mention, nobody notified.
+    **Decided in:** `util.mentions`.
+  - `ART-08.E7` — **When:** a comment typed before a **Save** that is
+    refused. **Result:** the comment is not stored either (#914).
+  - `ART-08.E8` — **When:** an editor opens a waiting guest submission.
+    **Result:** the field starts with "@`<guest>` "; **Save** with only that
+    text stores no comment, **Add Comment** stores it as a comment.
+    **Decided in:** view `commentArea.pug` (`data-prefill`), client
+    `saveWithComment`.
 - **Screens and controls:** `commentArea.pug` `form#AddComment`,
   `data-submit`, `data-redraw`.
 - **Mobile:** growing comment field, tap-sized buttons.
@@ -454,42 +763,84 @@ Comments: `views/article/commentArea.pug`.
 ### ART-09 — Edit my own comment / mark comments as read
 - **Goal:** "I want to fix my typo" / "I have read this, stop showing it
   in my inbox."
-- **Role:** full, guest.
+- **Role:** full, guest (R-GUEST.1/.2).
 - **Frequency:** weekly.
-- **Preconditions/limits:** only the writer may edit ("Only Writer is
-  allowed to change a commment"); there is no delete. "Mark as read"
-  marks this comment **and all before it** as read for me.
+- **Preconditions/limits:** there is no delete. "Mark as read" marks this
+  comment **and all before it** as read for me. Editing changes the thread
+  status only if the new text contains `#solved` / `#open`.
 - **Steps:** pencil button ("Edit comment") next to my comment → text
   field → **Update** / **Cancel**. Envelope button ("Mark as read") at the
   end of an unread comment.
+- **Refused / exceptions:**
+  - `ART-09.E1` — **When:** someone else's comment. **Result:** no pencil;
+    a hand-made request: 409 "Only Writer is allowed to change a
+    commment". **Decided in:** view `commentArea.pug`, model
+    `editComment`.
+  - `ART-09.E2` — **When:** the edited text is empty. **Result:**
+    **Update** does nothing; a hand-made request: 400 "Empty Comment
+    Added". **Decided in:** client, model `editComment`.
+  - `ART-09.E3` — **When:** a hand-made request with a comment number that
+    does not exist. **Result:** 400 "There is no comment with this
+    number.". **Decided in:** model `editComment`.
+  - `ART-09.E4` — **When:** a hand-made "mark as read" with an index that
+    is no whole number or below -1. **Result:** 400 "Comment index must be
+    a number from -1 on."; an index past the last comment marks all as
+    read. **Decided in:** model `markCommentRead`.
+  - `ART-09.E5` — **When:** the request fails. **Result:** nothing visible
+    (console only). **Decided in:** client `submitAndRedraw` /
+    `callAndRedraw`.
+  - `ART-09.E6` — **When:** a guest on an article not open to them.
+    **Result:** R-GUEST.3 (403).
 - **Screens and controls:** `commentArea.pug` `#EditComment<i>`,
-  `#EditCommentForm`, `markCommentRead`.
+  `#EditCommentForm`, `markCommentRead`; inbox `inbox.pug`.
 
 ### ART-10 — Vote on an article
 - **Goal:** "I want to show that I like / doubt this news."
 - **Role:** full.
 - **Frequency:** per issue, several.
-- **Preconditions/limits:** the votes are configured by admins (config
-  `votes`: name, icon, `displayAtTop`, description). Votes are not locked
-  by closing. Tags exist in the routes (`setTag`/`unsetTag`) but have no
+- **Preconditions/limits:** the votes are configured in the config `votes`
+  (name, icon, `displayAtTop`, description). Votes are not locked
+  (R-LOCK.11). Tags exist in the routes (`setTag`/`unsetTag`) but have no
   UI.
 - **Steps:** vote buttons at the top (`displayAtTop`) or in the table
-  "Votes & Tags ..." at the bottom (with names of voters and description)
-  → click toggles my vote. In the blog views the vote labels (chosen in
-  the view options, BLOG-04) toggle too.
+  "Votes & Tags ..." at the bottom (with voters and description) → click
+  toggles my vote. In the blog views the vote labels (chosen in the view
+  options, BLOG-04) toggle too.
+- **Refused / exceptions:**
+  - `ART-10.E1` — **When:** a guest. **Result:** no vote buttons; 403
+    (R-GUEST.4).
+  - `ART-10.E2` — **When:** a hand-made action other than
+    `setVote`/`unsetVote`/`setTag`/`unsetTag`. **Result:** 400
+    "`<action>` is unknown". **Decided in:** route `doAction`.
+  - `ART-10.E3` — **When:** the vote label of a vote name that is not
+    configured is requested. **Result:** 404. **Decided in:** route
+    `renderArticleIdVotesBlog`.
+  - `ART-10.E4` — **When:** the request fails. **Result:** nothing visible,
+    the button is not redrawn (console only). **Decided in:** client
+    `callAndRedraw`.
 - **Screens and controls:** `voteButtons.pug`, `voteButtonsList.pug`,
   `mixins.pug` `voteButton`, `voteLabel`.
 
 ### ART-11 — Check whether the link was already used
 - **Goal:** "I don't want to publish the same news twice."
-- **Role:** full.
+- **Role:** full; guests see the button and the table too.
 - **Frequency:** per article.
-- **Preconditions/limits:** links listed in the config `ignoreforsearch`
-  ("Not a Doublette Link") are not counted. The table shows up to five
-  other articles per link.
+- **Preconditions/limits:** the check runs when the page loads, over the
+  links of collection and texts.
 - **Steps:** red **"N doub."** button → jumps to "Links used in other
   Post" (link, article, category, blog); link badges marked "#(Check for
   Doublette)"; links already used are highlighted in the preview.
+- **Refused / exceptions:**
+  - `ART-11.E1` — **When:** category **Upcoming Events** or **Releases**.
+    **Result:** no check, no button. **Decided in:** model
+    `calculateUsedLinks`.
+  - `ART-11.E2` — **When:** the link is listed in the config
+    `ignoreforsearch` ("Not a Doublette Link"). **Result:** not counted.
+  - `ART-11.E3` — **When:** the other article is in Trash or unpublished.
+    **Result:** not counted.
+  - `ART-11.E4` — **When:** a link was used in many articles. **Result:**
+    the table lists the first five per link. **Decided in:** view
+    `article.pug` `#doublettes`.
 - **Screens and controls:** `+doublettesButton`, `#doublettes`
   (`table-responsive`).
 
@@ -498,23 +849,39 @@ Comments: `views/article/commentArea.pug`.
 - **Role:** full.
 - **Frequency:** per article, sometimes.
 - **Preconditions/limits:** the server fetches the page (10 s timeout,
-  private addresses blocked); some sites refuse.
+  private addresses blocked).
 - **Steps:** desktop: one of the two text icons before a link (readable
   text / page content) → shown in the row **Text** below; click again to
-  hide. Mobile: **⋯** → "Readable text" / "Page content".
+  hide. Phone: **⋯** → "Readable text" / "Page content".
+- **Refused / exceptions:**
+  - `ART-12.E1` — **When:** the page can't be loaded (timeout, blocked
+    address, error status). **Result:** the error text is shown in the row
+    **Text**. **Decided in:** route `getExternalText` (answers errors as
+    text with status 200).
+  - `ART-12.E2` — **When:** the page has no readable article. **Result:**
+    "Readability Failed for `<link>`" in the row **Text**.
+  - `ART-12.E3` — **When:** a guest (the icons are shown to guests too).
+    **Result:** nothing happens (403, R-GUEST.4; the page ignores the
+    error). **Decided in:** client `clickAndLoadLinktext`.
 - **Screens and controls:** `clickAndLoadLinktext`, `#linkTextPlainRow`,
   `GET /article/readability`.
 
 ### ART-13 — Insert a language flag / emoji
 - **Goal:** "I want the small flag that marks a link in another language."
-- **Role:** full.
+- **Role:** full, guest.
 - **Frequency:** per issue, a few.
 - **Preconditions/limits:** flags come from the config `languageflags`
-  ("Language Indicator Icons"). **Not on phones** (the row is hidden).
+  ("Language Indicator Icons"). Emoji shortcuts from the same config render
+  in the preview.
 - **Steps:** click a flag below the texts → copied to the clipboard
   ("… flag is copied to clipboard"), paste into the text; or drag it in
-  ("Click to copy to clipboard, or use drag and drop."). Emoji shortcuts
-  from the same config render in the preview.
+  ("Click to copy to clipboard, or use drag and drop.").
+- **Refused / exceptions:**
+  - `ART-13.E1` — **When:** mobile mode. **Result:** the flag row is
+    hidden. **Decided in:** view `article_all_column.pug`.
+  - `ART-13.E2` — **When:** the browser can't copy. **Result:** alert
+    "Copy not supported, use your mobile to copy and press enter".
+    **Decided in:** client `clip`.
 - **Screens and controls:** `#languageFlags`, `myclick`,
   `ondragstartflag`.
 
@@ -522,105 +889,256 @@ Comments: `views/article/commentArea.pug`.
 - **Goal:** "I want the upcoming events table without typing it."
 - **Role:** full.
 - **Frequency:** per issue × language.
-- **Preconditions/limits:** only for the article in category **Upcoming
-  Events**; the field placeholder says "Calendar will be generated from
-  OSMCAL when starting review." — starting the review of a language
-  (BLOG-05 or AUTO) fills the text automatically **if it is empty or
-  shorter than 10 characters** (author `OSMCAL`). Event filter, flags and
-  translations come from the configs `eventsfilter`, `calendarflags`,
-  `calendartranslation`.
-- **Steps:** **(Re)Generate Calendar** below the field (only if the
-  field is not locked) → text filled from osmcal → **Save**.
+- **Preconditions/limits:** the article in category **Upcoming Events**;
+  the field placeholder says "Calendar will be generated from OSMCAL when
+  starting review." Starting the review of a language (BLOG-05 or AUTO)
+  fills the text automatically if it is empty or 10 characters or shorter
+  (author `OSMCAL`; places that could not be found become a comment).
+  Event filter, flags and translations come from the configs
+  `eventsfilter`, `calendarflags`, `calendartranslation`.
+- **Steps:** **(Re)Generate Calendar** below the field → the field shows
+  "Data will be recieved ..." → text filled from osmcal → **Save**.
+- **Refused / exceptions:**
+  - `ART-14.E1` — **When:** other category, or the field is locked.
+    **Result:** no button. **Decided in:** view `articleMarkdown`.
+  - `ART-14.E2` — **When:** the request fails (osmcal not reachable,
+    refused). **Result:** the field keeps "Data will be recieved ...", the
+    button stays hidden; error only in the console; **last Version**
+    brings the text back. **Decided in:** client `getEventTable`.
+  - `ART-14.E3` — **When:** places of some events could not be looked up.
+    **Result:** a warning below the field, not in the text. **Decided
+    in:** route `getEventTable` (header `X-OSMBC-Calendar-Hint`), client
+    `showCalendarHint`.
+  - `ART-14.E4` — **When:** a guest on such an article. **Result:** the
+    button is shown, the request is refused (403, R-GUEST.4) → as E2.
 - **Screens and controls:** `articleMarkdown` mixin, `getEventTable()` →
   `POST /tool/getEventTable` (full).
 - **Mobile:** hint: the generated table is wide.
 
 ### ART-15 — Throw away my unsaved changes
 - **Goal:** "I messed up, give me the saved version back."
-- **Role:** full.
+- **Role:** full, guest.
 - **Frequency:** rare.
 - **Preconditions/limits:** only unsaved changes; saved changes are
-  undone by editing again (history: ART-16). A First Draft is already
-  saved (ART-18).
-- **Steps:** **last Version** (`#cancelButton`; mobile: in the save bar)
+  undone by editing again (history: ART-16).
+- **Steps:** **last Version** (`#cancelButton`; phone: in the save bar)
   → reload.
+- **Refused / exceptions:**
+  - `ART-15.E1` — **When:** nothing changed. **Result:** button disabled
+    (phone: no save bar). **Decided in:** client `showFormState`.
+  - `ART-15.E2` — **When:** the text came from First Draft. **Result:** it
+    is already saved; **last Version** keeps it (ART-18).
+- **Screens and controls:** `+cancelButton`, `#cancelButtonBar`.
 
 ### ART-16 — See who changed what in an article
 - **Goal:** "Who wrote this, and what did the text look like before?"
 - **Role:** full.
 - **Frequency:** rare.
-- **Preconditions/limits:** comments are not in this table.
-  Translation services appear as users (`deeplPro API Call`, `Copy
-  User`, `ClaudeAI`, `OSMCAL`).
+- **Preconditions/limits:** translation services and automatic actions
+  appear as users (`deeplPro API Call`, `Copy User`, `ClaudeAI`,
+  `OSMCAL`).
 - **Steps:** table **History** at the bottom (user, what, change with
   inserted/removed text, when); info icon → single change `/changes/<id>`.
-  On xs: link **[changes]** → `/changes/log?table=article&oid=<id>`
-  (ADM-05).
+- **Refused / exceptions:**
+  - `ART-16.E1` — **When:** comments. **Result:** not in this table.
+    **Decided in:** route `renderArticleId` (query excludes `comment%`).
+  - `ART-16.E2` — **When:** screen below 576 px. **Result:** link
+    **[changes]** instead → `/changes/log?table=article&oid=<id>`
+    (ADM-05). **Decided in:** view `article.pug`.
+  - `ART-16.E3` — **When:** a guest. **Result:** no history (R-GUEST.7);
+    `/changes/…` 403 (R-GUEST.9).
+- **Screens and controls:** `article.pug` History table.
 
 ### ART-17 — Run the German text analysis
 - **Goal:** "Ich möchte meinen deutschen Text auf Lesbarkeit prüfen."
-- **Role:** full, DE text only.
+- **Role:** full, guest (DE text only).
 - **Frequency:** rare.
-- **Preconditions/limits:** only below a non-empty DE field; sends the
-  preview text to an external site in the same tab (save first).
-- **Steps:** link **WORTLIGA Analyse (Aufruf einer externen Seite)**.
+- **Preconditions/limits:** sends the current preview text to an external
+  site in the same tab (save first).
+- **Steps:** link **WORTLIGA Analyse (Aufruf einer externen Seite)** below
+  the DE field.
+- **Refused / exceptions:**
+  - `ART-17.E1` — **When:** the DE text was empty when the page loaded.
+    **Result:** no link. **Decided in:** view `articleTextanalyse`.
 
-### ART-18 — Let Claude write a first draft of an empty text (new)
+### ART-18 — Let Claude write a first draft of an empty text
 - **Goal:** "I want a first text from the linked page that I only have to
   polish."
-- **Role:** users in `FirstDraftConfig.visibleFor` (list of names,
-  `full` = all full users, `guest` = full users and guests); nobody if
-  not set or no API key.
+- **Role:** users in `FirstDraftConfig.visibleFor` (a list of OSM names,
+  or `full` = all full users, `guest` = full users and guests); nobody if
+  not set.
 - **Frequency:** per article where enabled.
-- **Preconditions/limits:**
-  - Only for **empty**, not locked languages that are shown on the page,
-    and only if the collection contains a URL (one entry per URL).
-  - The draft is **saved at once** as user `ClaudeAI` (history shows
-    Claude's text vs. your edits). Discarding = delete the text + Save.
-  - If the field already has typed text: "Markdown XX is not empty,
-    replace it?".
-  - Full users' drafts get the current issue as context (varied wording).
-  - Failure: red cross, the tooltip carries the error.
+- **Preconditions/limits:** an API key is configured; the collection
+  contains a URL (one entry per URL); offered for **empty**, not locked,
+  shown languages. The draft is **saved at once** as user `ClaudeAI`
+  (history shows Claude's text vs. your edits); discarding = delete the
+  text + Save. Full users' drafts get the current issue as context.
 - **Steps:** menu **First Draft** → "XX -> <url>" → spinner → check mark,
-  text in the field.
+  text in the field (saved).
+- **Refused / exceptions:**
+  - `ART-18.E1` — **When:** user not in `visibleFor`, no API key, or no URL
+    in the collection. **Result:** no menu / buttons; a hand-made request
+    from a user not in `visibleFor`: 403 "First Draft is not enabled for
+    `<name>`". **Decided in:** route `renderArticleId`,
+    `postArticleFirstDraft`.
+  - `ART-18.E2` — **When:** the field already has typed text. **Result:**
+    confirmation "Markdown XX is not empty, replace it?"; cancel = nothing
+    happens. **Decided in:** client `firstDraft`.
+  - `ART-18.E3` — **When:** a hand-made request for a URL that is not in
+    the collection. **Result:** 400 "The url is not in the collection of
+    the article". **Decided in:** model `draftIntoArticle`.
+  - `ART-18.E4` — **When:** a hand-made request for an unknown language.
+    **Result:** 400 "Unknown language >XX<".
+  - `ART-18.E5` — **When:** the text is locked. **Result:** no entry
+    (R-LOCK.8); a request anyway: 409 (R-LOCK.10).
+  - `ART-18.E6` — **When:** someone saved the field after the page was
+    loaded. **Result:** 409 "Field `markdownXX` already changed in DB".
+  - `ART-18.E7` — **When:** the page can't be read or Claude gives no
+    usable answer. **Result:** 502 with "Could not extract text from
+    `<url>`", "Claude declined to summarise `<url>`", "Claude returned no
+    text for `<url>`", "Claude's answer for `<url>` was cut off" or the
+    loading error; also "No Anthropic API key configured".
+  - All errors: red cross at the entry, the message in its tooltip; the
+    entries of that language can be clicked again. **Decided in:** route
+    `sendDraftError`, client `firstDraft`.
+  - `ART-18.E8` — **When:** a guest in `visibleFor`. **Result:** works on
+    articles open to them (R-GUEST.1/.2), without the issue as context.
+    **Decided in:** model `issueContext`.
 - **Screens and controls:** `firstDraftMenu`, `.firstDraftItem`,
   `article_view.js` `firstDraft()` → `POST /article/:id/firstdraft/:lang`.
 - **Mobile:** buttons **First Draft <url>** above the empty field.
 
-### ART-19 — Edit the lead picture article (new)
+### ART-19 — Edit the lead picture article
 - **Goal:** "I want this week's lead picture with caption and licence."
 - **Role:** full.
 - **Frequency:** per issue, once.
 - **Preconditions/limits:** category **Picture**. On Save each changed
-  language text is checked: the feature image must be a **relative path
-  starting with `/`** that exists under the configured "Feature Image
-  Base URL"; otherwise the message is shown at the field and nothing is
-  saved. Caption footnote links like `[[1](#wn851_12345)]` must point to
-  an article of this issue that is published, else the language can't be
-  closed (BLOG-18).
+  language text (every text, if the category just became Picture) is
+  checked: the feature image must be a **relative path starting with
+  `/`** that exists under the configured "Feature Image Base URL". An
+  empty text is not checked. Caption footnote links like
+  `[[1](#wn851_12345)]` must point to a published article of this issue,
+  else the language can't be closed (BLOG-18).
 - **Steps:** as ART-02 in the Picture article.
+- **Refused / exceptions:**
+  - `ART-19.E1` — **When:** no image in the text. **Result:** at the field:
+    "Picture article needs a feature image ![...](/...)", nothing sent.
+  - `ART-19.E2` — **When:** the image path is not relative. **Result:** at
+    the field: "Feature image "`<link>`" must be a relative path starting
+    with /".
+  - `ART-19.E3` — **When:** the image does not exist. **Result:** at the
+    field: "Feature image `<url>` does not exist (`<status>`)".
+  - `ART-19.E4` — **When:** the check request itself fails. **Result:**
+    nothing saved, nothing shown (console only). **Decided in:** client
+    `checkFeatureImageBeforeSave`.
+  - `ART-19.E5` — **When:** the save reaches the server with a bad image
+    (no client check, e.g. a guest's save or a hand-made request).
+    **Result:** 400 "`<LANG>`: `<message>`" on the error page. **Decided
+    in:** model `checkFeatureImageChanges` (route
+    `postArticleWithOldValues`).
 - **Screens and controls:** `checkFeatureImageBeforeSave()`,
-  `POST /article/checkfeatureimage`, `util/anchorCheck.js`.
+  `POST /article/checkfeatureimage`, `util/featureImage.js`,
+  `util/anchorCheck.js`.
 
-### ART-20 — Save although someone else changed the article (new)
+### ART-20 — Save although someone else changed the article
 - **Goal:** "OSMBC says the field was already changed — how do I keep my
   text?"
 - **Role:** full, guest.
 - **Frequency:** rare.
-- **Preconditions/limits:** R-CONFLICT. Nothing of the failed save is
-  stored, also not the comment.
-- **Steps:** copy your text, reload the article, merge, **Save**.
+- **Preconditions/limits:** R-CONFLICT. Only fields changed in this save
+  are compared with the database; changes of others in other fields stay.
+- **Steps:** copy your text (browser back), reload the article, merge,
+  **Save**.
+- **Refused / exceptions:**
+  - `ART-20.E1` — **When:** a field I changed was saved by someone else
+    since I loaded the page. **Result:** 409 "Field `<field>` already
+    changed in DB" with the hint "Important Hint for Changed Texts";
+    nothing saved, also no comment. **Decided in:** model
+    `Article.setAndSave`, view `error.pug`.
+  - `ART-20.E2` — **When:** a hand-made `POST /article/<id>` with an old
+    `version`. **Result:** 409 "Version Number Differs" with the hint
+    "Important Hint for Version Conflicts". No page uses this route.
+    **Decided in:** model `Article.setAndSave`.
+  - `ART-20.E3` — **When:** "Mark Auto Translation OK" on a text changed in
+    between. **Result:** 409 "Field `markdownXX` already changed in DB"
+    (BLOG-08). **Decided in:** model `reviewChanges`.
 
-### ART-21 — Find out why I can't change a text, the category or the blog (new)
+### ART-21 — Find out why I can't change a text, the category or the blog
 - **Goal:** "The field is grey / the select offers nothing — why?"
-- **Role:** full.
+- **Role:** full, guest.
 - **Frequency:** per issue, some (late teams, fast teams).
-- **Preconditions/limits:** R-LOCK (closed/exported language, closed
-  blog), R-BLOGFIELD (blog not offered), guest rules (R-GUEST), conflict
-  (R-CONFLICT).
-- **Steps:** look at the language badges (black font = closed) and the
-  blog header (BLOG-01); ask the team of the closed language to reopen
-  (BLOG-12) or reopen yourself, change, close again.
+- **Preconditions/limits:** the page shows no reason for a lock; the
+  reasons are the shared rules.
+- **Steps:** look at the language badges (black font = text locked) and
+  the blog header (BLOG-01: closed, exported, corrections); ask the team
+  of the closed language, or reopen it for a correction yourself
+  (BLOG-12), change, close again.
+- **Refused / exceptions:** (each points to the rule case that decides it)
+  - `ART-21.E1` — **When:** the text field is read-only. **Result:** the
+    language is closed or exported, or the blog is closed (R-LOCK.2–.6,
+    R-LOCK.8).
+  - `ART-21.E2` — **When:** title, collection, blog, category, predecessor
+    can't be changed. **Result:** another language with text is closed or
+    exported, or the blog is closed (R-LOCK.2–.4, R-LOCK.9).
+  - `ART-21.E3` — **When:** the wanted blog is missing in the list.
+    **Result:** R-BLOGFIELD.4/.5/.7/.8/.9.
+  - `ART-21.E4` — **When:** a guest misses blog, category, Translate,
+    votes. **Result:** R-GUEST.5/.7.
+  - `ART-21.E5` — **When:** the save ends on an error page. **Result:**
+    R-LOCK.10 (locked) or ART-20.E1 (changed in between).
+
+### ART-22 — Accept or deny a guest submission (new)
+- **Goal:** "A guest sent a link; I want to put it into an issue, or tell
+  the guest why not."
+- **Role:** full.
+- **Frequency:** weekly, many — every guest submission waits here.
+- **Preconditions/limits:** the article is in the blog `Guest` and not
+  unpublished (`Article.isOpenGuestSubmission`). The menu entry **Guest
+  Articles** (with the number) appears only while submissions wait.
+  Questions to the guest: comment on the article with `@name` (ART-08.E8);
+  the submission stays in the list until accepted or denied.
+- **Steps:** menu **Guest Articles** → `/article/guest`: one card per
+  submission (title link, "Submitted by `<name>`", collection with links,
+  texts) → either choose the issue (open blogs and blogs in edit, "(Edit)")
+  and the category → **Accept** (moves it there); or choose a reason
+  (default `not relevant`), write the comment for the guest → **Deny**
+  (unpublished with that reason, stays in `Guest`, comment "@`<guest>`
+  `<text>`" plus the automatic unpublish comment).
+- **Refused / exceptions:**
+  - `ART-22.E1` — **When:** no submission waits. **Result:** no menu
+    entry; the page says "No guest submissions waiting.". **Decided in:**
+    views `layout.pug` `guestSubmissionMenu`, `guestSubmissions.pug`.
+  - `ART-22.E2` — **When:** no blog is open or in edit. **Result:**
+    **Accept** disabled.
+  - `ART-22.E3` — **When:** the chosen issue doesn't have the chosen
+    category (the category list is the one of the first listed blog), or
+    the category is `--unpublished--` / `-- no category yet --`.
+    **Result:** 400 "Choose a category of `<blog>`." on the error page.
+    **Decided in:** model `acceptGuestSubmission`.
+  - `ART-22.E4` — **When:** the blog is not open or in edit (closed in the
+    meantime, unknown). **Result:** 400 "Blog `<name>` is not open for new
+    articles.".
+  - `ART-22.E5` — **When:** Deny with an empty comment. **Result:** the
+    browser asks for the field (`required`); a hand-made request: 400
+    "Tell the guest why the submission is denied.". **Decided in:** view,
+    model `denyGuestSubmission`.
+  - `ART-22.E6` — **When:** a hand-made Deny with a reason not in the
+    list. **Result:** 400 "Unknown reason `<reason>`.".
+  - `ART-22.E7` — **When:** another editor accepted or denied it first.
+    **Result:** 409 "This article is no open guest submission (any
+    more).". **Decided in:** model `#checkGuestReview`.
+  - `ART-22.E8` — **When:** the chosen issue has closed or exported
+    languages. **Result:** empty texts there become `no translation`
+    (R-BLOGFIELD.12).
+  - `ART-22.E9` — **When:** a guest. **Result:** page and actions 403
+    (R-GUEST.4).
+- **Screens and controls:** `views/guestSubmissions.pug`
+  `.osmbc-guest-submission`, `form.osmbc-accept-guest`,
+  `form.osmbc-deny-guest`; routes `renderGuestSubmissions`,
+  `postAcceptGuestSubmission`, `postDenyGuestSubmission`. Test:
+  `test/uc.article/uc.guestSubmissions.test.js`.
+- **Mobile:** the selects and buttons wrap (`flex-wrap`); hint: long
+  collections and texts make each card tall.
 
 ---
 
@@ -1470,9 +1988,6 @@ R-MOBILE. Remaining hints for the UX review (not verdicts):
 - **"no translation to rest"** skips `user.mainLang`, a field that may be
   stale or missing for users with a language array; which language is
   really skipped depends on the stored data.
-- **Guest article page:** the Translate menu is shown with only
-  "Configure your Translation services", which leads to a guest profile
-  without that setting.
 - **`help/*.md`** pages and `/changelog` (rendered CHANGELOG) exist but
   are not linked by the default help menu.
 - **Tools menu** in the normal layout holds two hard-coded external links

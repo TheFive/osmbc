@@ -72,23 +72,23 @@ describe("router/article locks on the page", function() {
     return result;
   }
 
-  it("should leave every field editable while nothing is closed", async function() {
+  it("[R-LOCK.1, R-BLOGFIELD.1, R-BLOGFIELD.2, R-BLOGFIELD.6] should leave every field editable while nothing is closed", async function() {
     const $ = await openArticlePage(ARTICLE.inEdit);
     should(readonlyFields($)).eql({ title: false, collection: false, markdownDE: false, markdownEN: false });
     should(blogOptions($)).eql({ WN1: "selectable", WN2: "selected", WN3: "selectable", Future: "selectable" });
   });
-  it("should lock the main fields and the closed language when a language is closed", async function() {
+  it("[R-LOCK.3, R-LOCK.8, R-LOCK.9, R-BLOGFIELD.11] should lock the main fields and the closed language when a language is closed", async function() {
     const $ = await openArticlePage(ARTICLE.enClosed);
     should(readonlyFields($)).eql({ title: true, collection: true, markdownDE: false, markdownEN: true });
     should(blogOptions($)).eql({ WN1: "disabled", WN2: "disabled", WN3: "selected", Future: "disabled" });
   });
-  it("should lock every field of an article in a closed blog", async function() {
+  it("[R-LOCK.4, R-LOCK.8, R-LOCK.9, R-BLOGFIELD.5, R-BLOGFIELD.10] should lock every field of an article in a closed blog", async function() {
     const $ = await openArticlePage(ARTICLE.blogClosed);
     should(readonlyFields($)).eql({ title: true, collection: true, markdownDE: true, markdownEN: true });
     // a closed blog is never offered as a target, only shown as the current one
     should(blogOptions($)).eql({ WN1: "disabled", WN2: "disabled", WN3: "disabled", Future: "disabled", WN4: "selected" });
   });
-  it("should offer Trash only for an unpublished article", async function() {
+  it("[R-BLOGFIELD.7] should offer Trash only for an unpublished article", async function() {
     const $ = await openArticlePage(ARTICLE.unpublished);
     should(blogOptions($)).eql({ WN1: "selectable", WN2: "selected", WN3: "selectable", Future: "selectable", Trash: "selectable" });
   });
