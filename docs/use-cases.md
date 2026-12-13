@@ -313,7 +313,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | ART-07 | Mark the remaining languages as "no translation" | full | per issue, several | 7 |
 | ART-08 | Comment, mention someone or a team, solve a thread | full, guest | per issue, many | 8 |
 | ART-09 | Edit my own comment / mark comments as read | full, guest | weekly | 6 |
-| ART-10 | Vote on an article | full | per issue, several | 4 |
+| ART-10 | Vote on an article | full | per issue, several | 5 |
 | ART-11 | Check whether the link was already used | full, guest | per article | 4 |
 | ART-12 | Read the linked page's text inside OSMBC | full | per article, sometimes | 3 |
 | ART-13 | Insert a language flag / emoji | full, guest | per issue, a few | 2 |
@@ -814,7 +814,9 @@ case.
   - `ART-09.E4` — **When:** a hand-made "mark as read" with an index that
     is no whole number or below -1. **Result:** 400 "Comment index must be
     a number from -1 on."; an index past the last comment marks all as
-    read. **Decided in:** model `markCommentRead`.
+    read. **Decided in:** model `markCommentRead`. Marking is a `POST`
+    (button on the article page and in the Inbox); a link (GET) changes
+    nothing.
   - `ART-09.E5` — **When:** the request fails. **Result:** nothing visible
     (console only). **Decided in:** client `submitAndRedraw` /
     `callAndRedraw`.
@@ -829,8 +831,7 @@ case.
 - **Frequency:** per issue, several.
 - **Preconditions/limits:** the votes are configured in the config `votes`
   (name, icon, `displayAtTop`, description). Votes are not locked
-  (R-LOCK.11). Tags exist in the routes (`setTag`/`unsetTag`) but have no
-  UI.
+  (R-LOCK.11). A vote is a `POST`; a link (GET) changes nothing.
 - **Steps:** vote buttons at the top (`displayAtTop`) or in the table
   "Votes & Tags ..." at the bottom (with voters and description) → click
   toggles my vote. In the blog views the vote labels (chosen in the view
@@ -839,14 +840,17 @@ case.
   - `ART-10.E1` — **When:** a guest. **Result:** no vote buttons; 403
     (R-GUEST.4).
   - `ART-10.E2` — **When:** a hand-made action other than
-    `setVote`/`unsetVote`/`setTag`/`unsetTag`. **Result:** 400
-    "`<action>` is unknown". **Decided in:** route `doAction`.
+    `setVote`/`unsetVote`. **Result:** 400 "`<action>` is unknown".
+    **Decided in:** route `doAction`.
   - `ART-10.E3` — **When:** the vote label of a vote name that is not
     configured is requested. **Result:** 404. **Decided in:** route
     `renderArticleIdVotesBlog`.
   - `ART-10.E4` — **When:** the request fails. **Result:** nothing visible,
     the button is not redrawn (console only). **Decided in:** client
     `callAndRedraw`.
+  - `ART-10.E5` — **When:** a hand-made vote with a name that is not in
+    the config `votes`. **Result:** 400 "Unknown vote >name<.", nothing
+    stored. **Decided in:** model `setVote`/`unsetVote` (`checkVoteName`).
 - **Screens and controls:** `voteButtons.pug`, `voteButtonsList.pug`,
   `mixins.pug` `voteButton`, `voteLabel`.
 

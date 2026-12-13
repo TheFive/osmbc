@@ -266,6 +266,17 @@ function checkChoices(article, data, target, isGuestSubmission, callback) {
 }
 
 /**
+ * Checks a vote name against the config `votes` (the buttons the page shows).
+ * @param {string} voteName the name from the request
+ * @returns {Error|null} error with status 400 for an unknown vote
+ */
+function checkVoteName(voteName) {
+  const votes = configModule.getConfig("votes") || [];
+  if (typeof voteName === "string" && votes.some((vote) => vote.name === voteName)) return null;
+  return httpError(BAD_REQUEST, "Unknown vote >" + voteName + "<.");
+}
+
+/**
  * Checks a list of language ids from a request.
  * @param {*} languages the value to check
  * @returns {Error|null} error with status 400 if it is not an array of known languages
@@ -1072,74 +1083,41 @@ class Article {
     self.save(callback);
   }
 
-  setVote(user, tag, callback) {
+  /**
+   * Adds the user's vote `voteName` (a name of the config `votes`).
+   * @param {object} user the voting user
+   * @param {string} voteName name of the vote
+   * @param {Function} callback called with an error (400 for an unknown
+   *   vote) or after saving
+   * @returns {undefined}
+   */
+  setVote(user, voteName, callback) {
     debug("Article.prototype.setVote");
-    assert.equal(typeof (user), "object");
-    assert.equal(typeof tag, "string");
-    assert.equal(typeof (callback), "function");
-    const self = this;
-
-    if (!self.votes) self.votes = {};
-    if (!self.votes[tag]) self.votes[tag] = [];
-
-    if (self.votes[tag].indexOf(user.OSMUser) < 0) {
-      self.votes[tag].push(user.OSMUser);
-      self.save(callback);
-      return;
-    }
-    return callback();
+    const error = checkVoteName(voteName);
+    if (error) return callback(error);
+    if (!this.votes) this.votes = {};
+    if (!this.votes[voteName]) this.votes[voteName] = [];
+    if (this.votes[voteName].includes(user.OSMUser)) return callback();
+    this.votes[voteName].push(user.OSMUser);
+    this.save(callback);
   }
 
-  unsetVote(user, tag, callback) {
+  /**
+   * Takes the user's vote `voteName` back.
+   * @param {object} user the voting user
+   * @param {string} voteName name of the vote (config `votes`)
+   * @param {Function} callback called with an error (400 for an unknown
+   *   vote) or after saving
+   * @returns {undefined}
+   */
+  unsetVote(user, voteName, callback) {
     debug("Article.prototype.unsetVote");
-    assert.equal(typeof (user), "object");
-    assert.equal(typeof tag, "string");
-    assert.equal(typeof (callback), "function");
-    const self = this;
-
-    if (!self.votes) self.votes = {};
-    if (!self.votes[tag]) self.votes[tag] = [];
-    const index = self.votes[tag].indexOf(user.OSMUser);
-    if (index >= 0) {
-      self.votes[tag].splice(index, 1);
-
-      self.save(callback);
-      return;
-    }
-    return callback();
-  }
-
-  setTag(user, tag, callback) {
-    debug("Article.prototype.setTag");
-    assert.equal(typeof (user), "object");
-    assert.equal(typeof tag, "string");
-    assert.equal(typeof (callback), "function");
-    const self = this;
-
-    if (!self.tags) self.tags = [];
-    if (self.tags.indexOf(tag) < 0) {
-      self.tags.push(tag);
-      self.save(callback);
-      return;
-    }
-    return callback();
-  }
-
-  unsetTag(user, tag, callback) {
-    debug("Article.prototype.unsetTag");
-    assert.equal(typeof user, "object");
-    assert.equal(typeof tag, "string");
-    assert.equal(typeof callback, "function");
-    const self = this;
-
-    if (!self.tags) self.tags = [];
-    const index = self.tags.indexOf(tag);
-    if (index >= 0) {
-      self.tags.splice(index, 1);
-      self.save(callback);
-      return;
-    }
-    return callback();
+    const error = checkVoteName(voteName);
+    if (error) return callback(error);
+    const index = (this.votes && this.votes[voteName]) ? this.votes[voteName].indexOf(user.OSMUser) : -1;
+    if (index < 0) return callback();
+    this.votes[voteName].splice(index, 1);
+    this.save(callback);
   }
 
   /**

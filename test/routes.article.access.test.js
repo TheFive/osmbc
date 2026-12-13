@@ -62,9 +62,8 @@ const GUEST_WITHOUT_ARTICLE = Object.assign({}, GUEST_ON_OPEN_ARTICLE, { guestOt
 
 const a = "/article/" + ARTICLE;
 const ROUTES = [
-  { method: "get", path: a + "/markCommentRead?index=0", expect: GUEST_ON_OPEN_ARTICLE },
-  { method: "get", path: a + "/setTag.mytag", expect: FULL_ONLY },
-  { method: "get", path: a + "/setVote.pro", expect: FULL_ONLY },
+  { method: "post", path: a + "/markCommentRead?index=0", form: {}, expect: GUEST_ON_OPEN_ARTICLE },
+  { method: "post", path: a + "/setVote.pro", form: {}, expect: FULL_ONLY },
   { method: "post", path: a + "/addComment", form: { comment: "a comment" }, expect: GUEST_ON_OPEN_ARTICLE },
   { method: "post", path: a + "/editComment/0", form: { comment: "changed" }, expect: GUEST_ON_OPEN_ARTICLE },
   { method: "post", path: a + "/witholdvalues", form: { title: "new", old_title: "Title" }, expect: GUEST_ON_OPEN_ARTICLE },

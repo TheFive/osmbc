@@ -46,7 +46,7 @@ describe("uc/inbox on small screens", function() {
     const inboxPage = new InboxPage(driver);
     await driver.get(osmbcLink("/usert/inbox"));
     should(await inboxPage.hasHorizontalScroll()).be.False();
-    should(await inboxPage.tapTargetsTooSmall(".osmbc-article-open, a[aria-label='Mark as read']")).eql([]);
+    should(await inboxPage.tapTargetsTooSmall(".osmbc-article-open, button[aria-label='Mark as read']")).eql([]);
     should(await inboxPage.countUnreadComments()).eql(2);
     await inboxPage.clickMarkFirstCommentRead();
     await driver.wait(async () => String((await articleModule.findById(articleId)).commentRead.TheFive) === "0", 5000, "not marked read");

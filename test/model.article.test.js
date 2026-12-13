@@ -1542,7 +1542,7 @@ describe("model/article", function() {
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
     });
   });
-  describe("tags & votes", function() {
+  describe("votes", function() {
     before(function (bddone) {
       mockdate.set(new Date("2016-05-25T20:00"));
 
@@ -1564,14 +1564,14 @@ describe("model/article", function() {
           title: "test",
           id: "1",
           version: 2,
-          votes: { testtag: ["Test"] }
+          votes: { pro: ["Test"] }
         }]
       };
       const testFunction = function testFunction(cb) {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           should.exist(article);
-          article.setVote({ OSMUser: "Test" }, "testtag", cb);
+          article.setVote({ OSMUser: "Test" }, "pro", cb);
         });
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
@@ -1579,21 +1579,21 @@ describe("model/article", function() {
     it("should not add a already set vote", function(bddone) {
       const dataBefore = {
         clear: true,
-        article: [{ blog: "WN1", collection: "something", title: "test", votes: { testtag: ["Test"] } }]
+        article: [{ blog: "WN1", collection: "something", title: "test", votes: { pro: ["Test"] } }]
       };
       const dataAfter = {
         article: [{
           blog: "WN1",
           collection: "something",
           title: "test",
-          votes: { testtag: ["Test"] }
+          votes: { pro: ["Test"] }
         }]
       };
       const testFunction = function testFunction(cb) {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           should.exist(article);
-          article.setVote({ OSMUser: "Test" }, "testtag", cb);
+          article.setVote({ OSMUser: "Test" }, "pro", cb);
         });
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
@@ -1605,7 +1605,7 @@ describe("model/article", function() {
           blog: "WN1",
           collection: "something",
           title: "test",
-          votes: { testtag: ["Test"] }
+          votes: { pro: ["Test"] }
         }]
       };
       const dataAfter = {
@@ -1615,14 +1615,14 @@ describe("model/article", function() {
           title: "test",
           id: "1",
           version: 2,
-          votes: { testtag: [] }
+          votes: { pro: [] }
         }]
       };
       const testFunction = function testFunction(cb) {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           should.exist(article);
-          article.unsetVote({ OSMUser: "Test" }, "testtag", cb);
+          article.unsetVote({ OSMUser: "Test" }, "pro", cb);
         });
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
@@ -1634,7 +1634,7 @@ describe("model/article", function() {
           blog: "WN1",
           collection: "something",
           title: "test",
-          votes: { testtag: ["Test"] }
+          votes: { pro: ["Test"] }
         }]
       };
       const dataAfter = {
@@ -1642,120 +1642,37 @@ describe("model/article", function() {
           blog: "WN1",
           collection: "something",
           title: "test",
-          votes: { testtag: ["Test"] }
+          votes: { pro: ["Test"] }
         }]
       };
       const testFunction = function testFunction(cb) {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           should.exist(article);
-          article.unsetVote({ OSMUser: "Test" }, "testtag2", cb);
+          article.unsetVote({ OSMUser: "Test" }, "fav", cb);
         });
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
     });
 
-    it("should add a tag", function(bddone) {
-      const dataBefore = {
-        clear: true,
-        article: [{ blog: "WN1", collection: "something", title: "test" }]
-      };
-      const dataAfter = {
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          id: "1",
-          version: 2,
-          tags: ["testtag"]
-        }]
-      };
-      const testFunction = function testFunction(cb) {
+    it("[ART-10.E5] should refuse a vote name that is not configured", function(bddone) {
+      testutil.importData({ clear: true, article: [{ blog: "WN1", collection: "something", title: "test" }] }, function(err) {
+        should.not.exist(err);
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
-          should.exist(article);
-          article.setTag({ OSMUser: "Test" }, "testtag", cb);
+          article.setVote({ OSMUser: "Test" }, "invented", function(err) {
+            should(err).have.properties({ status: 400, message: "Unknown vote >invented<." });
+            article.unsetVote({ OSMUser: "Test" }, "invented", function(err) {
+              should(err).have.properties({ status: 400 });
+              articleModule.findById(1, function(err, reloaded) {
+                should.not.exist(err);
+                should(reloaded.votes).be.undefined();
+                bddone();
+              });
+            });
+          });
         });
-      };
-      testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
-    });
-    it("should not add an added tag", function(bddone) {
-      const dataBefore = {
-        clear: true,
-        article: [{ blog: "WN1", collection: "something", title: "test", tags: ["testtag"] }]
-      };
-      const dataAfter = {
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          tags: ["testtag"]
-        }]
-      };
-      const testFunction = function testFunction(cb) {
-        articleModule.findById(1, function(err, article) {
-          should.not.exist(err);
-          should.exist(article);
-          article.setTag({ OSMUser: "Test" }, "testtag", cb);
-        });
-      };
-      testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
-    });
-    it("should remove a tag", function(bddone) {
-      const dataBefore = {
-        clear: true,
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          tags: ["testtag"]
-        }]
-      };
-      const dataAfter = {
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          id: "1",
-          version: 2,
-          tags: []
-        }]
-      };
-      const testFunction = function testFunction(cb) {
-        articleModule.findById(1, function(err, article) {
-          should.not.exist(err);
-          should.exist(article);
-          article.unsetTag({ OSMUser: "Test" }, "testtag", cb);
-        });
-      };
-      testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
-    });
-    it("should not remove a removed tag", function(bddone) {
-      const dataBefore = {
-        clear: true,
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          tags: ["testtag"]
-        }]
-      };
-      const dataAfter = {
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          tags: ["testtag"]
-        }]
-      };
-      const testFunction = function testFunction(cb) {
-        articleModule.findById(1, function(err, article) {
-          should.not.exist(err);
-          should.exist(article);
-          article.unsetTag({ OSMUser: "Test" }, "testtag2", cb);
-        });
-      };
-      testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
+      });
     });
   });
   // What an editor may still change in an article, by the state of its

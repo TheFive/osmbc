@@ -315,12 +315,12 @@ describe("router/article", function() {
         expectedMessage: "This article is not allowed for guests"
       }));
   });
-  describe("route GET /article/:id/markCommentRead", function() {
+  describe("route POST /article/:id/markCommentRead", function() {
     const url = baseLink + "/article/" + id + "/markCommentRead?index=0";
     it("should run with full access user", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.get(url);
+      const body = await client.post(url, {});
 
 
       body.data.should.containEql("Your comment is shared between all weekly teams.");
@@ -330,25 +330,46 @@ describe("router/article", function() {
     it("should answer 400 for an index that is no number", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.get(baseLink + "/article/" + id + "/markCommentRead?index=abc");
+      const body = await client.post(baseLink + "/article/" + id + "/markCommentRead?index=abc", {});
       should(body.status).eql(HttpStatus.BAD_REQUEST);
       should((await articleModule.findById(2)).commentRead).be.undefined();
     });
-  });
-  describe("route GET /article/:id/:action.:tag", function() {
-    const url = baseLink + "/article/" + id + "/setTag.tag";
-    it("should run with full access user", async function () {
+    it("should change nothing on a GET (a link on another site)", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
-      should(body.data).equal("OK");
-      const article = await articleModule.findById(2);
-      should(article.tags).eql(["tag"]);
+      should(body.status).eql(HttpStatus.NOT_FOUND);
+      should((await articleModule.findById(2)).commentRead).be.undefined();
     });
-    it("should answer 400 for an unknown action", async function () {
+  });
+  describe("route POST /article/:id/:action.:vote", function() {
+    const url = baseLink + "/article/" + id + "/setVote.pro";
+    it("[ART-10] should run with full access user", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.get(baseLink + "/article/" + id + "/deleteAll.tag");
+      const body = await client.post(url, {});
+      should(body.data).equal("OK");
+      const article = await articleModule.findById(2);
+      should(article.votes).eql({ pro: ["TestUser"] });
+    });
+    it("[ART-10.E5] should answer 400 for a vote that is not configured", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.post(baseLink + "/article/" + id + "/setVote.invented", {});
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      should((await articleModule.findById(2)).votes).be.undefined();
+    });
+    it("should change nothing on a GET (a link on another site)", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(url);
+      should(body.status).eql(HttpStatus.NOT_FOUND);
+      should((await articleModule.findById(2)).votes).be.undefined();
+    });
+    it("[ART-10.E2] should answer 400 for an unknown action", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.post(baseLink + "/article/" + id + "/deleteAll.tag", {});
       should(body.status).eql(HttpStatus.BAD_REQUEST);
       body.data.should.containEql("deleteAll is unknown");
     });

@@ -860,7 +860,7 @@ function redrawFunc(redraw) {
 // the json and redraws it content in the html
 function callAndRedraw(call, redraw) {
   if (call) {
-    $.get(window.htmlroot + call, function() { redrawFunc(redraw); });
+    $.post(window.htmlroot + call, function() { redrawFunc(redraw); });
   } else {
     redrawFunc(redraw);
   }
