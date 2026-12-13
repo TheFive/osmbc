@@ -83,4 +83,10 @@ describe("uc.article marks unsaved changes", function() {
     await articlePage.fillMarkdownInput("DE", "|a|b|\n|----|----|\n|1|2|");
     should(await articlePage.isMarkdownShownMonospace("DE")).be.True();
   });
+
+  it("should show a saved text with a table in monospace when the page is loaded", async function() {
+    const article = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Table", markdownDE: "|a|b|\n|----|----|\n|1|2|" });
+    await driver.get(osmbcLink("/article/" + article.id));
+    should(await articlePage.isMarkdownShownMonospace("DE")).be.True();
+  });
 });

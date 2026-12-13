@@ -92,6 +92,7 @@ function init() {
     .change(showModified)
     .change(FitToContent)
     .change(checkMarkdownError)
+    .change(checkForTable)
     .focusout(convertMinusNoTranslation)
     .on("input", previewMarkdown)
     .on("input", checkForTable)
@@ -131,7 +132,6 @@ function init() {
     .on("click", ".firstDraftItem", firstDraft)
     .on("mousedown", "button.firstDraftItem", function(event) { event.preventDefault(); });
   // $('[data-bs-toggle="tooltip"]').tooltip();
-  window.submitAndRedraw = submitAndRedraw;
   window.saveButton = saveButton;
   window.getEventTable = getEventTable;
 }
@@ -877,28 +877,13 @@ function disableUnchanged() {
   $(window).off("beforeunload", unloadWindowWarning);
 }
 
+// Sends a comment form (data-submit buttons in commentArea.pug) and redraws
+// the comment area when the server answers "OK" (plain text).
 function submitAndRedraw(form, redraw) {
   const jqForm = $(form);
-  const url = jqForm.attr("action");
-
-  const toPost = jqForm.serialize();
-
-
-  // clean unchanged values, to reduce post overhead.
-  for (const k in toPost) {
-    if (toPost[k] === toPost["old_" + k]) {
-      delete toPost[k];
-      delete toPost["old_" + k];
-    }
-  }
-
-  $.post(url, toPost, function (data) {
-    if (data === "OK") {
-      if (redraw) redrawFunc(redraw);
-    }
-  },
-  "text" // I expect a JSON response
-  ).fail(function(err) { console.error(err); });
+  $.post(jqForm.attr("action"), jqForm.serialize(), function (data) {
+    if (data === "OK" && redraw) redrawFunc(redraw);
+  }, "text").fail(function(err) { console.error(err); });
 }
 
 
