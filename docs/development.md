@@ -113,6 +113,13 @@ loop count too. A test that names an ID the catalogue does not know fails
 when a case is renamed or removed. An ID without a test is not an error
 — the list is the work list, not a gate.
 
+This is part of every change, not a separate task: whoever changes what
+a user can do or sees (a step, a refusal, an error answer, a lock)
+updates the case in `docs/use-cases.md` in the same commit, or adds one
+with the next free number, and names it in the tests that check it.
+Areas of the catalogue not yet converted to numbered cases get the text
+change only; converting an area is its own piece of work.
+
 Which level a case belongs on: see "Who may call a route" above and the
 level table in `.claude/agents/test-reviewer.md` — the cheapest level that
 can see the result (model for the rule, router for status and rendered
