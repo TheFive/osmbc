@@ -31,7 +31,7 @@ describe("model/dataMigration", function() {
 
     const results = await runAllMigrations();
 
-    should(results).eql([{ name: "unpublish reason doublette → duplicate", changed: 1 }]);
+    should(results).eql([{ version: "4.15.0", name: "unpublish reason doublette → duplicate", changed: 1 }]);
     should(await readArticle(renamed)).eql({ title: "a", unpublishReason: "duplicate", version: 4 });
     should(await readArticle(other)).eql({ title: "b", unpublishReason: "old", version: 2 });
     should(await readArticle(none)).eql({ title: "c", version: 1 });
@@ -44,6 +44,15 @@ describe("model/dataMigration", function() {
 
     should(results[0].changed).eql(0);
     should(await readArticle(id)).eql({ title: "a", unpublishReason: "duplicate", version: 2 });
+  });
+
+  it("[tech] should list the migrations by release, oldest first, with unique names", function() {
+    const versions = dataMigration.MIGRATIONS.map((m) => m.version);
+    for (const v of versions) should(v).match(/^\d+\.\d+\.\d+$/);
+    const sorted = [...versions].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+    should(versions).eql(sorted);
+    const names = dataMigration.MIGRATIONS.map((m) => m.name);
+    should(new Set(names).size).eql(names.length);
   });
 
   it("[tech] should write no change log entries", async function() {
