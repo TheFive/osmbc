@@ -560,12 +560,12 @@ describe("model/article", function() {
         newArticle = result;
         articleModule.findById(newArticle.id, function(err, result) {
           should.not.exist(err);
-          result.setAndSave({ OSMUser: "test" }, { categoryEN: "--unpublished--", unpublishReason: "doublette", version: 1 }, function (err) {
+          result.setAndSave({ OSMUser: "test" }, { categoryEN: "--unpublished--", unpublishReason: "duplicate", version: 1 }, function (err) {
             should.not.exist(err);
             articleModule.findById(newArticle.id, function(err, result) {
               should.not.exist(err);
               should(result.commentStatus).eql("solved");
-              should(result.commentList[0].text).eql("#solved because set to --unpublished--.\n\nReason: doublette");
+              should(result.commentList[0].text).eql("#solved because set to --unpublished--.\n\nReason: duplicate");
               bddone();
             });
           });
@@ -646,9 +646,9 @@ describe("model/article", function() {
     it("should store the own comment before the unpublish comment", async function () {
       const created = await newArticle({ name: "WN1" });
       const article = await load(created.id);
-      should.not.exist(await setAndSave(article, { categoryEN: "--unpublished--", unpublishReason: "doublette", addComment: "same as the other one", version: article.version }));
+      should.not.exist(await setAndSave(article, { categoryEN: "--unpublished--", unpublishReason: "duplicate", addComment: "same as the other one", version: article.version }));
       const stored = await load(created.id);
-      should(stored.commentList.map((c) => c.text)).eql(["same as the other one", "#solved because set to --unpublished--.\n\nReason: doublette"]);
+      should(stored.commentList.map((c) => c.text)).eql(["same as the other one", "#solved because set to --unpublished--.\n\nReason: duplicate"]);
       should(stored.commentStatus).eql("solved");
       should(stored.version).eql(created.version + 1);
     });
@@ -842,12 +842,12 @@ describe("model/article", function() {
       should((await reload(1)).categoryEN).eql("Mapping");
     });
     it("[R-BLOGFIELD.7, ART-06.E2] should refuse moving a published article to trash with 409", async function() {
-      const err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash", unpublishReason: "doublette" });
+      const err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash", unpublishReason: "duplicate" });
       should(err).have.properties({ message: "Only unpublished articles can be moved to trash.", status: 409 });
       should((await reload(1)).blog).eql("WN1");
     });
     it("[R-BLOGFIELD.7] should move an unpublished article to trash", async function() {
-      let err = await call(article, "setAndSave", editor, { version: article.version, categoryEN: "--unpublished--", unpublishReason: "doublette" });
+      let err = await call(article, "setAndSave", editor, { version: article.version, categoryEN: "--unpublished--", unpublishReason: "duplicate" });
       should(err).be.null();
       article = await reload(1);
       err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash" });
@@ -1033,7 +1033,7 @@ describe("model/article", function() {
       should(articleModule.create({ categoryEN: "Mapping" }).hasNoCategoryYet()).be.false();
     });
     it("should explain the unpublish reason in words", function() {
-      should(articleModule.create({ unpublishReason: "doublette" }).unpublishReasonText()).eql("already submitted (duplicate)");
+      should(articleModule.create({ unpublishReason: "duplicate" }).unpublishReasonText()).eql("already submitted (duplicate)");
       should(articleModule.create({ unpublishReason: "own words" }).unpublishReasonText()).eql("own words");
       should(articleModule.create({}).unpublishReasonText()).eql("");
     });
@@ -1532,7 +1532,7 @@ describe("model/article", function() {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           article.editComment({ OSMUser: "Test2" }, 0, "a changed comment", function (err) {
-            const e = new Error("Only Writer is allowed to change a commment");
+            const e = new Error("Only the writer is allowed to change a comment");
             e.status = 409;
             should(err).eql(e);
             return cb();

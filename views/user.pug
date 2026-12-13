@@ -11,7 +11,7 @@ block additionalMenuMain
         a.dropdown-header User Lists
         a.dropdown-item(href=layout.htmlroot + "/usert/list?access=full") List Active
         a.dropdown-item(href=layout.htmlroot + "/usert/list?access=guest") List Guest
-        a.dropdown-item(href=layout.htmlroot + "/usert/list?temporaryGuest=true") List Full User Testing Guest
+        a.dropdown-item(href=layout.htmlroot + "/usert/list?temporaryGuest=true") List Full Users in Guest Mode
         a.dropdown-item(href=layout.htmlroot + "/usert/list?access=denied") List Denied
         a.dropdown-item(href=layout.htmlroot + "/usert/list") List All
         a.dropdown-item(href=layout.htmlroot + "/usert/list?access=full&sort=lastAccess&desc=true&lastAccess=!=never") Who Is Online
@@ -63,7 +63,7 @@ block content
 
   form(name="input", action=`${layout.htmlroot}/usert/${usershown.id}`, method="post")
       if (usershown.hasLoggedIn())
-        +labeledText("OSMUser","OSMUser",usershown.OSMUser,"User already logged in, namechange not possible.")
+        +labeledText("OSMUser","OSMUser",usershown.OSMUser,"The user has already logged in, the name can't be changed.")
       else
         +labeledInput("OSMUser","OSMUser",usershown.OSMUser,"The OpenStreetMap user name")
       +labeledInput("EMail","email",usershown.email,"This mail is used for information about changes. To delete the email just submit a space for this field.")
@@ -136,42 +136,42 @@ block content
                      usershown.mailAllComment,
                      ["true","false"],
                      ["on","off"],
-                     "Send a mail for every change of a comment. I recommend to use OFF, but sometimes you may be interested in anything written in comments, than - and only then - you should use ON")
+                     "Send a mail for every comment written or changed. We recommend OFF; use ON only if you really want to read everything written in comments.")
 
 
       - var langlistWithUser = langlist.concat(usershown.OSMUser)
 
-      +labeledMultiSelect("Mail defined comments",
+      +labeledMultiSelect("Mail for mentions",
                      "mailComment",
                      usershown.mailComment,
                      langlistWithUser,
                      langlistWithUser,
-                     "Please check comments you are interested in. Recommendation is as minimum to enable your user, so that you receive via mail that someone is mentioning you in a comment.")
+                     "Choose the mentions you want mails for. Tick at least your own name, so that you get a mail when someone mentions you in a comment.")
       +labeledSelect( "Thread Mentioning",
                       "mailCommentGeneral",
                       usershown.mailCommentGeneral,
                       ["false","true"],
                       ["off","on" ],
-                      "Set this to ON, if you are interested in all threads, where you (or people you are interested in) have once participated.")
+                      "Set this to ON if you want mails for all threads you (or the people chosen above) have taken part in.")
       +labeledMultiSelect("Mail Change in Review Status",
                      "mailBlogLanguageStatusChange",
                      usershown.mailBlogLanguageStatusChange,
                      langlist,
                      langlist,
-                     "Please choose your languagues of your interest for status information. This is sending out any review comment, or the start of the review for a specific blog language.")
+                     "Choose the languages you want status mails for: every review comment and the start of the review of an issue in that language.")
       +labeledMultiSelect("Translation Services Used (One to One)",
                      "translationServices",
                      usershown.translationServices,
                      ["deeplPro","deepl","copy"],
                      ["Deepl Translator API", "DeeplTranslator Online", "Simple Text Copy"],
-                     "Please choose your translation services you would like to use. (one language to one language)")
+                     "Choose the translation services you want to use (one language to one language).")
       if layout.manyTranslationEnabled
         +labeledMultiSelect("Translation Services Used (One to Many)",
                        "translationServicesMany",
                        usershown.translationServicesMany,
                        ["deeplPro","deepl","copy"],
                        ["Deepl Translator API", "DeeplTranslator Online", "Simple Text Copy"],
-                       "Please choose your translation services you would like to use. one language to many open languages")
+                       "Choose the translation services you want to use (one language to all open languages).")
       +labeledInput("Mattermost User","SlackUser",usershown.SlackUser,"Your Mattermost user name: for notifications as direct message.")
       +labeledSelect( "Num Languages",
                 "languageCount",
@@ -184,7 +184,7 @@ block content
                 usershown.publicProfile,
                 ["No","Yes"],
                 ["No","Yes"],
-                "Choose yes, if you want public stats and social media validation by markdown.")
+                "Choose Yes if you want a public profile with statistics and links to your social media (Markdown).")
       if (usershown.publicProfile === "Yes")
         +labeledTextarea("Public Markdown","publicHtml",usershown.publicHtml,"Markdown for your public OSMBC Profile")
       .row 
@@ -219,7 +219,7 @@ block content
       if (usershown.OSMUser === layout.user.OSMUser)
         p.d-flex.flex-wrap.gap-2
           a.btn.btn-primary(href=layout.htmlroot+"/logout") logout user
-          a.btn.btn-primary(href=layout.htmlroot+"/usert/self?becomeGuest=true") Switch temporary to Guest
+          a.btn.btn-primary(href=layout.htmlroot+"/usert/self?becomeGuest=true") Switch to guest mode temporarily
           
   p.row
     if changes

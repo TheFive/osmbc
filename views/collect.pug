@@ -24,7 +24,7 @@ block content
               if (layout && layout.user && layout.user.access === "guest")
                 p.osmbc-help-text(align="center") Search for your link first: maybe it was already submitted.
               else
-                p.osmbc-help-text(align="center") Please check your link for duplicates before collect it.
+                p.osmbc-help-text(align="center") Please check your link for duplicates before you submit it.
           div.col-auto.col-md
             button#searchButton.btn.btn-lg.btn-primary(name="SearchNow" type="submit" disabled) Search
 
@@ -59,7 +59,7 @@ block content
           a(style={color:'Gray'}) 
             | Displaying #{(show>foundArticles.length)?foundArticles.length:show} of #{foundArticles.length} results.
           if (show < foundArticles.length)
-            a(href=action + "?search=" + search + "&show=all&edit=showCollect")   Show All
+            a(href=action + "?search=" + search + "&show=all&edit=showCollect")   Show all
         table.table.table-striped.table-sm.table-responsive
           thead
             tr 
@@ -153,7 +153,7 @@ block content
             .col-md-1
               | Title <br>
             .col-md-11
-              textarea.form-control(id = "title",name="title",placeholder="Please enter a title with at last 6 characters",rows=1, autofocus=(duplicateCount === 0), data-duplicates=duplicateCount)=title
+              textarea.form-control(id = "title",name="title",placeholder="Please enter a title with at least 6 characters",rows=1, autofocus=(duplicateCount === 0), data-duplicates=duplicateCount)=title
                  
           .row
             .col-md-1

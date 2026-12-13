@@ -3,34 +3,33 @@
 
 if status === "markexported"
   h2
-    | Blog #{blog.name}(#{lang}) has finished review.
+    | #{blog.name} (#{lang}): review finished.
   p
-    | #{user.OSMUser} has finished review for Blog
+    span=user.OSMUser + " has finished the review of issue "
     a(href=layout.url + layout.htmlroot + "/blog/" + blog.name)=((blog.name) ? blog.name : "MISSING NAME")
 
 else if status === "startreview"
   h2
-    | Blog #{blog.name}(#{lang}) is ready for proofreading.
+    | #{blog.name} (#{lang}) is ready for proofreading.
   p
-    span="Blog "
+    span="Issue "
     a(href=layout.url + layout.htmlroot + "/blog/" + blog.name)=((blog.name) ? blog.name : "MISSING NAME")
     span=" was changed by "+user.OSMUser
 
   p
-    | Blog is set to Review.
-    | Please start your review with the *REVIEW* Tab - short howto: https://www.youtube.com/watch?v=ye4U0XMq0lQ
-    | Don't forget to mark your review in the textbox. Thank you in advance.
+    | The issue is ready for review.
+    | Please start your review in the *REVIEW* tab - short how-to: https://www.youtube.com/watch?v=ye4U0XMq0lQ
+    | Don't forget to note your review in the text box. Thank you in advance.
 else
   h2
-    | Blog #{blog.name}(#{lang}) was reviewed by #{user.OSMUser}
+    | #{blog.name} (#{lang}) was reviewed by #{user.OSMUser}
   p
-    span="Blog "
+    span="Issue "
     a(href=layout.url + layout.htmlroot + "/blog/" + blog.name)=((blog.name) ? blog.name : "MISSING NAME")
     span=" was changed by " + user.OSMUser
 
 
   p
-    | Review comment is:
+    | Review comment:
   p=status
   
-

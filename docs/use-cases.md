@@ -419,7 +419,7 @@ case.
   search / lists, or `#12345` in a comment (pasted OSMBC article URLs are
   turned into `#12345`) → `/article/<id>`. The page shows **Blog Date**,
   **Blog** (the label links to the blog), **Category** with its
-  description, **Predecessor**, vote buttons, a red **"N doub."** button if
+  description, **Predecessor**, vote buttons, a red **"N dupl."** button if
   the link was used before, the language badges with the legend ("green:
   Article is ready", "light blue: Article is empty", "grey: No
   Translation", "black font: language closed"), **Title**, **Collection**,
@@ -677,7 +677,7 @@ case.
   (plus the reference), which **solves** the comment thread. Unpublished
   articles count as missing nowhere (review start, close).
 - **Steps:** category `--unpublished--` → row **Reason** appears right
-  below the category → choose `old`, `doublette`, `not relevant`, `merged
+  below the category → choose `old`, `duplicate`, `not relevant`, `merged
   into`, `reported earlier`; optional reference ("Reference, e.g. link to
   the other article") → **Save**. To move it out of the issue: in a
   second save choose blog **Trash**.
@@ -756,7 +756,7 @@ case.
   earlier comments as read for the writer. Comments are not locked
   (R-LOCK.11).
 - **Steps:** comment box below the texts (placeholder explains `@LANG`,
-  `#solved`, `#open`, `@OSMUser`) → **Add Comment**, or **Solve Comment**
+  `#solved`, `#open`, `@OSMUser`) → **Add Comment**, or **Mark as solved**
   (appends ` #solved`). The heading "Comments (open|solved)" has a reload
   button ("Reload comments"). Comments older than a day show date and
   time (tooltip: exact time). A comment typed before **Save** of the
@@ -802,8 +802,8 @@ case.
   end of an unread comment.
 - **Refused / exceptions:**
   - `ART-09.E1` — **When:** someone else's comment. **Result:** no pencil;
-    a hand-made request: 409 "Only Writer is allowed to change a
-    commment". **Decided in:** view `commentArea.pug`, model
+    a hand-made request: 409 "Only the writer is allowed to change a
+    comment". **Decided in:** view `commentArea.pug`, model
     `editComment`.
   - `ART-09.E2` — **When:** the edited text is empty. **Result:**
     **Update** does nothing; a hand-made request: 400 "Empty Comment
@@ -860,15 +860,15 @@ case.
 - **Frequency:** per article.
 - **Preconditions/limits:** the check runs when the page loads, over the
   links of collection and texts.
-- **Steps:** red **"N doub."** button → jumps to "Links used in other
+- **Steps:** red **"N dupl."** button → jumps to "Links used in other
   Post" (link, article, category, blog); link badges marked "#(Check for
-  Doublette)"; links already used are highlighted in the preview.
+  duplicate)"; links already used are highlighted in the preview.
 - **Refused / exceptions:**
   - `ART-11.E1` — **When:** category **Upcoming Events** or **Releases**.
     **Result:** no check, no button. **Decided in:** model
     `calculateUsedLinks`.
   - `ART-11.E2` — **When:** the link is listed in the config
-    `ignoreforsearch` ("Not a Doublette Link"). **Result:** not counted.
+    `ignoreforsearch` ("Not a Duplicate Link"). **Result:** not counted.
   - `ART-11.E3` — **When:** the other article is in Trash or unpublished.
     **Result:** not counted.
   - `ART-11.E4` — **When:** a link was used in many articles. **Result:**
@@ -1089,12 +1089,12 @@ case.
 - **Refused / exceptions:**
   - `ART-20.E1` — **When:** a field I changed was saved by someone else
     since I loaded the page. **Result:** 409 "Field `<field>` already
-    changed in DB" with the hint "Important Hint for Changed Texts";
+    changed in DB" with the hint "Note on changed texts";
     nothing saved, also no comment. **Decided in:** model
     `Article.setAndSave`, view `error.pug`.
   - `ART-20.E2` — **When:** a hand-made `POST /article/<id>` with an old
     `version`. **Result:** 409 "Version Number Differs" with the hint
-    "Important Hint for Version Conflicts". No page uses this route.
+    "Note on version conflicts". No page uses this route.
     **Decided in:** model `Article.setAndSave`.
   - `ART-20.E3` — **When:** "Mark Auto Translation OK" on a text changed in
     between. **Result:** 409 "Field `markdownXX` already changed in DB"
@@ -1241,9 +1241,9 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Role:** full.
 - **Frequency:** weekly (stored per user and view).
 - **Preconditions/limits:** options per view (Overview, Full, Review,
-  TBC, Inbox). Filters: "disable written articles", "disable more actual
-  edits", "disable own collections", "disable other collections",
-  "disable No or Solved Comments" (Overview/Full). Active filters show a
+  TBC, Inbox). Filters: "hide written articles", "hide newer left
+  texts", "hide own collections", "hide other collections",
+  "hide articles without open comments" (Overview/Full). Active filters show a
   yellow box with a close button at the top.
 - **Steps:** filter icon tab (desktop) or scroll to **Options** → tick an
   option → page reloads. Overview has a "Symbol Legend" and "Filter
@@ -1277,7 +1277,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
     `startreview` and `reviewing...` are reserved (refused).
 - **Steps:** review card "Review XX" → **Start Personal Review** → the
   card shows "<user> is reviewing since …" → read and correct (BLOG-08) →
-  type into "Please Type your Review here" → **Review**, or **Stop
+  type into "Please type your review here" → **Review**, or **Stop
   review** (ends without a comment). Links **[changes]** in the card show
   the language's text changes since the review start (per reviewer: their
   changes).
@@ -1352,7 +1352,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   warning triangle marks languages with unwritten articles.
 - **Steps:** download dropdown → "Export by language" (per profile; with
   more than three languages each profile opens a language list) / "Export
-  all languages" / "Download corresponding Headers."; or the preview tabs
+  all languages" / "Download the matching headers."; or the preview tabs
   per language (`/blog/<name>/preview?lang=XX`, **Edit** goes back).
 
 ### BLOG-11 — Translate the whole blog in one go
@@ -1450,7 +1450,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   holds articles not written in my first language; with no own TBC
   articles it is hidden below 576 px. Fallback: **Search → TBC**.
 - **Steps:** **TBC** → list with collectors → edit icon → set blog and
-  category (ART-05) → **Save**. Option "disable other collections".
+  category (ART-05) → **Save**. Option "hide other collections".
 
 ### BLOG-18 — Find out why my language can't be closed and fix it (new)
 - **Goal:** "The Close button is grey — what is missing?"
@@ -1479,7 +1479,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   - For a URL OSMBC fetches the page title as title; if that fails the
     title is "Something is wrong with url" and the collection gets
     "Please Review URL: …".
-  - Up to 15 hits are shown ("Show All" for more); a hint above the title
+  - Up to 15 hits are shown ("Show all" for more); a hint above the title
     says "The search found N article(s) above. Please check that this is
     not a duplicate." and the title is then **not** focused.
   - **OK** is enabled from 6 characters of title.
@@ -1542,8 +1542,8 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Steps:** `/` → "Blogs to work on (more)": table languages × blogs
   (open blogs: pending/auto/written; edit blogs: closed check mark, review
   count, not written, auto, written; badges link to article lists),
-  "Badge legend", "Current Users", "Full Visitors Today", "Guest Visitors
-  Today", "Welcome To The Team", **Next Automatic Action** (AUTO-01),
+  "Badge legend", "Current Users", "Editors Today", "Guest Visitors
+  Today", "Welcome to the team", **Next Automatic Action** (AUTO-01),
   "Admin View — click here", and (≥ lg) "Last Changes (more)".
 - **Mobile:** the legend opens on tap, the row of the mobile language is
   the tall one; no admin link, no last changes.
@@ -1589,7 +1589,7 @@ New OSM logins become guests (`routes/auth.js`, author name
 - **Preconditions/limits:** a `denied` account gets "OSM User >…< has no
   access rights. Please contact … Team to enable your account." A changed
   OSM display name creates a **new guest account** (ADM-06). Instances
-  may also offer "Login with Local Passwort" (test setups).
+  may also offer "Login with local password" (test setups).
 - **Steps:** `/login` → **Login with OpenStreetMap OAuth 2.0** → OSM asks
   for permission → back to the start page.
 
@@ -1674,7 +1674,7 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
 - **Goal:** "What does a guest see?" / "Log me out."
 - **Role:** full.
 - **Frequency:** rare.
-- **Steps:** own profile → **Switch temporary to Guest** (badge "User is
+- **Steps:** own profile → **Switch to guest mode temporarily** (badge "User is
   testing guest mode"; back with **[Switch back to full]** on the guest
   profile) / **logout user**.
 - **Preconditions/limits:** logout only on the own profile page.
@@ -1725,7 +1725,7 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
     defined comments** (comments mentioning one of the chosen languages or
     your own name — tick your name, else you miss personal mentions),
     **Thread Mentioning** (also threads where you, or people in your list,
-    wrote before; works through the names in "Mail defined comments").
+    wrote before; works through the names in "Mail for mentions").
   - **Mail Change in Review Status**: review start/comments/close of the
     chosen languages.
   - Language channels in Mattermost are set by admins (ADM-02
@@ -1933,7 +1933,7 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Frequency:** rare.
 - **Preconditions/limits:** full users only; the **UserLists** menu is not shown on phones. Sorting by "OSMBC Changes" counts over all users and is slower.
 - **Steps:** **UserLists** (admin pages, desktop user pages) → List
-  Active / List Guest / List Full User Testing Guest / List Denied / List
+  Active / List Guest / List Full Users in Guest Mode / List Denied / List
   All / Who Is Online → 100 per page ("« Previous", "Page x of y (n
   users)", "Next »"), **Search OSM name, author name or Mattermost name**,
   sort by column → name opens the profile. **Create** makes an empty

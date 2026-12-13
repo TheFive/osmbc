@@ -241,7 +241,7 @@ function renderBlogPreviewHeader(req, res, next) {
       content = content + "[:]";
       return res.attachment(`Header ${blog.name} ${lang.reduce(listify)} ${moment().locale(language.momentLocale(lang)).format()}.txt`).end(content);
     }
-    res.next(new Error("Categorie Translation is missing Tile"));
+    res.next(new Error("Category translation is missing the title"));
   } catch (err) {
     console.error("Error in renderBlogPreviewHeader");
     console.error(err);
@@ -553,7 +553,7 @@ function readCategoriesYaml(text) {
   try {
     return { categories: yamlLoad(text) };
   } catch (err) {
-    const error = new Error("Categories are no valid YAML: " + err.message);
+    const error = new Error("Categories are not valid YAML: " + err.message);
     error.status = BAD_REQUEST;
     return { error: error };
   }

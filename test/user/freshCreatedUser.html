@@ -66,7 +66,7 @@
                 </div>
               </li>
               <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="userLists" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">UserLists</a>
-                <div class="dropdown-menu" aria-labelledby="userLists"><a class="dropdown-item" id="createUser" href="/usert/create">Create</a><a class="dropdown-header">User Lists</a><a class="dropdown-item" href="/usert/list?access=full">List Active</a><a class="dropdown-item" href="/usert/list?access=guest">List Guest</a><a class="dropdown-item" href="/usert/list?temporaryGuest=true">List Full User Testing Guest</a><a class="dropdown-item" href="/usert/list?access=denied">List Denied</a><a class="dropdown-item" href="/usert/list">List All</a><a class="dropdown-item" href="/usert/list?access=full&amp;sort=lastAccess&amp;desc=true&amp;lastAccess=!=never">Who Is Online</a>
+                <div class="dropdown-menu" aria-labelledby="userLists"><a class="dropdown-item" id="createUser" href="/usert/create">Create</a><a class="dropdown-header">User Lists</a><a class="dropdown-item" href="/usert/list?access=full">List Active</a><a class="dropdown-item" href="/usert/list?access=guest">List Guest</a><a class="dropdown-item" href="/usert/list?temporaryGuest=true">List Full Users in Guest Mode</a><a class="dropdown-item" href="/usert/list?access=denied">List Denied</a><a class="dropdown-item" href="/usert/list">List All</a><a class="dropdown-item" href="/usert/list?access=full&amp;sort=lastAccess&amp;desc=true&amp;lastAccess=!=never">Who Is Online</a>
                   <div class="dropdown-divider"></div><a class="dropdown-item" id="createblog" href="/createblog">Create Blog</a>
                 </div>
               </li>
@@ -156,9 +156,9 @@
           <div class="col-12 col-md-5"><select class="form-control" id="mailAllComment" name="mailAllComment">
               <option value="true">on</option>
               <option value="false" selected="selected">off</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Send a mail for every change of a comment. I recommend to use OFF, but sometimes you may be interested in anything written in comments, than - and only then - you should use ON</label>
+            </select></div><label class="col-12 col-md d-none d-md-block form-text">Send a mail for every comment written or changed. We recommend OFF; use ON only if you really want to read everything written in comments.</label>
         </div>
-        <div class="row mb-3"><label class="col-12 col-md col-form-label" for="mailComment">Mail defined comments</label>
+        <div class="row mb-3"><label class="col-12 col-md col-form-label" for="mailComment">Mail for mentions</label>
           <div class="col-12 col-md-5">
             <div class="dropdown bootstrap-select show-tick"><select class="selectpicker" name="mailComment" id="mailComment" multiple="multiple">
                 <option id="mailComment_DE" value="DE">DE</option>
@@ -180,13 +180,13 @@
                 </div>
               </div>
             </div>
-          </div><label class="col-12 col-md d-none d-md-block form-text">Please check comments you are interested in. Recommendation is as minimum to enable your user, so that you receive via mail that someone is mentioning you in a comment.</label>
+          </div><label class="col-12 col-md d-none d-md-block form-text">Choose the mentions you want mails for. Tick at least your own name, so that you get a mail when someone mentions you in a comment.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="mailCommentGeneral">Thread Mentioning</label>
           <div class="col-12 col-md-5"><select class="form-control" id="mailCommentGeneral" name="mailCommentGeneral">
               <option value="false" selected="selected">off</option>
               <option value="true">on</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Set this to ON, if you are interested in all threads, where you (or people you are interested in) have once participated.</label>
+            </select></div><label class="col-12 col-md d-none d-md-block form-text">Set this to ON if you want mails for all threads you (or the people chosen above) have taken part in.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="mailBlogLanguageStatusChange">Mail Change in Review Status</label>
           <div class="col-12 col-md-5">
@@ -209,7 +209,7 @@
                 </div>
               </div>
             </div>
-          </div><label class="col-12 col-md d-none d-md-block form-text">Please choose your languagues of your interest for status information. This is sending out any review comment, or the start of the review for a specific blog language.</label>
+          </div><label class="col-12 col-md d-none d-md-block form-text">Choose the languages you want status mails for: every review comment and the start of the review of an issue in that language.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="translationServices">Translation Services Used (One to One)</label>
           <div class="col-12 col-md-5">
@@ -230,7 +230,7 @@
                 </div>
               </div>
             </div>
-          </div><label class="col-12 col-md d-none d-md-block form-text">Please choose your translation services you would like to use. (one language to one language)</label>
+          </div><label class="col-12 col-md d-none d-md-block form-text">Choose the translation services you want to use (one language to one language).</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="translationServicesMany">Translation Services Used (One to Many)</label>
           <div class="col-12 col-md-5">
@@ -251,7 +251,7 @@
                 </div>
               </div>
             </div>
-          </div><label class="col-12 col-md d-none d-md-block form-text">Please choose your translation services you would like to use. one language to many open languages</label>
+          </div><label class="col-12 col-md d-none d-md-block form-text">Choose the translation services you want to use (one language to all open languages).</label>
         </div>
         <div class="row mb-3">
           <div class="col-12 col-md"><label class="col-form-label" for="SlackUser">Mattermost User</label></div>
@@ -269,7 +269,7 @@
           <div class="col-12 col-md-5"><select class="form-control" id="publicProfile" name="publicProfile">
               <option value="No" selected="selected">No</option>
               <option value="Yes">Yes</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Choose yes, if you want public stats and social media validation by markdown.</label>
+            </select></div><label class="col-12 col-md d-none d-md-block form-text">Choose Yes if you want a public profile with statistics and links to your social media (Markdown).</label>
         </div>
         <div class="row">
           <div class="col-12 col-md"><label class="col-form-label" for="Color">Color</label></div>

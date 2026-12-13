@@ -44,7 +44,7 @@ describe("uc.article unpublish reason", function() {
     // directly below the category, not somewhere further down the form
     const gap = await articlePage.getUnpublishReasonGapToCategory();
     should(gap).be.within(0, 60);
-    await articlePage.selectUnpublishReason("doublette", "see the other article");
+    await articlePage.selectUnpublishReason("duplicate", "see the other article");
   }
 
   it("should ask for the reason below the category on a desktop", async function() {
@@ -55,7 +55,7 @@ describe("uc.article unpublish reason", function() {
     await articlePage.clickSave();
     const article = await articleModule.findById(articleId);
     should(article.categoryEN).eql("--unpublished--");
-    should(article.unpublishReason).eql("doublette");
+    should(article.unpublishReason).eql("duplicate");
     should(article.unpublishReference).eql("see the other article");
   });
 
@@ -67,7 +67,7 @@ describe("uc.article unpublish reason", function() {
     should(await articlePage.hasHorizontalScroll()).be.False();
     await articlePage.clickSaveBar();
     const article = await articleModule.findById(articleId);
-    should(article.unpublishReason).eql("doublette");
+    should(article.unpublishReason).eql("duplicate");
     should(article.categoryEN).eql("--unpublished--");
     should(article.unpublishReference).eql("see the other article");
   });

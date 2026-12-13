@@ -96,8 +96,8 @@ Notes on the structure:
 | Category | Section of the issue the article appears in; list stored per issue; description shown under the select. |
 | `-- no category yet --` | Placeholder category; counts as "not written" for review start and close. |
 | `--unpublished--` | Category for articles that must not be published; needs a reason. |
-| Unpublish reason | `old`, `doublette`, `not relevant`, `merged into`, `reported earlier` (+ optional reference). |
-| Doublette / "N doub." | Duplicate: the link was used in N other articles; red button on the article page. |
+| Unpublish reason | `old`, `duplicate`, `not relevant`, `merged into`, `reported earlier` (+ optional reference). |
+| "N dupl." | Duplicate: the link was used in N other articles; red button on the article page. |
 | Predecessor | Position of an article in its category ("First" or "after" another article). |
 | Picture (lead picture) | The one article per issue holding the lead image + caption; checked on Save. |
 | Feature image | The image in the Picture article; must be a relative path starting with `/` under the instance's image base URL. |
@@ -129,13 +129,13 @@ Notes on the structure:
 | Close is blocked | Reason list under a disabled Close button (unwritten articles, broken caption anchors). |
 | Comment / thread | Discussion below an article; one thread per article, open or solved. |
 | Mention `@name` / `@DE` / `@all` | Addresses a user, a language team, everybody; exact spelling. |
-| `#solved` / `#open` / Solve Comment | Marks the thread solved / reopens it; a new comment reopens it by default. |
+| `#solved` / `#open` / Mark as solved | Marks the thread solved / reopens it; a new comment reopens it by default. |
 | `#12345` | Link to article 12345 inside a comment. |
 | Inbox (direct / indirect mention) | Your unread comments: direct = `@you`, indirect = your languages / `@all`. |
 | Mark as read (envelope) | Marks this comment and all before it as read for you. |
 | Vote | Configured buttons (e.g. thumbs up/down) to show opinion on an article. |
 | Guest / full / denied | Access levels: guest = new login, may submit links; full = editor; denied = blocked. |
-| Switch temporary to Guest | Lets a full user see OSMBC as a guest. |
+| Switch to guest mode temporarily | Lets a full user see OSMBC as a guest. |
 | Author for Blog | Your name in the issue's author list (`anonymous` hides you). |
 | Mattermost User | Your Mattermost name in the profile; needed for Mattermost collect and direct messages. |
 | Notify via | Mail and/or Mattermost direct message. |
@@ -349,7 +349,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 
 #### USR-07 — Choose my notifications
 - [P1 GOAL] Typical newcomer setup: mentions of me + my language, review status of my language; everything else via Inbox (COL-03).
-- [P1 TRAP] In "Mail defined comments" you must **tick your own name**, else you miss personal mentions.
+- [P1 TRAP] In "Mail for mentions" you must **tick your own name**, else you miss personal mentions.
 - [P2 TERM] New Submissions / Changed Collections levels `all` / `only by editors` / `only by guests` / `off`; Text Changes by Guests.
 - [P2 TERM] Thread Mentioning: also threads you (or people in your list) wrote in.
 - [P2 HIDDEN] "Notify via" Mattermost exists only if the server has it; needs Mattermost User, not checked on save (→ USR-D09).
@@ -426,7 +426,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 WIKI] `/wiki/osmbc/article-searching-articles` outdated: menu "List → Search" is now **Search**, "My Collections" is now "My Empty Collections"; says search covers only EN and DE.
 
 #### ART-11 — Check whether the link was already used
-- [P1 TERM] "N doub." (doublette = duplicate).
+- [P1 TERM] "N dupl." (dupl. = duplicate).
 - [P1 GOAL] Avoid reporting the same news twice; old link may need "we reported earlier" wording.
 - [P3 HIDDEN] Links in the config `ignoreforsearch` are not counted; max five hits per link.
 - [P2 WIKI] `/wiki/osmbc/we-reported-earlier` gives the editorial syntax for linking an earlier report (archive number, `#wn<issue>_<id>`).
@@ -517,7 +517,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 WIKI] `/wiki/osmbc/the-blog-views` and `/wiki/osmbc/principles` describe views that no longer exist (translate, fullFinal, Final) and "View/Create/Edit/Translate" links — outdated.
 
 #### BLOG-04 — Change what the blog views show / filter articles
-- [P2 TERM] View options: "disable written articles", "disable own/other collections", "disable more actual edits", "disable No or Solved Comments".
+- [P2 TERM] View options: "hide written articles", "hide own/other collections", "hide newer left texts", "hide articles without open comments".
 - [P2 TRAP] Filters are stored per user and view; a forgotten filter hides articles — the yellow box at the top removes it (→ BLOG-D23).
 - [P2 WIKI] `/wiki/osmbc/article-searching-articles` "Filter in Overview" (valid); start page points to the old Configuration.pdf p. 2 for options.
 
@@ -533,7 +533,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 WIKI] `/wiki/osmbc/which-category-to-use` (editorial, valid; "Breaking News" rule: inform languages already written); `/wiki/osmbc/principles` "Sort Articles" (title sort + predecessor, valid); `/wiki/osmbc/changing-categories` (admin side).
 
 #### ART-06 — Unpublish an article with a reason
-- [P2 TERM] `--unpublished--`, reasons `old`, `doublette`, `not relevant`, `merged into`, `reported earlier`, reference.
+- [P2 TERM] `--unpublished--`, reasons `old`, `duplicate`, `not relevant`, `merged into`, `reported earlier`, reference.
 - [P2 ORDER] Trash needs two saves: first save as `--unpublished--` with a reason, then choose Trash (→ ART-D07).
 - [P2 TRAP] Saving writes "#solved because set to --unpublished--" — this **solves** the comment thread.
 - [P2 HIDDEN] Unpublished articles no longer count as missing for review/close.
@@ -598,7 +598,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 ### Chapter 7 — Working together
 
 #### ART-08 — Comment, mention, solve
-- [P1 TERM] `@name`, `@DE`, `@all`, `#solved`, `#open`, Solve Comment, `#12345`.
+- [P1 TERM] `@name`, `@DE`, `@all`, `#solved`, `#open`, Mark as solved, `#12345`.
 - [P1 GOAL] Comments are the channel between teams ("EN changed, please update", "is this relevant?").
 - [P1 HIDDEN] Mentions must match exactly (`@DEx` is not `@DE`).
 - [P1 HIDDEN] Every new comment **reopens** a solved thread unless it contains `#solved`.
@@ -697,7 +697,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 HIDDEN] Exported languages are left to the team.
 
 #### BLOG-10 — Export / download the issue
-- [P2 TERM] Export profile, "Export by language", "Export all languages", "Download corresponding Headers", preview tabs.
+- [P2 TERM] Export profile, "Export by language", "Export all languages", "Download the matching headers", preview tabs.
 - [P2 HIDDEN] Desktop only; "Export all languages" only once a language is closed; warning triangle = unwritten articles (→ BLOG-D21, BLOG-D22).
 - [P2 ORDER] Publishing steps per target (WordPress paste in Text mode, author, headers) — team process.
 - [P2 WIKI] `/wiki/osmbc/how-to-publish` and `/wiki/osmbc/export-how-to-publish-an-issue` (WordPress-specific, partly German, "to be continued"); `/wiki/osmbc/principles` "Exporting" ("view preview / previewEN") outdated. Current publishing path: gap 13.
@@ -744,7 +744,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 GOAL] Editors can get notified of guest text changes ("Text Changes by Guests", USR-07).
 
 #### USR-03 — Try the guest view / log out
-- [P3 TERM] Switch temporary to Guest / Switch back to full.
+- [P3 TERM] Switch to guest mode temporarily / Switch back to full.
 - [P3 HIDDEN] Logout only on your own profile page; switch back only for a temporary guest (→ USR-D13).
 
 ### Chapter 12 — Team knowledge (wiki)
@@ -828,7 +828,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
    (comment included), the blog views save when you leave the field; long
    edits can be lost to an expired session (ART-D30).
 5. **Search before collecting** (COL-01, ART-11): duplicate hits,
-   "N doub.", 6-character title, "Something is wrong with url" left in the
+   "N dupl.", 6-character title, "Something is wrong with url" left in the
    collection (COL-D03).
 6. **Translate rules** (ART-03): service must be ticked in the profile,
    target must be empty, result is unsaved, DeepL errors arrive as text
@@ -843,8 +843,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
    new comment reopens the thread, `#solved`, envelope marks all earlier
    as read, inbox shows only open/edit issues.
 10. **E-mail confirmation and notifications** (USR-08, USR-07): no mail
-    without a confirmed address; tick your own name in "Mail defined
-    comments"; "No Validation pending" after a second click means success.
+    without a confirmed address; tick your own name in "Mail for mentions"; "No Validation pending" after a second click means success.
 
 ---
 

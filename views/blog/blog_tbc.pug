@@ -6,8 +6,8 @@ extends ../layout
 block content
   h1="TBC"
     span.d-none.d-sm-inline="(To be Collected)"
-  p.osmbc-help-text="Find here the article you have created by external integration (e.g. via Slack). Please check them on doublet and assign them to the correct blog."
-  p.osmbc-help-text="You can disable the collection of others at the end."
+  p.osmbc-help-text="Here you find the articles created by an external integration (e.g. via Slack). Please check them for duplicates and assign them to the correct blog."
+  p.osmbc-help-text="You can hide the collections of others at the end."
   - showNumbers = false;
   - showMail    = false;
   - showCollector =true;
@@ -20,13 +20,13 @@ block content
 
   if disableOwnCollection
     p.bg-danger
-      | Collections of #{layout.user.OSMUser} are disabled
+      | Articles collected by #{layout.user.OSMUser} are hidden
   if disableOtherCollection
     p.bg-danger
-      | Collections not done by #{layout.user.OSMUser} are disabled
+      | Articles collected by others are hidden
   if disableWritten
     p.bg-danger
-      | Written markdown is disabled
+      | Articles with a written text are hidden
 
 
   for c in categories
@@ -73,7 +73,7 @@ block content
 
 
     p
-      +userConfigOption("tbc","disableOtherCollection",disableOtherCollection," disable other collections")
+      +userConfigOption("tbc","disableOtherCollection",disableOtherCollection," hide other collections")
 
 
 

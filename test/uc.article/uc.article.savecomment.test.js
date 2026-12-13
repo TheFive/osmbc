@@ -55,12 +55,12 @@ describe("uc.article save with a comment", function() {
     should(await articlePage.isUnpublishReasonMarkedMissing()).be.True();
     should(await commentTexts()).eql([]);
 
-    await articlePage.selectUnpublishReason("doublette", "");
+    await articlePage.selectUnpublishReason("duplicate", "");
     should(await articlePage.isUnpublishReasonMarkedMissing()).be.False();
     await articlePage.clickSave();
     should(await commentTexts()).eql([
       "duplicate of the other one",
-      "#solved because set to --unpublished--.\n\nReason: doublette"
+      "#solved because set to --unpublished--.\n\nReason: duplicate"
     ]);
   });
 
@@ -75,11 +75,11 @@ describe("uc.article save with a comment", function() {
     should(await articlePage.hasHorizontalScroll()).be.False();
     should(await commentTexts()).eql([]);
 
-    await articlePage.selectUnpublishReason("doublette", "");
+    await articlePage.selectUnpublishReason("duplicate", "");
     await articlePage.clickSaveBar();
     should(await commentTexts()).eql([
       "duplicate of the other one",
-      "#solved because set to --unpublished--.\n\nReason: doublette"
+      "#solved because set to --unpublished--.\n\nReason: duplicate"
     ]);
   });
 

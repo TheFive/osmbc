@@ -306,6 +306,7 @@ copy the editorial config of the same time back to
 systemctl --user daemon-reload
 systemctl --user restart osmbc
 osmbc-tool node import/createdb.js --verbose   # if the release notes mention new indexes
+osmbc-tool node import/migrate-data.js         # one-time data changes, safe to repeat
 ```
 
 The old image stays until removed (`podman image rm`), so going back is

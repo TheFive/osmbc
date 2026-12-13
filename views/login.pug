@@ -4,15 +4,15 @@ extends layout
 block content
   // Full Access Index Page
   h1="OSMBC"
-  p Welcome to OSMBC, the tool for the weeklyOSM / Wochennotizteam to collect, write and publish OpenStreetMaps weekly news.
+  p Welcome to OSMBC, the tool for the weeklyOSM / Wochennotizteam to collect, write and publish the weekly OpenStreetMap news.
 
   p If you already have an account, please use the OSM Login button at the end of the page.
 
-  p If you would like to report a post for the next issue, and are not an editor, you still can login and use our guest module of OSMBC.
-  p The guest module gives you access to all YOUR articles, including their translation in all languages.
-  p It also offers the possiblity to keep you informed via email about comments on that article.
+  p If you are not an editor but would like to suggest a link for the next issue, you can still log in and use the guest mode of OSMBC.
+  p The guest mode gives you access to all YOUR articles, including their translation in all languages.
+  p It can also keep you informed by email about comments on your articles.
 
-  p To register to OSMBC you just have to login with your OpenStreetMap user account, and you will be added to our user database as guest.
+  p To register with OSMBC, just log in with your OpenStreetMap account: you are added to our user database as a guest.
      
   div.btn-group-vertical
     if layout.auth.openstreetmap_oauth20.enabled
@@ -20,7 +20,7 @@ block content
         a.btn.btn-primary#login(href=htmlroot+"/auth/openstreetmap_oauth20")="Login with OpenStreetMap OAuth 2.0"
     if layout.auth.htaccess.enabled
       div
-        a#htaccesLoginButton.btn.btn-primary(href=htmlroot+"/htaccess/login")="Login with Local Passwort" 
+        a#htaccesLoginButton.btn.btn-primary(href=htmlroot+"/htaccess/login")="Login with local password" 
         
 
   li 
@@ -30,7 +30,7 @@ block content
   a(href="http://www.weeklyosm.eu/this-news-should-be-in-weeklyosm")="How to use OSMBC guest mode"
 
   h2="Data Protection Remark"
-  p All your changes are logged with your OSMBC user name, similar the logging of changesets in OpenStreetMap.
+  p All your changes are logged with your OSMBC user name, similar to the changesets in OpenStreetMap.
 
 
 

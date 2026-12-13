@@ -64,7 +64,7 @@ if (article.commentList)
         div.d-flex.flex-wrap.gap-2.mt-2
           button.btn.btn-primary(name= "AddComment" type = "button" data-submit="form#AddComment" data-field="#comment" data-redraw=commentAreaUrl) Add Comment
           if article.commentStatus !== "solved"
-            button.btn.btn-outline-secondary(name= "AddComment" type = "button" data-submit="form#AddComment" data-field="#comment" data-append=" #solved" data-redraw=commentAreaUrl) Solve Comment
+            button.btn.btn-outline-secondary(name= "AddComment" type = "button" data-submit="form#AddComment" data-field="#comment" data-append=" #solved" data-redraw=commentAreaUrl) Mark as solved
 
 
 iframe.d-none(name="iframeform")

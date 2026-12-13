@@ -212,7 +212,7 @@ describe("uc.article", function() {
     it("should have converted collection correct", async function() {
       const osmbcApp = new OsmbcApp(driver);
       should(await osmbcApp.getArticlePage().getValueFromLinkArea("https://www.test.de/holla")).eql({
-        text: "https://www.test.de/holla #(Check for Doublette)",
+        text: "https://www.test.de/holla #(Check for duplicate)",
         warning: true
       });
     });

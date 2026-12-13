@@ -10,9 +10,10 @@ block content
     .row.align-items-start
       .col-12.col-xl-6
           h2.d-none.d-sm-block
-            | Welcome to OSM BC
+            | Welcome to OSMBC
           p.osmbc-help-text.d-none.d-sm-block
-            | See recent blogs to work on below. If you just want to collect an article or an idea, use the collect menu on in the navbar.
+            | Below are the current issues to work on. If you just want to submit a link or an idea, use "Submit a link" in the menu bar.
+            | In OSMBC every issue is a blog (e.g. WN855); TBC, Future, Guest and Trash are blogs for articles outside an issue.
           h3="Blogs to work on "
             a(href=layout.htmlroot+"/blog/list?status=IN(open,edit)" class=layout.mobileView ? "osmbc-text-link" : undefined) (more)
           div
@@ -153,7 +154,7 @@ block content
               td=user.OSMUser +" "
               td.text-body-secondary=layout.moment(user.lastAccess).fromNow()
         if (fullVisitorsToday && fullVisitorsToday.length>0)
-          h4.h5.mt-3 Full Visitors Today
+          h4.h5.mt-3 Editors Today
           table.table
             tr
               td
@@ -171,7 +172,7 @@ block content
                     | , 
                   a(href=layout.htmlroot + "/usert/" + user.OSMUser)=user.OSMUser
         if (newUsers && newUsers.length>0)
-          h4.h5.mt-3 Welcome To The Team
+          h4.h5.mt-3 Welcome to the team
           table.table
             for user,i in newUsers
               tr
@@ -193,5 +194,5 @@ block content
           h4.h5.mt-3 Admin View
           p
             a#adminlink(href=layout.htmlroot+"/osmbc/admin") click here
-            |  to go to the Admin Section of OSMBC
+            |  to go to the admin section of OSMBC
   div.footer

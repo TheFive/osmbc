@@ -60,7 +60,7 @@ describe("uc/index", function() {
       it("should find welcome text on Homepage", async function() {
         const mainPage = new MainPage(driver);
         await mainPage.assertPage();
-        should(await mainPage.getFirstHeader()).eql("Welcome to OSM BC");
+        should(await mainPage.getFirstHeader()).eql("Welcome to OSMBC");
       });
     });
     describe("Admin Homepage", function() {

@@ -481,7 +481,7 @@ class Blog {
       self[rc] = [];
     }
     // Index out of range, just
-    if (index < 0 || index >= self[rc].length) return callback(new Error("Edit Review Comment, Index out of Range"));
+    if (index < 0 || index >= self[rc].length) return callback(new Error("Edit review comment: index out of range"));
 
 
     if (self[rc][index].user !== user.OSMUser) {

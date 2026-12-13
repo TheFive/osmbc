@@ -297,7 +297,12 @@ sudo -u osmbc git fetch --tags
 sudo -u osmbc git checkout <new version>
 sudo -u osmbc npm ci --omit=dev
 sudo systemctl restart osmbc
+sudo -u osmbc NODE_ENV=production node import/migrate-data.js
 ```
+
+`import/migrate-data.js` applies the one-time data changes a release
+needs (e.g. a renamed stored value) and prints how many rows each one
+changed. It is safe to run on every update: a second run changes nothing.
 
 Before the update, check [CHANGELOG.md](../CHANGELOG.md) for config
 changes and back up the database. To roll back, check out the previous

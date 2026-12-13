@@ -33,7 +33,7 @@ try {
   server.listen(PORT, () => console.log(`Server listening on port: ${PORT}`));
   console.log("Open Test Html with https://localhost:" + PORT);
 } catch (err) {
-  console.error("Error occured in Listen Loop");
+  console.error("Error occurred in Listen Loop");
   console.error(err);
 }
 

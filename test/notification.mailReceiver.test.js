@@ -372,8 +372,8 @@ describe("notification/mailReceiver", function() {
         blog.addReviewComment("ES", { OSMUser: "testuser" }, "I have reviewed", function(err) {
           should.not.exist(err);
 
-          const expectedMail = '<h2>Blog blog(ES) was reviewed by testuser</h2><p><span>Blog </span><a href="https://localhost:35043/blog/blog">blog</a><span> was changed by testuser</span></p><p>Review comment is:</p><p>I have reviewed</p>';
-          const expectedText = "BLOG BLOG(ES) WAS REVIEWED BY TESTUSER\n\nBlog blog [https://localhost:35043/blog/blog] was changed by testuser\n\nReview comment is:\n\nI have reviewed";
+          const expectedMail = '<h2>blog (ES) was reviewed by testuser</h2><p><span>Issue </span><a href="https://localhost:35043/blog/blog">blog</a><span> was changed by testuser</span></p><p>Review comment:</p><p>I have reviewed</p>';
+          const expectedText = "BLOG (ES) WAS REVIEWED BY TESTUSER\n\nIssue blog [https://localhost:35043/blog/blog] was changed by testuser\n\nReview comment:\n\nI have reviewed";
           mailResultsEqual(mailChecker, [{
             from: "noreply@gmail.com",
             to: "user3@mail.bc",
@@ -394,8 +394,8 @@ describe("notification/mailReceiver", function() {
         MailReceiverForTestOnly.transporter.sendMail = mailChecker;
         blog.markExported("ES", { OSMUser: "testuser" }, function(err) {
           should.not.exist(err);
-          const expectedMail = '<h2>Blog blog(ES) has finished review.</h2><p>testuser has finished review for Blog<a href="https://localhost:35043/blog/blog">blog</a></p>';
-          const expectedText = "BLOG BLOG(ES) HAS FINISHED REVIEW.\n\ntestuser has finished review for Blogblog [https://localhost:35043/blog/blog]";
+          const expectedMail = '<h2>blog (ES): review finished.</h2><p><span>testuser has finished the review of issue </span><a href="https://localhost:35043/blog/blog">blog</a></p>';
+          const expectedText = "BLOG (ES): REVIEW FINISHED.\n\ntestuser has finished the review of issue blog\n[https://localhost:35043/blog/blog]";
 
           mailResultsEqual(mailChecker, [{
             from: "noreply@gmail.com",
@@ -416,8 +416,8 @@ describe("notification/mailReceiver", function() {
         MailReceiverForTestOnly.transporter.sendMail = mailChecker;
         blog.closeLanguage("ES", { OSMUser: "testuser" }, function(err) {
           should.not.exist(err);
-          const expectedMail = '<h2>Blog blog was closed for ES.</h2><p>Blog <a href=\"https://localhost:35043/blog/blog\">blog</a>(ES) was closed by testuser.</p>';
-          const expectedText = "BLOG BLOG WAS CLOSED FOR ES.\n\nBlog blog [https://localhost:35043/blog/blog](ES) was closed by testuser.";
+          const expectedMail = '<h2>blog was closed for ES.</h2><p>Issue <a href=\"https://localhost:35043/blog/blog\">blog</a>(ES) was closed by testuser.</p>';
+          const expectedText = "BLOG WAS CLOSED FOR ES.\n\nIssue blog [https://localhost:35043/blog/blog](ES) was closed by testuser.";
 
           mailResultsEqual(mailChecker, [{
             from: "noreply@gmail.com",
@@ -461,9 +461,9 @@ describe("notification/mailReceiver", function() {
             should(mailChecker.called).be.True();
             const result = mailChecker.getCall(0).args[0];
             const code = user.emailValidationKey;
-            const expectedMail = '<h2>Welcome </h2><p>You have entered your email adress in OSMBC.</p><p>If you would like to use this email address for OSMBC click on this link: <a href="https://localhost:35043/usert/1?validation=' + code + '">LINK TO VALIDATE YOUR EMAIL</a>. This will lead you to your user settings.</p><p>If you would like to check your User Settings without accepting the new email go to <a href="https://localhost:35043/usert/1">User Settings</a>.</p><p>OSMBC has a wide range of email settings, read the description carefully, not to overfill your mail box.</p><p>Thanks for supporting weeklyOSM & Wochennotiz.</p><p>Have fun with OSMBC. </p><p>Christoph (TheFive).</p>';
+            const expectedMail = '<h2>Welcome </h2><p>You have entered your email address in OSMBC.</p><p>If you would like to use this email address for OSMBC click on this link: <a href="https://localhost:35043/usert/1?validation=' + code + '">LINK TO VALIDATE YOUR EMAIL</a>. This will lead you to your user settings.</p><p>If you would like to check your User Settings without accepting the new email go to <a href="https://localhost:35043/usert/1">User Settings</a>.</p><p>OSMBC has a wide range of email settings, read the descriptions carefully so that your mailbox does not overflow.</p><p>Thanks for supporting weeklyOSM & Wochennotiz.</p><p>Have fun with OSMBC. </p><p>Christoph (TheFive).</p>';
 
-            const expectedText = "WELCOME\n\nYou have entered your email adress in OSMBC.\n\nIf you would like to use this email address for OSMBC click on this link: LINK\nTO VALIDATE YOUR EMAIL\n[https://localhost:35043/usert/1?validation=" + code + "].\nThis will lead you to your user settings.\n\nIf you would like to check your User Settings without accepting the new email go\nto User Settings [https://localhost:35043/usert/1].\n\nOSMBC has a wide range of email settings, read the description carefully, not to\noverfill your mail box.\n\nThanks for supporting weeklyOSM & Wochennotiz.\n\nHave fun with OSMBC.\n\nChristoph (TheFive).";
+            const expectedText = "WELCOME\n\nYou have entered your email address in OSMBC.\n\nIf you would like to use this email address for OSMBC click on this link: LINK\nTO VALIDATE YOUR EMAIL\n[https://localhost:35043/usert/1?validation=" + code + "].\nThis will lead you to your user settings.\n\nIf you would like to check your User Settings without accepting the new email go\nto User Settings [https://localhost:35043/usert/1].\n\nOSMBC has a wide range of email settings, read the descriptions carefully so\nthat your mailbox does not overflow.\n\nThanks for supporting weeklyOSM & Wochennotiz.\n\nHave fun with OSMBC.\n\nChristoph (TheFive).";
 
             should(result.html).eql(expectedMail);
             should(result.text).eql(expectedText);
