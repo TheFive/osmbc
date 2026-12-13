@@ -272,6 +272,15 @@ describe("uc/blog mobile inline editor", function() {
       should(Math.abs(votes - open)).be.below(3);
       should(await blogPage.getCommentLink(article.id)).endWith("/article/" + article.id + "#commentArea");
     });
+    it("should warn about a predecessor link that does not work", async function() {
+      const article = await articleModule.createNewArticle({
+        blog: "WN1", categoryEN: "Mapping", title: "Nach einem anderen", markdownDE: "Text", predecessorId: "999999"
+      });
+      const blogPage = new BlogPage(driver);
+      await driver.get(osmbcLink("/blog/WN1/review"));
+      should(await blogPage.isPredecessorWarningShown(article.id)).be.True();
+      should(await blogPage.isPredecessorWarningShown(articleId)).be.False();
+    });
   });
   // cells hidden on phones must still be table cells on a desktop (X6)
   async function overviewCellDisplays() {

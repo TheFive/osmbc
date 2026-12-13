@@ -1025,6 +1025,44 @@ class Article {
   }
 
   /**
+   * Users who changed the collection, newest first. Needs `author` from
+   * calculateDerivedFromChanges, else empty.
+   * @returns {string[]} OSM user names
+   */
+  getCollectors() {
+    return this._usersWhoChanged("collection");
+  }
+
+  /**
+   * Users who changed the text in `lang`, newest first. Needs `author` from
+   * calculateDerivedFromChanges, else empty.
+   * @param {string} lang language key, e.g. "DE"
+   * @returns {string[]} OSM user names
+   */
+  getEditors(lang) {
+    return this._usersWhoChanged("markdown" + lang);
+  }
+
+  /**
+   * True if `user` is one of the collectors (see getCollectors).
+   * @param {string} user OSM user name
+   * @returns {boolean} user changed the collection
+   */
+  isCollectedBy(user) {
+    return this.getCollectors().includes(user);
+  }
+
+  /**
+   * `author[property]` as a list (the change log keeps it comma separated).
+   * @param {string} property article field, e.g. "collection"
+   * @returns {string[]} OSM user names, empty if unknown
+   */
+  _usersWhoChanged(property) {
+    if (!this.author || !this.author[property]) return [];
+    return this.author[property].split(",");
+  }
+
+  /**
    * True if the last author of the text in `lang` is a translation service
    * (the text still needs a human review). Needs `author` from
    * calculateDerivedFromChanges, else false.
@@ -1032,11 +1070,8 @@ class Article {
    * @returns {boolean} text is an unreviewed automated translation
    */
   isTranslatedAutomated(lang) {
-    if (!this) return false;
-    if (!this.author) return false;
-    const property = "markdown" + lang;
-    if (!this.author[property]) return false;
-    const lastAuthor = this.author[property].split(",")[0];
+    const lastAuthor = this.getEditors(lang)[0];
+    if (!lastAuthor) return false;
     for (const service in translator) {
       if (translator[service].user && translator[service].user === lastAuthor) return true;
     }

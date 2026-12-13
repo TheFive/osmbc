@@ -15,7 +15,7 @@ mixin displayArticle(article,lang)
     //- phones: no icon column, "Open article" as a button in the card header
     if !layout.mobileView
       .col-1
-        +articleIcons(article,{showMail: true})
+        +articleIconsInbox(article)
     div(class=layout.mobileView ? "col-12 mb-2" : "col-11")
       .card
         .card-header(class=layout.mobileView ? "d-flex align-items-center" : undefined)

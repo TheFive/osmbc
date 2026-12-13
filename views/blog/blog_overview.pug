@@ -3,15 +3,18 @@ extends blogheader
 mixin displayOverviewRow(a)
   - enable = true;
   - if (disableWritten  && a["markdown"+lang]) enable = false;
-  - if (a.author && a.author.collection &&  disableOwnCollection && a.author.collection.split(",").indexOf(layout.user.OSMUser)>=0) enable = false;
-  - if (a.author && a.author.collection && disableOtherCollection && a.author.collection.split(",").indexOf(layout.user.OSMUser)<0) enable = false;
+  - if (disableOwnCollection && a.isCollectedBy(layout.user.OSMUser)) enable = false;
+  - if (disableOtherCollection && a.getCollectors().length > 0 && !a.isCollectedBy(layout.user.OSMUser)) enable = false;
   - if (disableNewerMarkdown && a._lastChange && a._lastChange["markdown"+left_lang] && a._lastChange["markdown"+right_lang] && (a._lastChange["markdown"+left_lang] >= a._lastChange["markdown"+right_lang])) enable = false;
   - if (disableNewerMarkdown && a["markdown"+left_lang] && !a["markdown"+right_lang]) enable = false;
   - if (disableSolvedComments && (typeof a.commentStatus == 'undefined' || a.commentStatus == 'solved')) enable = false;
   if enable
     tr
       td
-        +articleIcons(a,{showNumbers: showNumbers, showMail: showMail, predecessorId: predecessorId, openAtEnd: layout.mobileView})
+        if layout.mobileView
+          +articleIconsBlogPhone(a, lang, predecessorId, showNumbers, showMail)
+        else
+          +articleIconsBlog(a, lang, predecessorId, showNumbers, showMail)
         - predecessorId = a.id
       td.d-none.d-md-table-cell
         div.d-flex.flex-nowrap
@@ -28,11 +31,11 @@ mixin displayOverviewRow(a)
             ul.no-margin
               |!{renderer.articleTitle(lang,a)}
       td.d-none.d-md-table-cell
-        if (showCollector && a.author && a.author.collection)
-          each b in a.author.collection.split(",")
+        if (showCollector && a.getCollectors().length > 0)
+          each b in a.getCollectors()
             +userLabel(b,"osmbc-label-collect")
-        if (showEditor && a.author && a.author["markdown" + lang])
-          each b in a.author["markdown"+lang].split(",")
+        if (showEditor && a.getEditors(lang).length > 0)
+          each b in a.getEditors(lang)
             +userLabel(b,"osmbc-label-markdown")
 
       td.d-none.d-md-table-cell
@@ -61,13 +64,13 @@ mixin displayOverviewRow(a)
               textarea.d-none.form-control(name="oldMarkdown"  id="oldMarkdown" + a.id rows=7 )=a["markdown" + lang]
               +inlineEditorButtons(a.id, "", !a["markdown" + lang])
             p
-              if a.author && a.author.collection
+              if a.getCollectors().length > 0
                 span="Collected: "
-                each collector in a.author.collection.split(",")
+                each collector in a.getCollectors()
                   +userLabel(collector,"osmbc-label-collect")
-              if a.author && a.author["markdown" + lang]
+              if a.getEditors(lang).length > 0
                 span=" Edited: "
-                each author in a.author["markdown"+lang].split(",")
+                each author in a.getEditors(lang)
                   +userLabel(author,"osmbc-label-markdown")
               if a._lastChange && a._lastChange["markdown" + lang]
                 span=" Time: " + layout.moment(a._lastChange["markdown" + lang]).fromNow()
