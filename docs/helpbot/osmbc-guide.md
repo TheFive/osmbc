@@ -415,7 +415,7 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 ### G-4-UNPUBLISH — Unpublish an article with a reason
 **Goal:** "Duplicate / too old / not relevant: it must not be published."
 **Who:** full users.
-**Steps:** **Category** `--unpublished--` → row **Reason** appears → choose `old`, `doublette`, `not relevant`, `merged into` or `reported earlier`; optional reference (e.g. link to the other article) → **Save**. To move it to **Trash**: after that save, choose **Blog** → **Trash** → **Save** again.
+**Steps:** **Category** `--unpublished--` → row **Reason** appears → choose `old`, `duplicate`, `not relevant`, `merged into` or `reported earlier`; optional reference (e.g. link to the other article) → **Save**. To move it to **Trash**: after that save, choose **Blog** → **Trash** → **Save** again.
 
 **Good to know:**
 - Without a reason, Save stops: "Choose a reason for unpublishing."
@@ -916,7 +916,7 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **Category**: section of the issue; list stored per blog; description shown under the select.
 - **`-- no category yet --`**: placeholder category; counts as not written.
 - **`--unpublished--`**: category for articles that must not be published; needs a reason.
-- **Unpublish reason**: `old`, `doublette`, `not relevant`, `merged into`, `reported earlier` (+ optional reference).
+- **Unpublish reason**: `old`, `duplicate`, `not relevant`, `merged into`, `reported earlier` (+ optional reference).
 - **"N dupl."**: duplicate: the link is used in N other articles.
 - **Predecessor**: position of an article in its category ("First" or after another article).
 - **Picture (lead picture)**: the article holding the issue's lead image and caption; checked on Save.

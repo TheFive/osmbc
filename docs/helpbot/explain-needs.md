@@ -96,7 +96,7 @@ Notes on the structure:
 | Category | Section of the issue the article appears in; list stored per issue; description shown under the select. |
 | `-- no category yet --` | Placeholder category; counts as "not written" for review start and close. |
 | `--unpublished--` | Category for articles that must not be published; needs a reason. |
-| Unpublish reason | `old`, `doublette`, `not relevant`, `merged into`, `reported earlier` (+ optional reference). |
+| Unpublish reason | `old`, `duplicate`, `not relevant`, `merged into`, `reported earlier` (+ optional reference). |
 | "N dupl." | Duplicate: the link was used in N other articles; red button on the article page. |
 | Predecessor | Position of an article in its category ("First" or "after" another article). |
 | Picture (lead picture) | The one article per issue holding the lead image + caption; checked on Save. |
@@ -533,7 +533,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 WIKI] `/wiki/osmbc/which-category-to-use` (editorial, valid; "Breaking News" rule: inform languages already written); `/wiki/osmbc/principles` "Sort Articles" (title sort + predecessor, valid); `/wiki/osmbc/changing-categories` (admin side).
 
 #### ART-06 — Unpublish an article with a reason
-- [P2 TERM] `--unpublished--`, reasons `old`, `doublette`, `not relevant`, `merged into`, `reported earlier`, reference.
+- [P2 TERM] `--unpublished--`, reasons `old`, `duplicate`, `not relevant`, `merged into`, `reported earlier`, reference.
 - [P2 ORDER] Trash needs two saves: first save as `--unpublished--` with a reason, then choose Trash (→ ART-D07).
 - [P2 TRAP] Saving writes "#solved because set to --unpublished--" — this **solves** the comment thread.
 - [P2 HIDDEN] Unpublished articles no longer count as missing for review/close.

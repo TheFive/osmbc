@@ -677,7 +677,7 @@ case.
   (plus the reference), which **solves** the comment thread. Unpublished
   articles count as missing nowhere (review start, close).
 - **Steps:** category `--unpublished--` → row **Reason** appears right
-  below the category → choose `old`, `doublette`, `not relevant`, `merged
+  below the category → choose `old`, `duplicate`, `not relevant`, `merged
   into`, `reported earlier`; optional reference ("Reference, e.g. link to
   the other article") → **Save**. To move it out of the issue: in a
   second save choose blog **Trash**.

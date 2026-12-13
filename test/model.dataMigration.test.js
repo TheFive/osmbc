@@ -1,0 +1,55 @@
+import should from "should";
+import { promisify } from "util";
+
+import testutil from "./testutil.js";
+import db from "../model/db.js";
+import dataMigration from "../model/dataMigration.js";
+
+const runAllMigrations = promisify(dataMigration.runAllMigrations);
+
+function query(sql, params) {
+  return new Promise((resolve, reject) => db.query(sql, params, (err, r) => err ? reject(err) : resolve(r)));
+}
+async function storeArticle(data) {
+  const r = await query("INSERT INTO article (data) VALUES ($1) RETURNING id", [data]);
+  return r.rows[0].id;
+}
+async function readArticle(id) {
+  const r = await query("SELECT data FROM article WHERE id = $1", [id]);
+  return r.rows[0].data;
+}
+
+describe("model/dataMigration", function() {
+  beforeEach(async function() {
+    await testutil.clearDB();
+  });
+
+  it("[tech] should rename the unpublish reason doublette to duplicate and raise the version", async function() {
+    const renamed = await storeArticle({ title: "a", unpublishReason: "doublette", version: 3 });
+    const other = await storeArticle({ title: "b", unpublishReason: "old", version: 2 });
+    const none = await storeArticle({ title: "c", version: 1 });
+
+    const results = await runAllMigrations();
+
+    should(results).eql([{ name: "unpublish reason doublette → duplicate", changed: 1 }]);
+    should(await readArticle(renamed)).eql({ title: "a", unpublishReason: "duplicate", version: 4 });
+    should(await readArticle(other)).eql({ title: "b", unpublishReason: "old", version: 2 });
+    should(await readArticle(none)).eql({ title: "c", version: 1 });
+  });
+
+  it("[tech] should change nothing when run a second time", async function() {
+    const id = await storeArticle({ title: "a", unpublishReason: "doublette", version: 1 });
+    await runAllMigrations();
+    const results = await runAllMigrations();
+
+    should(results[0].changed).eql(0);
+    should(await readArticle(id)).eql({ title: "a", unpublishReason: "duplicate", version: 2 });
+  });
+
+  it("[tech] should write no change log entries", async function() {
+    await storeArticle({ title: "a", unpublishReason: "doublette", version: 1 });
+    await runAllMigrations();
+    const r = await query("SELECT count(*) AS n FROM changes", []);
+    should(Number(r.rows[0].n)).eql(0);
+  });
+});
