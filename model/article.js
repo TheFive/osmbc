@@ -16,13 +16,13 @@ import util from "../util/util.js";
 import featureImage from "../util/featureImage.js";
 
 import messageCenter from "../notification/messageCenter.js";
-import { findOne as __findOne } from "../model/blog.js";
+import blogModule, { findOne as __findOne } from "../model/blog.js";
 import logModule from "../model/logModule.js";
 import configModule from "../model/config.js";
 import pgMap from "../model/pgMap.js";
 import translator from "../model/translator.js";
 import { NO_CATEGORY_YET, UNPUBLISHED, UNPUBLISH_REASONS, UNPUBLISH_REASON_TEXTS } from "./specialCategories.js";
-import { GUEST, TRASH, isSpecialBlog } from "./specialBlogs.js";
+import { GUEST, TRASH, FUTURE, TBC, isSpecialBlog } from "./specialBlogs.js";
 
 const debug = _debug("OSMBC:model:article");
 
@@ -149,6 +149,120 @@ function applyGuestRules(user, article, data) {
     return httpError(FORBIDDEN, "Guests can not change the " + field + " of an article.");
   }
   return null;
+}
+
+/**
+ * Checks the language of every `markdown<lang>` key in `data`: a text for
+ * a language that is not configured would be stored but never shown.
+ * @param {object} data the changes passed to setAndSave / reviewChanges
+ * @returns {Error|null} error with status 400 for an unknown language
+ */
+function checkMarkdownLanguages(data) {
+  for (const field in data) {
+    if (!field.startsWith("markdown")) continue;
+    const error = language.checkLanguage(field.substring("markdown".length));
+    if (error) return error;
+  }
+  return null;
+}
+
+// Blogs without a record an article may be moved to; Guest only by the
+// guest rules (a guest's new article), Trash only when unpublished.
+const SPECIAL_TARGETS = [FUTURE, TBC, TRASH];
+const TARGET_STATUS = ["open", "edit"];
+
+/**
+ * Checks the blog an article moves to: one of the special targets, or an
+ * existing blog that is open or in edit (closed issues are published,
+ * trashed blogs gone). The article page offers only those.
+ * @param {string} name the blog name from the request
+ * @param {object|null} target the blog record of that name
+ * @param {boolean} isGuestSubmission true for a guest's new article
+ * @returns {Error|null} error with status 400 (unknown) or 409 (wrong status)
+ */
+function checkBlogTarget(name, target, isGuestSubmission) {
+  if (name === GUEST) return isGuestSubmission ? null : httpError(CONFLICT, "Articles can not be moved into the guest submissions.");
+  if (SPECIAL_TARGETS.includes(name)) return null;
+  if (!target) return httpError(BAD_REQUEST, "Unknown blog >" + name + "<.");
+  if (!TARGET_STATUS.includes(target.status)) return httpError(CONFLICT, "Blog " + name + " is " + target.status + ", articles can not be moved there.");
+  return null;
+}
+
+/**
+ * Checks a category against the categories of the blog the article is in
+ * after the change (the global list for blogs without a record).
+ * @param {string} categoryEN the category from the request
+ * @param {object|null} blog the blog record, null for special blogs
+ * @returns {Error|null} error with status 400 for an unknown category
+ */
+function checkCategory(categoryEN, blog) {
+  if (categoryEN === UNPUBLISHED || categoryEN === NO_CATEGORY_YET) return null;
+  const categories = blog ? blog.getCategories() : blogModule.getCategories();
+  if (categories.some((c) => c.EN === categoryEN)) return null;
+  return httpError(BAD_REQUEST, "Unknown category >" + categoryEN + "<.");
+}
+
+/**
+ * Checks an unpublish reason: empty or one of UNPUBLISH_REASONS.
+ * @param {string} reason the reason from the request
+ * @returns {Error|null} error with status 400 for another value
+ */
+function checkUnpublishReason(reason) {
+  if (reason === "" || UNPUBLISH_REASONS.includes(reason)) return null;
+  return httpError(BAD_REQUEST, "Unknown reason >" + reason + "<.");
+}
+
+/**
+ * Checks a position: "" (none), "0" (first) or the id of another article
+ * in the same blog.
+ * @param {object} article the article that gets the position
+ * @param {string} predecessorId the value from the request
+ * @param {string} blogName the blog of the article after the change
+ * @param {Function} callback called with an error (400) or nothing
+ * @returns {undefined}
+ */
+function checkPredecessor(article, predecessorId, blogName, callback) {
+  if (predecessorId === "" || predecessorId === "0") return callback();
+  if (!/^[1-9][0-9]*$/.test(String(predecessorId)) || String(predecessorId) === String(article.id)) {
+    return callback(httpError(BAD_REQUEST, "Unknown predecessor >" + predecessorId + "<."));
+  }
+  findById(predecessorId, function(err, predecessor) {
+    if (err) return callback(err);
+    if (!predecessor || predecessor.blog !== blogName) return callback(httpError(BAD_REQUEST, "Unknown predecessor >" + predecessorId + "<."));
+    return callback();
+  });
+}
+
+/**
+ * Checks the values of an editor's save that the page offers as choices:
+ * blog, category, position and unpublish reason. Only changed fields are
+ * checked, so old data stays saveable. Blog sync (setAndSaveFromSync)
+ * writes values of another instance and skips this.
+ * @param {object} article the article before the change, `_blog` loaded
+ * @param {object} data the changes passed to setAndSave
+ * @param {object|null} target the blog record of data.blog, if it changes
+ * @param {boolean} isGuestSubmission true for a guest's new article
+ * @param {Function} callback called with an error (400/409) or nothing
+ * @returns {undefined}
+ */
+function checkChoices(article, data, target, isGuestSubmission, callback) {
+  const blogChanges = changesField(article, data, "blog");
+  if (blogChanges) {
+    const error = checkBlogTarget(data.blog, target, isGuestSubmission);
+    if (error) return callback(error);
+  }
+  const blogName = blogChanges ? data.blog : article.blog;
+  const blog = blogChanges ? target : article._blog;
+  if (changesField(article, data, "categoryEN") && !isGuestSubmission) {
+    const error = checkCategory(data.categoryEN, blog);
+    if (error) return callback(error);
+  }
+  if (changesField(article, data, "unpublishReason")) {
+    const error = checkUnpublishReason(data.unpublishReason);
+    if (error) return callback(error);
+  }
+  if (!changesField(article, data, "predecessorId")) return callback();
+  checkPredecessor(article, String(data.predecessorId), blogName, callback);
 }
 
 /**
@@ -378,6 +492,8 @@ class Article {
       case "predecessorId":
       case "collection":
       case "categoryEN":
+      case "unpublishReason":
+      case "unpublishReference":
         // an open correction is there to fix exactly such things
         if (self._blog.hasOpenCorrection()) break;
         for (const l in langlist) {
@@ -404,12 +520,39 @@ class Article {
   // Logging is written based on an in memory compare
   // the object is written in total
   // There is no version checking on the database, so it is
-  // Article.prototype.setAndSave = setAndSave;
+  /**
+   * Saves an editor's (or guest's) changes: checks version or old values,
+   * guest rules, languages, the offered choices (blog, category, position,
+   * unpublish reason) and the locks, logs every change and stores the
+   * article. Errors carry a status (400/403/409).
+   * @param {object} user the user saving
+   * @param {object} data field name to new value; `version` or `old`
+   * @param {Function} callback called with an error or after saving
+   * @returns {undefined}
+   */
   setAndSave(user, data, callback) {
+    return this.#setAndSave(user, data, true, callback);
+  }
+
+  /**
+   * setAndSave for the blog sync and its rollback: they copy values of
+   * another instance (old categories, reasons, positions), so the offered
+   * choices are not checked. Version, languages and locks still are.
+   * @param {object} user the sync user
+   * @param {object} data field name to new value; `version` or `old`
+   * @param {Function} callback called with an error or after saving
+   * @returns {undefined}
+   */
+  setAndSaveFromSync(user, data, callback) {
+    return this.#setAndSave(user, data, false, callback);
+  }
+
+  #setAndSave(user, data, checkOfferedChoices, callback) {
     debug("setAndSave");
     util.requireTypes([user, data, callback], ["object", "object", "function"]);
 
     const self = this;
+    const isGuestSubmission = user.access === "guest" && !self.blog;
 
     if (data.comment) return callback(httpError(BAD_REQUEST, "comment in article setAndSave is unsupported"));
     // a new comment is stored with the same save as the other changes, so a
@@ -449,6 +592,8 @@ class Article {
 
     const guestError = applyGuestRules(user, self, data);
     if (guestError) return callback(guestError);
+    const languageError = checkMarkdownLanguages(data);
+    if (languageError) return callback(languageError);
 
     // check to set the commentStatus to open
     if (data.comment && !self.commentStatus) {
@@ -467,6 +612,7 @@ class Article {
 
 
 
+    let target = null;
     series([
       function checkID(cb) {
         if (self.id === 0) {
@@ -481,13 +627,21 @@ class Article {
           return cb();
         });
       },
-      function fillClosedLanguages(cb) {
-        if (!data.blog || data.blog === self.blog) return cb();
-        __findOne({ name: data.blog }, function (err, target) {
+      function loadTargetBlog(cb) {
+        if (!data.blog || data.blog === self.blog || isSpecialBlog(data.blog)) return cb();
+        __findOne({ name: data.blog }, function (err, result) {
           if (err) return cb(err);
-          addNoTranslationForClosedLanguages(self, target, data);
+          target = result;
           return cb();
         });
+      },
+      function checkOffered(cb) {
+        if (!checkOfferedChoices) return cb();
+        checkChoices(self, data, target, isGuestSubmission, cb);
+      },
+      function fillClosedLanguages(cb) {
+        addNoTranslationForClosedLanguages(self, target, data);
+        return cb();
       },
       function addCommentWhenUnpublished(cb) {
         debug("addCommentWhenUnpublished");
@@ -592,7 +746,8 @@ class Article {
     util.requireTypes([user, data, callback], ["object", "object", "function"]);
 
     const self = this;
-
+    const languageError = checkMarkdownLanguages(data);
+    if (languageError) return callback(languageError);
 
     // browsers submit textarea line breaks as \r\n, compare like setAndSave does
     const normalise = (v) => (typeof v === "string") ? v.replace(/\r\n/g, "\n") : v;

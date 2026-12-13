@@ -69,6 +69,7 @@ describe("notification/mailReceiver", function() {
         .callsFake(function(obj, doit) { return doit(null, { response: "t" }); });
       testutil.importData({
         clear: true,
+        blog: [{ name: "WN789", status: "open" }],
         user: [{ OSMUser: "UserNewCollection", email: "UserNewCollection@mail.bc", access: "full", mailNewCollection: "true" },
           { OSMUser: "UserAllComment", email: "UserAllComment@mail.bc", access: "full", mailAllComment: "true" },
           { OSMUser: "UserMailDeUser3", email: "UserMailDeUser3@mail.bc", access: "full", mailComment: ["DE", "UserMailDeUser3"] },
@@ -510,6 +511,7 @@ describe("notification/mailReceiver", function() {
       initialiseMailReceiver([]);
       testutil.importData({
         clear: true,
+        blog: [{ name: "WN1", status: "open" }],
         user: [{ OSMUser: "AllNew", email: "allnew@mail.bc", access: "full", notifyNewCollection: "all", notifyCollectionChange: "off" },
           { OSMUser: "GuestWatcher", email: "guestwatcher@mail.bc", access: "full", notifyNewCollection: "guest", notifyCollectionChange: "guest", notifyGuestTextChange: "true" },
           { OSMUser: "EditorWatcher", email: "editorwatcher@mail.bc", access: "full", notifyNewCollection: "editor", notifyCollectionChange: "off" },

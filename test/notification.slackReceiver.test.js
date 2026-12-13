@@ -61,6 +61,8 @@ describe("notification/slackReceiver", function() {
     });
   });
   describe("articles", function() {
+    // articles are collected into these blogs
+    beforeEach((bddone) => testutil.importData({ blog: [{ name: "WN789", status: "open" }, { name: "WN1", status: "open" }] }, bddone));
     it("should slack message, when collecting article", function (bddone) {
       const slack = nock("https://missingmattermost.example.com")
         .post("/services/osmde",
@@ -650,6 +652,8 @@ describe("notification/slackReceiver", function() {
     });
   });
   describe("article notifications by kind (#1170)", function() {
+    // articles are collected into these blogs
+    beforeEach((bddone) => testutil.importData({ blog: [{ name: "WN789", status: "open" }, { name: "WN1", status: "open" }] }, bddone));
     const editor = { OSMUser: "Editor", access: "full" };
     const guest = { OSMUser: "Visitor", access: "guest" };
     let posted;

@@ -17,6 +17,7 @@ import logModule from "../model/logModule.js";
 import blogModule from "../model/blog.js";
 import messageCenter from "../notification/messageCenter.js";
 import pgMap from "../model/pgMap.js";
+import db from "../model/db.js";
 const debug = _debug("OSMBC:test:article.test");
 
 
@@ -276,7 +277,13 @@ describe("model/article", function() {
   });
   describe("setAndSave", function() {
     beforeEach(function (bddone) {
-      testutil.clearDB(bddone);
+      // the blogs the articles below move to; the tests count the history
+      // entries of the article only, so the blogs' entries are dropped
+      async.series([
+        (cb) => testutil.importData({ clear: true, blog: ["Reference", "TESTNEW", "TESTALTERNATIVE"].map((name) => ({ name: name, status: "edit" })) }, cb),
+        (cb) => db.query("delete from changes;", cb),
+        (cb) => db.query("ALTER SEQUENCE changes_id_seq RESTART WITH 1;", cb)
+      ], (err) => bddone(err));
     });
     it("should set only the one Value in the database", function (bddone) {
       let newArticle;
@@ -724,6 +731,83 @@ describe("model/article", function() {
       });
     });
   });
+  // The article page offers blog, category, position and unpublish reason
+  // as choices; a hand-made request with another value is refused in the
+  // model too. Blog sync (setAndSaveFromSync) copies values of another
+  // instance and is not checked.
+  describe("choices the page offers", function() {
+    const editor = { OSMUser: "Editor", access: "full" };
+    const save = (article, data, method = "setAndSave") => new Promise((resolve) => article[method](editor, Object.assign({ version: article.version }, data), (err) => resolve(err || null)));
+    beforeEach(async function() {
+      await testutil.importData({
+        clear: true,
+        blog: [{ name: "WN1", status: "open" }, { name: "WN2", status: "edit" }, { name: "WN3", status: "closed" },
+          { name: "WN4", status: "trash" }, { name: "WNexported", status: "edit", exportedEN: true }],
+        article: [
+          { id: 1, blog: "WN1", categoryEN: "Mapping", title: "to change", predecessorId: "2" },
+          { id: 2, blog: "WN1", categoryEN: "Mapping", title: "other article in WN1" },
+          { id: 3, blog: "WN2", categoryEN: "Mapping", title: "article in WN2" },
+          { id: 4, blog: "WNexported", categoryEN: "Mapping", title: "exported", markdownEN: "text" },
+          { id: 5, blog: "WN1", categoryEN: "Old Category", title: "category from an older list" },
+          { id: 6, blog: "WN1", categoryEN: "Mapping", title: "third article in WN1" }
+        ]
+      });
+    });
+    const refused = [
+      { id: "ART-05.E8", change: { blog: "WN3" }, status: 409, message: "Blog WN3 is closed, articles can not be moved there." },
+      { id: "ART-05.E8", change: { blog: "WN4" }, status: 409, message: "Blog WN4 is trash, articles can not be moved there." },
+      { id: "ART-05.E8", change: { blog: "NoSuchBlog" }, status: 400, message: "Unknown blog >NoSuchBlog<." },
+      { id: "ART-05.E8", change: { blog: "Guest" }, status: 409, message: "Articles can not be moved into the guest submissions." },
+      { id: "ART-05.E9", change: { categoryEN: "Invented" }, status: 400, message: "Unknown category >Invented<." },
+      { id: "ART-05.E10", change: { predecessorId: "999" }, status: 400, message: "Unknown predecessor >999<." },
+      { id: "ART-05.E10", change: { predecessorId: "abc" }, status: 400, message: "Unknown predecessor >abc<." },
+      { id: "ART-05.E10", change: { predecessorId: "3" }, status: 400, message: "Unknown predecessor >3<." },
+      { id: "ART-05.E10", change: { predecessorId: "1" }, status: 400, message: "Unknown predecessor >1<." },
+      { id: "ART-06.E6", change: { unpublishReason: "invented" }, status: 400, message: "Unknown reason >invented<." },
+      { id: "ART-02.E12", change: { markdownXX: "text" }, status: 400, message: "Unknown language >XX<" }
+    ];
+    for (const c of refused) {
+      it(`[${c.id}] should refuse ${JSON.stringify(c.change)} with ${c.status}`, async function() {
+        const article = await articleModule.findById(1);
+        should(await save(article, c.change)).have.properties({ status: c.status, message: c.message });
+        should(await articleModule.findById(1)).have.properties({ blog: "WN1", categoryEN: "Mapping", version: article.version });
+      });
+    }
+    const accepted = [
+      { change: { blog: "WN2" } }, { change: { blog: "Future" } }, { change: { blog: "TBC" } },
+      { change: { categoryEN: "Community" } }, { change: { categoryEN: "--unpublished--", unpublishReason: "old" } },
+      { change: { predecessorId: "0" } }, { change: { predecessorId: "6" } }, { change: { predecessorId: "" } }
+    ];
+    for (const c of accepted) {
+      it(`[ART-05] should save ${JSON.stringify(c.change)}`, async function() {
+        const article = await articleModule.findById(1);
+        should(await save(article, c.change)).be.null();
+        should(await articleModule.findById(1)).have.properties(c.change);
+      });
+    }
+    it("[ART-05.E9] should keep a category no longer in the list when another field changes", async function() {
+      const article = await articleModule.findById(5);
+      should(await save(article, { title: "new title", categoryEN: "Old Category" })).be.null();
+      should(await articleModule.findById(5)).have.properties({ title: "new title", categoryEN: "Old Category" });
+    });
+    it("[R-LOCK.11] should refuse a new unpublish reason when the main fields are locked", async function() {
+      const article = await articleModule.findById(4);
+      should(await save(article, { unpublishReason: "old" })).have.properties({ status: 409 });
+    });
+    it("should let the blog sync write values of another instance", async function() {
+      const article = await articleModule.findById(1);
+      should(await save(article, { categoryEN: "Category of another instance", unpublishReason: "superseded by rebuild" }, "setAndSaveFromSync")).be.null();
+    });
+    it("[ART-02.E12] should refuse an unknown language for the blog sync too", async function() {
+      const article = await articleModule.findById(1);
+      should(await save(article, { markdownXX: "text" }, "setAndSaveFromSync")).have.properties({ status: 400 });
+    });
+    it("[ART-02.E12] should refuse an unknown language in reviewChanges", async function() {
+      const article = await articleModule.findById(1);
+      const err = await new Promise((resolve) => article.reviewChanges(editor, { markdownXX: "" }, (err) => resolve(err || null)));
+      should(err).have.properties({ status: 400, message: "Unknown language >XX<" });
+    });
+  });
   // Refusals carry the status the user gets (docs/architecture.md
   // "Checking input: in the model"): 400 for bad input, 409 for a request
   // the article's current state does not allow. Nothing is stored.
@@ -758,12 +842,12 @@ describe("model/article", function() {
       should((await reload(1)).categoryEN).eql("Mapping");
     });
     it("[R-BLOGFIELD.7, ART-06.E2] should refuse moving a published article to trash with 409", async function() {
-      const err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash", unpublishReason: "duplicate" });
+      const err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash", unpublishReason: "doublette" });
       should(err).have.properties({ message: "Only unpublished articles can be moved to trash.", status: 409 });
       should((await reload(1)).blog).eql("WN1");
     });
     it("[R-BLOGFIELD.7] should move an unpublished article to trash", async function() {
-      let err = await call(article, "setAndSave", editor, { version: article.version, categoryEN: "--unpublished--", unpublishReason: "duplicate" });
+      let err = await call(article, "setAndSave", editor, { version: article.version, categoryEN: "--unpublished--", unpublishReason: "doublette" });
       should(err).be.null();
       article = await reload(1);
       err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash" });
@@ -1678,7 +1762,7 @@ describe("model/article", function() {
   // blog (Article.isChangeAllowed). The article page shows locked fields
   // readonly (routes.article.locks.test.js), setAndSave refuses them.
   describe("isChangeAllowed", function() {
-    const MAIN_FIELDS = ["title", "blog", "predecessorId", "collection", "categoryEN"];
+    const MAIN_FIELDS = ["title", "blog", "predecessorId", "collection", "categoryEN", "unpublishReason", "unpublishReference"];
     const correctionDE = [{ lang: "DE", reasons: [{ text: "typo", user: "a" }], openedBy: "a", openedAt: "2026-12-01" }];
     // case ID of docs/use-cases.md, blog state, article texts, then what may change: the main fields
     // (all of MAIN_FIELDS) and the texts DE / EN

@@ -419,6 +419,7 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 
 **Good to know:**
 - Without a reason, Save stops: "Choose a reason for unpublishing."
+- Reason and reference are locked like the category once a language with text is closed or exported, or the blog is closed (W-02).
 - Saving writes a comment "#solved because set to --unpublished--. Reason: …", which **solves** the thread.
 - Unpublished articles no longer count as missing for review start or close.
 - OSMBC lets anybody unpublish with one click. Whether to ask first (comment, thumbs-down vote, second editor), which reason to choose, and when to use Future, Trash or `--unpublished--`: team rules. Your team decides this; see the wiki or ask in your language channel.
@@ -677,7 +678,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-01 — Why can't I edit the text of my language?** Your language is closed or exported in this blog, or the whole blog is closed. See: black font on your badge, status "Close XX"/"Export XX". Fix: any full user reopens (G-9-REOPEN). Domain.
 
-**W-02 — Why can't I change category, blog, title or position?** A language is closed or exported and this article does not say `no translation` in it (an empty text counts too), or the blog is closed (G-10-LOCKS). See: black-font badges. Fix: any full user reopens those languages, changes, closes again. Domain.
+**W-02 — Why can't I change category, blog, title, position or the unpublish reason?** A language is closed or exported and this article does not say `no translation` in it (an empty text counts too), or the blog is closed (G-10-LOCKS). See: black-font badges. Fix: any full user reopens those languages, changes, closes again. Domain.
 
 **W-03 — Why is the blog I want not in the Blog list?** The list offers open blogs, Future, the current blog, and only edit blogs where **your first language** is not closed. Closed blogs never appear. Fix: switch your first language (G-0-LANGPAIR) if the target is still open for another team, or a full user reopens the language or the blog. Domain.
 
@@ -685,7 +686,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-05 — Why is TBC not offered in the Blog field?** Moving an article into TBC is not possible on normal installations (only one old installation offered it). Use Future, or set the right blog. Nobody can change this without a software change. Config (built into the software).
 
-**W-06 — Why does Save say "… can not be edited. Blog is already exported." (500)?** The field is locked (W-01/W-02). You opened the page before the language was closed. It says "exported" also when the language is only closed. Fix: any full user reopens. Domain.
+**W-06 — Why does Save say "… can not be edited. Blog is already exported." (409)?** The field is locked (W-01/W-02). You opened the page before the language was closed. It says "exported" also when the language is only closed. Fix: any full user reopens. Domain.
 
 **W-07 — Why does Save say "already changed in DB" or "Version Number Differs"?** Someone saved the same article after you opened it, or you clicked twice. Nothing was saved. Fix: you (G-7-CONFLICT). Domain.
 

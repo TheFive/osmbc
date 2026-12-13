@@ -71,12 +71,13 @@ block content
             .row.g-2
               .col-sm-5
                 textarea.d-none.form-control(id="old_unpublishReason",name="old_unpublishReason",rows=1,hide=true)=article.unpublishReason
-                select(id="unpublishReason",name="unpublishReason" readonly=!article.isChangeAllowed("unpublishReason")).form-control.af
+                //- readonly does nothing on a select: a locked reason offers only its value
+                select(id="unpublishReason",name="unpublishReason").form-control.af
                   for reason in ["", ...unpublishReasons]
-                    if (reason == article.unpublishReason)
+                    if (reason == (article.unpublishReason || ""))
                       option(value=reason selected )=reason
                     else
-                      option(value=reason )=reason
+                      option(value=reason disabled=!article.isChangeAllowed("unpublishReason"))=reason
                 //- shown by article_view.js checkUnpublishReason
                 .invalid-feedback#unpublishReasonMissing="Choose a reason for unpublishing."
               .col-sm-7

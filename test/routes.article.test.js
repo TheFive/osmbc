@@ -513,11 +513,11 @@ describe("router/article", function() {
     const params = {
       blog: "BLOG",
       collection: "COLLECTION",
-      categoryEN: "categoryEN",
+      categoryEN: "Mapping",
       version: "1",
       title: "title",
       commentStatus: "close",
-      unpublishReason: "unpublishReason",
+      unpublishReason: "old",
       unpublishReference: "unpublishReference"
     };
     it("should run with full access user", async function () {
@@ -525,7 +525,7 @@ describe("router/article", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.post(url, params);
 
-      body.data.should.containEql("unpublishReason");
+      body.data.should.containEql("unpublishReference");
       const article = await articleModule.findById(4);
       delete article._blog;
       should(article).eql({
@@ -534,9 +534,9 @@ describe("router/article", function() {
         commentStatus: "close",
         blog: "BLOG",
         collection: "COLLECTION",
-        categoryEN: "categoryEN",
+        categoryEN: "Mapping",
         title: "title",
-        unpublishReason: "unpublishReason",
+        unpublishReason: "old",
         unpublishReference: "unpublishReference",
         firstCollector: "TestUser"
       });
@@ -860,6 +860,14 @@ describe("router/article", function() {
       markdown: "new Content",
       oldMarkdown: "* Dies ist ein grosser Testartikel."
     };
+    it("[ART-02.E12] should refuse a text for an unknown language with 400", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.post(baseLink + "/article/2/setMarkdown/XX", { markdown: "text", oldMarkdown: "" });
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      should(body.data).containEql("Unknown language &gt;XX&lt;");
+      should((await articleModule.findById(2)).markdownXX).be.undefined();
+    });
     it("should report the state of the saved text to inline editors", async function () {
       // the text was translated automatically, so the blog views ask for a review
       const article = await articleModule.findById(2);
