@@ -20,7 +20,7 @@ There will be more types implemented later.
 
 ## Configuring Mail for Notification
 
-Go to your userpage (or a userpage of an other user) and change the email field to the email adress needed.
+Go to your userpage (or a userpage of an other user) and change the email field to the email address needed.
 The email is not accepted direct, but it has to be verified by the user.
 For verification purposes an email is send out to the user with a link to do the verification. The verification only works if the user is logged in with his OSMBC / Openstreetmap Account.
 

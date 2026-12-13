@@ -209,7 +209,7 @@ list:
 - `[label, header]` — a heading.
 - `"---"` — a divider.
 
-## `ignoreforsearch` — Not a Doublette Link
+## `ignoreforsearch` — Not a Duplicate Link
 
 Links that are not checked for duplicates when collecting (e.g. the
 OpenStreetMap start page), one per line as a YAML list.

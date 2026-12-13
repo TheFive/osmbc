@@ -703,7 +703,7 @@ function onchangeCollection() {
 
     const isDoublette = window.articleReferences[link] && (window.articleReferences[link]).length > 0;
     const badge = $("<a>", { class: "badge " + (isDoublette ? "text-bg-danger" : "text-bg-secondary"), href: link, target: "_blank" })
-      .text(linkShortener(link) + (isDoublette ? " #(Check for Doublette)" : ""));
+      .text(linkShortener(link) + (isDoublette ? " #(Check for duplicate)" : ""));
     if (mobile) {
       result.append(mobileLinkBlock(link, badge));
       continue;

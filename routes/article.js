@@ -888,9 +888,9 @@ function searchArticles(req, res, next) {
 function urlExist(req, res) {
   debug("urlExists");
   let urls = req.body.urls;
-  if (!urls) return req.next(new Error("Expected Paramter urls"));
+  if (!urls) return req.next(new Error("Expected parameter urls"));
   if (typeof urls === "string") urls = [urls];
-  if (!Array.isArray(urls)) return req.next(new Error("Expected Paramter urls as Array"));
+  if (!Array.isArray(urls)) return req.next(new Error("Expected parameter urls as array"));
   const result = {};
   const toCheck = [];
 

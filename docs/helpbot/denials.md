@@ -322,7 +322,7 @@ Patterns behind most of them:
   the redirect and gets the login page as 200 — its HTML would land in the
   text field.
 - **Kind:** technical
-- **User sees:** red "Translate DE->EN ✗" / "Error occured" / "translation
+- **User sees:** red "Translate DE->EN ✗" / "Error occurred" / "translation
   from DE failed" (`views/article/article_mixin.pug:199`, `:70`, `:93`).
 - **Who can fix:** the user (reload, log in again).
 - **Message quality:** unclear — no reason.
@@ -425,8 +425,8 @@ Patterns behind most of them:
 #### ART-D24 — Edit someone else's comment
 - **Action:** ART-09
 - **Condition:** pencil only on own comments
-  (`views/article/commentArea.pug:38`); server "Only Writer is allowed to
-  change a commment" 409 (`model/article.js:618-622`).
+  (`views/article/commentArea.pug:38`); server "Only the writer is allowed to
+  change a comment" 409 (`model/article.js:618-622`).
 - **Kind:** domain
 - **User sees:** no pencil.
 - **Who can fix:** nobody (by design; ask the writer).
@@ -746,7 +746,7 @@ Patterns behind most of them:
 #### BLOG-D22 — Download the headers / export with a broken profile
 - **Action:** BLOG-10
 - **Condition:** `categorytranslation` has no entry for
-  `Blog Title For Export` → "Categorie Translation is missing Tile"
+  `Blog Title For Export` → "Category translation is missing the title"
   (`routes/blog.js:244`); unknown profile / renderer / missing
   `pathTemplate` (`model/blog.js:1027`, `:1036`, `:1126`).
 - **Kind:** config

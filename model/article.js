@@ -980,7 +980,7 @@ class Article {
       return callback(httpError(BAD_REQUEST, "There is no comment with this number."));
     }
     if (user.OSMUser !== self.commentList[index].user) {
-      const error = new Error("Only Writer is allowed to change a commment");
+      const error = new Error("Only the writer is allowed to change a comment");
       error.status = CONFLICT;
       return callback(error);
     }

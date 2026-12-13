@@ -1532,7 +1532,7 @@ describe("model/article", function() {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           article.editComment({ OSMUser: "Test2" }, 0, "a changed comment", function (err) {
-            const e = new Error("Only Writer is allowed to change a commment");
+            const e = new Error("Only the writer is allowed to change a comment");
             e.status = 409;
             should(err).eql(e);
             return cb();

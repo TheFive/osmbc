@@ -802,8 +802,8 @@ case.
   end of an unread comment.
 - **Refused / exceptions:**
   - `ART-09.E1` — **When:** someone else's comment. **Result:** no pencil;
-    a hand-made request: 409 "Only Writer is allowed to change a
-    commment". **Decided in:** view `commentArea.pug`, model
+    a hand-made request: 409 "Only the writer is allowed to change a
+    comment". **Decided in:** view `commentArea.pug`, model
     `editComment`.
   - `ART-09.E2` — **When:** the edited text is empty. **Result:**
     **Update** does nothing; a hand-made request: 400 "Empty Comment
@@ -862,13 +862,13 @@ case.
   links of collection and texts.
 - **Steps:** red **"N doub."** button → jumps to "Links used in other
   Post" (link, article, category, blog); link badges marked "#(Check for
-  Doublette)"; links already used are highlighted in the preview.
+  duplicate)"; links already used are highlighted in the preview.
 - **Refused / exceptions:**
   - `ART-11.E1` — **When:** category **Upcoming Events** or **Releases**.
     **Result:** no check, no button. **Decided in:** model
     `calculateUsedLinks`.
   - `ART-11.E2` — **When:** the link is listed in the config
-    `ignoreforsearch` ("Not a Doublette Link"). **Result:** not counted.
+    `ignoreforsearch` ("Not a Duplicate Link"). **Result:** not counted.
   - `ART-11.E3` — **When:** the other article is in Trash or unpublished.
     **Result:** not counted.
   - `ART-11.E4` — **When:** a link was used in many articles. **Result:**
@@ -1542,7 +1542,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Steps:** `/` → "Blogs to work on (more)": table languages × blogs
   (open blogs: pending/auto/written; edit blogs: closed check mark, review
   count, not written, auto, written; badges link to article lists),
-  "Badge legend", "Current Users", "Full Visitors Today", "Guest Visitors
+  "Badge legend", "Current Users", "Editors Today", "Guest Visitors
   Today", "Welcome To The Team", **Next Automatic Action** (AUTO-01),
   "Admin View — click here", and (≥ lg) "Last Changes (more)".
 - **Mobile:** the legend opens on tap, the row of the mobile language is
@@ -1589,7 +1589,7 @@ New OSM logins become guests (`routes/auth.js`, author name
 - **Preconditions/limits:** a `denied` account gets "OSM User >…< has no
   access rights. Please contact … Team to enable your account." A changed
   OSM display name creates a **new guest account** (ADM-06). Instances
-  may also offer "Login with Local Passwort" (test setups).
+  may also offer "Login with local password" (test setups).
 - **Steps:** `/login` → **Login with OpenStreetMap OAuth 2.0** → OSM asks
   for permission → back to the start page.
 

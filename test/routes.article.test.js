@@ -1159,7 +1159,7 @@ describe("router/article", function() {
       const body = await client.post(url, params);
 
       should(body.status).eql(HttpStatus.CONFLICT);
-      body.data.should.containEql("Only Writer is allowed to change a commment");
+      body.data.should.containEql("Only the writer is allowed to change a comment");
       const article = await articleModule.findById(2);
 
       delete article._blog;
