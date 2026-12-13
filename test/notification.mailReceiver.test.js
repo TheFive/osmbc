@@ -372,8 +372,8 @@ describe("notification/mailReceiver", function() {
         blog.addReviewComment("ES", { OSMUser: "testuser" }, "I have reviewed", function(err) {
           should.not.exist(err);
 
-          const expectedMail = '<h2>Blog blog(ES) was reviewed by testuser</h2><p><span>Blog </span><a href="https://localhost:35043/blog/blog">blog</a><span> was changed by testuser</span></p><p>Review comment is:</p><p>I have reviewed</p>';
-          const expectedText = "BLOG BLOG(ES) WAS REVIEWED BY TESTUSER\n\nBlog blog [https://localhost:35043/blog/blog] was changed by testuser\n\nReview comment is:\n\nI have reviewed";
+          const expectedMail = '<h2>blog (ES) was reviewed by testuser</h2><p><span>Issue </span><a href="https://localhost:35043/blog/blog">blog</a><span> was changed by testuser</span></p><p>Review comment:</p><p>I have reviewed</p>';
+          const expectedText = "BLOG (ES) WAS REVIEWED BY TESTUSER\n\nIssue blog [https://localhost:35043/blog/blog] was changed by testuser\n\nReview comment:\n\nI have reviewed";
           mailResultsEqual(mailChecker, [{
             from: "noreply@gmail.com",
             to: "user3@mail.bc",
@@ -394,8 +394,8 @@ describe("notification/mailReceiver", function() {
         MailReceiverForTestOnly.transporter.sendMail = mailChecker;
         blog.markExported("ES", { OSMUser: "testuser" }, function(err) {
           should.not.exist(err);
-          const expectedMail = '<h2>Blog blog(ES) has finished review.</h2><p>testuser has finished review for Blog<a href="https://localhost:35043/blog/blog">blog</a></p>';
-          const expectedText = "BLOG BLOG(ES) HAS FINISHED REVIEW.\n\ntestuser has finished review for Blogblog [https://localhost:35043/blog/blog]";
+          const expectedMail = '<h2>blog (ES): review finished.</h2><p><span>testuser has finished the review of issue </span><a href="https://localhost:35043/blog/blog">blog</a></p>';
+          const expectedText = "BLOG (ES): REVIEW FINISHED.\n\ntestuser has finished the review of issue blog\n[https://localhost:35043/blog/blog]";
 
           mailResultsEqual(mailChecker, [{
             from: "noreply@gmail.com",
@@ -416,8 +416,8 @@ describe("notification/mailReceiver", function() {
         MailReceiverForTestOnly.transporter.sendMail = mailChecker;
         blog.closeLanguage("ES", { OSMUser: "testuser" }, function(err) {
           should.not.exist(err);
-          const expectedMail = '<h2>Blog blog was closed for ES.</h2><p>Blog <a href=\"https://localhost:35043/blog/blog\">blog</a>(ES) was closed by testuser.</p>';
-          const expectedText = "BLOG BLOG WAS CLOSED FOR ES.\n\nBlog blog [https://localhost:35043/blog/blog](ES) was closed by testuser.";
+          const expectedMail = '<h2>blog was closed for ES.</h2><p>Issue <a href=\"https://localhost:35043/blog/blog\">blog</a>(ES) was closed by testuser.</p>';
+          const expectedText = "BLOG WAS CLOSED FOR ES.\n\nIssue blog [https://localhost:35043/blog/blog](ES) was closed by testuser.";
 
           mailResultsEqual(mailChecker, [{
             from: "noreply@gmail.com",

@@ -883,7 +883,7 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 
 ## Glossary
 
-- **Blog / issue / WNxxx**: one weekly edition; "blog" in the UI means issue.
+- **Blog / issue / WNxxx**: one weekly edition; "blog" in the UI means issue. TBC, Future, Guest and Trash are blogs too, but no issues: they hold articles outside an issue (the start page says so below "Welcome to OSMBC").
 - **open**: blog status: collecting links.
 - **edit**: blog status: collecting is over; texts are written, translated, reviewed per language.
 - **closed**: blog status: finished, everything locked.
