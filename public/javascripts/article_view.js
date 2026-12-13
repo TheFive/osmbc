@@ -387,17 +387,9 @@ function pasteEvent(event) {
 }
 
 
-// Check, wether a markdown field contains a table
-// and set the texttype to monospace
+// A markdown field with a table is shown in monospace (style.css)
 function checkForTable() {
-  const md = this.value;
-  if (md.indexOf("|----") >= 0) {
-    $(this).wrap = "off";
-    $(this).css("fontFamily", "monospace");
-  } else {
-    $(this).wrap = "soft";
-    $(this).css("fontFamily", "");
-  }
+  $(this).toggleClass("osmbc-text-table", this.value.includes("|----"));
 }
 
 // Event handler to calculate the fresh markdown preview
@@ -798,47 +790,41 @@ function syncPlaceholder() {
   }
 }
 
+// Event handler of every editable field of the article page (class "af"):
+// marks the field and updates what the page offers for the whole form.
 function showModified() {
-  let modified = false;
+  markField(this);
+  showFormState(isFormChanged());
+}
 
-  const newVal = $(this).val();
-  const oldVal = $("#old_" + this.name + ":hidden").val();
+// A field differs from the value it had when the page was loaded
+// (kept in the hidden field "old_<name>").
+function isFieldChanged(field) {
+  return $(field).val() !== $("#old_" + field.name + ":hidden").val();
+}
 
-  let modifiedColor = "#ffffcc";
-  let normalColor = "";
-  if (this.name === "categoryEN" && newVal === window.noCategorie) {
-    normalColor = "#FDC6CD";
-    modifiedColor = "#FDC6AB";
-  }
+function isFormChanged() {
+  return $(".af").toArray().some(isFieldChanged);
+}
 
-  if (oldVal !== newVal) {
-    $(this).css("backgroundColor", modifiedColor);
-    $("#" + this.name + "_unsaved").show();
-  } else {
-    $(this).css("backgroundColor", normalColor);
-    $("#" + this.name + "_unsaved").hide();
-  }
+// Colours of a changed field and of a missing category: style.css
+function markField(field) {
+  const changed = isFieldChanged(field);
+  const noCategory = field.name === "categoryEN" && $(field).val() === window.noCategorie;
+  $(field).toggleClass("osmbc-field-modified", changed);
+  $(field).toggleClass("osmbc-field-no-category", noCategory);
+  $("#" + field.name + "_unsaved").toggle(changed);
+}
 
-  $(".af").each(function() {
-    const newVal = $(this).val();
-    const oldVal = $("#old_" + this.name + ":hidden").val();
-
-    if (oldVal !== newVal) {
-      modified = true;
-    }
-  });
-  $("#saveButton").prop("disabled", !modified);
-  $("#cancelButton").prop("disabled", !modified);
-  // the save bar on small screens is only shown when there is something to save
-  $(".osmbc-save-bar, .osmbc-save-bar-spacer").toggleClass("d-none", !modified);
-
-  if (modified) {
-    $("#noTranslationButton").removeClass("visible");
-    $("#noTranslationButton").addClass("invisible");
+// Save/Cancel (and the save bar on small screens) only with something to
+// save, "no translation to rest" only without, warning when leaving the page.
+function showFormState(changed) {
+  $("#saveButton, #cancelButton").prop("disabled", !changed);
+  $(".osmbc-save-bar, .osmbc-save-bar-spacer").toggleClass("d-none", !changed);
+  $("#noTranslationButton").toggleClass("invisible", changed).toggleClass("visible", !changed);
+  if (changed) {
     $(window).on("beforeunload", unloadWindowWarning);
   } else {
-    $("#noTranslationButton").removeClass("invisible");
-    $("#noTranslationButton").addClass("visible");
     $(window).off("beforeunload", unloadWindowWarning);
   }
 }
@@ -882,7 +868,8 @@ function callAndRedraw(call, redraw) {
 
 function disableUnchanged() {
   window.activeLanguages.forEach(function(lang) {
-    if ($("#markdown" + lang).val() === $("#old_markdown" + lang).val()) {
+    const field = document.getElementById("markdown" + lang);
+    if (field && !isFieldChanged(field)) {
       $("#markdown" + lang).prop("disabled", true);
       $("#old_markdown" + lang).prop("disabled", true);
     }

@@ -37,6 +37,29 @@ a.osmbc-nonexist {
   background-color: #FFF8C6;  /* Salmon Chiffon */
 }
 
+/* Article editor: a field changed but not saved yet (article_view.js
+   markField). Two classes, so it also wins over .form-control:focus while
+   the editor types. */
+.form-control.osmbc-field-modified {
+  background-color: #ffffcc;
+}
+
+/* Article editor and collect page: the category is still the blog's
+   "no category" entry */
+.form-control.osmbc-field-no-category {
+  background-color: #FDC6CD;
+}
+
+.form-control.osmbc-field-no-category.osmbc-field-modified {
+  background-color: #FDC6AB;
+}
+
+/* Article editor: a text with a Markdown table is shown in monospace, so the
+   columns line up (article_view.js checkForTable) */
+.osmbc-text-table {
+  font-family: monospace;
+}
+
 /* OSMBC Marker for texts, that are automated translated, but not reviewed */
 .osmbc-automated-translation {
   color: #000 !important;

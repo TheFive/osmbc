@@ -22,6 +22,31 @@ class ArticlePage extends StandardPage {
     await (await this._driver.findElement(By.css(`option[value='${category}']`))).click();
   }
 
+  // marks of the edit form (showModified in article_view.js)
+  async isFieldMarkedChanged(fieldId) {
+    const classes = await this._driver.findElement(By.id(fieldId)).getAttribute("class");
+    return classes.split(" ").includes("osmbc-field-modified");
+  }
+
+  async isCategoryMarkedMissing() {
+    const classes = await this._driver.findElement(By.id("categoryEN")).getAttribute("class");
+    return classes.split(" ").includes("osmbc-field-no-category");
+  }
+
+  // background colour as the browser computes it, e.g. "rgba(255, 255, 204, 1)"
+  async getFieldColour(fieldId) {
+    return this._driver.findElement(By.id(fieldId)).getCssValue("background-color");
+  }
+
+  async isSaveEnabled() {
+    return this._driver.findElement(By.id("saveButton")).isEnabled();
+  }
+
+  async isMarkdownShownMonospace(lang) {
+    const font = await this._driver.findElement(By.id("markdown" + lang)).getCssValue("font-family");
+    return font === "monospace";
+  }
+
   // unpublish reason (shown for --unpublished-- and the Trash blog)
   async isUnpublishReasonShown() {
     return this._driver.findElement(By.id("unpublishReason")).isDisplayed();
