@@ -116,12 +116,12 @@ Several of these steps can run automatically (see G-1-AUTO).
 - **Notify via**: Mail, Mattermost direct message, or both. Only shown if the installation has Mattermost messages set up. Mattermost needs **Mattermost User** (not checked on save).
 - **New Submissions**, **Changed Collections**: `all` / `only by editors` / `only by guests` / `off`. **Text Changes by Guests**: on/off.
 - **Mail All Comments**: every comment (usually off).
-- **Mail defined comments**: comments that mention one of the chosen languages (e.g. `@DE`) or names. **Tick your own name**, else you miss personal mentions.
+- **Mail for mentions**: comments that mention one of the chosen languages (e.g. `@DE`) or names. **Tick your own name**, else you miss personal mentions.
 - **Thread Mentioning**: also threads where you (or people in your list) wrote before.
 - **Mail Change in Review Status**: review start, review comments, close of the chosen languages.
 
 **Good to know:**
-- A typical start: your own name + your language in **Mail defined comments**, your language in **Mail Change in Review Status**; read the rest in the Inbox (G-7-INBOX).
+- A typical start: your own name + your language in **Mail for mentions**, your language in **Mail Change in Review Status**; read the rest in the Inbox (G-7-INBOX).
 - Language channels in Mattermost are set up by the admins, not in your profile. Which channels to join: ask your language team.
 - Known open point: editing a comment sends a mail only if the edited comment itself matches your settings.
 
@@ -245,7 +245,7 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-2-DUPLICATE — Was the link used before?
 **Goal:** "I don't want to report the same news twice."
 **Who:** full users.
-**Steps:** on the article page a red **"N doub."** button → jumps to "Links used in other Post" (link, article, category, blog). Used links are highlighted in the preview.
+**Steps:** on the article page a red **"N dupl."** button → jumps to "Links used in other Post" (link, article, category, blog). Used links are highlighted in the preview.
 
 **Good to know:** admins can exclude general links. How to write "we reported earlier": team rule, see the wiki.
 
@@ -392,7 +392,7 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 ### G-3-FILTER — Filter the blog views
 **Goal:** "Show me only what I still have to write."
 **Who:** full users.
-**Steps:** filter tab (desktop) or **Options** at the bottom → tick e.g. "disable written articles", "disable more actual edits", "disable own collections", "disable other collections", "disable No or Solved Comments" → the page reloads.
+**Steps:** filter tab (desktop) or **Options** at the bottom → tick e.g. "hide written articles", "hide newer left texts", "hide own collections", "hide other collections", "hide articles without open comments" → the page reloads.
 
 **Good to know:** filters are stored per user and view. A forgotten filter hides articles: the yellow box at the top names it; ✕ removes it.
 
@@ -507,7 +507,7 @@ Menu **Translate Blog** on the blog page → "Translate XX->YY" → wait → rel
 ### G-7-COMMENT — Comment, mention, solve
 **Goal:** "I want to ask the author or another team, or say it's done."
 **Who:** full users and guests (guests: chapter 11).
-**Steps:** comment box below the texts → `@name` (a user), `@DE` (a language team), `@all` (everybody), `#12345` (link to article 12345) → **Add Comment**. **Solve Comment** adds `#solved` and solves the thread.
+**Steps:** comment box below the texts → `@name` (a user), `@DE` (a language team), `@all` (everybody), `#12345` (link to article 12345) → **Add Comment**. **Mark as solved** adds `#solved` and solves the thread.
 
 **Good to know:**
 - Mentions must match **exactly**: `@DEx` is not `@DE`.
@@ -623,7 +623,7 @@ Pencil ("Edit review comment") next to **your own** review comment → edit → 
 ### G-9-BLOCKED — Why my language can't be closed
 **Goal:** "The Close button is grey — what is missing?"
 **Who:** full users.
-**Steps:** read the list under the button ("Close is blocked:") → find the articles: start page badge "not written" for your language, or the **Overview** with "disable written articles" → fix → reload → **Close**.
+**Steps:** read the list under the button ("Close is blocked:") → find the articles: start page badge "not written" for your language, or the **Overview** with "hide written articles" → fix → reload → **Close**.
 - "N articles are not written yet. Write a text or "no translation", or give it a category." = no text and not `no translation`, or category `-- no category yet --`. Unpublished articles don't count.
 - "Anchor "#wn…" points to …" = a broken caption footnote in the Picture article (G-6-PICTURE).
 
@@ -758,7 +758,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-41 — Why can't I change my OSM name, or another user's e-mail or public profile?** The OSM name is fixed after the first login. E-mail and Public Profile can only be changed by that user. By design.
 
-**W-42 — Why do I get no mails or Mattermost messages?** E-mail not confirmed (red bar), **Notify via** without Mail, your own name not ticked in **Mail defined comments**, **Mattermost User** missing, or the mail/Mattermost server failed (no error shown). Fix: you; an admin for server problems. Domain / technical.
+**W-42 — Why do I get no mails or Mattermost messages?** E-mail not confirmed (red bar), **Notify via** without Mail, your own name not ticked in **Mail for mentions**, **Mattermost User** missing, or the mail/Mattermost server failed (no error shown). Fix: you; an admin for server problems. Domain / technical.
 
 **W-43 — Why does the e-mail link say "No Validation pending"?** You clicked it twice: the first click worked. "Wrong Validation Code" = use the newest mail. "Wrong User" = log in as yourself. Fix: you. Domain.
 
@@ -865,7 +865,7 @@ Start page "Admin View" (desktop; on phones the admin page has no link). Left: c
 Admin page → config link → edit (YAML or text; help on the page) → **OK**; errors and warnings show after **OK**. Examples: votes, help menu, category descriptions, flags, notification channels. Ask your admins before changing team-wide settings.
 
 ### G-13-USERLISTS — Find users
-**UserLists** (admin pages, desktop user pages) → **List Active**, **List Guest**, **List Full User Testing Guest**, **List Denied**, **List All**, **Who Is Online** → 100 per page, search by OSM name, author name or Mattermost name → click a name.
+**UserLists** (admin pages, desktop user pages) → **List Active**, **List Guest**, **List Full Users in Guest Mode**, **List Denied**, **List All**, **Who Is Online** → 100 per page, search by OSM name, author name or Mattermost name → click a name.
 
 ### G-13-CHANGELOG — Search the change history
 **[changes]** links (blog page, article on small screens) → filters user, blog, table, Object Id, property, date → **Filter**. Date `2026-11` = that month; other text = prefix, `%` as wildcard (e.g. `WN29%`); `>…` / `GE:…` compare. Example: user + table `article` + property `markdownBR` = all BR texts of one person.
@@ -917,7 +917,7 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **`-- no category yet --`**: placeholder category; counts as not written.
 - **`--unpublished--`**: category for articles that must not be published; needs a reason.
 - **Unpublish reason**: `old`, `doublette`, `not relevant`, `merged into`, `reported earlier` (+ optional reference).
-- **Doublette / "N doub."**: duplicate: the link is used in N other articles.
+- **"N dupl."**: duplicate: the link is used in N other articles.
 - **Predecessor**: position of an article in its category ("First" or after another article).
 - **Picture (lead picture)**: the article holding the issue's lead image and caption; checked on Save.
 - **Feature image**: the image in the Picture article; a relative path starting with `/`.
@@ -946,7 +946,7 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **Next Automatic Action**: start page line with the next planned automatic step.
 - **Thread**: the comments of an article; open or solved.
 - **Mention `@name` / `@DE` / `@all`**: addresses a user, a language team, everybody; exact spelling.
-- **`#solved` / `#open` / Solve Comment**: solves / reopens the thread; a new comment reopens it.
+- **`#solved` / `#open` / Mark as solved**: solves / reopens the thread; a new comment reopens it.
 - **Inbox (direct / indirect mention)**: unread comments: `@you` / your languages or `@all`.
 - **Mark as read (envelope)**: marks this and all earlier comments read.
 - **Vote**: admin-configured buttons to show an opinion on an article.

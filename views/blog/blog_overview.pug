@@ -98,28 +98,28 @@ block blogcontent
     div.alert.alert-warning
       button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableOwnCollection',value:'false'});`)
       i.fa.fa-filter
-      span=" Collections of "+layout.user.OSMUser+" are disabled"
+      span=" Articles collected by "+layout.user.OSMUser+" are hidden"
 
   if disableOtherCollection
     div.alert.alert-warning
       button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableOtherCollection',value:'false'});`)
       i.fa.fa-filter
-      span=" Collections not done by "+layout.user.OSMUser+" are disabled"
+      span=" Articles collected by others are hidden"
   if disableWritten
     div.alert.alert-warning
       button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableWritten',value:'false'});`)
       i.fa.fa-filter
-      span=" Written markdown is disabled"
+      span=" Articles with a written text are hidden"
   if disableNewerMarkdown
     div.alert.alert-warning
       button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableNewerMarkdown',value:  'false'});`)
       i.fa.fa-filter
-      span=" Disable, if left lang article is newer than right lang article"
+      span=" Articles whose left text is newer than the right one are hidden"
   if disableSolvedComments
     div.alert.alert-warning
       button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableSolvedComments',value:'false'});`)
       i.fa.fa-filter
-      span=" No & Solved Comments are disabled"
+      span=" Articles without open comments are hidden"
 
   table
     tr
@@ -198,11 +198,11 @@ block blogcontent
         td
           p="Filter: "
         td
-          +userConfigOption("overview","disableWritten",disableWritten," disable written articles, ")
-          +userConfigOption("overview","disableNewerMarkdown",disableNewerMarkdown," disable more actual edits, ")
-          +userConfigOption("overview","disableOwnCollection",disableOwnCollection," disable own collections, ")
-          +userConfigOption("overview","disableOtherCollection",disableOtherCollection," disable other collections, ")
-          +userConfigOption("overview","disableSolvedComments",disableSolvedComments," disable No or Solved Comments")
+          +userConfigOption("overview","disableWritten",disableWritten," hide written articles, ")
+          +userConfigOption("overview","disableNewerMarkdown",disableNewerMarkdown," hide newer left texts, ")
+          +userConfigOption("overview","disableOwnCollection",disableOwnCollection," hide own collections, ")
+          +userConfigOption("overview","disableOtherCollection",disableOtherCollection," hide other collections, ")
+          +userConfigOption("overview","disableSolvedComments",disableSolvedComments," hide articles without open comments")
 
 
 

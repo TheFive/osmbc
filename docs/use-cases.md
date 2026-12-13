@@ -419,7 +419,7 @@ case.
   search / lists, or `#12345` in a comment (pasted OSMBC article URLs are
   turned into `#12345`) → `/article/<id>`. The page shows **Blog Date**,
   **Blog** (the label links to the blog), **Category** with its
-  description, **Predecessor**, vote buttons, a red **"N doub."** button if
+  description, **Predecessor**, vote buttons, a red **"N dupl."** button if
   the link was used before, the language badges with the legend ("green:
   Article is ready", "light blue: Article is empty", "grey: No
   Translation", "black font: language closed"), **Title**, **Collection**,
@@ -756,7 +756,7 @@ case.
   earlier comments as read for the writer. Comments are not locked
   (R-LOCK.11).
 - **Steps:** comment box below the texts (placeholder explains `@LANG`,
-  `#solved`, `#open`, `@OSMUser`) → **Add Comment**, or **Solve Comment**
+  `#solved`, `#open`, `@OSMUser`) → **Add Comment**, or **Mark as solved**
   (appends ` #solved`). The heading "Comments (open|solved)" has a reload
   button ("Reload comments"). Comments older than a day show date and
   time (tooltip: exact time). A comment typed before **Save** of the
@@ -860,7 +860,7 @@ case.
 - **Frequency:** per article.
 - **Preconditions/limits:** the check runs when the page loads, over the
   links of collection and texts.
-- **Steps:** red **"N doub."** button → jumps to "Links used in other
+- **Steps:** red **"N dupl."** button → jumps to "Links used in other
   Post" (link, article, category, blog); link badges marked "#(Check for
   duplicate)"; links already used are highlighted in the preview.
 - **Refused / exceptions:**
@@ -1241,9 +1241,9 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Role:** full.
 - **Frequency:** weekly (stored per user and view).
 - **Preconditions/limits:** options per view (Overview, Full, Review,
-  TBC, Inbox). Filters: "disable written articles", "disable more actual
-  edits", "disable own collections", "disable other collections",
-  "disable No or Solved Comments" (Overview/Full). Active filters show a
+  TBC, Inbox). Filters: "hide written articles", "hide newer left
+  texts", "hide own collections", "hide other collections",
+  "hide articles without open comments" (Overview/Full). Active filters show a
   yellow box with a close button at the top.
 - **Steps:** filter icon tab (desktop) or scroll to **Options** → tick an
   option → page reloads. Overview has a "Symbol Legend" and "Filter
@@ -1450,7 +1450,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   holds articles not written in my first language; with no own TBC
   articles it is hidden below 576 px. Fallback: **Search → TBC**.
 - **Steps:** **TBC** → list with collectors → edit icon → set blog and
-  category (ART-05) → **Save**. Option "disable other collections".
+  category (ART-05) → **Save**. Option "hide other collections".
 
 ### BLOG-18 — Find out why my language can't be closed and fix it (new)
 - **Goal:** "The Close button is grey — what is missing?"
@@ -1725,7 +1725,7 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
     defined comments** (comments mentioning one of the chosen languages or
     your own name — tick your name, else you miss personal mentions),
     **Thread Mentioning** (also threads where you, or people in your list,
-    wrote before; works through the names in "Mail defined comments").
+    wrote before; works through the names in "Mail for mentions").
   - **Mail Change in Review Status**: review start/comments/close of the
     chosen languages.
   - Language channels in Mattermost are set by admins (ADM-02
@@ -1933,7 +1933,7 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Frequency:** rare.
 - **Preconditions/limits:** full users only; the **UserLists** menu is not shown on phones. Sorting by "OSMBC Changes" counts over all users and is slower.
 - **Steps:** **UserLists** (admin pages, desktop user pages) → List
-  Active / List Guest / List Full User Testing Guest / List Denied / List
+  Active / List Guest / List Full Users in Guest Mode / List Denied / List
   All / Who Is Online → 100 per page ("« Previous", "Page x of y (n
   users)", "Next »"), **Search OSM name, author name or Mattermost name**,
   sort by column → name opens the profile. **Create** makes an empty

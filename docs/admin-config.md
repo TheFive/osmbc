@@ -114,7 +114,7 @@ is replaced by the names of the editors of that language.
 The note added to a machine translated text, per language. `##link##` is
 replaced by the link to the translation service.
 
-## `formulation_tipEN`, `formulation_tipDE` — Formulation Hints
+## `formulation_tipEN`, `formulation_tipDE` — Wording Tips
 
 Plain text shown as placeholder in an empty text field of an article:
 `formulation_tipDE` for German, `formulation_tipEN` for all other

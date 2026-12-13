@@ -66,7 +66,7 @@
                 </div>
               </li>
               <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="userLists" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">UserLists</a>
-                <div class="dropdown-menu" aria-labelledby="userLists"><a class="dropdown-item" id="createUser" href="/usert/create">Create</a><a class="dropdown-header">User Lists</a><a class="dropdown-item" href="/usert/list?access=full">List Active</a><a class="dropdown-item" href="/usert/list?access=guest">List Guest</a><a class="dropdown-item" href="/usert/list?temporaryGuest=true">List Full User Testing Guest</a><a class="dropdown-item" href="/usert/list?access=denied">List Denied</a><a class="dropdown-item" href="/usert/list">List All</a><a class="dropdown-item" href="/usert/list?access=full&amp;sort=lastAccess&amp;desc=true&amp;lastAccess=!=never">Who Is Online</a>
+                <div class="dropdown-menu" aria-labelledby="userLists"><a class="dropdown-item" id="createUser" href="/usert/create">Create</a><a class="dropdown-header">User Lists</a><a class="dropdown-item" href="/usert/list?access=full">List Active</a><a class="dropdown-item" href="/usert/list?access=guest">List Guest</a><a class="dropdown-item" href="/usert/list?temporaryGuest=true">List Full Users in Guest Mode</a><a class="dropdown-item" href="/usert/list?access=denied">List Denied</a><a class="dropdown-item" href="/usert/list">List All</a><a class="dropdown-item" href="/usert/list?access=full&amp;sort=lastAccess&amp;desc=true&amp;lastAccess=!=never">Who Is Online</a>
                   <div class="dropdown-divider"></div><a class="dropdown-item" id="createblog" href="/createblog">Create Blog</a>
                 </div>
               </li>
@@ -155,7 +155,7 @@
               <option value="false" selected="selected">off</option>
             </select></div><label class="col-12 col-md d-none d-md-block form-text">Send a mail for every comment written or changed. We recommend OFF; use ON only if you really want to read everything written in comments.</label>
         </div>
-        <div class="row mb-3"><label class="col-12 col-md col-form-label" for="mailComment">Mail defined comments</label>
+        <div class="row mb-3"><label class="col-12 col-md col-form-label" for="mailComment">Mail for mentions</label>
           <div class="col-12 col-md-5">
             <div class="dropdown bootstrap-select show-tick"><select class="selectpicker" name="mailComment" id="mailComment" multiple="multiple">
                 <option id="mailComment_DE" value="DE">DE</option>
