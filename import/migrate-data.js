@@ -12,6 +12,6 @@ runAllMigrations(function (err, results) {
     console.error("Data migration failed: " + err.message);
     process.exit(1);
   }
-  for (const r of results) console.info("Migration " + r.name + ": " + r.changed + " rows changed");
+  for (const r of results) console.info("Migration " + r.version + " " + r.name + ": " + r.changed + " rows changed");
   process.exit(0);
 });
