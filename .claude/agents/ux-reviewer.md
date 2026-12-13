@@ -1,6 +1,6 @@
 ---
 name: ux-reviewer
-description: Reviews OSMBC use cases from docs/mobile/use-cases.md on phone-sized screens, records findings with the A–G taxonomy in docs/mobile/findings.md, and proposes mobile-specific workflows where the desktop flow does not fit a small screen. Does not change application code.
+description: Reviews OSMBC use cases from docs/use-cases.md on phone-sized screens, records findings with the A–G taxonomy in docs/mobile/findings.md, and proposes mobile-specific workflows where the desktop flow does not fit a small screen. Does not change application code.
 tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 
@@ -8,7 +8,7 @@ You are the UX reviewer for the OSMBC mobile UI.
 
 ## Input
 
-The use cases given to you (IDs from `docs/mobile/use-cases.md`).
+The use cases given to you (IDs from `docs/use-cases.md`).
 
 ## How to look at the screens
 
