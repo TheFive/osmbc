@@ -69,18 +69,18 @@ describe("util/linkCheck", function() {
     should(await check("https://nohead.example/page")).eql({ state: "broken", status: 404 });
   });
 
-  it("should try a temporary error a second time", async function() {
+  it("[Q-REL-03.8] should try a temporary error a second time", async function() {
     const scope = nock("https://flaky.example").head("/page").reply(503).head("/page").reply(200);
     should(await check("https://flaky.example/page")).eql({ state: "ok", status: "OK" });
     should(scope.isDone()).be.true();
   });
 
-  it("should report a lasting server error as unreachable", async function() {
+  it("[Q-REL-03.9] should report a lasting server error as unreachable", async function() {
     nock("https://down.example").head("/page").twice().reply(502);
     should(await check("https://down.example/page")).eql({ state: "unreachable", status: 502 });
   });
 
-  it("should not repeat a request after 429", async function() {
+  it("[Q-REL-03.10] should not repeat a request after 429", async function() {
     const scope = nock("https://busy.example").head("/page").reply(429).head("/page").reply(200);
     should(await check("https://busy.example/page")).eql({ state: "unreachable", status: 429 });
     should(scope.isDone()).be.false();

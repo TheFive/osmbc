@@ -33,7 +33,7 @@ describe("util/externalPage", function() {
     }
   });
 
-  it("should give the timeout as ECONNABORTED", async function() {
+  it("[Q-REL-03.4] should give the timeout as ECONNABORTED", async function() {
     nock("https://slow.example.org").get("/").delay(200).reply(200, "late");
     const err = await fetchExternalPage("https://slow.example.org/", { timeout: 50 }).catch((e) => e);
     should(err.code).eql("ECONNABORTED");

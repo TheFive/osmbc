@@ -153,7 +153,7 @@ describe("model/helpBot", function() {
       await should(helpBot.ask(user, "Why?", [{ role: "user", content: "x" }])).be.rejectedWith({ status: 400 });
       should(create.called).be.false();
     });
-    it("should explain a used up credit and an invalid key (503)", async function () {
+    it("[Q-REL-03.7] should explain a used up credit and an invalid key (503)", async function () {
       create.rejects(Object.assign(new Error("400 Your credit balance is too low to access the Anthropic API."), { status: 400 }));
       await should(helpBot.ask(user, "Why?")).be.rejectedWith({ status: 503, message: "The help bot's credit is used up. Please tell an admin." });
       create.rejects(Object.assign(new Error("invalid x-api-key"), { status: 401 }));
