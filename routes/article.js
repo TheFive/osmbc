@@ -751,7 +751,7 @@ function doAction(req, res, next) {
   const action = req.params.action;
   const tag = req.params.tag;
 
-  if (["setTag", "unsetTag", "setVote", "unsetVote"].indexOf(action) < 0) return next(Object.assign(new Error(action + " is unknown"), { status: BAD_REQUEST }));
+  if (!["setVote", "unsetVote"].includes(action)) return next(Object.assign(new Error(action + " is unknown"), { status: BAD_REQUEST }));
 
 
   const article = req.article;
@@ -1173,9 +1173,10 @@ router.get("/:article_id", allowGuestAccess, renderArticleId);
 router.get("/:article_id/votes", allowFullAccess, renderArticleIdVotes);
 router.get("/:article_id/commentArea", allowGuestAccess, renderArticleIdCommentArea);
 
-router.get("/:article_id/markCommentRead", allowGuestAccess, markCommentRead);
-router.get("/:article_id/:action.:tag", allowFullAccess, doAction);
 router.get("/:article_id/:votename", allowFullAccess, renderArticleIdVotesBlog);
+// change data: POST only, so a link on another site can't trigger them
+router.post("/:article_id/markCommentRead", allowGuestAccess, markCommentRead);
+router.post("/:article_id/:action.:tag", allowFullAccess, doAction);
 
 
 router.post("/:article_id/addComment", allowGuestAccess, postNewComment);

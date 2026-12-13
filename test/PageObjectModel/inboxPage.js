@@ -27,11 +27,11 @@ class InboxPage extends StandardPage {
   // small screens: the envelope of the first unread comment
   async clickMarkFirstCommentRead() {
     await this.assertPage();
-    await this._tapAndWaitForNavigation(await this._driver.findElement(By.css("a[aria-label='Mark as read']")));
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.css("button[aria-label='Mark as read']")));
   }
 
   async countUnreadComments() {
-    return (await this._driver.findElements(By.css("a[aria-label='Mark as read']"))).length;
+    return (await this._driver.findElements(By.css("button[aria-label='Mark as read']"))).length;
   }
 
   async clickFirstArticleShown() {

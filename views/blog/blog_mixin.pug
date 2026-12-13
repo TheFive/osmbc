@@ -343,7 +343,7 @@ block append scripts_to_execute
     });
 
     function callAndRedraw(call, redraw) {
-      $.get("!{layout.htmlroot}" + call, function (data) {
+      $.post("!{layout.htmlroot}" + call, function (data) {
         let j = $.getJSON("!{layout.htmlroot}" + redraw, function (json) {
           for (k in json) {
             var el = document.createElement("div");

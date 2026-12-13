@@ -35,8 +35,9 @@ mixin displayArticle(article,lang)
                           if (comment.editstamp)
                             i.text-body-secondary.small="edit: " + layout.moment(comment.editstamp).fromNow()
                           if (i > upToComment)
-                            a.btn.btn-link.osmbc-tap-square.ms-auto(href=layout.htmlroot + '/article/' + article.id +'/markCommentRead?index='+i aria-label="Mark as read" title="Mark as read")
-                              i.fa.fa-envelope
+                            form.ms-auto(method="post" action=layout.htmlroot + '/article/' + article.id +'/markCommentRead?index='+i)
+                              button.btn.btn-link.osmbc-tap-square(type="submit" aria-label="Mark as read" title="Mark as read")
+                                i.fa.fa-envelope
                         p
                           |!{layout.md_renderInline(comment.text)}
 
