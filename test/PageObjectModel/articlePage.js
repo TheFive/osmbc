@@ -42,6 +42,11 @@ class ArticlePage extends StandardPage {
     return this._driver.findElement(By.id("saveButton")).isEnabled();
   }
 
+  // "no translation to rest" (hidden with visibility while something is unsaved)
+  async isNoTranslationButtonShown() {
+    return this._driver.findElement(By.id("noTranslationButton")).isDisplayed();
+  }
+
   async isMarkdownShownMonospace(lang) {
     const font = await this._driver.findElement(By.id("markdown" + lang)).getCssValue("font-family");
     return font === "monospace";

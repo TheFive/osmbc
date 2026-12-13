@@ -34,6 +34,9 @@ describe("uc.article marks unsaved changes", function() {
     await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
     const blog = await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN1", status: "edit" });
     noCategory = blog.getCategories()[0].EN;
+    // an EN text in the blog makes EN a shown language (empty in the article
+    // below, so "no translation to rest" is offered)
+    await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Other", markdownEN: "Text EN" });
     const article = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Title", markdownDE: "Text DE" });
     driver = await testutil.getNewDriver("TheFive");
     articlePage = new ArticlePage(driver);
@@ -45,22 +48,26 @@ describe("uc.article marks unsaved changes", function() {
     testutil.stopServer();
   });
 
-  it("should mark a changed field until it has its old value again", async function() {
+  it("[ART-02, ART-02.E1, ART-07.E2] should mark a changed field until it has its old value again", async function() {
     should(await articlePage.isFieldMarkedChanged("title")).be.False();
     should(await articlePage.isSaveEnabled()).be.False();
+    should(await articlePage.isNoTranslationButtonShown()).be.True();
 
     await articlePage.fillTitleInput("New title");
     should(await articlePage.isFieldMarkedChanged("title")).be.True();
     // while the editor still types in it (focus)
     should(await articlePage.getFieldColour("title")).eql(yellow);
     should(await articlePage.isSaveEnabled()).be.True();
+    // "no translation to rest" saves at once: only without unsaved changes
+    should(await articlePage.isNoTranslationButtonShown()).be.False();
 
     await articlePage.fillTitleInput("Title");
     should(await articlePage.isFieldMarkedChanged("title")).be.False();
     should(await articlePage.isSaveEnabled()).be.False();
+    should(await articlePage.isNoTranslationButtonShown()).be.True();
   });
 
-  it("should mark a missing category when the page is loaded", async function() {
+  it("[ART-05] should mark a missing category when the page is loaded", async function() {
     const article = await articleModule.createNewArticle({ blog: "WN1", categoryEN: noCategory, title: "No category" });
     await driver.get(osmbcLink("/article/" + article.id));
     should(await articlePage.isCategoryMarkedMissing()).be.True();
@@ -68,7 +75,7 @@ describe("uc.article marks unsaved changes", function() {
     should(await articlePage.getFieldColour("categoryEN")).eql(red);
   });
 
-  it("should mark a category changed to missing", async function() {
+  it("[ART-05] should mark a category changed to missing", async function() {
     await articlePage.selectCategory(noCategory);
     should(await articlePage.isCategoryMarkedMissing()).be.True();
     should(await articlePage.getFieldColour("categoryEN")).eql(orange);
@@ -78,13 +85,13 @@ describe("uc.article marks unsaved changes", function() {
     should(await articlePage.isFieldMarkedChanged("categoryEN")).be.False();
   });
 
-  it("should show a text with a table in monospace", async function() {
+  it("[ART-02] should show a text with a table in monospace", async function() {
     should(await articlePage.isMarkdownShownMonospace("DE")).be.False();
     await articlePage.fillMarkdownInput("DE", "|a|b|\n|----|----|\n|1|2|");
     should(await articlePage.isMarkdownShownMonospace("DE")).be.True();
   });
 
-  it("should show a saved text with a table in monospace when the page is loaded", async function() {
+  it("[ART-02] should show a saved text with a table in monospace when the page is loaded", async function() {
     const article = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Table", markdownDE: "|a|b|\n|----|----|\n|1|2|" });
     await driver.get(osmbcLink("/article/" + article.id));
     should(await articlePage.isMarkdownShownMonospace("DE")).be.True();

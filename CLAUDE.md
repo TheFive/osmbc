@@ -110,6 +110,19 @@ that matter most, in short:
   next deploy instead. Before a release both are checked (see
   `docs/development.md` "Changelog and releases").
 
+## Use cases decide the tests
+
+- `docs/use-cases.md` lists what users do, each case with an ID: normal
+  path `ART-02`, refusal/exception `ART-02.E3`, rule case `R-LOCK.4`.
+  Part of every change: a changed or new behaviour (step, refusal, error
+  answer, lock, what a page shows) updates its case in the same commit or
+  adds one with a new number (never reuse one); the tests for it name the
+  case in the `it()` title (`it("[ART-02.E3] should …")`).
+  `npm run coverage:usecases` shows the cases without a test. Areas not
+  yet in the numbered format: describe the change there, convert the
+  area only with the user's go. Details: `docs/development.md`
+  "Business test coverage".
+
 ## Web UI
 
 - Before changing views, client scripts or `style.css`, read

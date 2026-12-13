@@ -471,7 +471,8 @@ case.
   with /".
 - **Steps:** open the article (ART-01) → type into the text field of the
   language (Markdown; `^text^` = superscript; live preview below; a red
-  "unsaved" badge and a coloured field show the change) → **Save**
+  "unsaved" badge and a coloured field show the change; a text with a
+  Markdown table is shown in monospace) → **Save**
   (`#saveButton`, top right). Save also stores what is typed in the
   comment box (same request since #914: both or nothing). Only changed
   fields are sent, each with the value the page was loaded with.
@@ -615,7 +616,8 @@ case.
   written" for review start and close (BLOG-18). **Predecessor**: "None",
   "First", or another article of the same category.
 - **Steps:** article page → **Blog**, **Category** (description shown
-  below), **Predecessor** → **Save**.
+  below; the field is red while it is `-- no category yet --`),
+  **Predecessor** → **Save**.
 - **Refused / exceptions:**
   - `ART-05.E1` — **When:** the wanted blog is closed, in trash, or an edit
     blog where my first language is closed. **Result:** not in the list
