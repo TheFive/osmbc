@@ -1,6 +1,5 @@
 import should from "should";
 import nock from "nock";
-import { By } from "selenium-webdriver";
 
 import testutil from "../testutil.js";
 import userModule from "../../model/user.js";
@@ -22,12 +21,6 @@ describe("uc.article save bar", function() {
   let driver;
   let articleId;
 
-  async function barIsAtBottomOfScreen() {
-    return driver.executeScript(`
-      const bar = document.querySelector(".osmbc-save-bar").getBoundingClientRect();
-      return bar.height > 0 && Math.abs(bar.bottom - window.innerHeight) < 2;`);
-  }
-
   beforeEach(async function() {
     nock("https://missingmattermost.example.com/")
       .post(/\/services\/.*/)
@@ -48,43 +41,41 @@ describe("uc.article save bar", function() {
 
   it("should keep Save at the bottom of a phone screen while writing", async function() {
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
-    await driver.get(osmbcLink("/article/" + articleId));
+    const articlePage = new ArticlePage(driver);
+    await articlePage.open(osmbcLink("/article/" + articleId));
     // the page must not be wider than the phone (language columns, X8)
-    should(await new ArticlePage(driver).hasHorizontalScroll()).be.False();
-    const barSave = await driver.findElement(By.id("saveButtonBar"));
+    should(await articlePage.hasHorizontalScroll()).be.False();
     // one Save only: the buttons at the top are replaced by the bar,
     // and the bar appears only when something is changed
-    should(await driver.findElement(By.id("saveButton")).isDisplayed()).be.False();
-    should(await barSave.isDisplayed()).be.False();
+    should(await articlePage.isTopSaveShown()).be.False();
+    should(await articlePage.isSaveBarShown()).be.False();
 
     // mobile mode shows one language (the user's main language DE);
     // its text field is far below the top of the form
-    const field = await driver.findElement(By.id("markdownDE"));
-    await driver.executeScript("arguments[0].scrollIntoView({block: 'center'});", field);
-    await field.sendKeys(" more");
-    should(await barSave.isDisplayed()).be.True();
-    should(await barIsAtBottomOfScreen()).be.True();
+    await articlePage.appendMarkdownInput("DE", " more");
+    should(await articlePage.isSaveBarShown()).be.True();
+    should(await articlePage.isSaveBarAtBottomOfScreen()).be.True();
 
-    // click fails if the bar is covered or outside the screen
-    await barSave.click();
-    await driver.wait(async () => (await articleModule.findById(articleId)).markdownDE === "Text DE more", 5000, "text not saved");
+    // the click fails if the bar is covered or outside the screen
+    await articlePage.clickSaveBar();
+    should((await articleModule.findById(articleId)).markdownDE).eql("Text DE more");
   });
   describe("text from the phone keyboard without key events", function() {
     // word suggestions, autocorrect, long press paste, dictation
     it("should show Save and the preview for the markdown", async function() {
       driver = await testutil.getNewDriver("TheFive", { device: "phone" });
       const articlePage = new ArticlePage(driver);
-      await driver.get(osmbcLink("/article/" + articleId));
+      await articlePage.open(osmbcLink("/article/" + articleId));
       await articlePage.appendWithPhoneKeyboard("markdownDE", " suggested");
       should(await articlePage.isSaveBarShown()).be.True();
       should(await articlePage.getPreviewText("DE")).containEql("Text DE suggested");
       await articlePage.clickSaveBar();
-      await driver.wait(async () => (await articleModule.findById(articleId)).markdownDE === "Text DE suggested", 5000, "text not saved");
+      should((await articleModule.findById(articleId)).markdownDE).eql("Text DE suggested");
     });
     it("should show Save and the link for the collection", async function() {
       driver = await testutil.getNewDriver("TheFive", { device: "phone" });
       const articlePage = new ArticlePage(driver);
-      await driver.get(osmbcLink("/article/" + articleId));
+      await articlePage.open(osmbcLink("/article/" + articleId));
       await articlePage.appendWithPhoneKeyboard("collection", "https://example.com/pasted");
       should(await articlePage.isSaveBarShown()).be.True();
       should(await articlePage.getCollectionLinksText()).containEql("example.com/pasted");
@@ -92,7 +83,7 @@ describe("uc.article save bar", function() {
     it("should show Save for the title", async function() {
       driver = await testutil.getNewDriver("TheFive", { device: "phone" });
       const articlePage = new ArticlePage(driver);
-      await driver.get(osmbcLink("/article/" + articleId));
+      await articlePage.open(osmbcLink("/article/" + articleId));
       await articlePage.appendWithPhoneKeyboard("title", " suggested");
       should(await articlePage.isSaveBarShown()).be.True();
     });
@@ -101,7 +92,7 @@ describe("uc.article save bar", function() {
     const linked = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Title", markdownDE: "Text DE", collection: "https://example.com/news" });
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const articlePage = new ArticlePage(driver);
-    await driver.get(osmbcLink("/article/" + linked.id));
+    await articlePage.open(osmbcLink("/article/" + linked.id));
     // select "Text": the link is put around it
     await articlePage.setMarkdownSelection("DE", 0, 4);
     await articlePage.clickInsertLink();
@@ -120,7 +111,7 @@ describe("uc.article save bar", function() {
     const linked = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Title", markdownDE: "Text DE", collection: longLink + "\nhttps://example.com/news" });
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const articlePage = new ArticlePage(driver);
-    await driver.get(osmbcLink("/article/" + linked.id));
+    await articlePage.open(osmbcLink("/article/" + linked.id));
     should(await articlePage.isMobileMode()).be.True();
     // the link check appends its result to the links: the widest state
     await articlePage.waitForBackgroundRequests();
@@ -137,14 +128,12 @@ describe("uc.article save bar", function() {
   it("should keep the vote buttons apart and vote by tapping (X10)", async function() {
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const articlePage = new ArticlePage(driver);
-    await driver.get(osmbcLink("/article/" + articleId));
+    await articlePage.open(osmbcLink("/article/" + articleId));
     should(await articlePage.tapTargetsTooSmall("#voteButtons button")).eql([]);
     should(await articlePage.tapTargetsTooClose("#voteButtons button, #predecessorId")).eql([]);
     await articlePage.clickTopVote(0);
-    await driver.wait(async () => {
-      const votes = (await articleModule.findById(articleId)).votes;
-      return votes && Object.values(votes).some(users => users.includes("TheFive"));
-    }, 5000, "vote not stored");
+    const votes = (await articleModule.findById(articleId)).votes;
+    should(Object.values(votes).some(users => users.includes("TheFive"))).be.True("vote not stored");
     // redrawn: still apart
     should(await articlePage.tapTargetsTooClose("#voteButtons button")).eql([]);
   });
@@ -158,7 +147,7 @@ describe("uc.article save bar", function() {
     });
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const articlePage = new ArticlePage(driver);
-    await driver.get(osmbcLink("/article/" + commented.id));
+    await articlePage.open(osmbcLink("/article/" + commented.id));
     should(await articlePage.countUnreadComments()).eql(1);
     const actions = "#commentArea button";
     should(await articlePage.tapTargetsTooSmall(actions)).eql([]);
@@ -177,7 +166,7 @@ describe("uc.article save bar", function() {
     });
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const articlePage = new ArticlePage(driver);
-    await driver.get(osmbcLink("/article/" + commented.id));
+    await articlePage.open(osmbcLink("/article/" + commented.id));
     await articlePage.typeCommentText(lines);
     should(await articlePage.isTextFullyShown("comment")).be.True();
     // the edit form comes with the redrawn comment area
@@ -187,7 +176,7 @@ describe("uc.article save bar", function() {
   it("should hide the hint texts on a phone (X12)", async function() {
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const articlePage = new ArticlePage(driver);
-    await driver.get(osmbcLink("/article/" + articleId));
+    await articlePage.open(osmbcLink("/article/" + articleId));
     should(await articlePage.getShownHelpTexts()).eql([]);
   });
   describe("First Draft", function() {
@@ -207,7 +196,7 @@ describe("uc.article save bar", function() {
     it("should offer First Draft at the empty text field on a phone", async function() {
       driver = await testutil.getNewDriver("TestUser", { device: "phone" });
       const articlePage = new ArticlePage(driver);
-      await driver.get(osmbcLink("/article/" + draftArticle.id));
+      await articlePage.open(osmbcLink("/article/" + draftArticle.id));
       should(await articlePage.isFirstDraftMenuShown()).be.False();
       should(await articlePage.getFirstDraftButtons()).eql(["DE https://news.example.org/party"]);
       should(await articlePage.tapTargetsTooSmall("button.firstDraftItem")).eql([]);
@@ -221,14 +210,14 @@ describe("uc.article save bar", function() {
       // the editor's change is a normal save on top of the draft
       await articlePage.fillMarkdownInput("DE", "Die Bonner Gruppe hat alle Bänke kartiert.");
       await articlePage.clickSaveBar();
-      await driver.wait(async () => (await articleModule.findById(draftArticle.id)).markdownDE === "Die Bonner Gruppe hat alle Bänke kartiert.", 5000, "text not saved");
+      should((await articleModule.findById(draftArticle.id)).markdownDE).eql("Die Bonner Gruppe hat alle Bänke kartiert.");
       const changes = await logModule.find({ table: "article", oid: draftArticle.id, property: "markdownDE" }, { column: "id" });
       should(changes.map((c) => c.user)).eql(["ClaudeAI", "TestUser"]);
     });
     it("should keep the First Draft menu on a desktop", async function() {
       driver = await testutil.getNewDriver("TestUser");
       const articlePage = new ArticlePage(driver);
-      await driver.get(osmbcLink("/article/" + draftArticle.id));
+      await articlePage.open(osmbcLink("/article/" + draftArticle.id));
       should(await articlePage.isFirstDraftMenuShown()).be.True();
       should(await articlePage.getFirstDraftButtons()).eql([]);
     });
@@ -237,41 +226,29 @@ describe("uc.article save bar", function() {
     const linked = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Title", markdownDE: "Text DE", collection: "https://example.com/news" });
     driver = await testutil.getNewDriver("TheFive");
     const articlePage = new ArticlePage(driver);
-    await driver.get(osmbcLink("/article/" + linked.id));
+    await articlePage.open(osmbcLink("/article/" + linked.id));
     should(await articlePage.isMobileMode()).be.False();
     should(await articlePage.isInsertLinkShown()).be.False();
   });
   it("should insert a dropped text where it is dropped, not at the cursor", async function() {
     driver = await testutil.getNewDriver("TheFive");
-    await driver.get(osmbcLink("/article/" + articleId));
-    // what the browser does on a drop: the cursor stays at the start, the
-    // dragged translation link lands at the end of the text
+    const articlePage = new ArticlePage(driver);
+    await articlePage.open(osmbcLink("/article/" + articleId));
+    // the cursor stays at the start, the dragged translation link lands at
+    // the end of the text
     const dropped = ":??-s: >   [:DE-t:](https://example-com.translate.goog/news?_x_tr_sl=auto&_x_tr_tl=DE)";
-    await driver.executeScript(`
-      const f = document.getElementById("markdownDE");
-      f.value = "https://example.com/news";
-      f.setSelectionRange(0, 0);
-      f.dispatchEvent(new Event("drop"));
-      f.value = f.value + arguments[0];
-      f.setSelectionRange(f.value.length, f.value.length);`, dropped);
-    await driver.sleep(100);
-    should(await driver.findElement(By.id("markdownDE")).getAttribute("value")).eql("https://example.com/news" + dropped);
+    await articlePage.dropIntoMarkdown("DE", "https://example.com/news", "https://example.com/news" + dropped);
+    should(await articlePage.getMarkdown("DE")).eql("https://example.com/news" + dropped);
 
     // a dropped url still becomes a markdown link
-    await driver.executeScript(`
-      const f = document.getElementById("markdownDE");
-      f.value = "See  here";
-      f.setSelectionRange(0, 0);
-      f.dispatchEvent(new Event("drop"));
-      f.value = "See https://example.com/news here";
-      f.setSelectionRange(f.value.length, f.value.length);`);
-    await driver.sleep(100);
-    should(await driver.findElement(By.id("markdownDE")).getAttribute("value")).eql("See [](https://example.com/news) here");
+    await articlePage.dropIntoMarkdown("DE", "See  here", "See https://example.com/news here");
+    should(await articlePage.getMarkdown("DE")).eql("See [](https://example.com/news) here");
   });
   it("should not show the bar on a desktop", async function() {
     driver = await testutil.getNewDriver("TheFive");
-    await driver.get(osmbcLink("/article/" + articleId));
-    should(await driver.findElement(By.id("saveButtonBar")).isDisplayed()).be.False();
-    should(await driver.findElement(By.id("saveButton")).isDisplayed()).be.True();
+    const articlePage = new ArticlePage(driver);
+    await articlePage.open(osmbcLink("/article/" + articleId));
+    should(await articlePage.isSaveBarShown()).be.False();
+    should(await articlePage.isTopSaveShown()).be.True();
   });
 });

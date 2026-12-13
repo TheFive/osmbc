@@ -66,8 +66,8 @@ describe("uc.article unpublish reason", function() {
     await unpublish(articlePage);
     should(await articlePage.hasHorizontalScroll()).be.False();
     await articlePage.clickSaveBar();
-    await driver.wait(async () => (await articleModule.findById(articleId)).unpublishReason === "doublette", 5000, "unpublish reason not saved");
     const article = await articleModule.findById(articleId);
+    should(article.unpublishReason).eql("doublette");
     should(article.categoryEN).eql("--unpublished--");
     should(article.unpublishReference).eql("see the other article");
   });
