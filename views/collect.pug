@@ -219,11 +219,7 @@ block append scripts_to_execute
     function onchangeCategory() {
       if (!categoryEN) return;
       var c = categoryEN.value;
-      if (c === noCategorie) {
-        categoryEN.style.backgroundColor = "#FDC6CD";
-      } else {
-        categoryEN.style.backgroundColor = "";
-      }
+      categoryEN.classList.toggle("osmbc-field-no-category", c === noCategorie);
       if (placeholder[c]) {
          categoryDisplay.innerHTML = placeholder[c];    
         }

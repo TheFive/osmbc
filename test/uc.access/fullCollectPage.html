@@ -125,7 +125,7 @@
                 </div>
                 <div class="row">
                   <div class="col-md-2">Category <br></div>
-                  <div class="col-md-10"><select class="form-control" id="categoryEN" name="categoryEN" style="background-color: rgb(253, 198, 205);">
+                  <div class="col-md-10"><select class="form-control osmbc-field-no-category" id="categoryEN" name="categoryEN">
                       <option value="-- no category yet --">-- no category yet --</option>
                       <option value="Picture">Picture</option>
                       <option value="[Actual Category]">[Actual Category]</option>
@@ -502,11 +502,7 @@
       function onchangeCategory() {
         if (!categoryEN) return;
         var c = categoryEN.value;
-        if (c === noCategorie) {
-          categoryEN.style.backgroundColor = "#FDC6CD";
-        } else {
-          categoryEN.style.backgroundColor = "";
-        }
+        categoryEN.classList.toggle("osmbc-field-no-category", c === noCategorie);
         if (placeholder[c]) {
           categoryDisplay.innerHTML = placeholder[c];
         }
