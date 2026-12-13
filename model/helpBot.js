@@ -22,6 +22,7 @@ import { getNextActions } from "./blogTransitionScheduler.js";
 import { WikiStore, helpBotState, userHasAccess } from "../wiki/wikiStore.js";
 import { isVisibleForValue } from "../util/visibleFor.js";
 import { logAnswer } from "./helpBotLog.js";
+import { issueStateLines } from "./helpBotLanguageState.js";
 import { DEFAULT_FOOTER, PROMPT_TOKEN_WARNING, cleanAnswer, systemPrompt } from "./helpBotPrompt.js";
 
 const debug = _debug("OSMBC:model:helpBot");
@@ -115,13 +116,6 @@ async function wikiPagesFor(user) {
   return pages;
 }
 
-function languageState(blog, lang) {
-  if (blog["exported" + lang]) return "exported";
-  if (blog["close" + lang]) return "closed";
-  if (Array.isArray(blog["reviewComment" + lang]) && blog["reviewComment" + lang].length > 0) return "in review";
-  return "being edited";
-}
-
 const ruleText = {
   edit: "Auto Edit (the issue goes from open to edit, the next issue is created)",
   translate: "Auto Translate (DeepL fills empty texts)",
@@ -193,9 +187,10 @@ async function askerContext(user) {
     "Languages shown to this user: " + (userLangs.length > 0 ? userLangs.join(", ") : "none set")
   ];
   const { open, edit } = await openBlogs();
+  const timezone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const time = (ts) => formatTime(new Date(ts).getTime(), timezone);
   for (const blog of [...edit, ...open]) {
-    const states = (userLangs.length > 0 ? userLangs : known).map((l) => l + " " + languageState(blog, l));
-    lines.push("Issue " + blog.name + " (status " + blog.status + "): " + states.join(", "));
+    lines.push(...await issueStateLines(blog.name, userLangs.length > 0 ? userLangs : known, time));
   }
   lines.push(...await automaticSteps());
   return "<asker>\n" + lines.join("\n") + "\n</asker>";

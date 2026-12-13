@@ -162,6 +162,16 @@ function getTransitionConfig() {
   };
 }
 
+/**
+ * Names under which the automatic steps, translation services and
+ * migrations write changes, i.e. no person (actorUser of every rule
+ * included, so a renamed actor counts too).
+ * @returns {string[]} OSMUser names
+ */
+export function automaticUserNames() {
+  return activityIgnoredUsers(getTransitionConfig());
+}
+
 // changes by these users are no sign of a working language team
 function activityIgnoredUsers(transitionConfig) {
   return ignoredUsersForActivity([

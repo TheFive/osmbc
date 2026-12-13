@@ -12,6 +12,8 @@ import { cleanAnswer, systemPrompt } from "../model/helpBotPrompt.js";
 import * as helpBotLog from "../model/helpBotLog.js";
 import testutil from "./testutil.js";
 import config from "../config.js";
+import blogModule from "../model/blog.js";
+import logModule from "../model/logModule.js";
 
 const silent = { info: () => {}, error: () => {} };
 
@@ -67,9 +69,31 @@ describe("model/helpBot", function() {
       const text = await helpBot.fortestonly.askerContext(user);
       should(text).containEql("Access: full");
       should(text).containEql("Languages shown to this user: DE, EN");
-      should(text).containEql("Issue WN100 (status edit): DE in review, EN closed");
+      should(text).containEql("Issue WN100 (status edit):\n  DE: not closed; review started by an editor\n  EN: closed\n");
       // config.test.yaml: Transition.enabled false
       should(text).containEql("Automatic steps: switched off on this installation");
+    });
+    it("should tell the bot when and by whom languages were closed and reviewed, without names of persons", async function () {
+      await testutil.importData({
+        blog: [{ name: "WN101", status: "edit", closeDE: true,
+          reviewCommentDE: [{ user: "autoreview-start", text: "startreview", timestamp: "2026-12-13T09:00:00.000Z" },
+            { user: "ReviewerA", text: "ok", timestamp: "2026-12-13T11:05:00.000Z" },
+            { user: "ReviewerB", text: "fixed a typo", timestamp: "2026-12-13T11:20:00.000Z" }],
+          reviewCommentEN: [{ user: "ReviewerC", text: "reviewing...", timestamp: "2026-12-13T10:00:00.000Z" }] }],
+        article: [{ blog: "WN101", title: "a", categoryEN: "Mapping", markdownDE: "Text" }],
+        clear: true
+      });
+      const blog = await blogModule.findOne({ name: "WN101" });
+      await logModule.log({ oid: blog.id, blog: "WN101", user: "autoclose-review", table: "blog", property: "closeDE", to: true, timestamp: "2026-12-13T11:30:00.000Z" });
+      const tz = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const t = (iso) => helpBot.fortestonly.formatTime(new Date(iso).getTime(), tz);
+
+      const text = await helpBot.fortestonly.askerContext(user);
+      should(text).containEql("  DE: closed " + t("2026-12-13T11:30:00.000Z") + " by autoclose-review (automatic); review started " +
+        t("2026-12-13T09:00:00.000Z") + " by autoreview-start (automatic); 2 review(s) by different people (" +
+        t("2026-12-13T11:05:00.000Z") + ", " + t("2026-12-13T11:20:00.000Z") + ")\n");
+      should(text).containEql("  EN: not closed; a personal review is running; close blocked: 1 article is not written yet.");
+      should(text).not.containEql("Reviewer");
     });
     it("should tell the bot the window of Auto Close from the configuration", async function () {
       const endDate = new Date(Date.now() + 86400000);
