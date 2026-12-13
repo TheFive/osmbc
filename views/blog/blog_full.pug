@@ -79,22 +79,25 @@ block blogcontent
       for a in articles[c.EN]
         - enable = true;
         - if (disableWritten  && a["markdown"+lang]) enable = false;
-        - if (a.author && a.author.collection &&  disableOwnCollection && a.author.collection.split(",").indexOf(layout.user.OSMUser)>=0) enable = false;
-        - if (a.author && a.author.collection && disableOtherCollection && a.author.collection.split(",").indexOf(layout.user.OSMUser)<0) enable = false;
+        - if (disableOwnCollection && a.isCollectedBy(layout.user.OSMUser)) enable = false;
+        - if (disableOtherCollection && a.getCollectors().length > 0 && !a.isCollectedBy(layout.user.OSMUser)) enable = false;
         - if (disableNewerMarkdown && a._lastChange && a._lastChange["markdown"+left_lang] && a._lastChange["markdown"+right_lang] && (a._lastChange["markdown"+left_lang] >= a._lastChange["markdown"+right_lang])) enable = false;
         - if (disableNewerMarkdown && a["markdown"+left_lang] && !a["markdown"+right_lang]) enable = false;
         if enable
           .row
             div(class=firstColSize).d-flex.flex-nowrap.osmbc-article-bar
               span
-                +articleIcons(a,{showNumbers:showNumbers,showMail:showMail,predecessorId:predecessorId, openAtEnd: layout.mobileView})
+                if layout.mobileView
+                  +articleIconsBlogPhone(a, lang, predecessorId, showNumbers, showMail)
+                else
+                  +articleIconsBlog(a, lang, predecessorId, showNumbers, showMail)
                 - predecessorId = a.id
               span
-                if (showCollector && a.author && a.author.collection)
-                  each b in a.author.collection.split(",")
+                if (showCollector && a.getCollectors().length > 0)
+                  each b in a.getCollectors()
                     +userLabel(b,"osmbc-label-collect")
-                if (showEditor && a.author && a.author["markdown" + lang])
-                  each b in a.author["markdown"+lang].split(",")
+                if (showEditor && a.getEditors(lang).length > 0)
+                  each b in a.getEditors(lang)
                     +userLabel(b,"osmbc-label-markdown")
 
               span
@@ -125,14 +128,14 @@ block blogcontent
                             div.fa.fa-ok
                             span=" Mark Auto Translation OK"
 
-                      if a.author && a.author.collection
+                      if a.getCollectors().length > 0
                         span="Collected: "
-                        each collector in a.author.collection.split(",")
+                        each collector in a.getCollectors()
                           +userLabel(collector,"osmbc-label-collect")
 
-                      if a.author && a.author["markdown" + left_lang]
+                      if a.getEditors(left_lang).length > 0
                         span=" Edited: "
-                        each author in a.author["markdown"+left_lang].split(",")
+                        each author in a.getEditors(left_lang)
                           +userLabel(author,"osmbc-label-markdown")
                       if a._lastChange && a._lastChange["markdown" + left_lang]
                         span=" Time: " + layout.moment(a._lastChange["markdown" + left_lang]).fromNow()
@@ -154,14 +157,14 @@ block blogcontent
                             button.btn.btn-sm.btn-success(id="reviewTranslation"+a.id+right_lang type="submit")
                               div.fa.fa-ok
                               span=" Mark Auto Translation OK"
-                        if a.author && a.author.collection
+                        if a.getCollectors().length > 0
                           span="Collected: "
-                          each collector in a.author.collection.split(",")
+                          each collector in a.getCollectors()
                             +userLabel(collector,"osmbc-label-collect")
 
-                        if a.author && a.author["markdown" + right_lang]
+                        if a.getEditors(right_lang).length > 0
                           span=" Edited: "
-                          each author in a.author["markdown"+right_lang].split(",")
+                          each author in a.getEditors(right_lang)
                             +userLabel(author,"osmbc-label-markdown")
                         if a._lastChange && a._lastChange["markdown" + right_lang]
                           span=" Time: " + layout.moment(a._lastChange["markdown" + right_lang]).fromNow()
@@ -188,13 +191,16 @@ block blogcontent
           //- mobile: one bar with the open button at its end, as above
           div(class=firstColSize class=layout.mobileView ? "d-flex osmbc-article-bar" : undefined)
             div
-              +articleIcons(a,{showNumbers: showNumbers, showMail: showMail, openAtEnd: layout.mobileView})
+              if layout.mobileView
+                +articleIconsBlogPhone(a, lang, null, showNumbers, showMail)
+              else
+                +articleIconsBlog(a, lang, null, showNumbers, showMail)
             div
-              if (showCollector && a.author && a.author.collection)
-                each b in a.author.collection.split(",")
+              if (showCollector && a.getCollectors().length > 0)
+                each b in a.getCollectors()
                   +userLabel(b,"osmbc-label-collect")
-              if (showEditor && a.author && a.author["markdown" + lang])
-                each b in a.author["markdown"+lang].split(",")
+              if (showEditor && a.getEditors(lang).length > 0)
+                each b in a.getEditors(lang)
                   +userLabel(b,"osmbc-label-markdown")
 
             div

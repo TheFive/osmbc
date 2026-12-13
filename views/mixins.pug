@@ -159,35 +159,58 @@ mixin commentIcons(a)
   if !a.getCommentRead(layout.user.OSMUser)
     i.fa.fa-envelope.small-margin
 
-mixin articleIcons(a,options)
+//- Icons in front of an article: the inbox, and the blog views on a desktop
+//- (and TBC on every screen, it has no articleOpenButton). The blog views'
+//- show options come from the user's settings of that view.
+mixin articleIconsInbox(a)
   div.d-flex.flex-nowrap
-    - numCol = 0;
-    - if (a.author && a.author.collection) numCol = a.author.collection.split(",").length;
-    - numEd = 0;
-    - if (a.author && a.author["markdown"+lang]) numEd = a.author["markdown"+lang].split(",").length;
-    if (a.author && options.showNumbers)
-      span.d-none.d-sm-inline.badge.osmbc-label-collect.small-margin=numCol
-      span.d-none.d-sm-inline.badge.osmbc-label-markdown.small-margin=numEd
-    if options.showMail
-      //- openAtEnd (mobile): the comment icons open the article's comments,
-      //- an empty placeholder keeps the votes of all rows in line
-      if options.openAtEnd
-        if a.getCommentMention()
-          a.btn.btn-link.text-decoration-none.osmbc-article-comments(href=layout.htmlroot + "/article/" + a.id + "#commentArea" aria-label="Open comments")
-            +commentIcons(a)
-        else
-          span.osmbc-article-comments
-      else if a.getCommentMention()
-        +commentIcons(a)
-    //- openAtEnd: the view shows articleOpenButton at the end of the row instead
-    if !options.openAtEnd
-      a(href=layout.htmlroot+"/article/" + a.id)
-        i.fa.fa-edit.small-margin
-    if a.predecessorId
-      if (a.predecessorId === options.predecessorId)
-        span.d-none.d-sm-inline.fa.fa-thumbtack.small-margin
+    if a.getCommentMention()
+      +commentIcons(a)
+    +articleEditIcon(a)
+
+mixin articleIconsBlog(a, lang, predecessorId, showNumbers, showMail)
+  div.d-flex.flex-nowrap
+    if showNumbers
+      +authorNumbers(a, lang)
+    if showMail && a.getCommentMention()
+      +commentIcons(a)
+    +articleEditIcon(a)
+    +predecessorIcon(a, predecessorId)
+
+//- Blog views in mobile mode: the article opens with articleOpenButton at
+//- the end of the row, the comment icons open its comments; an empty
+//- placeholder keeps the votes of all rows in line.
+mixin articleIconsBlogPhone(a, lang, predecessorId, showNumbers, showMail)
+  div.d-flex.flex-nowrap
+    if showNumbers
+      +authorNumbers(a, lang)
+    if showMail
+      if a.getCommentMention()
+        a.btn.btn-link.text-decoration-none.osmbc-article-comments(href=layout.htmlroot + "/article/" + a.id + "#commentArea" aria-label="Open comments")
+          +commentIcons(a)
       else
-        span.d-none.d-sm-inline.fa.fa-stop.small-margin.text-warning
+        span.osmbc-article-comments
+    +predecessorIcon(a, predecessorId)
+
+mixin articleEditIcon(a)
+  a(href=layout.htmlroot + "/article/" + a.id)
+    i.fa.fa-edit.small-margin
+
+//- how many users collected / edited the text in lang (not on phones)
+mixin authorNumbers(a, lang)
+  if a.author
+    span.d-none.d-sm-inline.badge.osmbc-label-collect.small-margin=a.getCollectors().length
+    span.d-none.d-sm-inline.badge.osmbc-label-markdown.small-margin=a.getEditors(lang).length
+
+//- predecessorId: the article shown just before this one. Thumbtack: the
+//- article follows its predecessor (not on phones). Stop: its predecessor
+//- link does not work - a warning, so on every screen.
+mixin predecessorIcon(a, predecessorId)
+  if a.predecessorId
+    if a.predecessorId === predecessorId
+      span.d-none.d-sm-inline.fa.fa-thumbtack.small-margin
+    else
+      span.fa.fa-stop.small-margin.text-warning
 
 
 mixin navbutton(tab,activetab,addClass)

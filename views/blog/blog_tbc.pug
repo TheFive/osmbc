@@ -39,25 +39,25 @@ block content
       for a in articles[c.EN]
         - enable = true;
         - if (disableWritten  && a["markdown"+lang]) enable = false;
-        - if (a.author && a.author.collection &&  disableOwnCollection && a.author.collection.split(",").indexOf(layout.user.OSMUser)>=0) enable = false;
-        - if (a.author && a.author.collection && disableOtherCollection && a.author.collection.split(",").indexOf(layout.user.OSMUser)<0) enable = false;
+        - if (disableOwnCollection && a.isCollectedBy(layout.user.OSMUser)) enable = false;
+        - if (disableOtherCollection && a.getCollectors().length > 0 && !a.isCollectedBy(layout.user.OSMUser)) enable = false;
         if enable
           .row
             .col-md-1
-              +articleIcons(a,{showNumbers:showNumbers,showMail:showMail,predecessorId:predecessorId})
+              +articleIconsBlog(a, lang, predecessorId, showNumbers, showMail)
 
             .col-md-6
               ul.no-margin
                 |!{renderer.articleTitle(lang,a)}
             .col-md-5
-              if (showCollector && a.author && a.author.collection)
-                each b in a.author.collection.split(",")
+              if (showCollector && a.getCollectors().length > 0)
+                each b in a.getCollectors()
                   if (b !== layout.user.OSMUser)
                     span.badge.osmbc-label-collect.small-margin=b
                   else
                     span.badge.osmbc-label-user-self.small-margin=b
-              if (showEditor && a.author && a.author["markdown"+lang])
-                each b in a.author["markdown"+lang].split(",")
+              if (showEditor && a.getEditors(lang).length > 0)
+                each b in a.getEditors(lang)
                   if (b !== layout.user.OSMUser)
                     span.badge.osmbc-label-markdown.small-margin=b
                   else

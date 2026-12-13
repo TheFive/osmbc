@@ -1772,6 +1772,14 @@ describe("model/article", function() {
       should(b.isTranslatedAutomated("DE")).be.false();
       should(c.author).eql({ markdownEN: deepl });
       should(c.isTranslatedAutomated("EN")).be.true();
+
+      should(a.getCollectors()).eql(["alice", "bob"]);
+      should(a.getEditors("DE")).eql([deepl, "alice"]);
+      should(a.isCollectedBy("bob")).be.true();
+      should(a.isCollectedBy("carol")).be.false();
+      should(b.getCollectors()).eql([]);
+      should(b.getEditors("DE")).eql([]);
+      should(c.getCollectors()).eql([]);
     }
     it("should calculate authors and last changes per article", async function () {
       for (const article of [a, b, c]) {

@@ -248,6 +248,15 @@ class BlogPage extends StandardPage {
     return (await bar.findElement(By.css("a.osmbc-article-comments"))).getAttribute("href");
   }
 
+  // warning icon in the article's bar (mobile mode): its predecessor link
+  // does not work
+  async isPredecessorWarningShown(articleId) {
+    const open = await this._driver.findElement(By.css(`a.osmbc-article-open[href$='/article/${articleId}']`));
+    const bar = await open.findElement(By.xpath("ancestor::*[contains(@class,'osmbc-article-bar')]"));
+    const warnings = await bar.findElements(By.css(".fa-stop"));
+    return warnings.length > 0 && warnings[0].isDisplayed();
+  }
+
   // "Display Votes" option of the view; the page reloads with the votes
   async clickShowVoteCheckbox(vote) {
     const selector = `div[name="choose_showVote_${vote}"]`;
