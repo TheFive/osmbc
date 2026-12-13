@@ -85,6 +85,39 @@ More useful than the percentage is the list of untested code: open
 `coverage/index.html` and look for red branches in code you touch.
 `render/` has its own, stricter check (`npm run test:coverage:render:check`).
 
+### Business test coverage
+
+Line coverage shows what a test *ran*, not what it *checked*: a test can
+run a lock rule without ever asserting that the field is locked. The
+yardstick for what must be checked is the use-case catalogue
+`docs/use-cases.md`: every use case (`ART-02`), every shared rule
+(`R-LOCK`) and every refusal or exception has an ID (`ART-02.E1`,
+`R-LOCK.3`) and states the expected result (status and message, or what
+the page shows).
+
+A test names the cases it checks in square brackets in its `it()` or
+`describe()` title:
+
+```js
+it("[ART-02.E1] should refuse a save with an old version", …);
+describe("[R-LOCK] isChangeAllowed", …);      // counts for every test inside
+it(`[${c.id}] should lock …`, …);              // table tests: the ID in the row
+```
+
+`npm run coverage:usecases` lists every ID with the number of tests per
+level (model, router, ui, phone); `-- --missing` only the IDs without a
+test, `-- --area ART` one area. It reads the titles with
+`mocha --dry-run` (nothing runs, about two seconds), so titles built in a
+loop count too. A test that names an ID the catalogue does not know fails
+(`test/tools.useCaseCoverage.test.js`): change the test or the catalogue
+when a case is renamed or removed. An ID without a test is not an error
+— the list is the work list, not a gate.
+
+Which level a case belongs on: see "Who may call a route" above and the
+level table in `.claude/agents/test-reviewer.md` — the cheapest level that
+can see the result (model for the rule, router for status and rendered
+page, UI only for what needs a browser).
+
 ### Parallel test runs
 
 The `npm` scripts run through `tools/run-tests.mjs`. For every run it

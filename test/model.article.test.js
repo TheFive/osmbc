@@ -743,26 +743,26 @@ describe("model/article", function() {
       });
       article = await reload(1);
     });
-    it("should refuse an outdated version with 409", async function() {
+    it("[ART-20.E2] should refuse an outdated version with 409", async function() {
       const err = await call(article, "setAndSave", editor, { version: article.version + 1, title: "new" });
       should(err).have.properties({ message: "Version Number Differs", status: 409 });
       should((await reload(1)).title).eql("Published");
     });
-    it("should refuse a change without version and old value with 400", async function() {
+    it("[ART-02.E8] should refuse a change without version and old value with 400", async function() {
       const err = await call(article, "setAndSave", editor, { title: "new" });
       should(err).have.property("status", 400);
     });
-    it("should refuse unpublishing without a reason with 400", async function() {
+    it("[ART-06.E1] should refuse unpublishing without a reason with 400", async function() {
       const err = await call(article, "setAndSave", editor, { version: article.version, categoryEN: "--unpublished--" });
       should(err).have.properties({ message: "Missing reason for unpublishing article.", status: 400 });
       should((await reload(1)).categoryEN).eql("Mapping");
     });
-    it("should refuse moving a published article to trash with 409", async function() {
+    it("[R-BLOGFIELD.7, ART-06.E2] should refuse moving a published article to trash with 409", async function() {
       const err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash", unpublishReason: "duplicate" });
       should(err).have.properties({ message: "Only unpublished articles can be moved to trash.", status: 409 });
       should((await reload(1)).blog).eql("WN1");
     });
-    it("should move an unpublished article to trash", async function() {
+    it("[R-BLOGFIELD.7] should move an unpublished article to trash", async function() {
       let err = await call(article, "setAndSave", editor, { version: article.version, categoryEN: "--unpublished--", unpublishReason: "duplicate" });
       should(err).be.null();
       article = await reload(1);
@@ -770,7 +770,7 @@ describe("model/article", function() {
       should(err).be.null();
       should((await reload(1)).blog).eql("Trash");
     });
-    it("should refuse a text of an exported language with 409", async function() {
+    it("[R-LOCK.10] should refuse a text of an exported language with 409", async function() {
       const exported = await reload(2);
       const err = await call(exported, "setAndSave", editor, { version: exported.version, markdownEN: "changed" });
       should(err).have.properties({ message: "markdownEN can not be edited. Blog is already exported.", status: 409 });
@@ -783,7 +783,7 @@ describe("model/article", function() {
       should(err.message).match(/already copied to <WNexported>/);
     });
     for (const index of [-1, 1, "1", "abc", "", 0.5]) {
-      it(`should refuse editing comment number ${JSON.stringify(index)} with 400`, async function() {
+      it(`[ART-09.E3] should refuse editing comment number ${JSON.stringify(index)} with 400`, async function() {
         const err = await call(article, "editComment", editor, index, "changed");
         should(err).have.properties({ message: "There is no comment with this number.", status: 400 });
         should((await reload(1)).commentList[0].text).eql("first");
@@ -794,12 +794,12 @@ describe("model/article", function() {
       should((await reload(1)).commentList[0].text).eql("changed");
     });
     for (const index of [-2, "-2", "abc", "", null]) {
-      it(`should refuse marking comments read up to ${JSON.stringify(index)} with 400`, async function() {
+      it(`[ART-09.E4] should refuse marking comments read up to ${JSON.stringify(index)} with 400`, async function() {
         const err = await call(article, "markCommentRead", editor, index);
         should(err).have.property("status", 400);
       });
     }
-    it("should mark all comments read for an index past the last one", async function() {
+    it("[ART-09.E4] should mark all comments read for an index past the last one", async function() {
       should(await call(article, "markCommentRead", editor, "7")).be.null();
       should((await reload(1)).commentRead).eql({ Editor: 0 });
     });
@@ -1680,19 +1680,19 @@ describe("model/article", function() {
   describe("isChangeAllowed", function() {
     const MAIN_FIELDS = ["title", "blog", "predecessorId", "collection", "categoryEN"];
     const correctionDE = [{ lang: "DE", reasons: [{ text: "typo", user: "a" }], openedBy: "a", openedAt: "2026-12-01" }];
-    // blog state, article texts, then what may change: the main fields
+    // case ID of docs/use-cases.md, blog state, article texts, then what may change: the main fields
     // (all of MAIN_FIELDS) and the texts DE / EN
     const cases = [
-      { state: "nothing closed", blog: { status: "edit" }, main: true, DE: true, EN: true },
-      { state: "EN exported", blog: { status: "edit", exportedEN: true }, main: false, DE: true, EN: false },
-      { state: "EN closed", blog: { status: "edit", closeEN: true }, main: false, DE: true, EN: false },
-      { state: "blog closed", blog: { status: "closed" }, main: false, DE: false, EN: false },
-      { state: "blog closed, DE reopened for a correction", blog: { status: "closed", corrections: correctionDE }, main: true, DE: true, EN: false },
+      { id: "R-LOCK.1", state: "nothing closed", blog: { status: "edit" }, main: true, DE: true, EN: true },
+      { id: "R-LOCK.2", state: "EN exported", blog: { status: "edit", exportedEN: true }, main: false, DE: true, EN: false },
+      { id: "R-LOCK.3", state: "EN closed", blog: { status: "edit", closeEN: true }, main: false, DE: true, EN: false },
+      { id: "R-LOCK.4", state: "blog closed", blog: { status: "closed" }, main: false, DE: false, EN: false },
+      { id: "R-LOCK.5", state: "blog closed, DE reopened for a correction", blog: { status: "closed", corrections: correctionDE }, main: true, DE: true, EN: false },
       // "no translation" in the closed language does not lock the main fields
-      { state: "EN closed, article has no translation in EN", blog: { status: "edit", closeEN: true }, article: { markdownEN: "no translation" }, main: true, DE: true, EN: false }
+      { id: "R-LOCK.6", state: "EN closed, article has no translation in EN", blog: { status: "edit", closeEN: true }, article: { markdownEN: "no translation" }, main: true, DE: true, EN: false }
     ];
     for (const c of cases) {
-      it(`should lock what a blog with ${c.state} does not allow`, function() {
+      it(`[${c.id}] should lock what a blog with ${c.state} does not allow`, function() {
         const blog = blogModule.create(Object.assign({ name: "blog" }, c.blog));
         const article = articleModule.create(Object.assign({ blog: "blog", _blog: blog }, c.article));
         const allowed = {};
@@ -1702,7 +1702,7 @@ describe("model/article", function() {
         should(allowed).eql(expected);
       });
     }
-    it("should allow everything for an article without blog record (special blogs)", function() {
+    it("[R-LOCK.7] should allow everything for an article without blog record (special blogs)", function() {
       const article = articleModule.create({ blog: "Future", _blog: null });
       for (const field of [...MAIN_FIELDS, "markdownDE"]) should(article.isChangeAllowed(field)).be.true(field);
     });
