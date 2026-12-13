@@ -9,6 +9,18 @@ instance. Every full user can see the planned steps on the admin page
 (menu *Admin*, table "Upcoming automatic actions"); the start page shows
 only the next step ("Next Automatic Action").
 
+**Check window.** Auto Review Start and Auto Close don't
+act only at their exact time: from that time on, OSMBC checks again and
+again until the end of a window, and acts as soon as a language is ready.
+Without a *recheck* the window is one hour, checked at every run of the
+scheduler (often every few minutes); with a recheck the admins set how
+often and until when (example: every hour until 24:00). So a step can
+happen later than its time: with time 12:00 and checks every 15 minutes,
+a language that gets its second review at 12:20 is closed at 12:30.
+After the end of the window nothing happens automatically any more for
+that blog; do the step by hand. The admin page shows the window of each
+blog ("then every 15 min until 13:00").
+
 Each automatic step writes its own name into the blog log and the review
 list, so you can always see that it was not a person:
 
@@ -56,23 +68,23 @@ every language whether **every article is written**:
 If everything is written, the review of that language starts: exactly as
 if someone had clicked *Set WN…(XX) ready for review*. The review box
 shows "enabled by autoreview-start", and reviewers can begin. If an
-article is still missing, nothing happens; with the hourly recheck the
-review starts at the next check after the last article is written.
+article is still missing, nothing happens; the review starts at the
+next check in the window after the last article is written.
 Languages whose review has already started, or that are closed or
 exported, are left alone. You can always start the review yourself
 earlier.
 
 **Undo:** click *Delete Review* for your language in the blog's language
-table. If your language is still complete at the next hourly check, the
-review starts again, so put the article you are not done with back to
+table. If your language is still complete at the next check in the
+window, the review starts again, so put the article you are not done with back to
 empty, or ask your admins to switch the step off for your language.
 
 ## 4. Auto Close — the language is closed after enough reviews
 
 Example: Sunday 18:00, then every hour until 24:00. Every language with
 enough reviews by different people (example: 2) is closed. Languages
-without enough reviews stay open; with the hourly recheck they are closed
-at the next check after the last needed review. Languages that are
+without enough reviews stay open; they are closed at the next check in
+the window after the last needed review. Languages that are
 already exported are left alone.
 
 **Only complete languages are closed** — automatically and by hand. The
@@ -89,7 +101,8 @@ skips your language, as long as
 If Auto Close is due and your reviewed language is blocked, the blog page
 shows a yellow box "Auto Close could not close …" with the reasons, and
 your language channel gets one message with the same reasons. Fix them,
-and the next hourly check (or the *Close* button) closes the language.
+and the next check in the window (or the *Close* button) closes the
+language.
 
 An article added after your language was closed (or copied or moved into
 such a blog) gets `no translation` in your language automatically, so it
@@ -98,7 +111,7 @@ doesn't show up as missing in your preview.
 **Undo:** click *Reopen* for your language in the blog's language table
 and give a reason. A reopened language is a *correction* (see section 6)
 and is never closed automatically again: close it by hand when the
-correction is done. After the last check of the day nothing is closed
+correction is done. After the end of the window nothing is closed
 automatically any more.
 
 ## 5. Auto Blog Close — the whole blog is closed

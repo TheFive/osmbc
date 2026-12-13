@@ -215,6 +215,8 @@ describe("routes/index", function() {
       body.data.should.containEql("waiting: EN (1 not written)");
       body.data.should.containEql("then every 60 min until");
       body.data.should.containEql("next check");
+      // Auto Close without recheck: every sweep (default "*/1 * * * *") for one hour
+      body.data.should.containEql("then every 1 min until");
       // only one blog, so none is older than the two kept open
       body.data.should.containEql("no blog in edit older than the 2 newest ones");
 

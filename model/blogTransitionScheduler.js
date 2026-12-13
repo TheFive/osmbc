@@ -231,14 +231,35 @@ function isUpcoming(timing, now) {
   return now <= timing.dueTs + RULE_WINDOW_MS;
 }
 
-// preview fields of a recheck: next slot start (null if no slot is left) and the end
-function recheckPreview(timing, now) {
-  if (!timing.recheck) return {};
+// minutes between two sweeps for the simple schedules "* * * * *" and
+// "*/N * * * *", null for any other scheduleCron
+function sweepMinutes(scheduleCron) {
+  const fields = String(scheduleCron).trim().split(/\s+/);
+  if (fields.length !== 5 || fields.slice(1).some((field) => field !== "*")) return null;
+  if (fields[0] === "*") return 1;
+  const match = /^\*\/(\d+)$/.exec(fields[0]);
+  return match ? Number(match[1]) : null;
+}
+
+// time window in which a rule acts on a blog: from the due time until
+// untilTs, checked every everyMinutes. Without a recheck that is every sweep
+// within one hour (everyMinutes null if scheduleCron is no simple interval).
+function ruleWindow(timing, scheduleCron) {
+  if (timing.recheck) return { untilTs: timing.untilTs, everyMinutes: timing.recheck.everyMinutes };
+  return { untilTs: timing.dueTs + RULE_WINDOW_MS, everyMinutes: sweepMinutes(scheduleCron) };
+}
+
+// preview fields of the window: its end, how often it checks and, with a
+// recheck, the next slot start (null if no slot is left)
+function windowPreview(timing, now, scheduleCron) {
+  const window = ruleWindow(timing, scheduleCron);
+  if (!timing.recheck) return window;
   let nextTs = timing.dueTs;
   if (now >= timing.dueTs) {
     nextTs = timing.dueTs + (Math.floor((now - timing.dueTs) / timing.recheck.everyMs) + 1) * timing.recheck.everyMs;
   }
-  return { nextTs: (nextTs < timing.untilTs) ? nextTs : null, untilTs: timing.untilTs };
+  window.nextTs = (nextTs < timing.untilTs) ? nextTs : null;
+  return window;
 }
 
 // close problems (blog.getCloseProblemsAll) of every language still open,
@@ -459,7 +480,6 @@ function previewLanguageClose(blogs, transitionConfig, now, callback) {
   const closeConfig = transitionConfig.autoLanguageClose;
   const result = { enabled: closeConfig.enabled === true, minReviews: closeConfig.minReviews, blogs: [] };
   if (!result.enabled) return callback(null, result);
-  if (closeConfig.recheck) result.everyMinutes = closeConfig.recheck.everyMinutes;
   const actor = { OSMUser: closeConfig.actorUser };
   eachSeries(blogs, function(blog, cbBlog) {
     if (!isPreviewCandidate(blog, closeConfig.blogStatusFilter, transitionConfig.autoEditMode.enabled === true)) return cbBlog();
@@ -467,7 +487,7 @@ function previewLanguageClose(blogs, transitionConfig, now, callback) {
     if (!isUpcoming(timing, now)) return cbBlog();
     closeProblemsOf(blog, closeConfig, actor, function(err, problems) {
       if (err) return cbBlog(err);
-      result.blogs.push(Object.assign({ name: blog.name, ts: timing.dueTs }, recheckPreview(timing, now), planLanguageClose(blog, closeConfig, problems)));
+      result.blogs.push(Object.assign({ name: blog.name, ts: timing.dueTs }, windowPreview(timing, now, transitionConfig.scheduleCron), planLanguageClose(blog, closeConfig, problems)));
       cbBlog();
     });
   }, function(err) {
@@ -513,7 +533,6 @@ function previewAutoReviewStart(blogs, transitionConfig, now, callback) {
     blogs: []
   };
   if (!result.enabled) return callback(null, result);
-  if (reviewConfig.recheck) result.everyMinutes = reviewConfig.recheck.everyMinutes;
   const actor = { OSMUser: reviewConfig.actorUser };
 
   eachSeries(blogs, function(blog, cbBlog) {
@@ -522,7 +541,7 @@ function previewAutoReviewStart(blogs, transitionConfig, now, callback) {
     if (!isUpcoming(timing, now)) return cbBlog();
     blog.calculateDerived(actor, function(err) {
       if (err) return cbBlog(err);
-      result.blogs.push(Object.assign({ name: blog.name, ts: timing.dueTs }, recheckPreview(timing, now), planReviewStart(blog, reviewConfig)));
+      result.blogs.push(Object.assign({ name: blog.name, ts: timing.dueTs }, windowPreview(timing, now, transitionConfig.scheduleCron), planReviewStart(blog, reviewConfig)));
       cbBlog();
     });
   }, function(err) {
@@ -549,14 +568,23 @@ export function getLanguageCloseState(blog) {
   return result;
 }
 
-// first blog of a rule whose action is still to come (with a recheck: until its end)
+// timing of a rule that also tells its window (ruleWindow) to getNextActions
+function withWindow(timing, scheduleCron) {
+  if (timing.dueTs === null) return timing;
+  return Object.assign({ window: ruleWindow(timing, scheduleCron) }, timing);
+}
+
+// first blog of a rule whose action is still to come (until the end of its
+// window); the action carries the window if the timing has one (withWindow)
 function nextOfRule(rule, blogs, isCandidate, timingOf, now) {
   let next = null;
   blogs.forEach(function(blog) {
     if (!isCandidate(blog)) return;
     const timing = timingOf(blog);
     if (!isUpcoming(timing, now)) return;
-    if (!next || timing.dueTs < next.ts) next = { rule: rule, name: blog.name, ts: timing.dueTs };
+    if (next && timing.dueTs >= next.ts) return;
+    next = { rule: rule, name: blog.name, ts: timing.dueTs };
+    if (timing.window) Object.assign(next, timing.window);
   });
   return next;
 }
@@ -568,9 +596,12 @@ function nextOfRule(rule, blogs, isCandidate, timingOf, now) {
  * has no due time and is left out, Auto Translate also when its config has a
  * problem (the admin page shows it).
  * @param {function(Error|null, object=)} callback gets `{ enabled, timezone,
- *   actions, switchedOn }`, actions sorted by time, each `{ rule, name, ts }`
- *   with rule one of `edit`, `translate`, `reviewStart`, `close`;
- *   switchedOn tells per rule whether it is on at all
+ *   actions, switchedOn, minReviews }`, actions sorted by time, each
+ *   `{ rule, name, ts }` with rule one of `edit`, `translate`,
+ *   `reviewStart`, `close`; the last two also carry their window
+ *   `untilTs`, `everyMinutes` (null: no simple scheduleCron interval), as
+ *   the rules check again until then; switchedOn tells per rule whether it
+ *   is on at all; minReviews is the number Auto Close needs
  */
 export function getNextActions(callback) {
   debug("getNextActions");
@@ -593,6 +624,7 @@ export function getNextActions(callback) {
     reviewStart: reviewConfig.enabled === true,
     close: closeConfig.enabled === true
   };
+  result.minReviews = closeConfig.minReviews;
   const statusList = ["open"].concat(translateConfig.blogStatusFilter, reviewConfig.blogStatusFilter, closeConfig.blogStatusFilter)
     .filter((status, index, list) => list.indexOf(status) === index);
   const candidateFor = (ruleConfig) => (blog) => isPreviewCandidate(blog, ruleConfig.blogStatusFilter, autoEditEnabled);
@@ -610,11 +642,11 @@ export function getNextActions(callback) {
     }
     if (reviewConfig.enabled === true) {
       next.push(nextOfRule("reviewStart", blogs, candidateFor(reviewConfig),
-        (blog) => ruleTiming(blog, reviewConfig, reviewConfig.reviewStartAt, closeConfig), now));
+        (blog) => withWindow(ruleTiming(blog, reviewConfig, reviewConfig.reviewStartAt, closeConfig), transitionConfig.scheduleCron), now));
     }
     if (closeConfig.enabled === true) {
       next.push(nextOfRule("close", blogs, candidateFor(closeConfig),
-        (blog) => ruleTiming(blog, closeConfig, closeConfig.closeAt), now));
+        (blog) => withWindow(ruleTiming(blog, closeConfig, closeConfig.closeAt), transitionConfig.scheduleCron), now));
     }
     result.actions = next.filter((action) => action !== null).sort(byTs);
     callback(null, result);

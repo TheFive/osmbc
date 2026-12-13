@@ -1,10 +1,13 @@
 extends adminlayout
 
-//- recheck of a rule: checked again every n minutes until untilTs
-mixin recheckTime(b, everyMinutes, tz)
+//- window of a rule: checked again every n minutes until untilTs
+mixin recheckTime(b, tz)
   if b.untilTs
     div.text-muted
-      | then every #{everyMinutes} min until
+      if b.everyMinutes
+        | then every #{b.everyMinutes} min until
+      else
+        | then at every scheduler run until
       +upcomingTime(b.untilTs, tz)
     if b.nextTs
       div.text-muted
@@ -150,7 +153,7 @@ block content
                       td= b.name
                       td
                         +upcomingTime(b.ts, tz)
-                        +recheckTime(b, upcoming.autoReviewStart.everyMinutes, tz)
+                        +recheckTime(b, tz)
                       td
                         div= "start review: " + (b.start.join(", ") || "none")
                         each w in b.waiting
@@ -176,7 +179,7 @@ block content
                       td= b.name
                       td
                         +upcomingTime(b.ts, tz)
-                        +recheckTime(b, upcoming.autoLanguageClose.everyMinutes, tz)
+                        +recheckTime(b, tz)
                       td
                         - var minReviews = upcoming.autoLanguageClose.minReviews
                         div= minReviews + (minReviews === 1 ? " review" : " reviews") + " needed, close: " + (b.close.join(", ") || "none")

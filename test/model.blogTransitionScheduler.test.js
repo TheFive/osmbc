@@ -513,7 +513,8 @@ describe("model/blogTransitionScheduler", function() {
             should(upcoming.autoLanguageClose).eql({
               enabled: true,
               minReviews: 2,
-              blogs: [{ name: "WN101", ts: endTs + 2 * 86400000, close: [],
+              // no recheck: checked at every sweep ("*/1 * * * *") for one hour
+              blogs: [{ name: "WN101", ts: endTs + 2 * 86400000, untilTs: endTs + 2 * 86400000 + 3600000, everyMinutes: 1, close: [],
                 waiting: [],
                 // the only article has no German or French text yet, so both are blocked (#1137)
                 blocked: [{ lang: "DE", reviews: 2, problems: ["1 article is not written yet. Write a text or \"no translation\", or give it a category."] }, { lang: "FR", reviews: 0, problems: ["1 article is not written yet. Write a text or \"no translation\", or give it a category."] }],
@@ -550,7 +551,7 @@ describe("model/blogTransitionScheduler", function() {
             should(next.timezone).be.a.String();
             const end101 = new Date(endDate101).getTime();
             should(next.actions).eql([
-              { rule: "close", name: "WN101", ts: end101 + 2 * 86400000 },
+              { rule: "close", name: "WN101", ts: end101 + 2 * 86400000, untilTs: end101 + 2 * 86400000 + 3600000, everyMinutes: 1 },
               { rule: "translate", name: "WN101", ts: end101 + 3 * 86400000 },
               { rule: "edit", name: "WN102", ts: new Date(endDate102).getTime() }
             ]);
@@ -1010,12 +1011,12 @@ describe("model/blogTransitionScheduler", function() {
           should(upcoming.autoReviewStart).eql({
             enabled: true,
             acceptAutoTranslated: true,
-            everyMinutes: 60,
             blogs: [{
               name: "WN101",
               ts: monday("09:00"),
               nextTs: monday("10:00"),
               untilTs: monday("12:00"),
+              everyMinutes: 60,
               start: ["DE"],
               waiting: [{ lang: "FR", unedited: 1, autoTranslated: 0, written: 1 }],
               done: []

@@ -11,6 +11,7 @@ import { WikiStore } from "../wiki/wikiStore.js";
 import { cleanAnswer, systemPrompt } from "../model/helpBotPrompt.js";
 import * as helpBotLog from "../model/helpBotLog.js";
 import testutil from "./testutil.js";
+import config from "../config.js";
 
 const silent = { info: () => {}, error: () => {} };
 
@@ -69,6 +70,28 @@ describe("model/helpBot", function() {
       should(text).containEql("Issue WN100 (status edit): DE in review, EN closed");
       // config.test.yaml: Transition.enabled false
       should(text).containEql("Automatic steps: switched off on this installation");
+    });
+    it("should tell the bot the window of Auto Close from the configuration", async function () {
+      const endDate = new Date(Date.now() + 86400000);
+      await testutil.importData({ blog: [{ name: "WN101", status: "edit", endDate: endDate.toISOString() }], clear: true });
+      let cron = "*/15 * * * *";
+      const getValue = config.getValue;
+      sinon.stub(config, "getValue").callsFake(function(key, ...rest) {
+        if (key !== "Transition") return getValue.call(config, key, ...rest);
+        return { enabled: true, scheduleCron: cron, AutoEditMode: { enabled: false }, AutoLanguageClose: { enabled: true, delayDays: 1, minReviews: 3 } };
+      });
+      const tz = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const until = helpBot.fortestonly.formatTime(endDate.getTime() + 86400000 + 3600000, tz);
+
+      let text = await helpBot.fortestonly.askerContext(user);
+      should(text).containEql("Auto Close needs 3 review(s) by different people per language");
+      should(text).containEql("for WN101 at " + helpBot.fortestonly.formatTime(endDate.getTime() + 86400000, tz) +
+        ", checked again every 15 min until " + until);
+
+      // a schedule that is no simple interval
+      cron = "0 12 * * 0";
+      text = await helpBot.fortestonly.askerContext(user);
+      should(text).containEql(", checked again at every scheduler run until " + until);
     });
     it("should put guide, page list and pages into the cached system block", function () {
       const system = systemPrompt({ pages: [{ url: "https://x/wiki/a", text: "Page A" }], withAsker: true });
