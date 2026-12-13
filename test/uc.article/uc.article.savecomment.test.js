@@ -70,15 +70,17 @@ describe("uc.article save with a comment", function() {
     await driver.get(osmbcLink("/article/" + articleId));
     await articlePage.selectCategory("--unpublished--");
     await articlePage.fillCommentInput("duplicate of the other one");
-    await articlePage.clickSaveBar();
+    await articlePage.clickSaveBarStaysOnPage();
     should(await articlePage.isUnpublishReasonMarkedMissing()).be.True();
     should(await articlePage.hasHorizontalScroll()).be.False();
     should(await commentTexts()).eql([]);
 
     await articlePage.selectUnpublishReason("doublette", "");
     await articlePage.clickSaveBar();
-    await driver.wait(async () => (await commentTexts()).length === 2, 5000, "comments not saved");
-    should((await commentTexts())[0]).eql("duplicate of the other one");
+    should(await commentTexts()).eql([
+      "duplicate of the other one",
+      "#solved because set to --unpublished--.\n\nReason: doublette"
+    ]);
   });
 
   it("should keep no comment when the save fails and the editor goes back", async function() {

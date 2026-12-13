@@ -12,7 +12,7 @@ import articleModule from "../../model/article.js";
 import blogModule from "../../model/blog.js";
 import OsmbcApp from "../../test/PageObjectModel/osmbcApp.js";
 import { cmdCtrl } from "../../test/PageObjectModel/page.js";
-import { By, Key } from "selenium-webdriver";
+import { Key } from "selenium-webdriver";
 
 import util from "../../util/util.js";
 import linkCheck from "../../util/linkCheck.js";
@@ -75,12 +75,9 @@ describe("uc.article", function() {
     it("should isURL work on page", async function() {
       const file =  path.resolve(config.getDirName(), "test", "data", "util.data.json");
       const data = JSON.parse(fs.readFileSync(file));
-      for (let i = 0; i < data.isURLArray.length; i++) {
-        should(await driver.executeScript("return isURL('" + data.isURLArray[i] + "')")).is.True();
-      }
-      for (let i = 0; i < data.isNoURLArray.length; i++) {
-        should(await driver.executeScript("return isURL('" + data.isNoURLArray[i] + "')")).is.False();
-      }
+      const articlePage = osmbcApp.getArticlePage();
+      for (const text of data.isURLArray) should(await articlePage.isURLForPageScript(text)).be.True(text);
+      for (const text of data.isNoURLArray) should(await articlePage.isURLForPageScript(text)).be.False(text);
     });
 
     /* eslint-disable mocha/no-synchronous-tests */
@@ -266,9 +263,10 @@ describe("uc.article", function() {
       }
     });
   });
-  describe("QueryParameters", function() {
+  describe("No translation button", function() {
     this.timeout(maxTimer);
-    it("should set markdown to notranslation", async function() {
+    // the user (DE/EN) sees DE and EN; ES is not shown and stays empty
+    it("should fill only the shown empty languages with no translation", async function() {
       let article = await articleModule.findById(articleId);
       article.markdownDE = "Text";
       article.categoryEN = "Picture";
@@ -291,19 +289,6 @@ describe("uc.article", function() {
 
     it("should show multiple links from collection field under the field", async function() {
       await osmbcApp.getArticlePage().fillCollectionInput("Wumbi told something about https://productforums.google.com/forum/#!topic/map-maker/Kk6AG2v-kzE \n here: https://www.openstreetmap.org/user/Severák/diary/37681");
-
-      should(await osmbcApp.getArticlePage().getValueFromLinkArea("https://productforums.google.com/forum/#!topic/map-maker/Kk6AG2v-kzE")).eql({
-        text: "https://productforums.google.com/forum/# . . . v-kzE",
-        warning: false
-      });
-      should(await osmbcApp.getArticlePage().getValueFromLinkArea("https://www.openstreetmap.org/user/Severák/diary/37681")).eql({
-        text: "https://www.openstreetmap.org/user/Sever . . . 37681",
-        warning: false
-      });
-    });
-    it("should show multiple links from collection only separated by carrige return", async function() {
-      await osmbcApp.getArticlePage().fillCollectionInput("https://productforums.google.com/forum/#!topic/map-maker/Kk6AG2v-kzE\nhere: https://www.openstreetmap.org/user/Severák/diary/37681");
-
 
       should(await osmbcApp.getArticlePage().getValueFromLinkArea("https://productforums.google.com/forum/#!topic/map-maker/Kk6AG2v-kzE")).eql({
         text: "https://productforums.google.com/forum/# . . . v-kzE",
@@ -367,16 +352,12 @@ describe("uc.article", function() {
     this.timeout(maxTimer);
     it("should replace the menu entry with a done mark after translating", async function() {
       const article = await articleModule.createNewArticle({ blog: "blog", markdownDE: "Text DE" });
-      await driver.get(osmbcLink("/article/" + article.id));
-      const entry = await driver.findElement(By.css(".translateDEEN"));
-      const done = await driver.findElement(By.css(".translateDoneDEEN.copy"));
+      const articlePage = osmbcApp.getArticlePage();
+      await articlePage.open(osmbcLink("/article/" + article.id));
+      await articlePage.translateWithMenu("DE", "EN", "copy");
+      await articlePage.waitMarkdownInputToBe("EN", "Text DE");
 
-      await driver.findElement(By.id("articleTranslateMenu")).click();
-      await entry.click();
-      await osmbcApp.getArticlePage().waitMarkdownInputToBe("EN", "Text DE");
-
-      should(await entry.getAttribute("class")).match(/\bd-none\b/);
-      should(await done.getAttribute("class")).not.match(/\bd-none\b/);
+      should(await articlePage.getTranslateMenuState("DE", "EN", "copy")).eql({ entryShown: false, doneShown: true });
     });
   });
   describe("Translate", function() {

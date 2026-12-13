@@ -58,8 +58,9 @@ describe("uc.article second language on a phone", function() {
     // the second language is editable and saved with the first
     await articlePage.appendMarkdownInput("EN", " EN");
     await articlePage.clickSaveBar();
-    await driver.wait(async () => (await articleModule.findById(article.id)).markdownEN === "Text DE EN", 3000, "not saved");
-    should((await articleModule.findById(article.id)).markdownDE).eql("Text DE");
+    const saved = await articleModule.findById(article.id);
+    should(saved.markdownEN).eql("Text DE EN");
+    should(saved.markdownDE).eql("Text DE");
   });
   it("should show and hide the second language, and remember it", async function() {
     const article = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Title", markdownDE: "Text DE", markdownEN: "Text EN" });
