@@ -39,6 +39,13 @@ Tests use mocha; the files are in `test/`. Requirements:
 Single files: `npm test -- test/model.blog.test.js`
 (add `-g "<name part>"` for single tests).
 
+**Who may call a route.** `test/routes.article.access.test.js` holds one
+table: every data-changing article route against every role (full user,
+guest with their own submission, guest mentioned in a comment, other
+guest, denied user, not logged in). It checks only the access gate. A
+new article route that changes data gets a row there instead of
+hand-written deny tests in `routes.article.test.js`.
+
 ### Coverage
 
 Coverage is measured with [c8](https://github.com/bcoe/c8) (V8's own
