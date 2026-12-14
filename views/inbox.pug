@@ -44,7 +44,6 @@ mixin displayArticle(article,lang)
 
 block content
   - left_lang = layout.user.getLang(0)
-  - right_lang = layout.user.getLang(1)
 
   - showRead = (layout.user.getOption("inbox","showRead")=="true")
   .row
@@ -81,26 +80,26 @@ block content
       .col-1
       .col-11
         h2= "Inbox Indirect Mention:"
+        //- which languages count, so nobody misses a team they work for
+        p.osmbc-help-text#inboxLanguages
+          if layout.inboxLanguages.length > 0
+            | Mentions of your languages: #[b=layout.inboxLanguages.join(", ")], and @all.
+          else
+            | You have no languages set, so only @all counts.
+          |  Your languages are set in the language menus at the right of the menu bar; add a language there to see its mentions here.
 
     for blog in bloglist
       - const mentions = layout.mentionsOf(blog)
-      if mentions.mainLangMention.length > 0
-        .row
-          .col-1
-          .col-11
-            h4=blog.name+" "+blog.getStatus(layout.left_lang)
-            p=left_lang+" mentions: "+mentions.mainLangMention.length
-          for article in mentions.mainLangMention
-                +displayArticle(article,left_lang)
-
-      if mentions.secondLangMention.length > 0
-        .row
-          .col-1
-          .col-11
-            h4=blog.name+" "+blog.getStatus(layout.right_lang)
-            p=right_lang+" mentions: "+mentions.secondLangMention.length
-          for article in mentions.secondLangMention
-                +displayArticle(article,left_lang)
+      for group in mentions.languageMentions
+        if group.articles.length > 0
+          - const groupLang = (group.lang === "all") ? left_lang : group.lang
+          .row
+            .col-1
+            .col-11
+              h4=blog.name+" "+blog.getStatus(groupLang)
+              p=((group.lang === "all") ? "@all" : group.lang)+" mentions: "+group.articles.length
+            for article in group.articles
+              +displayArticle(article,groupLang)
 
   p.row
     h2="Options"

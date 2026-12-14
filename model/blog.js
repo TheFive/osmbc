@@ -1578,7 +1578,7 @@ class Blog {
   /**
    * Derived data of the blog for `user`: everything calculateStatus
    * computes, plus the user's mentions as `_userMention`,
-   * `_mainLangMention`, `_secondLangMention` and `_tbcOwnArticleNumber`.
+   * `_languageMentions` and `_tbcOwnArticleNumber` (see mentionsFor).
    * The articles are loaded only once per blog object.
    * @param {object} user a User or a plain object with OSMUser (and
    *   optionally mainLang/secondLang, e.g. the actor of an automatic rule)
@@ -1601,8 +1601,7 @@ class Blog {
   #setMentions(user) {
     const mentions = this.mentionsFor(user);
     this._userMention = mentions.userMention;
-    this._mainLangMention = mentions.mainLangMention;
-    this._secondLangMention = mentions.secondLangMention;
+    this._languageMentions = mentions.languageMentions;
     this._tbcOwnArticleNumber = mentions.tbcOwnArticleNumber;
   }
 
@@ -1666,38 +1665,48 @@ class Blog {
   }
 
   /**
-   * Articles of the blog with an unsolved comment that mentions `user`,
-   * the user's main or second language (or "all"), and for the TBC blog
-   * the number of articles the user collected. Needs calculateStatus first;
-   * the result is new for every call and may be kept by the caller.
+   * Articles of the blog with an unsolved comment for `user`, and for the
+   * TBC blog the number of articles the user collected. Each article is
+   * listed once: in `userMention` if a comment mentions the user directly,
+   * else in the group of the first of the user's languages (in the order
+   * of the user's language list) that a comment mentions, else in the
+   * group "all" for `@all`. `languageMentions` holds one group per
+   * language of the user plus "all", empty groups included, in that order.
+   * Needs calculateStatus first; the result is new for every call and may
+   * be kept by the caller.
    * @param {object} user a User or a plain object with OSMUser
-   * @returns {{userMention: Array, mainLangMention: Array, secondLangMention: Array, tbcOwnArticleNumber: number}} mentions
+   * @returns {{userMention: Array, languageMentions: Array<{lang: string, articles: Array}>, tbcOwnArticleNumber: number}} mentions
    */
   mentionsFor(user) {
-    const result = { userMention: [], mainLangMention: [], secondLangMention: [], tbcOwnArticleNumber: 0 };
-    const [mainLang, secondLang] = languagePair(user);
+    const languages = inboxLanguages(user);
+    const groups = new Map(languages.concat([ALL_MENTION]).map((lang) => [lang, []]));
+    const result = { userMention: [], tbcOwnArticleNumber: 0 };
     for (const article of (this.#articles || [])) {
       if (this.name === "TBC" && article.firstCollector === user.OSMUser) result.tbcOwnArticleNumber += 1;
-      const kind = mentionKind(article, user.OSMUser, mainLang, secondLang);
-      if (kind) result[kind].push(article);
+      const kind = mentionKind(article, user.OSMUser, languages);
+      if (kind === USER_MENTION) result.userMention.push(article);
+      else if (kind) groups.get(kind).push(article);
     }
+    result.languageMentions = [...groups].map(([lang, articles]) => ({ lang, articles }));
     return result;
   }
 
   /**
    * mentionsFor for a closed blog with an open correction (inbox): direct
-   * mentions of the user always count; mentions of the user's first or
-   * second language (or "all") only while that language is reopened for
-   * a correction, so old unsolved language comments of the closed issue
-   * stay out of everybody else's inbox.
+   * mentions of the user always count; a language group only while that
+   * language is reopened for a correction, `@all` only while one of the
+   * user's languages is, so old unsolved language comments of the closed
+   * issue stay out of everybody else's inbox.
    * @param {object} user a User or a plain object with OSMUser
-   * @returns {{userMention: Array, mainLangMention: Array, secondLangMention: Array, tbcOwnArticleNumber: number}} mentions
+   * @returns {{userMention: Array, languageMentions: Array<{lang: string, articles: Array}>, tbcOwnArticleNumber: number}} mentions
    */
   correctionMentionsFor(user) {
     const result = this.mentionsFor(user);
-    const [mainLang, secondLang] = languagePair(user);
-    if (!mainLang || !this.getOpenCorrection(mainLang)) result.mainLangMention = [];
-    if (!secondLang || !this.getOpenCorrection(secondLang)) result.secondLangMention = [];
+    const anyInCorrection = inboxLanguages(user).some((lang) => this.getOpenCorrection(lang));
+    for (const group of result.languageMentions) {
+      const open = (group.lang === ALL_MENTION) ? anyInCorrection : !!this.getOpenCorrection(group.lang);
+      if (!open) group.articles = [];
+    }
     return result;
   }
 
@@ -1759,23 +1768,33 @@ function countAutoTranslate(articles, l) {
   return count;
 }
 
-// main and second language of a User, or of a plain object (rule actor,
-// tests) that may carry mainLang/secondLang
-function languagePair(user) {
-  if (typeof user.getMainLang === "function") return [user.getMainLang(), user.getSecondLang()];
-  return [user.mainLang, user.secondLang];
+const USER_MENTION = "@user";
+const ALL_MENTION = "all";
+
+/**
+ * The languages whose mentions reach the inbox of `user`: all languages of
+ * the user's language list (the active language set, if any), in its
+ * order, without gaps and doubles. A plain object (rule actor, tests) may
+ * carry mainLang/secondLang instead.
+ * @param {object} user a User or a plain object with OSMUser
+ * @returns {string[]} language ids, e.g. ["DE", "EN", "IT"]
+ */
+export function inboxLanguages(user) {
+  const list = (typeof user.getLanguages === "function") ? (user.getLanguages() || []) : [user.mainLang, user.secondLang];
+  return [...new Set(list.filter((lang) => lang))];
 }
 
 // which inbox list an article belongs to for a user: a comment that
-// mentions the user directly wins, then one for the main language (or
-// "all"), then one for the second language, whatever their order in the
-// comment list; solved comments count for nobody
-function mentionKind(article, osmUser, mainLang, secondLang) {
+// mentions the user directly wins, then the first of the user's languages
+// (in list order) that a comment mentions, then "all", whatever their order
+// in the comment list; solved comments count for nobody
+function mentionKind(article, osmUser, languages) {
   if (!article.commentList || article.commentStatus === "solved") return null;
   const texts = article.commentList.map((entry) => entry.text);
-  if (texts.some((t) => util.mentions(t, osmUser))) return "userMention";
-  if (texts.some((t) => (mainLang && util.mentions(t, mainLang)) || util.mentions(t, "all"))) return "mainLangMention";
-  if (secondLang && texts.some((t) => util.mentions(t, secondLang))) return "secondLangMention";
+  if (texts.some((t) => util.mentions(t, osmUser))) return USER_MENTION;
+  const lang = languages.find((l) => texts.some((t) => util.mentions(t, l)));
+  if (lang) return lang;
+  if (texts.some((t) => util.mentions(t, ALL_MENTION))) return ALL_MENTION;
   return null;
 }
 

@@ -1511,18 +1511,23 @@ cards, tabs, export, link card) with `blog_overview.pug`,
     (R-BLOGFIELD — not closed blogs, not an edit blog where my first
     language is closed, not Future/TBC/Trash).
   - Exception: a **closed** blog with a language reopened for a
-    correction: direct `@me` mentions, and mentions of my first or second
-    language (or `@all`) only while that language is in correction.
+    correction: direct `@me` mentions, mentions of one of my languages
+    only while that language is in correction, `@all` only while one of
+    my languages is.
     **Decided in:** `Blog.correctionMentionsFor`, `routes/layout.js`.
   - **Solved** threads never appear.
+  - My languages = all languages of my desktop language list (or of the
+    active language set), in its order — not the phone language. Until
+    2026-12 only the first and second language counted. The page names
+    them above the indirect mentions.
   - Per article one list: a direct `@me` anywhere in the thread wins over
-    a language mention; then my first language (or `@all`), then my second
-    language — the desktop pair, not the phone language.
+    a language mention; then the first of my languages (in list order)
+    that the thread mentions, then `@all` (own group).
   - Only unread comments (after my last "read" mark), unless "show read
     messages".
   - Guests: only direct mentions, only comments mentioning them.
-  - Menu badges: unread direct mentions, and (full) unread mentions of my
-    first and second language.
+  - Menu badges: unread direct mentions, and (full) one badge for the
+    unread mentions of all my languages and `@all`.
 - **Steps:** **Inbox** → "Inbox Direct Mention:" / "Inbox Indirect
   Mention:" per blog → envelope marks a comment read (page reloads) →
   title opens the article (ART-08).

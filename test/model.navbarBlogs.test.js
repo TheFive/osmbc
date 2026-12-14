@@ -159,7 +159,11 @@ describe("model/navbarBlogs", function() {
   });
 
   describe("Blog.mentionsFor", function() {
-    it("should use the user's current languages, not a stale mainLang field", async function () {
+    // articles of the inbox group of one language ("all" for @all)
+    const group = (mentions, lang) => mentions.languageMentions.find((g) => g.lang === lang).articles;
+    const texts = (articles) => articles.map((a) => a.commentList[0].text);
+
+    it("[COL-03] should use the user's current languages, not a stale mainLang field", async function () {
       await articleModule.createNewArticle({
         blog: "WN1",
         commentStatus: "open",
@@ -173,9 +177,42 @@ describe("model/navbarBlogs", function() {
       const reader = userModule.create({ OSMUser: "reader", langArray: ["FR", "EN"], mainLang: "DE" });
       const blogs = await getNavbarBlogs();
       const mentions = blogs.edit[0].mentionsFor(reader);
-      should(mentions.mainLangMention.length).eql(1);
-      should(mentions.mainLangMention[0].commentList[0].text).eql("@FR please check");
+      should(texts(group(mentions, "FR"))).eql(["@FR please check"]);
+      should(mentions.languageMentions.map((g) => g.lang)).eql(["FR", "EN", "all"]);
       should(mentions.userMention.length).eql(0);
+    });
+
+    it("[COL-03] should list mentions of every language of the user, @all as its own group", async function () {
+      const comment = (text) => ({ blog: "WN1", commentStatus: "open", commentList: [{ user: "x", timestamp: "2026-11-20T10:00:00.000Z", text: text }] });
+      await articleModule.createNewArticle(comment("@IT please check"));
+      await articleModule.createNewArticle(comment("@ES please check"));
+      await articleModule.createNewArticle(comment("@all please check"));
+      await articleModule.createNewArticle(comment("@PT not mine"));
+      const multi = userModule.create({ OSMUser: "multi", langArray: ["ES", "EN", "IT"] });
+      const blogs = await getNavbarBlogs();
+      const mentions = blogs.edit[0].mentionsFor(multi);
+      should(mentions.languageMentions.map((g) => g.lang)).eql(["ES", "EN", "IT", "all"]);
+      should(texts(group(mentions, "ES"))).eql(["@ES please check"]);
+      should(texts(group(mentions, "IT"))).eql(["@IT please check"]);
+      should(texts(group(mentions, "all"))).eql(["@all please check"]);
+      should(group(mentions, "EN")).eql([]);
+    });
+
+    it("[COL-03] should list an article once, under the first of the user's languages it mentions", async function () {
+      await articleModule.createNewArticle({
+        blog: "WN1",
+        commentStatus: "open",
+        commentList: [
+          { user: "x", timestamp: "2026-11-20T10:00:00.000Z", text: "@IT @all please check" },
+          { user: "x", timestamp: "2026-11-20T10:01:00.000Z", text: "@ES too" }
+        ]
+      });
+      const multi = userModule.create({ OSMUser: "multi", langArray: ["ES", "EN", "IT"] });
+      const blogs = await getNavbarBlogs();
+      const mentions = blogs.edit[0].mentionsFor(multi);
+      should(group(mentions, "ES").length).eql(1);
+      should(group(mentions, "IT").length).eql(0);
+      should(group(mentions, "all").length).eql(0);
     });
 
     it("should prefer a direct mention to a language mention in an earlier comment", async function () {
@@ -191,7 +228,7 @@ describe("model/navbarBlogs", function() {
       const blogs = await getNavbarBlogs();
       const mentions = blogs.edit[0].mentionsFor(reader);
       should(mentions.userMention.length).eql(1);
-      should(mentions.mainLangMention.length).eql(0);
+      should(group(mentions, "FR").length).eql(0);
     });
 
     it("should count the user's own TBC articles", async function () {
@@ -221,25 +258,24 @@ describe("model/navbarBlogs", function() {
         const blogs = await getNavbarBlogs();
         const frEditor = userModule.create({ OSMUser: "anna", langArray: ["FR", "EN"] });
         const mentions = blogs.correction[0].correctionMentionsFor(frEditor);
-        should(mentions.mainLangMention.length).eql(1);
-        should(mentions.mainLangMention[0].commentList[0].text).eql("@FR please fix the name");
+        should(texts(group(mentions, "FR"))).eql(["@FR please fix the name"]);
         should(mentions.userMention.length).eql(0);
       });
 
-      it("should count the second language only while it is in correction", async function () {
+      it("should count any of the user's languages only while it is in correction", async function () {
         const blogs = await getNavbarBlogs();
-        const enEditor = userModule.create({ OSMUser: "ben", langArray: ["EN", "FR"] });
-        const mentions = blogs.correction[0].correctionMentionsFor(enEditor);
-        should(mentions.mainLangMention.length).eql(0);
-        should(mentions.secondLangMention.length).eql(1);
+        const deEnEditor = userModule.create({ OSMUser: "ben", langArray: ["DE", "EN", "FR"] });
+        const mentions = blogs.correction[0].correctionMentionsFor(deEnEditor);
+        should(group(mentions, "DE").length).eql(0);
+        should(group(mentions, "FR").length).eql(1);
       });
 
       it("should leave out mentions of closed languages but keep direct mentions", async function () {
         const blogs = await getNavbarBlogs();
         const reader = userModule.create({ OSMUser: "reader", langArray: ["DE", "EN"] });
         const mentions = blogs.correction[0].correctionMentionsFor(reader);
-        should(mentions.mainLangMention.length).eql(0);
-        should(mentions.secondLangMention.length).eql(0);
+        should(group(mentions, "DE").length).eql(0);
+        should(group(mentions, "EN").length).eql(0);
         should(mentions.userMention.length).eql(1);
         should(mentions.userMention[0].commentList[0].text).eql("@reader can you check?");
       });

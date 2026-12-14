@@ -68,6 +68,25 @@ describe("router/user", function() {
       body.data.should.containEql("FR mentions: 1");
       body.data.should.containEql("Town name in Paris");
     });
+    it("[COL-03] should name the user's languages and show mentions of a third language", async function () {
+      await new Promise((resolve, reject) => testutil.importData({
+        user: [{ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN", "FR"] }],
+        blog: [{ name: "WN4", status: "edit" }],
+        article: [{
+          blog: "WN4",
+          title: "Bridge in Lyon",
+          commentStatus: "open",
+          commentList: [{ user: "x", timestamp: "2026-12-13T10:00:00.000Z", text: "@FR please check the name" }]
+        }]
+      }, (err) => err ? reject(err) : resolve()));
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TheFive", password: "TheFive" });
+      const body = await client.get(url);
+      body.data.should.containEql("Mentions of your languages: <b>DE, EN, FR</b>, and @all.");
+      body.data.should.containEql("FR mentions: 1");
+      body.data.should.containEql("Bridge in Lyon");
+      body.data.should.match(/id="languageMentionBadge">1</);
+    });
     it("should deny denied access user",
       testutil.checkUrlWithUser({
         url: url,

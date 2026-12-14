@@ -1804,8 +1804,9 @@ describe("model/article", function() {
       const reader = { OSMUser: "reader", mainLang: "DE", secondLang: "EN" };
       await new Promise((resolve, reject) => blog.calculateDerived(reader, (err) => err ? reject(err) : resolve()));
       should(blog._userMention.length).eql(0);
-      should(blog._mainLangMention.length).eql(1);
-      should(blog._mainLangMention[0].commentList[0].text).eql("@de please check");
+      const de = blog._languageMentions.find((g) => g.lang === "DE").articles;
+      should(de.length).eql(1);
+      should(de[0].commentList[0].text).eql("@de please check");
     });
   });
   describe("setAndSave keeps the automated translation marker (#1187)", function() {
