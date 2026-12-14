@@ -90,9 +90,9 @@ block content
         .col-sm-3
           h2=blog.name
         .col-sm-3
-        .col-sm-5.text-end
+        .col-sm-5.d-flex.flex-wrap.gap-2.justify-content-end.align-items-start
+          a.btn.btn-outline-secondary#viewBlog(href=layout.htmlroot + "/blog/" + blog.name)="View " + blog.name
           a.btn.btn-primary#edit(href=`${layout.htmlroot}/blog/edit/${blog.name}?edit=true` role="button") Edit
-          a.btn.btn-secondary(href=layout.htmlroot + "/article/list?blog=" + blog.name) List of all articles
       .row
         .col-sm-1
           p="Period"
