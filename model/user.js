@@ -171,7 +171,7 @@ class User {
         // The Value to be set, is the same then in the object itself
         // so do nothing
         if (value === self[key]) return cbEachOf();
-        if (JSON.stringify(value) === JSON.stringify(self[key])) return cbEachOf();
+        if (util.sameJson(value, self[key])) return cbEachOf();
         if (typeof (self[key]) === "undefined" && value === "") return cbEachOf();
 
 
@@ -654,7 +654,7 @@ function findOne(obj1, obj2, callback) {
 
 
 const pgObject = {};
-pgObject.createString = "CREATE TABLE usert (  id bigserial NOT NULL,  data json,  \
+pgObject.createString = "CREATE TABLE usert (  id bigserial NOT NULL,  data jsonb,  \
                   CONSTRAINT user_pkey PRIMARY KEY (id) ) WITH (  OIDS=FALSE);";
 pgObject.indexDefinition = {
   user_id_idx: "CREATE INDEX user_id_idx ON usert USING btree (((data ->> 'OSMUser'::text)))",

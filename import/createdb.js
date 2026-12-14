@@ -66,7 +66,7 @@ function analyseTable(pgObject, pgOptions, callback) {
       console.info("");
       console.info("Checking Table", pgObject.table);
       if (result.tableMissing) console.info(" Table missing (--updateIndex creates it)");
-      const groups = { "Found indexes OK": result.foundOK, "Found indexes Need Update": result.foundNOK, "Missing indexes": result.expected, "Missing primary key": result.missingPrimaryKey,"Unnecessary indexes (kept)": result.foundUnnecessary };
+      const groups = { "Found indexes OK": result.foundOK, "Found indexes Need Update": result.foundNOK, "Missing indexes": result.expected, "Missing primary key": result.missingPrimaryKey, "Data column json, --updateIndex converts it to jsonb": result.jsonDataColumn, "Unnecessary indexes (kept)": result.foundUnnecessary };
       for (const title in groups) {
         console.info(" " + title);
         for (const k in groups[title]) console.info("  " + k + ": " + groups[title][k]);

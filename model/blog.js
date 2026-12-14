@@ -175,7 +175,7 @@ class Blog {
    */
   changeCategories(user, categories, callback) {
     debug("changeCategories");
-    if (JSON.stringify(categories) === JSON.stringify(this.categories)) return callback();
+    if (util.sameJson(categories, this.categories)) return callback();
     const formError = checkCategoryList(categories, this.categories);
     if (formError) return callback(formError);
     const self = this;
@@ -268,7 +268,7 @@ class Blog {
           // blogSyncMerger.planReplace; found in the WN009 canary run).
           if (value === "" && typeof (self[key]) === "undefined" && !explicitOldKeys.includes(key)) continue;
           if (typeof (value) === "object") {
-            if (JSON.stringify(value) === JSON.stringify(self[key])) continue;
+            if (util.sameJson(value, self[key])) continue;
           }
           self[key] = value;
         }
@@ -2676,7 +2676,7 @@ function translateCategories(cat) {
 
 const pgObject = {};
 
-pgObject.createString = "CREATE TABLE blog (  id bigserial NOT NULL,  data json,  \
+pgObject.createString = "CREATE TABLE blog (  id bigserial NOT NULL,  data jsonb,  \
                   CONSTRAINT blog_pkey PRIMARY KEY (id) ) WITH (  OIDS=FALSE);";
 
 pgObject.indexDefinition = {

@@ -235,7 +235,7 @@ function countLogsForUser(user, callback) {
 }
 
 const pgObject = {};
-pgObject.createString = "CREATE TABLE changes (  id bigserial NOT NULL,  data json,  \
+pgObject.createString = "CREATE TABLE changes (  id bigserial NOT NULL,  data jsonb,  \
                   CONSTRAINT changes_pkey PRIMARY KEY (id) ) WITH (  OIDS=FALSE);";
 pgObject.indexDefinition = {
   changes_table_oid_idx: "CREATE INDEX changes_table_oid_idx ON changes USING btree (((data ->> 'table'::text)), ((data ->> 'oid'::text)))",

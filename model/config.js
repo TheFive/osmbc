@@ -125,7 +125,7 @@ class Config {
         // The Value to be set, is the same then in the object itself
         // so do nothing
         if (value === self[key]) return cbEachOf();
-        if (JSON.stringify(value) === JSON.stringify(self[key])) return cbEachOf();
+        if (util.sameJson(value, self[key])) return cbEachOf();
         if (typeof (self[key]) === "undefined" && value === "") return cbEachOf();
 
 
@@ -292,7 +292,7 @@ function actualiseConfigMap(obj) {
 
 
 const pgObject = {};
-pgObject.createString = "CREATE TABLE config (  id bigserial NOT NULL,  data json,  \
+pgObject.createString = "CREATE TABLE config (  id bigserial NOT NULL,  data jsonb,  \
                   CONSTRAINT config_pkey PRIMARY KEY (id) ) WITH (  OIDS=FALSE);";
 pgObject.indexDefinition = {};
 pgObject.viewDefinition = {};

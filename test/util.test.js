@@ -135,6 +135,22 @@ describe("util", function() {
       should(util.linkify("#WN271_Titel Des Artikels")).equal("#wn271_titel_des_artikels");
     });
   });
+  describe("sameJson", function() {
+    it("[tech] should ignore the key order of objects, also nested (jsonb reorders keys)", function() {
+      should(util.sameJson({ EN: "Mapping", DE: "Kartierung" }, { DE: "Kartierung", EN: "Mapping" })).be.true();
+      should(util.sameJson([{ a: 1, b: { c: 2, d: 3 } }], [{ b: { d: 3, c: 2 }, a: 1 }])).be.true();
+    });
+    it("[tech] should still see a changed value, a changed array order and a changed type", function() {
+      should(util.sameJson({ EN: "Mapping" }, { EN: "Software" })).be.false();
+      should(util.sameJson(["a", "b"], ["b", "a"])).be.false();
+      should(util.sameJson({ n: 1 }, { n: "1" })).be.false();
+    });
+    it("[tech] should treat undefined values like JSON.stringify does", function() {
+      should(util.sameJson({ a: undefined, b: 1 }, { b: 1 })).be.true();
+      should(util.sameJson(undefined, undefined)).be.true();
+      should(util.sameJson(null, undefined)).be.false();
+    });
+  });
   describe("mentions", function() {
     it("should find a mention ignoring case", function() {
       should(util.mentions("hi @thefive, look", "TheFive")).be.true();
