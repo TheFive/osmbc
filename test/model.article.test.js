@@ -232,12 +232,12 @@ describe("model/article", function() {
       await testutil.clearDB();
       article = await articleModule.createNewArticle({ blog: "TEST", markdownDE: "", markdownEN: "text", markdownES: "   " });
     });
-    it("should set empty languages, keep texts and the main language", function (bddone) {
+    it("[ART-07] should set every empty language, keep texts, whatever the user's main language", function (bddone) {
       article.setNoTranslationForEmpty(user, ["DE", "EN", "ES", "FR"], function (err) {
         should.not.exist(err);
         articleModule.findById(article.id, function (err, result) {
           should.not.exist(err);
-          should(result.markdownDE).eql("");
+          should(result.markdownDE).eql("no translation");
           should(result.markdownEN).eql("text");
           should(result.markdownES).eql("no translation");
           should(result.markdownFR).eql("no translation");
@@ -245,7 +245,7 @@ describe("model/article", function() {
         });
       });
     });
-    it("should keep a text written after the page was opened", function (bddone) {
+    it("[ART-07.E5] should keep a text written after the page was opened", function (bddone) {
       article.setAndSave({ OSMUser: "other" }, { version: article.version, markdownFR: "new text" }, function (err) {
         should.not.exist(err);
         articleModule.findById(article.id, function (err, fresh) {
@@ -261,18 +261,28 @@ describe("model/article", function() {
         });
       });
     });
-    it("should answer 400 for an unknown language", function (bddone) {
+    it("[ART-07.E6] should answer 400 for an unknown language", function (bddone) {
       article.setNoTranslationForEmpty(user, ["EN", "XX"], function (err) {
         should(err.status).eql(400);
         should(err.message).eql("Unknown language >XX<");
         bddone();
       });
     });
-    it("should answer 400 when the languages are not a list", function (bddone) {
+    it("[ART-07.E6] should answer 400 when the languages are not a list", function (bddone) {
       article.setNoTranslationForEmpty(user, { EN: true }, function (err) {
         should(err.status).eql(400);
         bddone();
       });
+    });
+    it("[ART-07.E8] should answer 400 and save nothing when no language has a text", async function () {
+      const empty = await articleModule.createNewArticle({ blog: "TEST", markdownDE: " ", markdownEN: "no translation" });
+      const error = await new Promise((resolve) => empty.setNoTranslationForEmpty(user, ["DE", "EN", "ES"], resolve));
+      should(error.status).eql(400);
+      should(error.message).startWith("No language has a text yet.");
+      const result = await articleModule.findById(empty.id);
+      should(result.version).eql(empty.version);
+      should(result.markdownDE).eql(" ");
+      should(result.markdownES).be.undefined();
     });
   });
   describe("setAndSave", function() {

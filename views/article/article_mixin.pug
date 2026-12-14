@@ -173,7 +173,8 @@ mixin noTranslationButton
       if (article["markdown" + lang] || !article.isChangeAllowed("markdown" + lang))
       else
         - open = true;
-    if open
+    //- without any text the article would vanish from every language (ART-07.E8)
+    if open && article.hasWrittenText()
       p.mt-2
         button.btn.btn-secondary#noTranslationButton(type = "button" onclick =" window.setNoTranslation(); ") no translation to rest
 

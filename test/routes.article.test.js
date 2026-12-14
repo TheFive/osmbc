@@ -677,7 +677,7 @@ describe("router/article", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       return client;
     }
-    it("should set the empty shown languages to no translation", async function () {
+    it("[ART-07] should set the empty shown languages to no translation", async function () {
       const client = await loggedInClient();
       const body = await client.post(url, { language: JSON.stringify(["DE", "EN", "ES"]) });
       should(body.status).eql(HttpStatus.OK);
@@ -687,17 +687,37 @@ describe("router/article", function() {
       should(article.markdownES).eql("no translation");
       should(article.markdownPT).be.undefined();
     });
-    it("should answer 400 for a language list that is not JSON", async function () {
+    it("[ART-07.E6] should answer 400 for a language list that is not JSON", async function () {
       const client = await loggedInClient();
       const body = await client.post(url, { language: "DE,EN" });
       should(body.status).eql(HttpStatus.BAD_REQUEST);
       should((await articleModule.findById(2)).version).eql(1);
     });
-    it("should answer 400 for an unknown language", async function () {
+    it("[ART-07.E6] should answer 400 for an unknown language", async function () {
       const client = await loggedInClient();
       const body = await client.post(url, { language: JSON.stringify(["EN", "XX"]) });
       should(body.status).eql(HttpStatus.BAD_REQUEST);
       should((await articleModule.findById(2)).markdownEN).be.undefined();
+    });
+    it("[ART-07.E8] should answer 400 when no language has a text yet", async function () {
+      const empty = await articleModule.createNewArticle({ blog: "BLOG", title: "not written yet", category: "Keine" });
+      const client = await loggedInClient();
+      const body = await client.post(baseLink + "/article/" + empty.id + "/notranslation", { language: JSON.stringify(["DE", "EN"]) });
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+      body.data.should.containEql("No language has a text yet.");
+      should((await articleModule.findById(empty.id)).markdownEN).be.undefined();
+    });
+    it("[ART-07, ART-07.E8] should offer the button only when some language has a text", async function () {
+      const empty = await articleModule.createNewArticle({ blog: "BLOG", title: "not written yet", category: "Keine" });
+      // the page shows the languages used in open issues: an EN text makes
+      // EN shown, so article 2 (only DE written) has an empty language
+      await articleModule.createNewArticle({ blog: "BLOG", title: "english", category: "Keine", markdownEN: "text" });
+      const client = await loggedInClient();
+      const withText = await client.get(baseLink + "/article/2");
+      withText.data.should.containEql('id="noTranslationButton"');
+      const withoutText = await client.get(baseLink + "/article/" + empty.id);
+      should(withoutText.status).eql(HttpStatus.OK);
+      withoutText.data.should.not.containEql('id="noTranslationButton"');
     });
   });
   describe("route POST /:article_id/witholdvalues", function() {

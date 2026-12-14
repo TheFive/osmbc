@@ -92,7 +92,7 @@ Notes on the structure:
 | Markdown | The text format of article texts; live preview below the field. |
 | `^text^` | Superscript, used for footnote marks `^[1]^` in the picture caption. |
 | no translation / `-` | Text value meaning "this article is not published in this language"; counts as done. |
-| no translation to rest | Button: writes "no translation" into all other empty languages (except your main language). |
+| no translation to rest | Button: writes "no translation" into all empty shown languages; shown only once some language has a text. |
 | Category | Section of the issue the article appears in; list stored per issue; description shown under the select. |
 | `-- no category yet --` | Placeholder category; counts as "not written" for review start and close. |
 | `--unpublished--` | Category for articles that must not be published; needs a reason. |
