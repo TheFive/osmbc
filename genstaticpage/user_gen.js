@@ -23,7 +23,8 @@ export function generateUserPage(osmUser, callback) {
 
     const filePath = config.getProfileDir();
     const fileName = path.join(filePath, osmUser + ".html");
-    if (!fs.existsSync(filePath)) fs.mkdirSync(filePath, { recursive: true });
+    // recursive: no error when the directory exists already
+    fs.mkdirSync(filePath, { recursive: true });
 
     // in case of forbidden public profile, remove it
     if (user.publicProfile !== "Yes") {
