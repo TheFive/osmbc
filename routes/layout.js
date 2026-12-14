@@ -10,6 +10,7 @@ import configModule from "../model/config.js";
 import firstDraft from "../model/firstDraft.js";
 
 import { getNavbarBlogs } from "../model/navbarBlogs.js";
+import { inboxLanguages } from "../model/blog.js";
 import { getAvatar as _getAvatar } from "../model/user.js";
 
 import _debug from "debug";
@@ -69,17 +70,15 @@ function navbarDataFor(user, blogs) {
 
   const mentions = new Map();
   let userMentions = 0;
-  let mainLangMentions = 0;
-  let secondLangMentions = 0;
+  let languageMentions = 0;
   const correction = new Set(blogs.correction);
   for (const blog of [...listOfOpenBlog, ...listOfEditBlog, ...listOfReviewBlog, ...blogs.correction, blogs.guest]) {
     const m = correction.has(blog) ? blog.correctionMentionsFor(user) : blog.mentionsFor(user);
     mentions.set(blog.name, m);
     userMentions += calculateUnreadMessages(m.userMention, user.OSMUser);
-    mainLangMentions += calculateUnreadMessages(m.mainLangMention, user.OSMUser);
-    secondLangMentions += calculateUnreadMessages(m.secondLangMention, user.OSMUser);
+    for (const group of m.languageMentions) languageMentions += calculateUnreadMessages(group.articles, user.OSMUser);
   }
-  const empty = { userMention: [], mainLangMention: [], secondLangMention: [] };
+  const empty = { userMention: [], languageMentions: [] };
   return {
     usedLanguages,
     listOfOpenBlog,
@@ -92,8 +91,7 @@ function navbarDataFor(user, blogs) {
     guestSubmissions: (user.access === "full") ? blogs.guestSubmissions : 0,
     tbcOwnArticleNumber: blogs.tbc.mentionsFor(user).tbcOwnArticleNumber,
     userMentions,
-    mainLangMentions,
-    secondLangMentions,
+    languageMentions,
     mentionsOf: (blog) => mentions.get(blog.name) || empty
   };
 }
@@ -167,8 +165,8 @@ function prepareRenderLayout(req, res, next) {
       user: req.user,
       languages: languages,
       userMentions: result.userMentions,
-      mainLangMentions: result.mainLangMentions,
-      secondLangMentions: result.secondLangMentions,
+      languageMentions: result.languageMentions,
+      inboxLanguages: inboxLanguages(req.user),
       mentionsOf: result.mentionsOf,
       tbcOwnArticleNumber: result.tbcOwnArticleNumber,
       listOfOpenBlog: result.listOfOpenBlog,

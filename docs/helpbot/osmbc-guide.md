@@ -142,7 +142,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 
 **Good to know:**
 - On narrow screens OSMBC shows one language at a time. The phone language is stored apart from the desktop pair.
-- The Inbox and the menu badges still use the **desktop** pair.
+- The Inbox and the menu badges still use the **desktop** languages.
 - Desktop only, on purpose: export/download menu, admin page link, **Close Blog**, language flags, the second-language column of the blog views, Translate Blog. Translate and First Draft are buttons at the text field instead of menus.
 - Way out: the phone browser's "desktop site" setting shows the desktop version.
 
@@ -522,14 +522,14 @@ Pencil ("Edit comment") next to **your own** comment → edit → **Update** / *
 ### G-7-INBOX — Work through my Inbox
 **Goal:** "Show me the comments meant for me or my team."
 **Who:** everybody.
-**Steps:** menu **Inbox** → "Inbox Direct Mention:" (`@you`) and "Inbox Indirect Mention:" (your first and second language, `@all`) per blog → envelope marks read → title opens the article. Option "show read messages".
+**Steps:** menu **Inbox** → "Inbox Direct Mention:" (`@you`) and "Inbox Indirect Mention:" (every language of your language list, `@all`) per blog → envelope marks read → title opens the article. Option "show read messages".
 
 **Good to know:**
 - Only articles in **open** and **edit** blogs from the menu list, plus the guest submissions (blog Guest): not closed blogs, not an edit blog where your first language is closed, not Future/TBC/Trash.
-- A **closed** blog with a language reopened for a correction (G-9-REOPEN) shows too: comments mentioning `@you`, and mentions of your first or second language (or `@all`) only while that language is in correction. To reach a language team in a closed issue: reopen their language with a reason, then comment `@XX`.
+- A **closed** blog with a language reopened for a correction (G-9-REOPEN) shows too: comments mentioning `@you`, mentions of one of your languages only while that language is in correction, `@all` only while one of your languages is. To reach a language team in a closed issue: reopen their language with a reason, then comment `@XX`.
 - **Solved threads never show.**
-- It uses your **desktop** language pair, also on the phone.
-- Menu badges: unread direct mentions, unread mentions of your first and second language.
+- It uses all languages of your **desktop** language list (or the active language set), also on the phone. The page names them above "Inbox Indirect Mention:". To see a team's mentions, add its language (G-0-LANGPAIR).
+- Menu badges: unread direct mentions, and one badge for unread mentions of all your languages and `@all`.
 
 ### G-7-VOTE — Vote on an article
 Vote buttons at the top or in "Votes & Tags ..." → click toggles your vote. Which votes exist and what they mean is set by the admins. Votes are never locked. Using a vote to propose unpublishing: team rule, see the wiki.
