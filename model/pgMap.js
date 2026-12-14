@@ -413,6 +413,14 @@ function shouldCreateTable(pgObject, options, analyse) {
 
 // Adds the primary keys analyseIndexes found missing. Fails (and reports
 // it) if the column holds duplicates or NULLs.
+// json -> jsonb for the data column of old tables (see checkTable)
+function convertDataColumns(jsonDataColumn, options, callback) {
+  eachOf(jsonDataColumn, function(sql, name, eachofcb) {
+    if (options.verbose) config.logger.info("Convert to jsonb " + name);
+    db.query(sql, eachofcb);
+  }, callback);
+}
+
 function addPrimaryKeys(missingPrimaryKey, options, callback) {
   eachOf(missingPrimaryKey, function(sql, name, eachofcb) {
     if (options.verbose) config.logger.info("Add Primary Key " + name);
@@ -452,6 +460,10 @@ function createTables(pgObject, options, analyse, callback) {
     function primarykeycreation(cb) {
       if (!options.updateIndex) return cb();
       addPrimaryKeys(analyse.missingPrimaryKey || {}, options, cb);
+    },
+    function datacolumnconversion(cb) {
+      if (!options.updateIndex) return cb();
+      convertDataColumns(analyse.jsonDataColumn || {}, options, cb);
     },
     function indexdrop(cb) {
       const toBeDropped = [];
@@ -547,17 +559,20 @@ function primaryKeyOf(pgObject) {
  * missing indexes.
  * @param {object} pgObject table definition of a model (`module.pg`)
  * @param {Function} callback (err, {foundOK, foundNOK, foundUnnecessary,
- *   expected, tableMissing, missingPrimaryKey}) — `expected` holds the
+ *   expected, tableMissing, missingPrimaryKey, jsonDataColumn}) — `expected` holds the
  *   missing indexes (all of them if `tableMissing`);
  *   every entry maps index name to its definition (database definition for
  *   foundUnnecessary). `missingPrimaryKey` maps the name of a primary key
  *   the table lacks to the statement that adds it (old databases had
- *   tables without one), else it is empty.
+ *   tables without one), else it is empty. `jsonDataColumn` maps
+ *   "<table>.data" to the statement that turns a `json` data column into
+ *   `jsonb` (tables created before 2026-12 by OSMBC itself; production
+ *   has jsonb), else it is empty.
  */
 function analyseIndexes(pgObject, callback) {
   debug("analyseIndexes %s", pgObject.table);
   const normalise = (sql) => sql.replace(/\bpublic\./g, "").replace(/\s+/g, " ").trim();
-  const result = { foundOK: {}, foundNOK: {}, foundUnnecessary: {}, expected: {}, tableMissing: false, missingPrimaryKey: {} };
+  const result = { foundOK: {}, foundNOK: {}, foundUnnecessary: {}, expected: {}, tableMissing: false, missingPrimaryKey: {}, jsonDataColumn: {} };
   for (const k in pgObject.indexDefinition) result.expected[k] = pgObject.indexDefinition[k];
   const sql = "select indexname, indexdef from pg_indexes where tablename = $1 and indexname not in (select conname from pg_constraint)";
   db.query(sql, [pgObject.table], function(err, res) {
@@ -576,23 +591,29 @@ function analyseIndexes(pgObject, callback) {
       if (err) return callback(err);
       result.tableMissing = check.tableMissing;
       result.missingPrimaryKey = check.missingPrimaryKey;
+      result.jsonDataColumn = check.jsonDataColumn;
       return callback(null, result);
     });
   });
 }
 
-// {tableMissing, missingPrimaryKey}: whether the table doesn't exist, and
-// {name: sql} if the existing table has no primary key (else {}). A
-// missing table gets its key from createString.
+// {tableMissing, missingPrimaryKey, jsonDataColumn}: whether the table
+// doesn't exist, {name: sql} if the existing table has no primary key, and
+// {"<table>.data": sql} if its data column is json instead of jsonb (else
+// {} each). A missing table gets its key and column type from createString.
 function checkTable(pgObject, callback) {
   const sql = "select exists (select 1 from pg_class where relname = $1 and relkind = 'r') as table_exists, " +
-    "exists (select 1 from pg_constraint c join pg_class t on t.oid = c.conrelid where t.relname = $1 and c.contype = 'p') as has_key";
+    "exists (select 1 from pg_constraint c join pg_class t on t.oid = c.conrelid where t.relname = $1 and c.contype = 'p') as has_key, " +
+    "(select data_type from information_schema.columns where table_schema = current_schema() and table_name = $1 and column_name = 'data') as data_type";
   db.query(sql, [pgObject.table], function(err, res) {
     if (err) return callback(err);
-    const { table_exists: tableExists, has_key: hasKey } = res.rows[0];
+    const { table_exists: tableExists, has_key: hasKey, data_type: dataType } = res.rows[0];
     const primaryKey = primaryKeyOf(pgObject);
     const missingPrimaryKey = (tableExists && !hasKey && primaryKey) ? { [primaryKey.name]: primaryKey.sql } : {};
-    return callback(null, { tableMissing: !tableExists, missingPrimaryKey });
+    const jsonDataColumn = (dataType === "json")
+      ? { [pgObject.table + ".data"]: `ALTER TABLE "${pgObject.table}" ALTER COLUMN data TYPE jsonb USING data::jsonb` }
+      : {};
+    return callback(null, { tableMissing: !tableExists, missingPrimaryKey, jsonDataColumn });
   });
 }
 

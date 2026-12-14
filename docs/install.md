@@ -127,10 +127,12 @@ sudo -u osmbc NODE_ENV=production node import/createdb.js \
 
 To compare an existing database with the expected indexes and primary
 keys, run `import/createdb.js --verbose` without the create options;
-`--updateIndex` adds missing indexes and primary keys and rebuilds changed
-indexes, indexes OSMBC does not know are kept. Run it after restoring a
-dump from another server (databases created by old versions can lack a
-primary key, e.g. on `usert`) and after an update whose release notes
+`--updateIndex` adds missing indexes and primary keys, rebuilds changed
+indexes and turns a `data` column of type `json` into `jsonb`; indexes
+OSMBC does not know are kept. Run it after restoring a dump from another
+server (databases created by old versions can lack a primary key, e.g. on
+`usert`, or have `json` columns; converting a large `changes` table
+rewrites it and blocks it meanwhile) and after an update whose release notes
 mention a new index (creating an index on a large `changes` table takes a
 few seconds and blocks writes to that table meanwhile).
 

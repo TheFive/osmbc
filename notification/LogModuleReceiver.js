@@ -1,6 +1,7 @@
 import { eachOfSeries, series } from "async";
 import { strict as assert } from "assert";
 import logModule from "../model/logModule.js";
+import util from "../util/util.js";
 
 import _debug from "debug";
 const debug = _debug("OSMBC:notification:LogModuleReceiver");
@@ -73,7 +74,7 @@ class LogModuleReceiver {
       if (typeof (blog[key]) === "undefined" && value === "") return cbEachOf();
 
       if (typeof (value) === "object") {
-        if (JSON.stringify(value) === JSON.stringify(blog[key])) return cbEachOf();
+        if (util.sameJson(value, blog[key])) return cbEachOf();
       }
 
       series([

@@ -30,7 +30,7 @@ const testModule = { table: "TestTable", create: create };
 
 
 const testTableObject = {};
-testTableObject.createString = "CREATE TABLE testtable (  id bigserial NOT NULL , data json,  \
+testTableObject.createString = "CREATE TABLE testtable (  id bigserial NOT NULL , data jsonb,  \
                   CONSTRAINT testtable_pkey PRIMARY KEY (id) ) WITH (  OIDS=FALSE);";
 testTableObject.indexDefinition = {};
 testTableObject.viewDefinition = {};
@@ -61,7 +61,7 @@ describe("model/pgMap", function() {
   });
   describe("analyseIndexes and updateIndex", function() {
     const indexTable = {
-      createString: "CREATE TABLE indextest (id bigserial NOT NULL, data json, CONSTRAINT indextest_pkey PRIMARY KEY (id))",
+      createString: "CREATE TABLE indextest (id bigserial NOT NULL, data jsonb, CONSTRAINT indextest_pkey PRIMARY KEY (id))",
       indexDefinition: {
         indextest_a_idx: "CREATE INDEX indextest_a_idx ON indextest USING btree (((data ->> 'a'::text)))",
         indextest_b_idx: "CREATE INDEX indextest_b_idx ON indextest USING btree (((data ->> 'b'::text)))"
@@ -118,6 +118,31 @@ describe("model/pgMap", function() {
       should(result.missingPrimaryKey).eql({});
       const keys = await query("select c.conname from pg_constraint c join pg_class t on t.oid = c.conrelid where t.relname = 'indextest' and c.contype = 'p'");
       should(keys.rows.map(r => r.conname)).eql(["indextest_pkey"]);
+    });
+    it("[tech] should report no json data column for a table created as jsonb", async function() {
+      should((await analyse()).jsonDataColumn).eql({});
+    });
+    it("[tech] should convert a json data column to jsonb with updateIndex, data and indexes kept", async function() {
+      await query("alter table indextest alter column data type json using data::json");
+      await query("insert into indextest (data) values ('{\"a\": \"x\", \"b\": 1}')");
+      let result = await analyse();
+      should(Object.keys(result.jsonDataColumn)).eql(["indextest.data"]);
+
+      await run({ verbose: true }, result);
+      should(Object.keys((await analyse()).jsonDataColumn)).eql(["indextest.data"]);
+
+      await run({ updateIndex: true }, result);
+      result = await analyse();
+      should(result.jsonDataColumn).eql({});
+      should(Object.keys(result.foundOK).sort()).eql(["indextest_a_idx", "indextest_b_idx"]);
+      const type = await query("select data_type from information_schema.columns where table_name = 'indextest' and column_name = 'data'");
+      should(type.rows[0].data_type).eql("jsonb");
+      const rows = await query("select data->>'a' as a from indextest");
+      should(rows.rows).eql([{ a: "x" }]);
+    });
+    it("[tech] should create every model table with a jsonb data column (production has jsonb)", function() {
+      const tables = [blogModule, articleModule, logModule, userModule, configModule, linkModule].map(m => m.pg);
+      for (const pg of tables) should(pg.createString).match(/\bdata jsonb\b/, pg.table);
     });
     it("should leave a missing primary key alone without updateIndex", async function() {
       await query("alter table indextest drop constraint indextest_pkey");

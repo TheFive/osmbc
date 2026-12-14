@@ -1474,7 +1474,7 @@ function findUserEditFieldsArticles(blog, user, field, callback) {
 const pgObject = {};
 
 pgObject.table = "article";
-pgObject.createString = "CREATE TABLE article (  id bigserial NOT NULL,  data json,  \
+pgObject.createString = "CREATE TABLE article (  id bigserial NOT NULL,  data jsonb,  \
                   CONSTRAINT article_pkey PRIMARY KEY (id) ) WITH (  OIDS=FALSE);";
 pgObject.indexDefinition = {
   article_blog_idx: "CREATE INDEX article_blog_idx ON article USING btree (((data ->> 'blog'::text)))",

@@ -213,6 +213,26 @@ function mentions(comment, name) {
   return new RegExp("@" + escapeRegExp(name) + "(?![\\p{L}\\p{N}_])", "iu").test(comment);
 }
 
+// JSON.stringify with the keys of every object sorted (arrays keep their order)
+function sortedKeysReplacer(key, value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.keys(value).sort().map((k) => [k, value[k]]));
+}
+
+/**
+ * Tells whether two stored values are the same, like comparing their
+ * JSON.stringify output, but without regard to the order of object keys:
+ * jsonb hands back keys in its own order, so a value read from the
+ * database and the same value from a form differ in key order only.
+ * Array order still counts.
+ * @param {*} a first value
+ * @param {*} b second value
+ * @returns {boolean} true if both give the same JSON with sorted keys
+ */
+function sameJson(a, b) {
+  return JSON.stringify(a, sortedKeysReplacer) === JSON.stringify(b, sortedKeysReplacer);
+}
+
 const util = {
   isTrue: isTrue,
   shorten: shorten,
@@ -228,7 +248,8 @@ const util = {
   osmbcLink: osmbcLink,
   replaceTemplateVariables: replaceTemplateVariables,
   escapeRegExp: escapeRegExp,
-  mentions: mentions
+  mentions: mentions,
+  sameJson: sameJson
 };
 
 export default util;
