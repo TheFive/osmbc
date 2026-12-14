@@ -21,6 +21,7 @@ import _debug from "debug";
 const debug = _debug("OSMBC:model:config");
 
 const mediaFolderLocal = config.getValue("media folder", { mustExist: true }).local;
+const imagesPrefix = "/images/";
 
 
 
@@ -44,7 +45,11 @@ function freshupEmoji(json) {
     for (const key in json.emoji) {
       let value = json.emoji[key];
 
-      if (value.substring(0, mediaFolderLocal.length) === mediaFolderLocal) value = `<img src="${value}"></img>`;
+      if (
+        typeof value === "string" &&
+        (value.substring(0, mediaFolderLocal.length) === mediaFolderLocal ||
+          value.substring(0, imagesPrefix.length) === imagesPrefix)
+      ) value = `<img src="${value}"></img>`;
 
       value = sanitize(value, {
         allowedTags: sanitize.defaults.allowedTags.concat(["img"])

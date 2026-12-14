@@ -1944,7 +1944,9 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Preconditions/limits:** each config page shows its help section from
   `docs/admin-config.md`. YAML or text in a monospace field; errors and
   warnings are shown after **OK**. `licenses` is read by no code.
-- **Steps:** admin page → config link → edit → **OK**.
+- **Steps:** admin page → config link → edit → **OK**. In `languageflags`,
+  the "Emoji´s Preview" renders `emoji:` values starting with `/images/` or
+  the local media folder as pictures, not as bare paths (#1197).
 
 ### ADM-03 — Find users in the user lists
 - **Goal:** "Find the account of a new editor."

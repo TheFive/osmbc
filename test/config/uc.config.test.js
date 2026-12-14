@@ -78,6 +78,30 @@ describe("uc/config", function() {
     should(srcs).containEql("https://weeklyosm.eu/wp-content/uploads/2016/01/xx.svg");
   });
 
+  it("[ADM-02] should render /images/ emoji config values as preview images (#1197)", async function() {
+    const lf = await configModule.getConfigObject("languageflags");
+    await lf.setAndSave({ OSMUser: "TheFive" }, {
+      version: lf.version,
+      yaml: "emoji:\n  test_images: /images/language-icons/xx.svg\nshortcut:\n  test_images: \":-)\"\n"
+    });
+    await driver.get(osmbcLink("/config/languageflags"));
+    const images = await driver.findElements(By.css("img"));
+    const srcs = await Promise.all(images.map((img) => img.getAttribute("src")));
+    should(srcs.some((src) => src.endsWith("/images/language-icons/xx.svg"))).be.true();
+  });
+
+  it("[ADM-02] should render languageflags emoji preview without crashing on a null emoji value", async function() {
+    const lf = await configModule.getConfigObject("languageflags");
+    await lf.setAndSave({ OSMUser: "TheFive" }, {
+      version: lf.version,
+      yaml: "emoji:\n  test_null:\nshortcut:\n"
+    });
+    await driver.get(osmbcLink("/config/languageflags"));
+    const source = await driver.getPageSource();
+    should(source).not.containEql("Cannot read properties of null");
+    should(source).containEql("Emoji´s Preview");
+  });
+
   it("should render calendarflags preview without crashing on a null flag value", async function() {
     const cf = await configModule.getConfigObject("calendarflags");
     await cf.setAndSave({ OSMUser: "TheFive" }, {
