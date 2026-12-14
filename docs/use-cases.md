@@ -1184,7 +1184,7 @@ case.
 Screens: `views/blog/blogheader.pug` (progress, status buttons, review
 cards, tabs, export, link card) with `blog_overview.pug`,
 `blog_full.pug`, `blog_review.pug`; client script and status buttons in
-`blog_mixin.pug`; `blog_edit.pug` for "[Edit Blog Detail]". Routes
+`blog_mixin.pug`; `blog_edit.pug` for "[Manage WNxxx]". Routes
 `routes/blog.js` (all `full` only). Model `model/blog.js`.
 
 ### BLOG-01 — Open the current issue and see how far my language is
@@ -1203,7 +1203,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   XX", "Close XX" …), status button (BLOG-05/09), review card (BLOG-06),
   the yellow box "Auto Close could not close …" if due (AUTO-04), tabs,
   link card (LINK-01). At the bottom: **[changes]**, **[Statistic]**,
-  **[Edit Blog Detail]**.
+  **[Manage WNxxx]**.
 - **Mobile:** only the mobile language (progress, button, review card);
   the second language is desktop only.
 
@@ -1337,7 +1337,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
     this language — title/category/blog for everyone (R-LOCK); new or
     moved articles get `no translation` in it.
 - **Steps:** blog header → **Close WNxxx(XX)** → confirm "Close WNxxx
-  (XX)?" → reload, status "Close XX". Also in [Edit Blog Detail]
+  (XX)?" → reload, status "Close XX". Also in [Manage WNxxx]
   (BLOG-12). Can happen automatically (Auto Close, AUTO-04).
 - **Screens and controls:** `blogReviewButtons` `#closebutton`,
   `#didexport`, `#closeblocked`.
@@ -1389,7 +1389,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
     `copyLanguageFromAnother` names a source for this language. Fills
     only **empty** texts; refused if the target is closed/exported or the
     blog closed. No confirmation.
-- **Steps:** **[Edit Blog Detail]** → table (Language, Status, Review
+- **Steps:** **[Manage WNxxx]** → table (Language, Status, Review
   Start by, Review Start Time, Review, Download, Action, Special) →
   button. "Action" holds the normal status buttons (BLOG-05/09).
 - **Screens and controls:** `blog_edit.pug` view mode.
@@ -1404,9 +1404,11 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   `trash`. Categories as YAML (order = heading order). Team (XX)
   overrides the automatic team line. Setting status `closed` locks the
   whole blog (R-LOCK); setting it back to `edit` undoes Auto Blog Close.
-- **Steps:** [Edit Blog Detail] → **Edit** → Name, Period (two text
-  fields), Status, Categories, Team (XX) → **OK** / **Cancel**. **List of
-  all articles** opens the article list of the blog.
+- **Steps:** [Manage WNxxx] → **Edit** → Name, Period (two text
+  fields), Status, Categories, Team (XX) → **OK** / **Cancel**. **View WNxxx**
+  (next to **Edit**) opens the blog page (BLOG-01), e.g. after a reopen
+  for a correction (BLOG-12); the button "List of all articles" is gone
+  (2026-12-14).
 
 ### BLOG-14 — Look at the blog statistics
 - **Goal:** "Who worked on this issue?"
@@ -1822,7 +1824,7 @@ log: `autoclose`, `autotranslate`, `autoreview-start`,
   every article is written (text or `no translation`; `-- no category yet
   --` counts as not written; machine translations count as written unless
   `acceptAutoTranslated: false`); it rechecks hourly until Auto Close.
-- **Steps:** [Edit Blog Detail] → **Delete Review** (BLOG-12); empty the
+- **Steps:** [Manage WNxxx] → **Delete Review** (BLOG-12); empty the
   article you are still working on, else the next check starts it again.
 
 ### AUTO-04 — React to "Auto Close could not close …" (new)
@@ -1845,8 +1847,8 @@ log: `autoclose`, `autotranslate`, `autoreview-start`,
   `keepOpenBlogs` (default 2) newer blogs are in edit and every active
   language is closed or idle for `idleDays` (default 14).
 - **Frequency:** rare.
-- **Steps:** language: [Edit Blog Detail] → **Reopen**; blog: [Edit Blog
-  Detail] → **Edit** → Status `edit` → **OK** (BLOG-13).
+- **Steps:** language: [Manage WNxxx] → **Reopen**; blog: [Manage
+  WNxxx] → **Edit** → Status `edit` → **OK** (BLOG-13).
 
 ---
 

@@ -21,6 +21,12 @@ class BlogDetailPage extends StandardPage {
     await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("edit")));
   }
 
+  // "View WNxxx": back to the blog page
+  async clickViewBlog() {
+    await this.assertPage();
+    await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("viewBlog")));
+  }
+
   // a status button (startEdit, closeBlog, reopenBlog, ...); answers the
   // confirmation if the button asks, reopenBlog needs options.reason
   async clickStatusAction(blog, action, options = {}) {

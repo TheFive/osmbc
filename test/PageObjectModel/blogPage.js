@@ -429,7 +429,7 @@ class BlogPage extends StandardPage {
 
   async clickEditView() {
     await this.assertPage();
-    const editView = await this._driver.findElement(By.xpath(`//a[text()="[Edit Blog Detail]"]`));
+    const editView = await this._driver.findElement(By.id("editBlogDetail"));
     await this._waitForBootstrapOverlaysToDisappear();
     await this._clickAndWaitForNavigation(editView, true);
   }

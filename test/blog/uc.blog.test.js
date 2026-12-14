@@ -245,6 +245,11 @@ describe("uc/blog", function() {
       should(notice).containEql("Link in the first article is wrong");
       should(await detail.getCorrectionNotice("EN")).eql("");
 
+      // the next step is the article: "View WN259" leads to the blog page
+      await detail.clickViewBlog();
+      await app.getBlogPage().assertPage();
+      should(await driver.getCurrentUrl()).endWith("/blog/WN259");
+
       await app.openMainPage();
       should(await app.getMainPage().getCorrectionBadges()).eql(["DE reopened for a correction"]);
       await testutil.safeQuit(driver);

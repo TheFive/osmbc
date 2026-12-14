@@ -184,7 +184,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 **Goal:** "How far is my language this week?"
 **Who:** full users.
 **Steps:** blog entry in the menu bar, or a blog in the start page table, or add `/blog/current` to the OSMBC address (always the edit blog).
-The blog page shows: unsolved comments "N(*)", a progress bar (written / machine translated / not written / no translation), the status ("Review XX", "Close XX"), the status button, the review card, tabs **Overview** / **Full** / **Review**, **Links to check**, and at the bottom **[changes]**, **[Statistic]**, **[Edit Blog Detail]**.
+The blog page shows: unsolved comments "N(*)", a progress bar (written / machine translated / not written / no translation), the status ("Review XX", "Close XX"), the status button, the review card, tabs **Overview** / **Full** / **Review**, **Links to check**, and at the bottom **[changes]**, **[Statistic]**, **[Manage WNxxx]**.
 
 **Good to know:**
 - The menu bar shows only two blogs, and hides an edit blog where **your first language** is closed.
@@ -563,7 +563,7 @@ Article page → table **History** at the bottom (user, what, inserted/removed t
 ### G-8-UNDOAUTOREVIEW — Undo an automatic review start
 **Goal:** "The review started, but we are not done."
 **Who:** full users.
-**Steps:** **[Edit Blog Detail]** → your language row → **Delete Review** → confirm.
+**Steps:** **[Manage WNxxx]** → your language row → **Delete Review** → confirm.
 
 **Good to know:** Auto Review Start starts a language once every article is written (text or `no translation`; machine texts count; `-- no category yet --` does not). It checks again until the end of its window (G-1-AUTO), so **empty the article you still work on**, else it starts again. Or ask the admins to switch it off for your language.
 
@@ -647,14 +647,14 @@ The message does not name the articles.
 ### G-9-UNDOAUTO — Undo an automatic close
 **Goal:** "Our language / the whole blog was closed, but we need a change."
 **Who:** full users.
-**Steps:** language: **[Edit Blog Detail]** → **Reopen**. Whole blog: **[Edit Blog Detail]** → type the reason into **Reason for reopening** → **Reopen blog**. The reason is shown under the status until the blog is closed again.
+**Steps:** language: **[Manage WNxxx]** → **Reopen**. Whole blog: **[Manage WNxxx]** → type the reason into **Reason for reopening** → **Reopen blog**. The reason is shown under the status until the blog is closed again.
 
 **Good to know:** Auto Blog Close closes a blog once enough newer blogs are in edit (default 2) and every active language is closed or untouched (default 14 days). Nobody is told.
 
 ### G-9-REOPEN — Reopen, delete reviews, copy texts
 **Goal:** "We closed too early" / "start the review again" / "fill BR from PT".
 **Who:** full users.
-**Steps:** blog page → **[Edit Blog Detail]** → language table → column "Special":
+**Steps:** blog page → **[Manage WNxxx]** → language table → column "Special":
 - **Reopen** (language closed): type the reason into **Reason for the correction** first (required), no confirmation. Starts a **correction**: the blog page shows who reopened it and why (**Add reason** adds another problem), the start page and blog list show a wrench, Auto Close leaves it alone, and the blog can't be closed meanwhile. Resets the export state; a review that was only started is dropped, real review comments stay. **Close correction (XX)** lists the reasons and closes it again; all corrections stay listed under "Corrections" in the blog details.
 - **Delete Review** (not closed, review exists): removes all review entries after a confirmation. Auto Review Start may start it again.
 - **Copy From XX** or **Set empty articles to no translation** (not closed, no review yet, only where the admins set a source language): fills only **empty** texts, no confirmation.
@@ -848,7 +848,7 @@ Page → **More** → **Move / rename** or **Delete** → confirm. Links to the 
 ## 13. Occasional and admin tasks
 
 ### G-13-BLOGDETAIL — Edit the blog details
-**[Edit Blog Detail]** shows the status with one button per possible step: **Start edit** (open → edit), **Back to collecting** (edit → open), **Close blog** (edit → closed), **Reopen blog** (closed → edit, needs a reason), **Move to trash**, **Restore from trash** (back to the status before). Close, back to collecting and trash ask first. The categories show as a table (order = heading order). **Edit** → Name, period, **Team (XX)** (overrides the automatic team line) → **OK**. Categories rarely change: open **Change categories (advanced, rarely needed)** below the table and edit the YAML. A category used by articles of the blog can't be removed or renamed (EN is the name the articles store); `-- no category yet --` and `--unpublished--` stay. Closing locks everything; **Reopen blog** undoes it. **List of all articles** opens the blog's article list.
+**[Manage WNxxx]** shows the status with one button per possible step: **Start edit** (open → edit), **Back to collecting** (edit → open), **Close blog** (edit → closed), **Reopen blog** (closed → edit, needs a reason), **Move to trash**, **Restore from trash** (back to the status before). Close, back to collecting and trash ask first. The categories show as a table (order = heading order). **Edit** → Name, period, **Team (XX)** (overrides the automatic team line) → **OK**. Categories rarely change: open **Change categories (advanced, rarely needed)** below the table and edit the YAML. A category used by articles of the blog can't be removed or renamed (EN is the name the articles store); `-- no category yet --` and `--unpublished--` stay. Closing locks everything; **Reopen blog** undoes it. **View WNxxx** (next to **Edit**) goes back to the blog page, e.g. after reopening a language to correct an article.
 
 ### G-13-STAT — Blog statistics
 **[Statistic]** → counts per user and field; a number opens those articles. A user appears for a language only with enough activity (3 collection changes, 2 text changes or 1 review).
@@ -894,13 +894,13 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **Review comment**: a reviewer's note on a language; counts as one review.
 - **Did Export (XX)**: marks a language exported (for languages reviewed outside OSMBC); locks its texts.
 - **Close (language)**: marks a language finished; locks its texts and, for articles with text in it, title/category/blog.
-- **Close blog**: closes the whole issue (blog list or Edit Blog Detail), after a confirmation.
-- **Reopen blog**: undoes a blog close, with a reason (Edit Blog Detail).
-- **Reopen**: undoes a language close for a correction, with a reason (Edit Blog Detail).
+- **Close blog**: closes the whole issue (blog list or Manage WNxxx), after a confirmation.
+- **Reopen blog**: undoes a blog close, with a reason (Manage WNxxx).
+- **Reopen**: undoes a language close for a correction, with a reason (Manage WNxxx).
 - **Correction** (wrench): a language reopened after it was closed; closed again with **Close correction (XX)**.
 - **Delete Review**: removes all review entries of a language.
 - **Copy From XX**: fills empty texts of a language from another language, where the admins set it up.
-- **Edit Blog Detail**: link at the bottom of the blog page: language table and blog settings.
+- **Manage WNxxx**: link at the bottom of the blog page: language table and blog settings.
 - **TBC**: "to be collected": holding area for links sent in from outside, to be sorted into an issue.
 - **Future**: holding area for articles for a later issue; shown as "Future Articles" in blog views.
 - **Guest** (blog): guest submissions waiting for an editor's Accept or Deny (G-11-REVIEW).
