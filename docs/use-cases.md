@@ -709,10 +709,13 @@ case.
   show it as missing."
 - **Role:** full.
 - **Frequency:** per issue, several.
-- **Preconditions/limits:** the button sends all **active** languages; the
+- **Preconditions/limits:** at least one language has a text (not empty,
+  not only spaces, not `no translation`): write the text of the language
+  the article is for first. The button sends all **active** languages; the
   server sets `no translation` in each of them that is empty (only spaces
-  counts as empty), except the language stored as `mainLang` in the user
-  record. Alternative per language: type `-` or `no translation` and Save.
+  counts as empty), whoever clicks — the user's own language is not
+  skipped (until 2026-12 the language stored as `mainLang` was).
+  Alternative per language: type `-` or `no translation` and Save.
 - **Steps:** below the language legend → **no translation to rest** →
   page reloads.
 - **Refused / exceptions:**
@@ -722,11 +725,9 @@ case.
   - `ART-07.E2` — **When:** something on the page is unsaved. **Result:**
     the button is invisible, no hint why (save first). **Decided in:**
     client `showFormState`.
-  - `ART-07.E3` — **When:** the user record has no `mainLang` (users whose
-    languages are stored only as a list). **Result:** the user's own
-    language is set to `no translation` too, if empty. **Decided in:**
-    model `setNoTranslationForEmpty` (reads `user.mainLang`, not
-    `getMainLang()`). Seen in the code, not covered by a test.
+  - `ART-07.E3` — dropped 2026-12-14 (was: own language set too when the
+    user record has no `mainLang`; the main-language exception is gone,
+    see ART-07.E8). Number not to be reused.
   - `ART-07.E4` — **When:** an active language is empty **and** locked
     (e.g. a closed blog with a correction in another language). **Result:**
     409 R-LOCK.10 for that language, nothing saved. **Decided in:** model
@@ -741,6 +742,13 @@ case.
     `postArticleNoTranslation`, model `checkLanguageList`.
   - `ART-07.E7` — **When:** a guest. **Result:** no button; 403
     (R-GUEST.4).
+  - `ART-07.E8` — **When:** no language has a text yet. **Result:** no
+    button; a hand-made request gets 400 "No language has a text yet.
+    Write the text of the language the article is for first.", nothing
+    saved. Else the article would count as written in every language and
+    vanish from the issue unnoticed. **Decided in:** model
+    `hasWrittenText` / `setNoTranslationForEmpty`, view
+    `noTranslationButton`.
 - **Screens and controls:** `+noTranslationButton`, `#noTranslationForm`
   → `POST /article/:id/notranslation`.
 

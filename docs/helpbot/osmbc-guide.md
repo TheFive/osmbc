@@ -99,7 +99,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 **Who:** everybody (guests see only OSMUser, EMail, Language).
 **Steps:** avatar in the menu bar (phone: in the side panel, with your name) → change fields → **Save**.
 - **Author for Blog**: the name printed in the issue's author list. Markdown links are allowed; `anonymous` hides you.
-- **Language**: your main language. Not the same as the language pair in the menu bar (G-0-LANGPAIR). It is used for collect drafts and skipped by **no translation to rest**.
+- **Language**: your main language. Not the same as the language pair in the menu bar (G-0-LANGPAIR). It is used for collect drafts.
 - **Mattermost User**: your Mattermost name, exactly. Needed for Mattermost direct messages.
 - **Translation Services Used (One to One)** / **(One to Many)**: see G-5-TRANSLATE.
 - **Num Languages**: languages on the article page (2–4).
@@ -427,12 +427,13 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 ### G-4-NOTRANSLATION — Article only for some languages
 **Goal:** "The other languages should not show it as missing."
 **Who:** full users.
-**Steps:** below the language legend → **no translation to rest** → page reloads. Or per language: type `-` or `no translation` → **Save**.
+**Steps:** first write and save the text of the language the article is for → below the language legend → **no translation to rest** → page reloads. Or per language: type `-` or `no translation` → **Save**.
 
 **Good to know:**
 - `no translation` counts as done for review start and close.
 - The button **disappears as soon as anything is unsaved**. Save first.
-- It skips your own main language (profile **Language**). It may skip a different language if that old setting is stale; then set that one by hand.
+- It sets **every** shown empty language, your own included. Languages with a text stay as they are.
+- The button appears only once some language has a text. Without one the article would count as done everywhere and silently miss the issue.
 - Each team decides what is relevant for its community. Team rules: see the wiki.
 
 ---
@@ -703,7 +704,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-13 — Why is there no First Draft, or why did it fail (red ✗)?** Missing: you are not enabled (admins), the text is not empty or locked, or the link is not in the **saved** collection. Failed: the page can't be read, or the AI service failed; the reason is in the tooltip and may be raw text. Fix: you (save the link, other link); an admin (enable, key, credit). Config / technical.
 
-**W-14 — Why is "no translation to rest" missing, or why did one language stay empty?** The button hides while anything is unsaved, and when no unlocked language is empty. It skips your main language (and may skip another if your old setting is stale). Fix: you (save first; set that language by hand). Domain.
+**W-14 — Why is "no translation to rest" missing?** The button hides while anything is unsaved, when no unlocked language is empty, and when no language has a text yet. Fix: you (write and save the text of your language first). Domain.
 
 **W-15 — Why does nothing happen when I click Add Comment, a vote or the envelope?** Empty comment, or the request failed (login expired, too many requests). OSMBC shows no error. Fix: you (reload, retry). Technical.
 
@@ -913,7 +914,7 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **Markdown**: text format of article texts; live preview below the field.
 - **`^text^`**: superscript, e.g. footnote marks `^[1]^`.
 - **no translation / `-`**: "this article is not published in this language"; counts as done.
-- **no translation to rest**: button: sets all other empty languages to `no translation` (not your main language).
+- **no translation to rest**: button: sets all empty shown languages to `no translation`; only once some language has a text.
 - **Category**: section of the issue; list stored per blog; description shown under the select.
 - **`-- no category yet --`**: placeholder category; counts as not written.
 - **`--unpublished--`**: category for articles that must not be published; needs a reason.

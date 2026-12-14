@@ -1121,21 +1121,37 @@ class Article {
   }
 
   /**
+   * True when at least one configured language has a real text: not empty,
+   * not only spaces, not "no translation". Without one, "no translation to
+   * rest" would remove the article from every language.
+   * @returns {boolean} whether some language is written
+   */
+  hasWrittenText() {
+    return language.getLid().some((lang) => {
+      const text = this["markdown" + lang];
+      return typeof text === "string" && text.trim() !== "" && text !== "no translation";
+    });
+  }
+
+  /**
    * The button "no translation to rest": every given language without text
-   * gets "no translation". Languages with text and the main language of the
-   * user stay as they are (a text of only spaces counts as empty).
+   * gets "no translation"; languages with text stay as they are (a text of
+   * only spaces counts as empty). Who clicks doesn't matter.
    * @param {object} user who clicked
    * @param {string[]} languages the languages shown to the user, e.g. ["DE", "EN"]
    * @param {function(Error=)} callback error with status 400 for a
-   *   language list that is not an array or holds an unknown language
+   *   language list that is not an array or holds an unknown language, or
+   *   when no language has a text yet (hasWrittenText)
    */
   setNoTranslationForEmpty(user, languages, callback) {
     debug("Article::setNoTranslationForEmpty");
     const inputError = checkLanguageList(languages);
     if (inputError) return callback(inputError);
+    if (!this.hasWrittenText()) {
+      return callback(httpError(BAD_REQUEST, "No language has a text yet. Write the text of the language the article is for first."));
+    }
     const change = { old: {} };
     for (const lang of languages) {
-      if (lang === user.mainLang) continue;
       if (this["markdown" + lang] && this["markdown" + lang].trim() !== "") continue;
       change.old["markdown" + lang] = this["markdown" + lang] ?? "";
       change["markdown" + lang] = "no translation";
