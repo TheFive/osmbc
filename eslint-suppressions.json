@@ -233,11 +233,6 @@
       "count": 1
     }
   },
-  "routes/help.js": {
-    "jsdoc/require-jsdoc": {
-      "count": 1
-    }
-  },
   "routes/index.js": {
     "complexity": {
       "count": 1

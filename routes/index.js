@@ -278,7 +278,7 @@ function createBlog(req, res) {
 function renderChangelog(req, res, next) {
   debug("renderChangelog");
   assert(res.rendervar.layout);
-  const text = help.getText("CHANGELOG.md");
+  const text = help.getChangelog();
   req.user.lastChangeLogView = res.rendervar.layout.osmbc_version;
   req.user.save(function(err) {
     if (err) return next(err);

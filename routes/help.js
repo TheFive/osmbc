@@ -8,34 +8,15 @@ import mdUtil from "../util/md_util.js";
 const debug = _debug("OSMBC:routes:help");
 
 
-let token = null;
-
-const htmlroot = config.htmlRoot();
-
-function initToken() {
-  debug("initToken");
-  if (token) return;
-  token = {
-    "##osmbcroot##": htmlroot
-  };
-}
-
-
-function generateHelpText(filename) {
-  debug("generateHelpText");
-  initToken();
+/**
+ * The release notes (CHANGELOG.md in the program folder) as HTML, for
+ * the changelog page shown after an update.
+ * @returns {string} HTML
+ */
+function generateChangelog() {
+  debug("generateChangelog");
   const markdown = mdUtil.osmbcMarkdown();
-
-  let helpdir = "help";
-  if (filename === "CHANGELOG.md") helpdir = "";
-  let result = fs.readFileSync(path.resolve(config.getDirName(), helpdir, filename), "UTF8");
-  for (const t in token) {
-    while (result.indexOf(t) >= 0) {
-      result = result.replace(t, token[t]);
-    }
-  }
-  result = markdown.render(result);
-  return result;
+  return markdown.render(fs.readFileSync(path.resolve(config.getDirName(), "CHANGELOG.md"), "UTF8"));
 }
 
 
@@ -83,7 +64,7 @@ function generateDocSection(filename, name) {
 }
 
 const help = {
-  getText: generateHelpText,
+  getChangelog: generateChangelog,
   getDocText: generateDocText,
   getDocSection: generateDocSection
 };
