@@ -1741,10 +1741,14 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
     Submissions** and **Changed Collections** (`all` / `only by editors` /
     `only by guests` / `off`), **Text Changes by Guests** (on/off).
   - Comments: **Mail All Comments** (every new or changed comment), **Mail
-    defined comments** (comments mentioning one of the chosen languages or
+    for mentions** (comments mentioning one of the chosen languages or
     your own name — tick your name, else you miss personal mentions),
     **Thread Mentioning** (also threads where you, or people in your list,
-    wrote before; works through the names in "Mail for mentions").
+    wrote before; works through the names in "Mail for mentions"). An
+    edited comment is checked by the same rules as a new one.
+  - Every notification mail ends with the setting that caused it (with the
+    matching mention, e.g. `@DE`) and a link to the own profile to change
+    it; guests are told to delete their e-mail address there.
   - **Mail Change in Review Status**: review start/comments/close of the
     chosen languages.
   - Language channels in Mattermost are set by admins (ADM-02
@@ -2036,9 +2040,6 @@ R-MOBILE. Remaining hints for the UX review (not verdicts):
   everyone; the model does not check who changes `access`. A guest
   posting to their own profile might be able to set `access=full`.
   Needs a test before anyone relies on it.
-- **Mail on comment edit** checks only the edited comment for "Mail
-  defined comments", not the thread ("Thread Mentioning" is built but not
-  used) — known open question.
 - **`Article.copyToBlog`** and **`/usert/createApiKey`** have no UI entry;
   **tags** (`setTag`) have routes but no UI.
 - **"no translation to rest"** skips `user.mainLang`, a field that may be

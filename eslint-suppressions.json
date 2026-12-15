@@ -138,7 +138,7 @@
   },
   "notification/UserConfigFilter.js": {
     "jsdoc/require-jsdoc": {
-      "count": 6
+      "count": 4
     }
   },
   "notification/exportLogWriter.js": {

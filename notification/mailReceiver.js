@@ -20,6 +20,7 @@ import "winston-daily-rotate-file";
 
 
 import UserConfigFilter from "../notification/UserConfigFilter.js";
+import { mailFooterHtml, commentMailReason, articleMailReason, languageStatusMailReason, blogStatusMailReason } from "../notification/mailReason.js";
 import { classifyArticleChange, userNotifyVia } from "../notification/articleChangeFilter.js";
 import { createMattermostUserReceiver } from "../notification/mattermostUserReceiver.js";
 import { suppressMigrationNotifications } from "../notification/migrationFilter.js";
@@ -133,7 +134,6 @@ class MailReceiver {
 
   sendWelcomeMail(inviter, callback) {
     debug("MailReceiver::sendWelcomeMail");
-
     const self = this;
     const data = { user: this.user, inviter: inviter, layout: layout };
 
@@ -155,10 +155,34 @@ class MailReceiver {
     }).catch(callback);
   }
 
+  /**
+   * Renders a notification mail, adds the footer naming the setting that
+   * caused it (how to stop such mails) and sends it to the user.
+   * @param {string} templateDir directory of the pug template
+   * @param {string} templateName file name of the pug template
+   * @param {object} data template data
+   * @param {{subject: string, reason: (object|null)}} mail subject without the
+   *   app name; reason from a mailReason function, null = no footer
+   * @param {function(Error=)} callback called when sent and logged
+   */
+  _renderAndSend(templateDir, templateName, data, mail, callback) {
+    const self = this;
+    renderPugTemplate(templateDir, templateName, data).then(function mailRender(result) {
+      const html = result + mailFooterHtml(mail.reason, layout.url + layout.htmlroot + "/usert/self");
+      const mailOptions = {
+        from: config.getValue("EmailSender"),
+        to: self.user.email,
+        subject: mail.subject,
+        text: convert(html, { tables: ["#valuetable"] }),
+        html: html
+      };
+      sendMailWithLog(self.user, mailOptions, callback);
+    }).catch(callback);
+  }
+
   sendReviewStatus(user, blog, lang, status, callback) {
     debug("MailReceiver::sendReviewStatus");
     if (this.invalidMail) return callback();
-    const self = this;
 
 
     let subject = blog.name + "(" + lang + ") has been reviewed by user " + user.OSMUser;
@@ -172,22 +196,7 @@ class MailReceiver {
 
     const data = { user: user, blog: blog, status: status, lang: lang, layout: layout };
 
-    renderPugTemplate(infoMailReviewtemplateDir, "infomailReview html.pug", data).then(function infomailRenderBlog(result) {
-      debug("infomailRenderInfo");
-
-      const text = convert(result, { tables: ["#valuetable"] });
-
-      const mailOptions = {
-        from: config.getValue("EmailSender"), // sender address
-        to: self.user.email, // list of receivers
-        subject: subject, // Subject line
-        text: text,
-        html: result
-      };
-
-      // send mail with defined transport object
-      sendMailWithLog(self.user, mailOptions, callback);
-    }).catch(callback);
+    this._renderAndSend(infoMailReviewtemplateDir, "infomailReview html.pug", data, { subject: subject, reason: languageStatusMailReason(this.user, lang) }, callback);
   }
 
   /**
@@ -206,7 +215,6 @@ class MailReceiver {
   sendCloseStatus(user, blog, lang, status, callback) {
     debug("MailReceiver::sendCloseStatus");
     if (this.invalidMail) return callback();
-    const self = this;
 
 
     let subject = blog.name + "(" + lang + ") has been closed by user " + user.OSMUser;
@@ -216,22 +224,7 @@ class MailReceiver {
 
     const data = { user: user, blog: blog, status: status, lang: lang, layout: layout };
 
-    renderPugTemplate(infoMailClosetemplateDir, "infomailClose html.pug", data).then(function infomailRenderClose(result) {
-      debug("infomailRenderClose");
-
-      const text = convert(result, { tables: ["#valuetable"] });
-
-      const mailOptions = {
-        from: config.getValue("EmailSender"), // sender address
-        to: self.user.email, // list of receivers
-        subject: subject, // Subject line
-        text: text,
-        html: result
-      };
-
-      // send mail with defined transport object
-      sendMailWithLog(self.user, mailOptions, callback);
-    }).catch(callback);
+    this._renderAndSend(infoMailClosetemplateDir, "infomailClose html.pug", data, { subject: subject, reason: languageStatusMailReason(this.user, lang) }, callback);
   }
 
   updateArticle(user, article, change, callback) {
@@ -240,7 +233,6 @@ class MailReceiver {
     assert(typeof (change) === "object");
 
 
-    const self = this;
     const newArticle = articleModule.create();
     let k;
     for (k in article) {
@@ -272,21 +264,7 @@ class MailReceiver {
 
     const data = { user: this.user, changeby: user, article: article, newArticle: newArticle, layout: layout, logblog: logblog };
 
-    renderPugTemplate(infoMailtemplateDir, "infomail html.pug", data).then(function infomailRender(result) {
-      debug("infomailRender");
-      const text = convert(result, { tables: ["#valuetable"] });
-
-      const mailOptions = {
-        from: config.getValue("EmailSender"), // sender address
-        to: self.user.email, // list of receivers
-        subject: subject, // Subject line
-        text: text,
-        html: result
-      };
-
-      // send mail with defined transport object
-      sendMailWithLog(self.user, mailOptions, callback);
-    }).catch(callback);
+    this._renderAndSend(infoMailtemplateDir, "infomail html.pug", data, { subject: subject, reason: articleMailReason(this.user, kind) }, callback);
   }
 
   addComment(user, article, text, callback) {
@@ -295,7 +273,6 @@ class MailReceiver {
     assert(typeof (text) === "string");
 
 
-    const self = this;
     const newArticle = articleModule.create();
     let k;
     for (k in article) {
@@ -308,30 +285,15 @@ class MailReceiver {
 
     const data = { user: this.user, changeby: user, article: article, newArticle: newArticle, layout: layout, logblog: logblog, addedComment: text };
 
-    renderPugTemplate(infoMailtemplateDir, "infomail html.pug", data).then(function infomailRender(result) {
-      debug("infomailRender");
-      const text = convert(result, { tables: ["#valuetable"] });
-
-      const mailOptions = {
-        from: config.getValue("EmailSender"), // sender address
-        to: self.user.email, // list of receivers
-        subject: subject, // Subject line
-        text: text,
-        html: result
-      };
-
-      // send mail with defined transport object
-      sendMailWithLog(self.user, mailOptions, callback);
-    }).catch(callback);
+    this._renderAndSend(infoMailtemplateDir, "infomail html.pug", data, { subject: subject, reason: commentMailReason(this.user, article, text) }, callback);
   }
 
   editComment(user, article, index, text, callback) {
-    debug("MailReceiver::addComment");
+    debug("MailReceiver::editComment");
     if (this.invalidMail) return callback();
     assert(typeof (text) === "string");
 
 
-    const self = this;
     const newArticle = articleModule.create();
     const oldArticle = articleModule.create();
     let k;
@@ -346,28 +308,13 @@ class MailReceiver {
 
     const data = { user: this.user, changeby: user, article: oldArticle, newArticle: newArticle, layout: layout, logblog: logblog, editedComment: text };
 
-    renderPugTemplate(infoMailtemplateDir, "infomail html.pug", data).then(function infomailRender(result) {
-      debug("infomailRender");
-      const text = convert(result, { tables: ["#valuetable"] });
-
-      const mailOptions = {
-        from: config.getValue("EmailSender"), // sender address
-        to: self.user.email, // list of receivers
-        subject: subject, // Subject line
-        text: text,
-        html: result
-      };
-
-      // send mail with defined transport object
-      sendMailWithLog(self.user, mailOptions, callback);
-    }).catch(callback);
+    this._renderAndSend(infoMailtemplateDir, "infomail html.pug", data, { subject: subject, reason: commentMailReason(this.user, article, text) }, callback);
   }
 
   updateBlog(user, blog, change, callback) {
     debug("MailReceiver::updateBlog");
     if (this.invalidMail) return callback();
 
-    const self = this;
     const newBlog = blogModule.create();
     let k;
     for (k in blog) {
@@ -392,21 +339,7 @@ class MailReceiver {
 
     const data = { user: this.user, changeby: user, blog: blog, newBlog: newBlog, layout: layout, blogName: blogName };
 
-    renderPugTemplate(infoMailBlogtemplateDir, "infomailBlog html.pug", data).then(function infomailRenderBlog(result) {
-      debug("infomailRenderBlog");
-      const text = convert(result, { tables: ["#valuetable"] });
-
-      const mailOptions = {
-        from: config.getValue("EmailSender"), // sender address
-        to: self.user.email, // list of receivers
-        subject: subject, // Subject line
-        text: text,
-        html: result
-      };
-
-      // send mail with defined transport object
-      sendMailWithLog(self.user, mailOptions, callback);
-    }).catch(callback);
+    this._renderAndSend(infoMailBlogtemplateDir, "infomailBlog html.pug", data, { subject: subject, reason: blogStatusMailReason(this.user) }, callback);
   }
 }
 
