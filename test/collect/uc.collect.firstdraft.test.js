@@ -48,8 +48,8 @@ describe("uc/collect with First Draft", function() {
     firstDraft.fortestonly.setClient({ beta: { messages: { create: create } } });
     testutil.startServerSync();
     await testutil.clearDB();
-    await userModule.createNewUser({ OSMUser: "TestUser", access: "full", mainLang: "DE", secondLang: "EN", email: "t@b.c" });
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "TestUser", access: "full", langArray: ["DE", "EN"], email: "t@b.c" });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c" });
     await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN1", status: "open" });
   });
   afterEach(async function() {

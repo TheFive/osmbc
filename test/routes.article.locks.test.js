@@ -30,7 +30,7 @@ describe("router/article locks on the page", function() {
         { name: "WN2", status: "edit" },
         { name: "WN3", status: "edit", closeEN: true },
         { name: "WN4", status: "closed" }],
-      user: [{ OSMUser: "TestUser", access: "full", languageCount: "two", mainLang: "DE", secondLang: "EN" }],
+      user: [{ OSMUser: "TestUser", access: "full", languageCount: "two", langArray: ["DE", "EN"] }],
       article: [
         { blog: "WN2", title: "in edit", categoryEN: "Mapping", markdownDE: "text", markdownEN: "text" },
         { blog: "WN2", title: "unpublished", categoryEN: "--unpublished--", unpublishReason: "other" },

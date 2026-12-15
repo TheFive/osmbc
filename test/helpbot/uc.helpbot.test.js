@@ -25,7 +25,7 @@ for (const device of [undefined, "phone"]) {
       create = sinon.stub();
       helpBot.fortestonly.setClient({ messages: { create: create } });
       await testutil.clearDB();
-      await userModule.createNewUser({ OSMUser: "TestUser", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+      await userModule.createNewUser({ OSMUser: "TestUser", access: "full", langArray: ["DE", "EN"], email: "a@b.c" });
       testutil.startServerSync();
       driver = await testutil.getNewDriver("TestUser", device ? { device } : {});
       app = new OsmbcApp(driver);

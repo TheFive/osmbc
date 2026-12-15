@@ -33,7 +33,7 @@ describe("uc.article link check card", function() {
     nock("https://www.reuters.example").head("/world/news-2026-11-13").times(99).reply(401, "", { "x-datadome": "protected" });
     testutil.startServerSync();
     await testutil.clearDB();
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c" });
     await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN1", status: "edit" });
     const article = await articleModule.createNewArticle({
       blog: "WN1",

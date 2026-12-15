@@ -1667,7 +1667,9 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
   (two/three/four). A chosen language can't be chosen twice. Language
   sets: save the current choice as a set ("Add Set"), choose a set, "Delete
   Set", "Active" = all active languages, "Individual" = back to single
-  menus.
+  menus. The choice is stored as the user's language list; an unknown
+  language is ignored. A user who never chose one works in the profile
+  "Language" (else EN).
 - **Steps:** coloured language menus at the right of the menu bar →
   choose.
 
@@ -2043,11 +2045,6 @@ R-MOBILE. Remaining hints for the UX review (not verdicts):
   Needs a test before anyone relies on it.
 - **`Article.copyToBlog`** and **`/usert/createApiKey`** have no UI entry;
   **tags** (`setTag`) have routes but no UI.
-- **"no translation to rest"** skips `user.mainLang`, a field that may be
-  stale or missing for users with a language array; which language is
-  really skipped depends on the stored data.
-- **`help/*.md`** pages and `/changelog` (rendered CHANGELOG) exist but
-  are not linked by the default help menu.
 - **Tools menu** in the normal layout holds two hard-coded external links
   (team chat, skills list) — instance data in the code.
 - **Public profile** is generated for the saving user, not for the edited

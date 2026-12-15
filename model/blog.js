@@ -1581,7 +1581,7 @@ class Blog {
    * `_languageMentions` and `_tbcOwnArticleNumber` (see mentionsFor).
    * The articles are loaded only once per blog object.
    * @param {object} user a User or a plain object with OSMUser (and
-   *   optionally mainLang/secondLang, e.g. the actor of an automatic rule)
+   *   optionally langArray, e.g. the actor of an automatic rule)
    * @param {Function} callback (err)
    */
   calculateDerived(user, callback) {
@@ -1775,12 +1775,12 @@ const ALL_MENTION = "all";
  * The languages whose mentions reach the inbox of `user`: all languages of
  * the user's language list (the active language set, if any), in its
  * order, without gaps and doubles. A plain object (rule actor, tests) may
- * carry mainLang/secondLang instead.
+ * carry langArray instead.
  * @param {object} user a User or a plain object with OSMUser
  * @returns {string[]} language ids, e.g. ["DE", "EN", "IT"]
  */
 export function inboxLanguages(user) {
-  const list = (typeof user.getLanguages === "function") ? (user.getLanguages() || []) : [user.mainLang, user.secondLang];
+  const list = (typeof user.getLanguages === "function") ? (user.getLanguages() || []) : (user.langArray || []);
   return [...new Set(list.filter((lang) => lang))];
 }
 

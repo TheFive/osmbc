@@ -135,18 +135,15 @@ function renderAdminHome(req, res, next) {
 function languageSwitcher(req, res, next) {
   debug("languageSwitcher");
 
-  let lang = req.user.langArray;
-  if (!lang) lang = [req.user.getMainLang(), req.user.getSecondLang(), req.user.getLang3(), req.user.getLang4()];
-  if (!(lang instanceof Array)) {
-    return res.end("Internal Error ");
-  }
+  const lang = Array.isArray(req.user.langArray) ? req.user.langArray.slice() : [req.user.getMainLang()];
 
   function isValidLang(lang) {
     return language.getLanguages()[lang] !== undefined;
   }
 
-  if (req.body.lang) lang[0] = req.body.lang;
-  if (req.body.lang0) lang[0] = req.body.lang0;
+  // the main language can't be removed: an unknown value is ignored
+  const main = req.body.lang0 || req.body.lang;
+  if (main && isValidLang(main)) lang[0] = main;
   for (let i = 1; i < 20; i++) {
     if (req.body["lang" + i]) {
       if (isValidLang(req.body["lang" + i])) {
@@ -166,30 +163,6 @@ function languageSwitcher(req, res, next) {
     }
   }
 
-
-
-
-  if (language.getLanguages()[lang[0]]) {
-    req.user.mainLang = lang[0];
-  }
-  if (lang.length >= 2 && language.getLanguages()[lang[1]]) {
-    req.user.secondLang = lang[1];
-  } else {
-    req.user.secondLang = null;
-    req.user.lang3 = null;
-    req.user.lang4 = null;
-  }
-  if (lang.length >= 3 && language.getLanguages()[lang[2]]) {
-    req.user.lang3 = lang[2];
-  } else {
-    req.user.lang3 = null;
-    req.user.lang4 = null;
-  }
-  if (lang.length >= 4 && language.getLanguages()[lang[3]]) {
-    req.user.lang4 = lang[3];
-  } else {
-    req.user.lang4 = null;
-  }
   req.user.langArray = lang;
 
   req.user.save(function finalLanguageSwitcher(err) {

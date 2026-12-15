@@ -22,8 +22,8 @@ describe("uc.article guest submissions", function() {
       .reply(200, "ok");
     testutil.startServerSync();
     await testutil.clearDB();
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
-    await userModule.createNewUser({ OSMUser: "GuestUser", access: "guest", mainLang: "EN" });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "GuestUser", access: "guest", langArray: ["EN"] });
     await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN1", status: "open" });
     for (const title of ["A new map", "A self made map"]) {
       await articleModule.createNewArticle({ blog: "Guest", categoryEN: "-- no category yet --", title: title, collection: "https://example.com/" + title.length, firstCollector: "GuestUser" });
