@@ -30,8 +30,13 @@ describe("model/config", function() {
   });
   it("should not resolve inherited object properties as config name", function () {
     for (const name of ["__proto__", "constructor", "toString"]) {
-      should.throws(() => configModule.getConfigObject(name, () => {}));
+      configModule.getConfigObject(name, function (err) {
+        should(err.status).eql(404);
+      });
     }
+  });
+  it("[ADM-02] should answer 404 for the removed config licenses", async function () {
+    await should(configModule.getConfigObject("licenses")).be.rejectedWith({ status: 404 });
   });
   it("should have stored initialised value", async function () {
     const result = await testutil.findJSON("config", { name: "calendarflags" });
