@@ -1935,7 +1935,7 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Preconditions/limits:** any full user (`/osmbc/admin`); the link on the start page is desktop only, on phones type the URL. "DeeplUsage" only with a DeepL API key.
 - **Steps:** start page "Admin View — click here" (desktop) or
   `/osmbc/admin` → left "Configuration" (link **What each configuration
-  does**, config links grouped Calendar / Editor Info / Pictures / Blog /
+  does**, config links grouped Calendar / Editor Info / Blog /
   Article / IM Notification, **Checked Links**, **First Draft Prompt
   (Claude)** if allowed) → right "Upcoming automatic actions" (AUTO-01),
   "Long Absent", "DeeplUsage", "Last Changes".
@@ -1947,7 +1947,7 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Frequency:** rare.
 - **Preconditions/limits:** each config page shows its help section from
   `docs/admin-config.md`. YAML or text in a monospace field; errors and
-  warnings are shown after **OK**. `licenses` is read by no code.
+  warnings are shown after **OK**.
 - **Steps:** admin page → config link → edit → **OK**.
 
 ### ADM-03 — Find users in the user lists
