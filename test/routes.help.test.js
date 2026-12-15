@@ -13,11 +13,11 @@ describe("routes/help", function() {
     await testutil.clearDB();
     await initialiseModules();
   });
-  describe("generateHelpText", function() {
+  describe("getChangelog", function() {
     /* eslint-disable mocha/no-synchronous-tests */
-    it("should render the text with token", function() {
-      const result = helpRoutes.getText("../test/data/helptext.test.md");
-      should(result).equal('<h2>This Is a Help Test</h2>\n<p>Use a <a href="/testlink">link</a> to test tokens.</p>\n');
+    it("should render CHANGELOG.md", function() {
+      const result = helpRoutes.getChangelog();
+      should(result).startWith("<h1>Changelog</h1>\n");
     });
     /* eslint-enable mocha/no-synchronous-tests */
   });

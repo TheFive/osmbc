@@ -62,8 +62,9 @@ catalogue into a base for a user guide.
   filter, comment saved with the article, …).
 - **Removed:** 1 — **ADM-04** "Run a script plugin" (the script plugin and
   its menu were removed in 4.4.14). The old **USR-05** "help pages under
-  `/help/<page>`" no longer exists as such (the `help/*.md` pages are not
-  reachable from the UI any more); USR-05 now describes the Help menu.
+  `/help/<page>`" no longer exists as such (the route is gone since 2017,
+  the old `help/*.md` pages were deleted in 2026-12; their content lives
+  in the wiki); USR-05 now describes the Help menu.
 - **Added:** 24 new use cases (marked "(new)"), including new sections **LINK** (link
   check), **AUTO** (automatic transitions) and **WIKI** (built-in wiki).
 - **New in every use case:** **Goal** (in the user's words) and
