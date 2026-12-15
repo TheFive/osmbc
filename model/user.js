@@ -255,11 +255,8 @@ class User {
         };
       }
     }
-    // without getLang before, langArray is not filled yet; computed here
-    // without filling it, so nothing extra is stored with the user
-    const languages = this.langArray || [this.getMainLang(), this.getSecondLang(), this.getLang3(), this.getLang4()].filter((l) => l);
     return {
-      languages: languages,
+      languages: this._languageList(),
       translationServices: this.translationServices,
       translationServicesMany: this.translationServicesMany
     };
@@ -303,10 +300,21 @@ class User {
     this.save(callback);
   }
 
+  // the language list of the menus (langArray), without gaps; a user who
+  // never chose one works in the main language only
+  _languageList() {
+    const list = Array.isArray(this.langArray) ? this.langArray.filter((l) => l) : [];
+    return (list.length > 0) ? list : [this.getMainLang()];
+  }
+
+  /**
+   * The first language of the user's list; without a list the profile
+   * language ("language"), else EN.
+   * @returns {string} language id
+   */
   getMainLang() {
     debug("User.prototype.getMainLang");
-    if (this.langArray && this.langArray[0]) return this.langArray[0];
-    if (this.mainLang) return this.mainLang;
+    if (Array.isArray(this.langArray) && this.langArray[0]) return this.langArray[0];
     if (this.language) return this.language;
     return "EN";
   }
@@ -319,37 +327,23 @@ class User {
     return this.getMainLang();
   }
 
+  /**
+   * The second language of the user's list, or null.
+   * @returns {string|null} language id
+   */
   getSecondLang() {
-    debug("User.prototype.getMainLang");
-    if (this.langArray && this.langArray[1]) return this.langArray[1];
-    if (this.secondLang) return this.secondLang;
-    return null;
+    debug("User.prototype.getSecondLang");
+    return this._languageList()[1] || null;
   }
 
-  getLang3() {
-    debug("User.prototype.getLang3");
-    if (this.langArray && this.langArray[2]) return this.langArray[2];
-    if (this.lang3) return this.lang3;
-    return null;
-  }
-
-  getLang4() {
-    debug("User.prototype.getLang4");
-    if (this.langArray && this.langArray[3]) return this.langArray[3];
-    if (this.lang4) return this.lang4;
-    return null;
-  }
-
+  /**
+   * Language number `i` (0 = main) of the user's list, undefined past its end.
+   * @param {number} i position in the list
+   * @returns {string|undefined} language id
+   */
   getLang(i) {
     debug("User.prototype.getLang");
-    if (!this.langArray) {
-      this.langArray = [];
-      this.langArray[0] = this.getMainLang();
-      if (this.getSecondLang()) this.langArray[1] = this.getSecondLang();
-      if (this.getLang3()) this.langArray[2] = this.getLang3();
-      if (this.getLang4()) this.langArray[3] = this.getLang4();
-    }
-    return (this.langArray[i]);
+    return this._languageList()[i];
   }
 
   getTranslations() {
@@ -779,20 +773,6 @@ export function getNewUsers(callback) {
   });
 }
 
-function migrateData(user) {
-  // This function can be used to modify user because of data modell changes
-
-  // migrate from lang to langArray
-  if (!user.langArray) {
-    user.langArray = [user.getMainLang(), user.getSecondLang(), user.getLang3(), user.getLang4()];
-    delete user.mainLang;
-    delete user.language;
-    delete user.secondLang;
-    delete user.lang3;
-    delete user.lang4;
-  }
-}
-
 // Creates an User object and stores it to database
 // can use a prototype to initialise data
 // Parameter: Prototype (optional)
@@ -813,7 +793,6 @@ const userModule = {
   find: find,
   findExact: findExact,
   search: search,
-  migrateData: migrateData,
   create: create,
   createNewUser: createNewUser,
   pg: pg,

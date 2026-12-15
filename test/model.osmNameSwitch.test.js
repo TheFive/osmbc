@@ -38,7 +38,7 @@ describe("model/osmNameSwitch", function() {
       apiKey: "secretKey",
       email: "mapper@example.com",
       SlackUser: "mapper",
-      mainLang: "DE",
+      langArray: ["DE"],
       mailComment: ["DE"]
     });
   });

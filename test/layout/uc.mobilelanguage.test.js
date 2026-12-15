@@ -47,7 +47,7 @@ describe("uc/mobile language", function() {
       .reply(200, "ok");
     testutil.startServerSync();
     await testutil.clearDB();
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c", translationServices: ["copy"] });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c", translationServices: ["copy"] });
     await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN1", status: "edit" });
   });
   afterEach(async function() {

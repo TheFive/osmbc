@@ -34,7 +34,7 @@ describe("uc/collect", function() {
 
   beforeEach(async function() {
     await testutil.clearDB();
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", language: "DE", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", language: "DE", langArray: ["DE", "EN"], email: "a@b.c" });
     await blogModule.createNewBlog({ OSMUser: "test", email: "d@e.f" }, { name: "blog", status: "edit" });
     await articleModule.createNewArticle({
       blog: "blog",

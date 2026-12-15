@@ -305,10 +305,6 @@ describe("routes/index", function() {
         OSMUser: "TestUser",
         access: "full",
         version: 4,
-        mainLang: "ES",
-        secondLang: "EN",
-        lang3: null,
-        lang4: null,
         langArray: ["ES", "EN"]
       });
     });
@@ -331,12 +327,18 @@ describe("routes/index", function() {
         OSMUser: "TestUser",
         access: "full",
         version: 6,
-        mainLang: "ES",
-        secondLang: "PT-PT",
-        lang3: "DE",
-        lang4: null,
         langArray: ["ES", "PT-PT", "DE"]
       });
+    });
+
+    it("[USR-01] should ignore an unknown main language", async function () {
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      await requestLanguageSetter(client, "lang", "ES");
+      await requestLanguageSetter(client, "lang", "XX");
+      await requestLanguageSetter(client, "lang0", "none");
+
+      const user = await userModule.findById(1);
+      should(user.langArray).eql(["ES"]);
     });
 
 
@@ -353,11 +355,7 @@ describe("routes/index", function() {
         OSMUser: "TestUserNonExisting",
         access: "guest",
         version: 4,
-        mainLang: "ES",
-        secondLang: "EN",
         mdWeeklyAuthor: "anonymous",
-        lang3: null,
-        lang4: null,
         langArray: ["ES", "EN"]
       });
     });

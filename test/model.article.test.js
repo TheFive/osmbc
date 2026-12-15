@@ -226,7 +226,7 @@ describe("model/article", function() {
     });
   });
   describe("setNoTranslationForEmpty", function() {
-    const user = { OSMUser: "test", mainLang: "DE" };
+    const user = { OSMUser: "test", langArray: ["DE"] };
     let article;
     beforeEach(async function () {
       await testutil.clearDB();
@@ -1811,7 +1811,7 @@ describe("model/article", function() {
       });
       await blogModule.createNewBlog(testUser, { name: "MENTIONS", status: "edit" }, true);
       const blog = await blogModule.findOne({ name: "MENTIONS" });
-      const reader = { OSMUser: "reader", mainLang: "DE", secondLang: "EN" };
+      const reader = { OSMUser: "reader", langArray: ["DE", "EN"] };
       await new Promise((resolve, reject) => blog.calculateDerived(reader, (err) => err ? reject(err) : resolve()));
       should(blog._userMention.length).eql(0);
       const de = blog._languageMentions.find((g) => g.lang === "DE").articles;

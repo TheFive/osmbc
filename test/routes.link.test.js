@@ -37,7 +37,7 @@ describe("routes/link", function() {
     await testutil.importData({
       clear: true,
       blog: [{ name: "WN1", status: "edit" }],
-      user: [{ OSMUser: "TestUser", access: "full", mainLang: "DE" }, { OSMUser: "GuestUser", access: "guest" }]
+      user: [{ OSMUser: "TestUser", access: "full", langArray: ["DE"] }, { OSMUser: "GuestUser", access: "guest" }]
     });
   });
 

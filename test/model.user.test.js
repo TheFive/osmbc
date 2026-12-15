@@ -24,6 +24,22 @@ import { MailReceiverForTestOnly } from "../notification/mailReceiver.js";
 
 
 describe("model/user", function() {
+  describe("language list", function() {
+    it("[USR-01] should read all languages from the language list, without gaps", function() {
+      const user = userModule.create({ OSMUser: "u", langArray: ["DE", null, "EN"] });
+      should(user.getMainLang()).eql("DE");
+      should(user.getSecondLang()).eql("EN");
+      should(user.getLang(2)).be.undefined();
+      should(user.getLanguages()).eql(["DE", "EN"]);
+    });
+    it("[USR-01] should use the profile language without a list, else EN", function() {
+      const profile = userModule.create({ OSMUser: "u", language: "CZ" });
+      should(profile.getMainLang()).eql("CZ");
+      should(profile.getSecondLang()).be.null();
+      should(profile.getLanguages()).eql(["CZ"]);
+      should(userModule.create({ OSMUser: "v" }).getLanguages()).eql(["EN"]);
+    });
+  });
   before(function (bddone) {
     testutil.clearDB(bddone);
   });
@@ -402,7 +418,7 @@ describe("model/user", function() {
   });
   describe("getLanguages", function() {
     it("should give the user's languages without an earlier getLang call", function() {
-      const user = userModule.create({ OSMUser: "guest", mainLang: "DE", secondLang: "EN" });
+      const user = userModule.create({ OSMUser: "guest", langArray: ["DE", "EN"] });
       should(user.getLanguages()).eql(["DE", "EN"]);
     });
   });

@@ -52,7 +52,7 @@ describe("uc.article", function() {
     testutil.startServerSync();
     await testutil.clearDB();
 
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", language: "DE", mainLang: "DE", secondLang: "EN", email: "a@b.c", translationServices: ["copy"] });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", language: "DE", langArray: ["DE", "EN"], email: "a@b.c", translationServices: ["copy"] });
     await blogModule.createNewBlog({ OSMUser: "test" }, { name: "blog" });
     await articleModule.createNewArticle({ blog: "blog", collection: "https://www.test.de/holla", markdownDE: "[Text](https://www.test.de/holla) lorem ipsum dolores.", markdownEN: "[Text](https://www.test.de/holla) lerom upsim deloros." });
     await articleModule.createNewArticle({ blog: "blog", collection: "https://www.tst.äd/holla", markdownDE: "[Text](https://www.tst.äd/holla) ist eine gute Referenz." });

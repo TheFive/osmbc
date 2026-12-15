@@ -132,7 +132,7 @@ function prepareRenderLayout(req, res, next) {
       if (usedLanguages[item]) activeLanguages.push(item);
     });
     // choice for the mobile language: the active languages and the user's own
-    const ownLanguages = [req.user.getMainLang(), req.user.getSecondLang(), req.user.getLang3(), req.user.getLang4()].concat(req.user.getLanguages() || []);
+    const ownLanguages = [req.user.getMainLang()].concat(req.user.getLanguages() || []);
     const mobileLanguages = languages.filter((item) => usedLanguages[item] || ownLanguages.indexOf(item) >= 0);
     const markdown = osmbcMarkdown({ target: "editor" });
 

@@ -382,12 +382,12 @@ Patterns behind most of them:
 
 #### ART-D20 — "no translation to rest" is missing or skips a language
 - **Action:** ART-07
-- **Condition:** button only if an active language is empty and not locked
-  (`views/article/article_mixin.pug:168-177`); the model skips
-  `user.mainLang` (`model/article.js:803`), a stale field for users with a
-  language array (use-cases.md "Could not classify").
-- **Kind:** domain; technical for the `mainLang` part
-- **User sees:** button missing, or one empty language stays empty.
+- **Condition:** button only once some language has a text and an active
+  language is empty and not locked (`views/article/article_mixin.pug`);
+  the model refuses it without any text (ART-07.E8). Since 2026-12 no
+  language is skipped any more.
+- **Kind:** domain
+- **User sees:** button missing until a text is written.
 - **Who can fix:** the user.
 - **Message quality:** none.
 

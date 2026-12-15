@@ -25,7 +25,7 @@ describe("uc/start page on small screens", function() {
       .reply(200, "ok");
     testutil.startServerSync();
     await testutil.clearDB();
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c" });
     // as in production: about three blogs to work on
     await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN1", status: "edit" });
     await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2", status: "edit" });
