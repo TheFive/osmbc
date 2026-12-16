@@ -467,14 +467,16 @@ mixin langDropdownList(langNamedPosition,langlist,choosenLangs)
     - else
       a.dropdown-item.disabled()=litem 
 
-mixin langSetDropdownList(setList)
-  if typeof(setList) === "string"
-    a.dropdown-item(id="langset_"+setList onclick = "chooseLanguageSet('" + setList +"' ,'set')")=setList
-  else 
+//- the saved language sets: a click makes the set the user's language list;
+//- the set that equals the current list is marked and can be deleted
+mixin langSetDropdownList(setList, activeSet)
+  if setList.length > 0
+    h6.dropdown-header Language sets
     each litem in setList
-      a.dropdown-item(id="langset_"+litem onclick = "chooseLanguageSet('" + litem +"' ,'set')")=litem 
-    a.dropdown-item(id="langset_Active" onclick = "chooseLanguageSet('Active' ,'set')")="Active" 
-  
+      a.dropdown-item(id="langset_"+litem class=(litem === activeSet ? "active" : undefined) href="#" data-langset=litem data-langset-action="set")=litem
+    if activeSet
+      a.dropdown-item#deleteLangSet(href="#" data-langset=activeSet data-langset-action="delete")="Delete set " + activeSet
+
 
 
 mixin langChooser(choosenLang,cssClass,langString,languages,choosenLangs)
@@ -493,14 +495,8 @@ mixin saveLangSet
   .dropdown-divider
   form.p-1
     .form-group
-      input.input.form-control#newSetToBeSaved(type="text")
-      div.btn.btn-primary#saveNewSet(onclick = "chooseLanguageSet('','save')")="Add Set"
-
-mixin deleteLangSet
-  .dropdown-divider
-  form.p-1
-    .form-group
-      div.btn.btn-primary(onclick = "chooseLanguageSet('" + layout.user.languageSet + "','delete')")="Delete Set"
+      input.input.form-control#newSetToBeSaved(type="text" placeholder="Name of the set")
+      div.btn.btn-primary#saveNewSet(data-langset-action="save")="Save languages as set"
 
 
 mixin langMenu(size)
@@ -508,42 +504,33 @@ mixin langMenu(size)
   //- language sets are an editor tool, guests write in their profile language
   if !layout.mobileView && layout.user.hasFullAccess()
     - const u = layout.user
-    if (u.languageSet)
-      li.dropdown.nav-item
-        a.nav-link.dropdown-toggle(id="languageSetMenu", href='#',  data-bs-toggle='dropdown',aria-haspopup="true",aria-expanded="false")
-          span.badge.rounded-pill.osmbc-badge-lang=u.getLang(0)
-          if (u.getLang(1))
-            span.badge.rounded-pill.osmbc-badge-lang2=u.getLang(1)
-          span.p-1=layout.user.languageSet
-        div.dropdown-menu(aria-labelledby="languageSetMenu")
-          +langSetDropdownList(layout.user.getLanguageSets())
-          div.dropdown-divider
-          +langSetDropdownList("Individual")
-          +deleteLangSet
+    - let languages = layout.activeLanguages.slice()
+    - let i = 0
+    - let choosenLangs = []
+    - choosenLangs.push(u.getLang(0))
+    - const sets = u.getLanguageSets()
+    - const activeSet = u.getActiveLanguageSet()
+    +langChooser((u.getLang(0)) ? u.getLang(0):"--","osmbc-badge-lang","lang",languages,choosenLangs)
+      if sets.length > 0
+        .dropdown-divider
+        +langSetDropdownList(sets, activeSet)
+    
+    - languages.unshift("none")       
+    - for (i = 1;  u.getLang(i) && i < size ; i++)
+      - choosenLangs.push(u.getLang(i))
+      +langChooser((u.getLang(i)),(i == 1) ? "osmbc-badge-lang2" : "bg-secondary","lang"+(i+1),languages,choosenLangs)
+        if (size === 2)
+            + saveLangSet
+    
+    if (i < size)  
+      +langChooser( "--",(i == 1) ? "osmbc-badge-lang2" : "bg-secondary","lang"+(i+1),languages,choosenLangs)
+        + saveLangSet
+    if activeSet
+      li.nav-item
+        span.navbar-text.small.px-1#activeLanguageSet(title="Language set")=activeSet
 
 
-    else
-      - let languages = layout.activeLanguages.slice()
-      - let i = 0
-      - let choosenLangs = []
-      - choosenLangs.push(u.getLang(0))
-      +langChooser((u.getLang(0)) ? u.getLang(0):"--","osmbc-badge-lang","lang",languages,choosenLangs)
-        .dropdown-divider 
-        +langSetDropdownList(layout.user.getLanguageSets())
-      
-      - languages.unshift("none")       
-      - for (i = 1;  u.getLang(i) && i < size ; i++)
-        - choosenLangs.push(u.getLang(i))
-        +langChooser((u.getLang(i)),(i == 1) ? "osmbc-badge-lang2" : "bg-secondary","lang"+(i+1),languages,choosenLangs)
-          if (size === 2)
-              + saveLangSet
-      
-      if (i < size)  
-        +langChooser( "--",(i == 1) ? "osmbc-badge-lang2" : "bg-secondary","lang"+(i+1),languages,choosenLangs)
-          + saveLangSet
 
-
-          
 mixin userAvatar
   if layout && layout.user && layout.user
     //- a link instead of a click on the picture; in the side panel (below lg)

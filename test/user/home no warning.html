@@ -73,16 +73,14 @@
                 </div>
               </li>
               <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">DE</a>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">DE</a>
-                  <div class="dropdown-divider"> </div><a class="dropdown-item" id="langset_Active" onclick="chooseLanguageSet('Active' ,'set')">Active</a>
-                </div>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">DE</a></div>
               </li>
               <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">--</a>
                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" onclick="chooseLanguage('lang2','none')">none</a><a class="dropdown-item disabled">DE</a>
                   <div class="dropdown-divider"></div>
                   <form class="p-1">
-                    <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text">
-                      <div class="btn btn-primary" id="saveNewSet" onclick="chooseLanguageSet('','save')">Add Set</div>
+                    <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
+                      <div class="btn btn-primary" id="saveNewSet" data-langset-action="save">Save languages as set</div>
                     </div>
                   </form>
                 </div>

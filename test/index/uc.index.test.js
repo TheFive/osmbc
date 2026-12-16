@@ -138,7 +138,7 @@ describe("uc/index", function() {
 
         await testutil.expectHtml(driver, "index", "switchedToEnglishAndEnglish");
       });
-      it("should store a language set", async function() {
+      it("[USR-01] should store a language set", async function() {
         await driver.get(osmbcLink("/osmbc"));
         await (await driver.findElement(By.id("language"))).click();
         const langEnMenu = await driver.findElement(By.id("lang_EN"));
@@ -157,10 +157,24 @@ describe("uc/index", function() {
 
 
         const user = await userModule.findOne({ OSMUser: "TheFive" });
-        should(user.languageSet).eql("A Name To Save");
+        should(user.getActiveLanguageSet()).eql("A Name To Save");
         should(user.getLanguages()).deepEqual(["EN"]);
 
         await testutil.expectHtml(driver, "index", "savedANewLanguageSet");
+
+        // another language unmarks the set, choosing it brings its languages back
+        await (await driver.findElement(By.id("language"))).click();
+        const langDeMenu = await driver.findElement(By.id("lang_DE"));
+        await langDeMenu.click();
+        await driver.wait(until.stalenessOf(langDeMenu), 2000);
+        should(await driver.findElements(By.id("activeLanguageSet"))).have.length(0);
+
+        await (await driver.findElement(By.id("language"))).click();
+        const setEntry = await driver.findElement(By.css("[data-langset='A Name To Save'][data-langset-action='set']"));
+        await setEntry.click();
+        await driver.wait(until.stalenessOf(setEntry), 2000);
+        should((await userModule.findOne({ OSMUser: "TheFive" })).langArray).eql(["EN"]);
+        should(await (await driver.findElement(By.id("activeLanguageSet"))).getText()).eql("A Name To Save");
       });
     });
   });

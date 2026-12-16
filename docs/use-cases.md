@@ -427,7 +427,7 @@ case.
   the link area, the card "Links to check" (LINK-01), one text field with
   live preview per shown language, comments, "Votes & Tags ...", "Links
   used in other Post", "History". Shown languages: the user's language
-  pair / set (USR-01); the set "Active" shows every active language.
+  list (USR-01).
 - **Refused / exceptions:**
   - `ART-01.E1` — **When:** the id in the URL is not a number. **Result:**
     404 "Check Article ID in Url, it is not a number (conversion error)".
@@ -1664,11 +1664,17 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
 - **Frequency:** weekly.
 - **Preconditions/limits:** desktop only (phones: USR-06). Pages show two
   language menus; the article page up to the profile's "Num Languages"
-  (two/three/four). A chosen language can't be chosen twice. Language
-  sets: save the current choice as a set ("Add Set"), choose a set, "Delete
-  Set", "Active" = all active languages, "Individual" = back to single
-  menus. The choice is stored as the user's language list; an unknown
-  language is ignored. A user who never chose one works in the profile
+  (two/three/four). A chosen language can't be chosen twice. The choice
+  is stored as the user's language list; an unknown language is ignored.
+  Language sets (full users) are saved lists: "Save languages as set"
+  stores the current list (and translation services) under a name;
+  choosing a set in the first language menu makes its languages the
+  user's list (main language first, so columns, review state and inbox
+  follow); the set equal to the current list is marked, shown next to the
+  menus and can be deleted ("Delete set …"). Refused with a message: no
+  name (400), unknown set (404), a set without a known language (400),
+  an unknown action (400). Changing a language afterwards just leaves the
+  set unmarked. A user who never chose one works in the profile
   "Language" (else EN).
 - **Steps:** coloured language menus at the right of the menu bar →
   choose.

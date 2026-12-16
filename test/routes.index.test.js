@@ -282,6 +282,40 @@ describe("routes/index", function() {
         expectedMessage: "<h1>Changelog</h1>"
       }));
   });
+  describe("route POST /languageset", function() {
+    const url = baseLink + "/languageset";
+    beforeEach(async function () {
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      await client.post(baseLink + "/language", { lang: "ES", lang2: "FR" });
+    });
+    it("[USR-01] should save the languages as a set and apply it later", async function () {
+      should((await client.post(url, { action: "save", set: "Romance" })).data).eql("OK");
+      await client.post(baseLink + "/language", { lang: "DE", lang2: "EN" });
+      should((await client.post(url, { action: "set", set: "Romance" })).data).eql("OK");
+      const user = await userModule.findById(1);
+      should(user.langArray).eql(["ES", "FR"]);
+      should(user.getActiveLanguageSet()).eql("Romance");
+      should.not.exist(user.languageSet);
+    });
+    it("[USR-01] should answer refusals as plain text", async function () {
+      let response = await client.post(url, { action: "save", set: "" });
+      should(response.status).eql(HttpStatus.BAD_REQUEST);
+      should(response.data).eql("A language set needs a name");
+      response = await client.post(url, { action: "set", set: "missing" });
+      should(response.status).eql(HttpStatus.NOT_FOUND);
+      should(response.data).eql("Language set >missing< not found");
+      response = await client.post(url, { action: "rename", set: "Romance" });
+      should(response.status).eql(HttpStatus.BAD_REQUEST);
+      should(response.data).eql("Unknown action");
+    });
+    it("[USR-01] should delete a set", async function () {
+      await client.post(url, { action: "save", set: "Romance" });
+      should((await client.post(url, { action: "delete", set: "Romance" })).data).eql("OK");
+      const user = await userModule.findById(1);
+      should(user.getLanguageSets()).eql([]);
+      should(user.langArray).eql(["ES", "FR"]);
+    });
+  });
   describe("route POST /language", function() {
     const url = baseLink + "/language";
 
