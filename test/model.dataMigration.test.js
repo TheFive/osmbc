@@ -74,6 +74,43 @@ describe("model/dataMigration", function() {
     should(again[1].changed).eql(0);
   });
 
+  it("[USR-01] should turn language sets into templates", async function() {
+    const active = await storeUser({
+      OSMUser: "a",
+      langArray: ["DE"],
+      translationServices: ["copy"],
+      languageSet: "Romance",
+      languageSets: { "": { languages: ["DE"] }, Romance: { languages: ["ES", "FR"], translationServices: ["deepl"] } },
+      version: 2
+    });
+    const broken = await storeUser({
+      OSMUser: "b",
+      langArray: ["EN"],
+      languageSet: "da",
+      languageSets: { da: {}, HI: { translationServices: [] }, old: ["DE", "EN"] },
+      version: 1
+    });
+    const inactive = await storeUser({ OSMUser: "c", langArray: ["EN"], languageSet: "", version: 1 });
+    const fine = await storeUser({ OSMUser: "d", langArray: ["EN"], languageSets: { x: { languages: ["EN"] } }, version: 7 });
+
+    const results = await runAllMigrations();
+
+    should(results[2]).eql({ version: "4.15.0", name: "language sets → templates", changed: 3 });
+    should(await readUser(active)).eql({
+      OSMUser: "a",
+      langArray: ["ES", "FR"],
+      translationServices: ["deepl"],
+      languageSets: { Romance: { languages: ["ES", "FR"], translationServices: ["deepl"] } },
+      version: 3
+    });
+    should(await readUser(broken)).eql({ OSMUser: "b", langArray: ["EN"], languageSets: { old: { languages: ["DE", "EN"] } }, version: 2 });
+    should(await readUser(inactive)).eql({ OSMUser: "c", langArray: ["EN"], version: 2 });
+    should(await readUser(fine)).eql({ OSMUser: "d", langArray: ["EN"], languageSets: { x: { languages: ["EN"] } }, version: 7 });
+
+    const again = await runAllMigrations();
+    should(again[2].changed).eql(0);
+  });
+
   it("[tech] should list the migrations by release, oldest first, with unique names", function() {
     const versions = dataMigration.MIGRATIONS.map((m) => m.version);
     for (const v of versions) should(v).match(/^\d+\.\d+\.\d+$/);

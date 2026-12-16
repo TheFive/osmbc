@@ -129,7 +129,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 ### G-0-LANGPAIR — Choose my languages (desktop)
 **Goal:** "I work in German and English."
 **Who:** everybody.
-**Steps:** the two coloured language menus at the right of the menu bar → choose the **first** (left) and **second** (right) language. More languages: language set menu (**Add Set**, **Delete Set**, **Active** = all active languages, **Individual** = back to two menus).
+**Steps:** the two coloured language menus at the right of the menu bar → choose the **first** (left) and **second** (right) language. Language sets (full users): type a name below the last language menu and click **Save languages as set**; later choose the set under **Language sets** in the first language menu — its languages become your list (first one = main language). The set matching your current list is marked and shown next to the menus; **Delete set …** removes it (your languages stay).
 
 **Good to know:**
 - The **first language** matters a lot. It decides which blogs the **Blog** field and the menu bar offer, the Inbox, and which column the blog views edit. A wrong first language makes blogs "disappear" (W-03).
@@ -529,7 +529,7 @@ Pencil ("Edit comment") next to **your own** comment → edit → **Update** / *
 - Only articles in **open** and **edit** blogs from the menu list, plus the guest submissions (blog Guest): not closed blogs, not an edit blog where your first language is closed, not Future/TBC/Trash.
 - A **closed** blog with a language reopened for a correction (G-9-REOPEN) shows too: comments mentioning `@you`, mentions of one of your languages only while that language is in correction, `@all` only while one of your languages is. To reach a language team in a closed issue: reopen their language with a reason, then comment `@XX`.
 - **Solved threads never show.**
-- It uses all languages of your **desktop** language list (or the active language set), also on the phone. The page names them above "Inbox Indirect Mention:". To see a team's mentions, add its language (G-0-LANGPAIR).
+- It uses all languages of your **desktop** language list, also on the phone. The page names them above "Inbox Indirect Mention:". To see a team's mentions, add its language (G-0-LANGPAIR).
 - Menu badges: unread direct mentions, and one badge for unread mentions of all your languages and `@all`.
 
 ### G-7-VOTE — Vote on an article
@@ -927,7 +927,7 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **Caption anchor**: footnote link in the caption to `#wn<issue>_<article id>`.
 - **Upcoming Events / calendar**: article filled from osmcal.org.
 - **Language pair**: first (left) and second (right) language on desktop; the first drives blog field, menu bar, Inbox.
-- **Language set**: a saved choice of several languages; **Active** = all active languages.
+- **Language set**: a saved language list; choosing it makes it your language list.
 - **Active language**: a language used in open/edit blogs (for Auto Translate: its team closed one of the last blogs).
 - **Main language**: profile field **Language**.
 - **Mobile mode / mobile language**: on narrow screens OSMBC shows one language, chosen in the pill at the top right.

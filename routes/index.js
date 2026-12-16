@@ -182,35 +182,23 @@ function mobileLanguageSwitcher(req, res, next) {
   });
 }
 
+// the language set menu: save the current languages as a set, apply a set
+// (it becomes the user's language list) or delete one; checks in the model
+const LANGUAGE_SET_ACTIONS = {
+  save: (user, set, cb) => user.saveLanguageSet(set, cb),
+  set: (user, set, cb) => user.applyLanguageSet(set, cb),
+  delete: (user, set, cb) => user.deleteLanguageSet(set, cb)
+};
+
 function languageSetSwitcher(req, res, next) {
   debug("languageSetSwitcher");
-
-  const set = req.body.set;
-  const action = req.body.action;
-
-  if (action === "save") {
-    req.user.saveLanguageSet(set, function (err) {
-      if (err) return next(err);
-      res.end("OK");
-      return res.end("OK");
-    });
-    return;
-  }
-  if (action === "delete") {
-    req.user.deleteLanguageSet(set, function (err) {
-      if (err) return next(err);
-      return res.end("OK");
-    });
-    return;
-  }
-
-  req.user.languageSet = set;
-
-  if (set === "Individual") req.user.languageSet = "";
-
-  req.user.save(function finalLanguageSwitcher(err) {
+  const action = Object.hasOwn(LANGUAGE_SET_ACTIONS, req.body.action) ? LANGUAGE_SET_ACTIONS[req.body.action] : null;
+  if (!action) return res.status(HttpStatus.BAD_REQUEST).end("Unknown action");
+  action(req.user, req.body.set, function (err) {
+    // the menu shows refusals as plain text
+    if (err && err.status) return res.status(err.status).type("text/plain").end(err.message);
     if (err) return next(err);
-    return res.end("OK");
+    res.end("OK");
   });
 }
 

@@ -7,8 +7,6 @@ block markdownArea
   // Markdown Area All Column
   .row
     - languages = layout.user.getLanguages()
-    if layout.user.getLanguageSet() === "Active"
-      - languages = layout.activeLanguages
     //- small screens: one language only, the others are sources for Translate
     if layout.mobileView
       - languages = [layout.mobileLang]

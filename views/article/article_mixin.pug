@@ -248,7 +248,6 @@ mixin firstDraftMenu
   //- small screens: First Draft buttons at the text field replace this menu
   if (!layout.mobileView && layout.firstDraftVisible && firstDraftUrls && firstDraftUrls.length > 0)
     - let fdLanguages = layout.user.getLanguages()
-    - if (layout.user.getLanguageSet() === "Active") fdLanguages = layout.activeLanguages
     - fdLanguages = fdLanguages.filter((l) => l && !article["markdown" + l] && article.isChangeAllowed("markdown" + l))
     if (fdLanguages.length > 0)
       li.dropdown.navbar-item#firstDraft.d-none.d-sm-block

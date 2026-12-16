@@ -416,6 +416,70 @@ describe("model/user", function() {
       });
     });
   });
+  describe("language sets", function() {
+    function newUser(data) {
+      return new Promise((resolve, reject) => userModule.createNewUser(data, (err, u) => err ? reject(err) : resolve(u)));
+    }
+    function call(user, method, ...args) {
+      return new Promise((resolve) => user[method](...args, (err) => resolve(err)));
+    }
+    async function reload(user) {
+      return userModule.findById(user.id);
+    }
+    it("[USR-01] should save the current languages and services as a set", async function() {
+      const user = await newUser({ OSMUser: "setSaver", langArray: ["ES", "FR"], translationServices: ["deepl"] });
+      should.not.exist(await call(user, "saveLanguageSet", "  Iberia "));
+      const stored = await reload(user);
+      should(stored.languageSets).eql({ Iberia: { languages: ["ES", "FR"], translationServices: ["deepl"] } });
+      should(stored.getActiveLanguageSet()).eql("Iberia");
+    });
+    it("[USR-01] should make a set the user's language list, main language included", async function() {
+      const user = await newUser({
+        OSMUser: "setApplier",
+        langArray: ["DE", "EN"],
+        translationServices: ["copy"],
+        languageSets: { Iberia: { languages: ["ES", "FR"], translationServices: ["deepl"], translationServicesMany: ["deepl"] } }
+      });
+      should.not.exist(await call(user, "applyLanguageSet", "Iberia"));
+      const stored = await reload(user);
+      should(stored.getMainLang()).eql("ES");
+      should(stored.getSecondLang()).eql("FR");
+      should(stored.getLanguages()).eql(["ES", "FR"]);
+      should(stored.getTranslations()).eql(["deepl"]);
+      should(stored.getActiveLanguageSet()).eql("Iberia");
+    });
+    it("[USR-01] should unmark the set once a language is changed, the set stays", function() {
+      const user = userModule.create({ OSMUser: "u", langArray: ["ES", "EN"], languageSets: { Iberia: { languages: ["ES", "FR"] } } });
+      should(user.getActiveLanguageSet()).be.null();
+      should(user.getLanguageSets()).eql(["Iberia"]);
+    });
+    it("[USR-01] should skip unknown languages of a set", async function() {
+      const user = await newUser({ OSMUser: "setOld", langArray: ["DE"], languageSets: { old: { languages: ["XX", "EN"] } } });
+      should.not.exist(await call(user, "applyLanguageSet", "old"));
+      should((await reload(user)).langArray).eql(["EN"]);
+    });
+    it("[USR-01] should refuse a set without a name (400)", async function() {
+      const user = await newUser({ OSMUser: "setNoName", langArray: ["DE"] });
+      const err = await call(user, "saveLanguageSet", "  ");
+      should(err.status).eql(400);
+      should.not.exist((await reload(user)).languageSets);
+    });
+    it("[USR-01] should refuse an unknown set (404) and a set without a known language (400)", async function() {
+      const user = await newUser({ OSMUser: "setBroken", langArray: ["DE"], languageSets: { empty: {} } });
+      should((await call(user, "applyLanguageSet", "missing")).status).eql(404);
+      should((await call(user, "applyLanguageSet", "constructor")).status).eql(404);
+      should((await call(user, "deleteLanguageSet", "missing")).status).eql(404);
+      should((await call(user, "applyLanguageSet", "empty")).status).eql(400);
+      should((await reload(user)).langArray).eql(["DE"]);
+    });
+    it("[USR-01] should delete a set and keep the languages", async function() {
+      const user = await newUser({ OSMUser: "setDeleter", langArray: ["ES", "FR"], languageSets: { Iberia: { languages: ["ES", "FR"] } } });
+      should.not.exist(await call(user, "deleteLanguageSet", "Iberia"));
+      const stored = await reload(user);
+      should(stored.languageSets).eql({});
+      should(stored.langArray).eql(["ES", "FR"]);
+    });
+  });
   describe("getLanguages", function() {
     it("should give the user's languages without an earlier getLang call", function() {
       const user = userModule.create({ OSMUser: "guest", langArray: ["DE", "EN"] });

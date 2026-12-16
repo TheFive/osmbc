@@ -2,7 +2,6 @@
 
 /* exported highlightWrongLinks */
 /* exported chooseLanguage */
-/* exported chooseLanguageSet */
 /* exported setUserConfig */
 /* exported addSpinnerAndSubmit */
 /* exported fitToContentIn, fitToContent, showCommentTimes */
@@ -329,29 +328,18 @@ jQuery(document).on("click", "[data-history-toggle]", function (event) {
   jQuery(".class_" + jQuery(this).data("history-toggle")).toggleClass("d-none");
 });
 
-function chooseLanguageSet(set, action) {
-  const data = {};
-
-  if (action && action === "save") {
-    data.action = action;
-    data.set = $("input#newSetToBeSaved").val();
-  }
-  if (action && action === "delete") {
-    data.action = action;
-    data.set = set;
-  }
-  if (action && action === "set") {
-    data.action = action;
-    data.set = set;
-  }
-
-  jQuery.post(window.htmlroot + "/languageset", data, function () {
+// language set menu (mixins.pug langSetDropdownList / saveLangSet)
+jQuery(document).on("click", "[data-langset-action]", function (event) {
+  event.preventDefault();
+  const action = jQuery(this).data("langset-action");
+  const set = (action === "save") ? jQuery("input#newSetToBeSaved").val() : String(jQuery(this).data("langset"));
+  jQuery.post(window.htmlroot + "/languageset", { action: action, set: set }, function () {
     location.reload();
   }).fail(function (err) {
-    console.error("Problem changing language set" + set + " Action " + action);
-    console.error(err);
+    // refusals (no name, unknown set) come as plain text
+    alert(err.responseText || ("Problem with language set " + set));
   });
-}
+});
 
 function setUserConfig(options) {
   jQuery.post(window.htmlroot + "/setuserconfig/", options, function () {
