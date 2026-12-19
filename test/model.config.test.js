@@ -46,6 +46,26 @@ describe("model/config", function() {
 
 
 
+  describe("languageflags emoji", function() {
+    async function saveEmoji(yaml) {
+      const lf = await configModule.getConfigObject("languageflags");
+      await lf.setAndSave({ OSMUser: "TheFive" }, { version: lf.version, yaml: yaml });
+      return configModule.getConfig("languageflags").emoji;
+    }
+    it("[ADM-02] should turn /images/ and media folder paths into pictures (#1197)", async function () {
+      const emoji = await saveEmoji("emoji:\n  images: /images/language-icons/xx.svg\n  media: /localMediaFOlder/xx.svg\n  smiley: \"😃\"\n");
+      should(emoji.images).eql('<img src="/images/language-icons/xx.svg" />');
+      should(emoji.media).eql('<img src="/localMediaFOlder/xx.svg" />');
+      should(emoji.smiley).eql("😃");
+    });
+    it("[ADM-02] should accept an emoji without value", async function () {
+      const emoji = await saveEmoji("emoji:\n  empty:\nshortcut:\n");
+      should(emoji).have.property("empty");
+    });
+  });
+
+
+
   describe("setAndSave", function() {
     beforeEach(async function() {
       await testutil.clearDB();
