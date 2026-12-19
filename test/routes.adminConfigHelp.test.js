@@ -9,6 +9,7 @@ import initialiseModules from "../util/initialise.js";
 import help from "../routes/help.js";
 import testutil from "./testutil.js";
 import configModule from "../model/config.js";
+import db from "../model/db.js";
 
 const baseLink = "http://localhost:" + config.getServerPort() + config.htmlRoot();
 
@@ -61,6 +62,14 @@ describe("router/admin config help", function() {
       body.should.containEql('<details class="mb-3" id="configHelp"><summary>Help for this configuration</summary>');
       body.should.containEql("<code>notifyGuestTextChange</code>");
       body.should.containEql('href="/help/admin-config"');
+    });
+    it("[ADM-02] should answer 404 for a config OSMBC does not know, even if the database still holds it", async function () {
+      // production still holds the row of the removed config
+      await new Promise((resolve, reject) => db.query("insert into config (data) values ($1)", [{ name: "licenses", type: "yaml", yaml: "CC0: x" }], (err) => err ? reject(err) : resolve()));
+      const client = testutil.getWrappedAxiosClient({ validateStatus: () => true });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      should((await client.get(baseLink + "/config/licenses")).status).eql(HttpStatus.NOT_FOUND);
+      should((await client.post(baseLink + "/config/licenses", { yaml: "CC0: y" })).status).eql(HttpStatus.NOT_FOUND);
     });
   });
 

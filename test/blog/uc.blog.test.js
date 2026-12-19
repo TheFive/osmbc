@@ -80,8 +80,8 @@ describe("uc/blog", function() {
       await testutil.importData({
         clear: true,
         blog: [],
-        user: [{ OSMUser: "TheFive", access: "full", mainLang: "DE", email: "a@b.c" },
-          { OSMUser: "User1", access: "full", mainLang: "EN", email: "d@e.f" }]
+        user: [{ OSMUser: "TheFive", access: "full", langArray: ["DE"], email: "a@b.c" },
+          { OSMUser: "User1", access: "full", langArray: ["EN"], email: "d@e.f" }]
       });
       nock("https://osmcal.org").get("/api/v2/events/").times(10).reply(200, []);
     });
@@ -208,7 +208,7 @@ describe("uc/blog", function() {
       await testutil.importData({
         clear: true,
         blog: [{ name: "WN260", status: "edit", startDate: "2016-05-10T00:00:00Z", endDate: "2016-05-17T00:00:00Z" }],
-        user: [{ OSMUser: "TheFive", access: "full", mainLang: "DE", email: "a@b.c" }]
+        user: [{ OSMUser: "TheFive", access: "full", langArray: ["DE"], email: "a@b.c" }]
       });
       nock("https://osmcal.org").get("/api/v2/events/").times(10).reply(200, []);
     });
@@ -262,7 +262,7 @@ describe("uc/blog", function() {
       await testutil.importData("blog/DataWN290.json");
       // the snapshots must not depend on links an earlier test checked
       await testutil.clearLinks();
-      await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c", translationServices: ["deeplPro"] });
+      await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c", translationServices: ["deeplPro"] });
       driver = await testutil.getNewDriver("TheFive");
     });
     afterEach(async function() {

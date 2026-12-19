@@ -24,7 +24,7 @@ describe("uc/user on small screens", function() {
       .reply(200, "ok");
     testutil.startServerSync();
     await testutil.clearDB();
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c" });
   });
   afterEach(async function() {
     nock.cleanAll();

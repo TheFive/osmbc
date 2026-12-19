@@ -28,7 +28,7 @@ describe("uc.article save bar", function() {
       .reply(200, "ok");
     testutil.startServerSync();
     await testutil.clearDB();
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c" });
     await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN1", status: "edit" });
     const article = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Title", markdownDE: "Text DE" });
     articleId = article.id;
@@ -183,7 +183,7 @@ describe("uc.article save bar", function() {
     let draftArticle;
     beforeEach(async function() {
       // only users in FirstDraftConfig.visibleFor (config.test.yaml) see it
-      await userModule.createNewUser({ OSMUser: "TestUser", access: "full", mainLang: "DE", secondLang: "EN", email: "t@b.c" });
+      await userModule.createNewUser({ OSMUser: "TestUser", access: "full", langArray: ["DE", "EN"], email: "t@b.c" });
       draftArticle = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Party", collection: "https://news.example.org/party" });
       firstDraft.fortestonly.setClient({ beta: { messages: { create: sinon.stub().resolves({ stop_reason: "end_turn", content: [{ type: "text", text: "Die Bonner Gruppe hat Bänke kartiert." }] }) } } });
       nock("https://news.example.org").get("/party")

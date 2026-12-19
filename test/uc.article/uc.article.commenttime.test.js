@@ -22,7 +22,7 @@ describe("uc.article comment times", function() {
   beforeEach(async function() {
     testutil.startServerSync();
     await testutil.clearDB();
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c" });
     await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN1", status: "edit" });
     const article = await articleModule.createNewArticle({
       blog: "WN1",

@@ -830,7 +830,7 @@ describe("routes/blog", function() {
     beforeEach(function (bddone) {
       testutil.importData({
         blog: [{ name: "WN444", status: "edit", closeEN: true }],
-        user: [{ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", translationServices: ["deeplPro"] }],
+        user: [{ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], translationServices: ["deeplPro"] }],
         clear: true
       }, bddone);
     });

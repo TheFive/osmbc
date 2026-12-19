@@ -353,12 +353,6 @@ const checkAndRepair = {
     if (!cf) cf = {};
     c.json = cf;
   },
-  licenses: function(c) {
-    let l = c.getJSON();
-    if (!l) l = {};
-    if (!l.CC0) l.CC0 = "";
-    c.json = l;
-  },
 
   categorytranslation: function(c) {
     let ct = c.getJSON();
@@ -442,7 +436,6 @@ function initialise(callback) {
       initConfigElement.bind(null, "calendarflags"),
       initConfigElement.bind(null, "helpmenu"),
       initConfigElement.bind(null, "slacknotification"),
-      initConfigElement.bind(null, "licenses"),
       initConfigElement.bind(null, "categorytranslation"),
       initConfigElement.bind(null, "editorstrings"),
       initConfigElement.bind(null, "automatictranslatetext"),
@@ -489,9 +482,12 @@ function getConfigObjectExported(text, callback) {
         }
       }
     }
-    assert(config);
-    if (callback) return callback(null, config);
-    return config;
+    if (!config) {
+      const err = new Error("Config >" + text + "< not found");
+      err.status = 404;
+      return callback(err);
+    }
+    return callback(null, config);
   }
   if (callback) {
     return _getConfigObject(text, callback);

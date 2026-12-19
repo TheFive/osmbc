@@ -17,6 +17,7 @@ import blogModule from "../model/blog.js";
 import userModule from "../model/user.js";
 
 import { MailReceiverForTestOnly, initialiseMailReceiver } from "../notification/mailReceiver.js";
+import { convert } from "html-to-text";
 
 import messageCenter from "../notification/messageCenter.js";
 
@@ -26,6 +27,31 @@ import messageCenter from "../notification/messageCenter.js";
 messageCenter.initialise();
 const logFile = path.join(config.getDirName(), "maillogTest.log");
 
+
+// Footer of a notification mail: the setting that caused it and the way
+// to switch it off. label null = mail to a guest mentioned by name.
+const PROFILE_URL = "https://localhost:35043/usert/self";
+function reasonFooter(label, detail) {
+  const link = "<a href=\"" + PROFILE_URL + "\">click here</a>";
+  let text;
+  if (label === null) {
+    text = "You get this mail because you were mentioned in a comment. To stop mails from OSMBC, " + link + " to open your OSMBC profile and delete your email address.";
+  } else {
+    text = "You get this mail because of your OSMBC setting \"" + label + "\"" + (detail ? " (" + detail + ")" : "") + ". " +
+      "To stop these mails, " + link + " to open your OSMBC profile and change the setting \"" + label + "\".";
+  }
+  return "<hr><p class=\"osmbc-mail-reason\">" + text + "</p>";
+}
+// a setting without a field in the profile (only "Blog Status Change")
+function withHiddenReason(mail, label) {
+  const footer = "<hr><p class=\"osmbc-mail-reason\">You get this mail because of your OSMBC setting \"" + label + "\". " +
+    "This setting is not shown in the profile; to stop these mails, ask an OSMBC admin.</p>";
+  return Object.assign({}, mail, { html: mail.html + footer, text: mail.text + "\n\n" + convert(footer) });
+}
+function withReason(mail, label, detail) {
+  const footer = reasonFooter(label, detail);
+  return Object.assign({}, mail, { html: mail.html + footer, text: mail.text + "\n\n" + convert(footer) });
+}
 
 describe("notification/mailReceiver", function() {
   function mailResultsEqual(mailChecker, expectedMails) {
@@ -90,15 +116,14 @@ describe("notification/mailReceiver", function() {
           should(mailChecker.calledOnce).be.True();
           const result = mailChecker.getCall(0).args[0];
           const expectedMail = '<h2>Change in article of WN789</h2><p>Article <a href="https://localhost:35043/article/1">Test Title</a> was changed by testuser </p><h3>blog was added</h3><p>WN789</p><h3>collection was added</h3><p>newtext</p><h3>title was added</h3><p>Test Title</p>';
-          should(result.html).eql(expectedMail);
-          should(mailChecker.getCall(0).args[0]).eql(
+          should(result).eql(withReason(
             {
               from: "noreply@gmail.com",
               to: "UserNewCollection@mail.bc",
               subject: "[TESTBC] WN789 added: Test Title",
               html: expectedMail,
               text: "CHANGE IN ARTICLE OF WN789\n\nArticle Test Title [https://localhost:35043/article/1] was changed by testuser\n\n\nBLOG WAS ADDED\n\nWN789\n\n\nCOLLECTION WAS ADDED\n\nnewtext\n\n\nTITLE WAS ADDED\n\nTest Title"
-            });
+            }, "New Submissions"));
           bddone();
         });
       });
@@ -118,7 +143,7 @@ describe("notification/mailReceiver", function() {
             to: "UserAllComment@mail.bc",
             subject: "[TESTBC] WN278 comment: To Add A Comment"
           };
-          should(result).eql(expectedMail);
+          should(result).eql(withReason(expectedMail, "Mail All Comments"));
           bddone();
         });
       });
@@ -140,11 +165,11 @@ describe("notification/mailReceiver", function() {
             subject: "[TESTBC] WN278 comment: To Add A Comment"
           };
           let result = mailChecker.getCall(0).args[0];
-          should(result).eql(expectedMail);
+          should(result).eql(withReason(expectedMail, "Mail All Comments"));
 
           result = mailChecker.getCall(1).args[0];
           expectedMail.to = "user4@mail.bc";
-          should(result).eql(expectedMail);
+          should(result).eql(withReason(expectedMail, "Mail for mentions", "@User4"));
           bddone();
         });
       });
@@ -154,20 +179,20 @@ describe("notification/mailReceiver", function() {
         should.not.exist(err);
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for @forename surname and @EN", function(err) {
           should.not.exist(err);
-          const expectedMail = [{
+          const expectedMail = [withReason({
             html: '<h2>Change in article of WN278</h2><p>Article <a href="https://localhost:35043/article/1">To Add A Comment</a> was changed by testuser </p><h3>comment was added</h3><p>Information for @forename surname and @EN</p>',
             text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS ADDED\n\nInformation for @forename surname and @EN",
             from: "noreply@gmail.com",
             to: "UserAllComment@mail.bc",
             subject: "[TESTBC] WN278 comment: To Add A Comment"
-          },
-          {
+          }, "Mail All Comments"),
+          withReason({
             html: '<h2>Change in article of WN278</h2><p>Article <a href="https://localhost:35043/article/1">To Add A Comment</a> was changed by testuser </p><h3>comment was added</h3><p>Information for @forename surname and @EN</p>',
             text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS ADDED\n\nInformation for @forename surname and @EN",
             from: "noreply@gmail.com",
             to: "forename.surname@mail.com",
             subject: "[TESTBC] WN278 comment: To Add A Comment"
-          }];
+          }, "Mail for mentions", "@forename surname")];
           mailResultsEqual(mailChecker, expectedMail);
           bddone();
         });
@@ -181,20 +206,20 @@ describe("notification/mailReceiver", function() {
           should(mailChecker.callCount).eql(2);
           // First Mail Check
 
-          const expectedMail = [{
+          const expectedMail = [withReason({
             html: '<h2>Change in article of WN278</h2><p>Article <a href="https://localhost:35043/article/1">To Add A Comment</a> was changed by testuser </p><h3>comment was added</h3><p>Information for @userguest</p>',
             text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS ADDED\n\nInformation for @userguest",
             from: "noreply@gmail.com",
             to: "UserAllComment@mail.bc",
             subject: "[TESTBC] WN278 comment: To Add A Comment"
-          },
-          {
+          }, "Mail All Comments"),
+          withReason({
             html: '<h2>Change in article of WN278</h2><p>Article <a href="https://localhost:35043/article/1">To Add A Comment</a> was changed by testuser </p><h3>comment was added</h3><p>Information for @userguest</p>',
             text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS ADDED\n\nInformation for @userguest",
             from: "noreply@gmail.com",
             to: "user@guest.tol",
             subject: "[TESTBC] WN278 comment: To Add A Comment"
-          }];
+          }, null)];
           mailResultsEqual(mailChecker, expectedMail);
           bddone();
         });
@@ -207,20 +232,20 @@ describe("notification/mailReceiver", function() {
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for none", function(err) {
           should.not.exist(err);
 
-          const expectedMail = [{
+          const expectedMail = [withReason({
             html: '<h2>Change in article of WN278</h2><p>Article <a href="https://localhost:35043/article/1">To Add A Comment</a> was changed by testuser </p><h3>comment was added</h3><p>Information for none</p>',
             text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS ADDED\n\nInformation for none",
             from: "noreply@gmail.com",
             to: "UserAllComment@mail.bc",
             subject: "[TESTBC] WN278 comment: To Add A Comment"
-          },
-          {
+          }, "Mail All Comments"),
+          withReason({
             html: '<h2>Change in article of WN278</h2><p>Article <a href="https://localhost:35043/article/1">To Add A Comment</a> was changed by testuser </p><h3>comment was added</h3><p>Information for none</p>',
             text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS ADDED\n\nInformation for none",
             from: "noreply@gmail.com",
             to: "UserMailDeUser3General@mail.bc",
             subject: "[TESTBC] WN278 comment: To Add A Comment"
-          }];
+          }, "Thread Mentioning", "@UserMailDeUser3General")];
           mailResultsEqual(mailChecker, expectedMail);
 
           bddone();
@@ -233,20 +258,20 @@ describe("notification/mailReceiver", function() {
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for none", function(err) {
           should.not.exist(err);
           const expectedMail = [
-            {
+            withReason({
               from: "noreply@gmail.com",
               to: "UserAllComment@mail.bc",
               subject: "[TESTBC] WN278 comment: To Add A Comment",
               html: '<h2>Change in article of WN278</h2><p>Article <a href="https://localhost:35043/article/1">To Add A Comment</a> was changed by testuser </p><h3>comment was added</h3><p>Information for none</p>',
               text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS ADDED\n\nInformation for none"
-            },
-            {
+            }, "Mail All Comments"),
+            withReason({
               from: "noreply@gmail.com",
-              to: "UserAllComment@mail.bc",
+              to: "UserMailDeUser3General@mail.bc",
               subject: "[TESTBC] WN278 comment: To Add A Comment",
               html: '<h2>Change in article of WN278</h2><p>Article <a href="https://localhost:35043/article/1">To Add A Comment</a> was changed by testuser </p><h3>comment was added</h3><p>Information for none</p>',
               text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS ADDED\n\nInformation for none"
-            }
+            }, "Thread Mentioning", "@UserMailDeUser3General")
           ];
           mailResultsEqual(mailChecker, expectedMail);
           bddone();
@@ -263,30 +288,53 @@ describe("notification/mailReceiver", function() {
 
             const expectedMails =
             [
-              {
+              withReason({
                 from: "noreply@gmail.com",
                 to: "UserAllComment@mail.bc",
                 subject: "[TESTBC] WN278 comment: To Add A Comment",
                 html: '<h2>Change in article of WN278</h2><p>Article <a href="https://localhost:35043/article/1">To Add A Comment</a> was changed by testuser </p><h3>comment was added</h3><p>Information for none</p>',
                 text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS ADDED\n\nInformation for none"
-              },
-              {
+              }, "Mail All Comments"),
+              withReason({
                 from: "noreply@gmail.com",
                 to: "UserAllComment@mail.bc",
                 subject: "[TESTBC] WN278 comment: To Add A Comment",
                 html: "<h2>Change in article of WN278</h2><p>Article <a href=\"https://localhost:35043/article/1\">To Add A Comment</a> was changed by testuser </p><h3>comment was changed</h3><p>Information for @UserMailDeUser3</p>",
                 text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS CHANGED\n\nInformation for @UserMailDeUser3"
-              },
-              {
+              }, "Mail All Comments"),
+              withReason({
                 from: "noreply@gmail.com",
                 to: "UserMailDeUser3@mail.bc",
                 subject: "[TESTBC] WN278 comment: To Add A Comment",
                 html: "<h2>Change in article of WN278</h2><p>Article <a href=\"https://localhost:35043/article/1\">To Add A Comment</a> was changed by testuser </p><h3>comment was changed</h3><p>Information for @UserMailDeUser3</p>",
                 text: "CHANGE IN ARTICLE OF WN278\n\nArticle To Add A Comment [https://localhost:35043/article/1] was changed by\ntestuser\n\n\nCOMMENT WAS CHANGED\n\nInformation for @UserMailDeUser3"
-              }
+              }, "Mail for mentions", "@UserMailDeUser3")
             ];
             mailResultsEqual(mailChecker, expectedMails);
 
+            bddone();
+          });
+        });
+      });
+    });
+    it("[USR-07] should send a mail for an edited comment by Thread Mentioning, like for a new one", function (bddone) {
+      articleModule.createNewArticle({ blog: "WN278", title: "Thread", commentList: [{ user: "UserMailDeUser3General", text: "First Comment text" }] }, function(err, article) {
+        should.not.exist(err);
+        article.addCommentFunction({ OSMUser: "testuser" }, "Information for none", function(err) {
+          should.not.exist(err);
+          mailChecker.resetHistory();
+          article.editComment({ OSMUser: "testuser" }, 1, "Information changed", function(err) {
+            should.not.exist(err);
+            const mail = {
+              from: "noreply@gmail.com",
+              subject: "[TESTBC] WN278 comment: Thread",
+              html: "<h2>Change in article of WN278</h2><p>Article <a href=\"https://localhost:35043/article/1\">Thread</a> was changed by testuser </p><h3>comment was changed</h3><p>Information changed</p>",
+              text: "CHANGE IN ARTICLE OF WN278\n\nArticle Thread [https://localhost:35043/article/1] was changed by testuser\n\n\nCOMMENT WAS CHANGED\n\nInformation changed"
+            };
+            mailResultsEqual(mailChecker, [
+              withReason(Object.assign({ to: "UserAllComment@mail.bc" }, mail), "Mail All Comments"),
+              withReason(Object.assign({ to: "UserMailDeUser3General@mail.bc" }, mail), "Thread Mentioning", "@UserMailDeUser3General")
+            ]);
             bddone();
           });
         });
@@ -320,17 +368,17 @@ describe("notification/mailReceiver", function() {
       blogModule.createNewBlog({ OSMUser: "testuser" }, function(err) {
         should.not.exist(err);
 
-        const expectedMails = [{
+        const expectedMails = [withHiddenReason({
           from: "noreply@gmail.com",
           subject: "[TESTBC] WN251 was created",
           html: '<h2>Blog WN251 changed.</h2><p>Blog <a href="https://localhost:35043/blog/WN251">WN251</a> was changed by testuser</p><table id=\"valuetable\"><tr><th>Key</th><th>Value</th></tr><tr><td>name</td><td>WN251</td></tr><tr><td>status</td><td>open</td></tr><tr><td>startDate</td><td>2016-05-26T20:00:00.000Z</td></tr><tr><td>endDate</td><td>2016-06-01T20:00:00.000Z</td></tr></table>',
           text: "BLOG WN251 CHANGED.\n\nBlog WN251 [https://localhost:35043/blog/WN251] was changed by testuser\n\nKEY         VALUE\nname        WN251\nstatus      open\nstartDate   2016-05-26T20:00:00.000Z\nendDate     2016-06-01T20:00:00.000Z"
-        }, {
+        }, "Blog Status Change"), withHiddenReason({
           from: "noreply@gmail.com",
           subject: "[TESTBC] WN251 was created",
           html: '<h2>Blog WN251 changed.</h2><p>Blog <a href="https://localhost:35043/blog/WN251">WN251</a> was changed by testuser</p><table id=\"valuetable\"><tr><th>Key</th><th>Value</th></tr><tr><td>name</td><td>WN251</td></tr><tr><td>status</td><td>open</td></tr><tr><td>startDate</td><td>2016-05-26T20:00:00.000Z</td></tr><tr><td>endDate</td><td>2016-06-01T20:00:00.000Z</td></tr></table>',
           text: "BLOG WN251 CHANGED.\n\nBlog WN251 [https://localhost:35043/blog/WN251] was changed by testuser\n\nKEY         VALUE\nname        WN251\nstatus      open\nstartDate   2016-05-26T20:00:00.000Z\nendDate     2016-06-01T20:00:00.000Z"
-        }];
+        }, "Blog Status Change")];
 
         mailResultsEqual(mailChecker, expectedMails);
         bddone();
@@ -345,17 +393,17 @@ describe("notification/mailReceiver", function() {
         blog.setAndSaveIncludingState({ OSMUser: "testuser" }, { status: "edit" }, function(err) {
           should.not.exist(err);
 
-          const expectedResults = [{
+          const expectedResults = [withHiddenReason({
             from: "noreply@gmail.com",
             subject: "[TESTBC] WN251 changed status to edit",
             html: '<h2>Blog WN251 changed.</h2><p>Blog <a href="https://localhost:35043/blog/WN251">WN251</a> was changed by testuser</p><table id=\"valuetable\"><tr><th>Key</th><th>Value</th></tr><tr><td>status</td><td>edit</td></tr></table>',
             text: "BLOG WN251 CHANGED.\n\nBlog WN251 [https://localhost:35043/blog/WN251] was changed by testuser\n\nKEY      VALUE\nstatus   edit"
-          }, {
+          }, "Blog Status Change"), withHiddenReason({
             from: "noreply@gmail.com",
             subject: "[TESTBC] WN251 changed status to edit",
             html: '<h2>Blog WN251 changed.</h2><p>Blog <a href="https://localhost:35043/blog/WN251">WN251</a> was changed by testuser</p><table id=\"valuetable\"><tr><th>Key</th><th>Value</th></tr><tr><td>status</td><td>edit</td></tr></table>',
             text: "BLOG WN251 CHANGED.\n\nBlog WN251 [https://localhost:35043/blog/WN251] was changed by testuser\n\nKEY      VALUE\nstatus   edit"
-          }];
+          }, "Blog Status Change")];
 
           mailResultsEqual(mailChecker, expectedResults);
 
@@ -374,13 +422,13 @@ describe("notification/mailReceiver", function() {
 
           const expectedMail = '<h2>blog (ES) was reviewed by testuser</h2><p><span>Issue </span><a href="https://localhost:35043/blog/blog">blog</a><span> was changed by testuser</span></p><p>Review comment:</p><p>I have reviewed</p>';
           const expectedText = "BLOG (ES) WAS REVIEWED BY TESTUSER\n\nIssue blog [https://localhost:35043/blog/blog] was changed by testuser\n\nReview comment:\n\nI have reviewed";
-          mailResultsEqual(mailChecker, [{
+          mailResultsEqual(mailChecker, [withReason({
             from: "noreply@gmail.com",
             to: "user3@mail.bc",
             subject: "[TESTBC] blog(ES) has been reviewed by user testuser",
             html: expectedMail,
             text: expectedText
-          }]);
+          }, "Mail Change in Review Status", "ES")]);
 
           bddone();
         });
@@ -397,13 +445,13 @@ describe("notification/mailReceiver", function() {
           const expectedMail = '<h2>blog (ES): review finished.</h2><p><span>testuser has finished the review of issue </span><a href="https://localhost:35043/blog/blog">blog</a></p>';
           const expectedText = "BLOG (ES): REVIEW FINISHED.\n\ntestuser has finished the review of issue blog\n[https://localhost:35043/blog/blog]";
 
-          mailResultsEqual(mailChecker, [{
+          mailResultsEqual(mailChecker, [withReason({
             from: "noreply@gmail.com",
             to: "user3@mail.bc",
             subject: "[TESTBC] blog(ES) is exported to WordPress",
             html: expectedMail,
             text: expectedText
-          }]);
+          }, "Mail Change in Review Status", "ES")]);
           bddone();
         });
       });
@@ -419,13 +467,13 @@ describe("notification/mailReceiver", function() {
           const expectedMail = '<h2>blog was closed for ES.</h2><p>Issue <a href=\"https://localhost:35043/blog/blog\">blog</a>(ES) was closed by testuser.</p>';
           const expectedText = "BLOG WAS CLOSED FOR ES.\n\nIssue blog [https://localhost:35043/blog/blog](ES) was closed by testuser.";
 
-          mailResultsEqual(mailChecker, [{
+          mailResultsEqual(mailChecker, [withReason({
             from: "noreply@gmail.com",
             to: "user3@mail.bc",
             subject: "[TESTBC] blog(ES) has been closed by user testuser",
             html: expectedMail,
             text: expectedText
-          }]);
+          }, "Mail Change in Review Status", "ES")]);
           bddone();
         });
       });

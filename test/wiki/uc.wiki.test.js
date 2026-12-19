@@ -48,7 +48,7 @@ for (const device of [undefined, "phone"]) {
         .reply(200, "ok");
       tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "osmbc-uc-wiki-"));
       await testutil.clearDB();
-      await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+      await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c" });
       await resetWiki();
       testutil.startServerSync();
       driver = await testutil.getNewDriver("TheFive", device ? { device } : {});

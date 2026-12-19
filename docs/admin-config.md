@@ -215,7 +215,3 @@ list:
 Links that are not checked for duplicates when collecting (e.g. the
 OpenStreetMap start page), one per line as a YAML list.
 
-## `licenses` — Picture Licensing
-
-Licence texts per licence and language, with `##author##`. Kept for the
-picture workflow; no part of OSMBC reads it at the moment.

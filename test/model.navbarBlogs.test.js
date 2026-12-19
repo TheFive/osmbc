@@ -163,7 +163,7 @@ describe("model/navbarBlogs", function() {
     const group = (mentions, lang) => mentions.languageMentions.find((g) => g.lang === lang).articles;
     const texts = (articles) => articles.map((a) => a.commentList[0].text);
 
-    it("[COL-03] should use the user's current languages, not a stale mainLang field", async function () {
+    it("[COL-03] should use the languages of the user's language list", async function () {
       await articleModule.createNewArticle({
         blog: "WN1",
         commentStatus: "open",
@@ -174,7 +174,7 @@ describe("model/navbarBlogs", function() {
         commentStatus: "open",
         commentList: [{ user: "x", timestamp: "2026-11-20T10:00:00.000Z", text: "@DE please check" }]
       });
-      const reader = userModule.create({ OSMUser: "reader", langArray: ["FR", "EN"], mainLang: "DE" });
+      const reader = userModule.create({ OSMUser: "reader", langArray: ["FR", "EN"] });
       const blogs = await getNavbarBlogs();
       const mentions = blogs.edit[0].mentionsFor(reader);
       should(texts(group(mentions, "FR"))).eql(["@FR please check"]);

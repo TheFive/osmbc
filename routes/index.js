@@ -135,18 +135,15 @@ function renderAdminHome(req, res, next) {
 function languageSwitcher(req, res, next) {
   debug("languageSwitcher");
 
-  let lang = req.user.langArray;
-  if (!lang) lang = [req.user.getMainLang(), req.user.getSecondLang(), req.user.getLang3(), req.user.getLang4()];
-  if (!(lang instanceof Array)) {
-    return res.end("Internal Error ");
-  }
+  const lang = Array.isArray(req.user.langArray) ? req.user.langArray.slice() : [req.user.getMainLang()];
 
   function isValidLang(lang) {
     return language.getLanguages()[lang] !== undefined;
   }
 
-  if (req.body.lang) lang[0] = req.body.lang;
-  if (req.body.lang0) lang[0] = req.body.lang0;
+  // the main language can't be removed: an unknown value is ignored
+  const main = req.body.lang0 || req.body.lang;
+  if (main && isValidLang(main)) lang[0] = main;
   for (let i = 1; i < 20; i++) {
     if (req.body["lang" + i]) {
       if (isValidLang(req.body["lang" + i])) {
@@ -166,30 +163,6 @@ function languageSwitcher(req, res, next) {
     }
   }
 
-
-
-
-  if (language.getLanguages()[lang[0]]) {
-    req.user.mainLang = lang[0];
-  }
-  if (lang.length >= 2 && language.getLanguages()[lang[1]]) {
-    req.user.secondLang = lang[1];
-  } else {
-    req.user.secondLang = null;
-    req.user.lang3 = null;
-    req.user.lang4 = null;
-  }
-  if (lang.length >= 3 && language.getLanguages()[lang[2]]) {
-    req.user.lang3 = lang[2];
-  } else {
-    req.user.lang3 = null;
-    req.user.lang4 = null;
-  }
-  if (lang.length >= 4 && language.getLanguages()[lang[3]]) {
-    req.user.lang4 = lang[3];
-  } else {
-    req.user.lang4 = null;
-  }
   req.user.langArray = lang;
 
   req.user.save(function finalLanguageSwitcher(err) {
@@ -209,35 +182,23 @@ function mobileLanguageSwitcher(req, res, next) {
   });
 }
 
+// the language set menu: save the current languages as a set, apply a set
+// (it becomes the user's language list) or delete one; checks in the model
+const LANGUAGE_SET_ACTIONS = {
+  save: (user, set, cb) => user.saveLanguageSet(set, cb),
+  set: (user, set, cb) => user.applyLanguageSet(set, cb),
+  delete: (user, set, cb) => user.deleteLanguageSet(set, cb)
+};
+
 function languageSetSwitcher(req, res, next) {
   debug("languageSetSwitcher");
-
-  const set = req.body.set;
-  const action = req.body.action;
-
-  if (action === "save") {
-    req.user.saveLanguageSet(set, function (err) {
-      if (err) return next(err);
-      res.end("OK");
-      return res.end("OK");
-    });
-    return;
-  }
-  if (action === "delete") {
-    req.user.deleteLanguageSet(set, function (err) {
-      if (err) return next(err);
-      return res.end("OK");
-    });
-    return;
-  }
-
-  req.user.languageSet = set;
-
-  if (set === "Individual") req.user.languageSet = "";
-
-  req.user.save(function finalLanguageSwitcher(err) {
+  const action = Object.hasOwn(LANGUAGE_SET_ACTIONS, req.body.action) ? LANGUAGE_SET_ACTIONS[req.body.action] : null;
+  if (!action) return res.status(HttpStatus.BAD_REQUEST).end("Unknown action");
+  action(req.user, req.body.set, function (err) {
+    // the menu shows refusals as plain text
+    if (err && err.status) return res.status(err.status).type("text/plain").end(err.message);
     if (err) return next(err);
-    return res.end("OK");
+    res.end("OK");
   });
 }
 
@@ -278,7 +239,7 @@ function createBlog(req, res) {
 function renderChangelog(req, res, next) {
   debug("renderChangelog");
   assert(res.rendervar.layout);
-  const text = help.getText("CHANGELOG.md");
+  const text = help.getChangelog();
   req.user.lastChangeLogView = res.rendervar.layout.osmbc_version;
   req.user.save(function(err) {
     if (err) return next(err);

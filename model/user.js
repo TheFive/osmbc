@@ -8,8 +8,9 @@ import { mailReceiverUpdateUser as _updateUser, MailReceiver } from "../notifica
 import { generate } from "randomstring";
 import { validate } from "email-validator";
 import config from "../config.js";
+import language from "./language.js";
 import { getAvatar, setAvatar, loadAvatars, avatarTest } from "./avatar.js";
-import { CONFLICT, UNAUTHORIZED, FORBIDDEN, BAD_REQUEST } from "http-status-codes";
+import { CONFLICT, UNAUTHORIZED, FORBIDDEN, BAD_REQUEST, NOT_FOUND } from "http-status-codes";
 import _debug from "debug";
 const debug = _debug("OSMBC:model:user");
 
@@ -18,6 +19,25 @@ const accessLevels = ["full", "guest", "denied"];
 // Only full users may change the access of a user (guests saved their own
 // profile with access=full and became full users), and only to a known
 // level. The temporary guest switch (routes/users.js) does not come here.
+// the languages of a saved set; very old sets were a plain array
+function setLanguages(set) {
+  if (Array.isArray(set)) return set.filter((l) => l);
+  if (set && Array.isArray(set.languages)) return set.languages.filter((l) => l);
+  return [];
+}
+
+function isKnownLanguage(lang) {
+  return typeof lang === "string" && Object.hasOwn(language.getLanguages(), lang);
+}
+
+function badRequest(text) {
+  return Object.assign(new Error(text), { status: BAD_REQUEST });
+}
+
+function notFound(setName) {
+  return Object.assign(new Error("Language set >" + setName + "< not found"), { status: NOT_FOUND });
+}
+
 function checkAccessChange(user, self, data) {
   if (typeof data.access === "undefined" || data.access === self.access) return null;
   if (!accessLevels.includes(data.access)) {
@@ -237,76 +257,123 @@ class User {
     return false;
   }
 
-  getLanguageSet() {
-    return this.languageSet;
-  }
-
+  /**
+   * The translation services and the language list the user works with.
+   * A language set is only a saved copy of these (see applyLanguageSet).
+   * @returns {{languages: string[], translationServices: string[]|undefined, translationServicesMany: string[]|undefined}} the config
+   */
   getLanguageConfig() {
     debug("User.prototype.getLanguageConfig");
-    if (this.languageSet && this.languageSet !== "") {
-      if (this.languageSets && this.languageSets[this.languageSet]) {
-        if (!Array.isArray(this.languageSets[this.languageSet])) {
-          return this.languageSets[this.languageSet];
-        }
-        return {
-          languages: this.languageSets[this.languageSet],
-          translationServices: this.translationServices,
-          translationServicesMany: this.translationServicesMany
-        };
-      }
-    }
-    // without getLang before, langArray is not filled yet; computed here
-    // without filling it, so nothing extra is stored with the user
-    const languages = this.langArray || [this.getMainLang(), this.getSecondLang(), this.getLang3(), this.getLang4()].filter((l) => l);
     return {
-      languages: languages,
+      languages: this._languageList(),
       translationServices: this.translationServices,
       translationServicesMany: this.translationServicesMany
     };
   }
 
+  /**
+   * The user's languages in their order, main language first.
+   * @returns {string[]} language ids, never empty
+   */
   getLanguages() {
     debug("User.prototype.getLanguages");
-    return this.getLanguageConfig().languages;
+    return this._languageList();
   }
 
+  /**
+   * Names of the user's saved language sets.
+   * @returns {string[]} set names
+   */
   getLanguageSets() {
     debug("User.prototype.getLanguageSets");
-    const languageSets = [];
-    for (const set in this.languageSets ?? {}) {
-      languageSets.push(set);
-    }
-    return languageSets;
+    return Object.keys(this.languageSets ?? {});
   }
 
+  /**
+   * The saved set whose languages are the user's current list, or null.
+   * A set is not a state of its own: it counts as active as long as the
+   * list has not been changed after applying it.
+   * @returns {string|null} set name
+   */
+  getActiveLanguageSet() {
+    const current = this._languageList().join(",");
+    for (const name of this.getLanguageSets()) {
+      if (setLanguages(this.languageSets[name]).join(",") === current) return name;
+    }
+    return null;
+  }
+
+  /**
+   * Saves the current languages and translation services under a name
+   * (overwrites a set of that name). Refuses an empty name (400).
+   * @param {string} setName name of the set
+   * @param {function} callback called with (err)
+   */
   saveLanguageSet(setName, callback) {
     debug("User.prototype.saveLanguageSet");
-    if (typeof this.languageSets === "undefined") {
-      this.languageSets = {};
-    }
-    this.languageSets[setName] = {
-      languages: this.langArray,
+    const name = (typeof setName === "string") ? setName.trim() : "";
+    if (name === "") return callback(badRequest("A language set needs a name"));
+    if (!this.languageSets) this.languageSets = {};
+    this.languageSets[name] = {
+      languages: this._languageList(),
       translationServices: this.translationServices,
       translationServicesMany: this.translationServicesMany
     };
-    this.languageSet = setName;
     this.save(callback);
   }
 
+  /**
+   * Makes a saved set the user's language list (and translation services):
+   * main language, columns, review state and inbox follow it. Unknown set
+   * 404, a set without a known language 400.
+   * @param {string} setName name of the set
+   * @param {function} callback called with (err)
+   */
+  applyLanguageSet(setName, callback) {
+    debug("User.prototype.applyLanguageSet");
+    const set = this._languageSet(setName);
+    if (!set) return callback(notFound(setName));
+    const languages = setLanguages(set).filter((l) => isKnownLanguage(l));
+    if (languages.length === 0) return callback(badRequest("Language set >" + setName + "< has no language"));
+    this.langArray = languages;
+    if (Array.isArray(set.translationServices)) this.translationServices = set.translationServices.slice();
+    if (Array.isArray(set.translationServicesMany)) this.translationServicesMany = set.translationServicesMany.slice();
+    this.save(callback);
+  }
+
+  /**
+   * Deletes a saved set; the current languages stay. Unknown set 404.
+   * @param {string} setName name of the set
+   * @param {function} callback called with (err)
+   */
   deleteLanguageSet(setName, callback) {
-    debug("User.prototype.saveLanguageSet");
-    if (typeof this.languageSets === "undefined") {
-      this.languageSets = {};
-    }
+    debug("User.prototype.deleteLanguageSet");
+    if (!this._languageSet(setName)) return callback(notFound(setName));
     delete this.languageSets[setName];
-    if (this.languageSet === setName) this.languageSet = "";
     this.save(callback);
   }
 
+  _languageSet(setName) {
+    if (typeof setName !== "string" || !this.languageSets) return null;
+    if (!Object.hasOwn(this.languageSets, setName)) return null;
+    return this.languageSets[setName];
+  }
+
+  // the language list of the menus (langArray), without gaps; a user who
+  // never chose one works in the main language only
+  _languageList() {
+    const list = Array.isArray(this.langArray) ? this.langArray.filter((l) => l) : [];
+    return (list.length > 0) ? list : [this.getMainLang()];
+  }
+
+  /**
+   * The first language of the user's list; without a list the profile
+   * language ("language"), else EN.
+   * @returns {string} language id
+   */
   getMainLang() {
     debug("User.prototype.getMainLang");
-    if (this.langArray && this.langArray[0]) return this.langArray[0];
-    if (this.mainLang) return this.mainLang;
+    if (Array.isArray(this.langArray) && this.langArray[0]) return this.langArray[0];
     if (this.language) return this.language;
     return "EN";
   }
@@ -319,37 +386,23 @@ class User {
     return this.getMainLang();
   }
 
+  /**
+   * The second language of the user's list, or null.
+   * @returns {string|null} language id
+   */
   getSecondLang() {
-    debug("User.prototype.getMainLang");
-    if (this.langArray && this.langArray[1]) return this.langArray[1];
-    if (this.secondLang) return this.secondLang;
-    return null;
+    debug("User.prototype.getSecondLang");
+    return this._languageList()[1] || null;
   }
 
-  getLang3() {
-    debug("User.prototype.getLang3");
-    if (this.langArray && this.langArray[2]) return this.langArray[2];
-    if (this.lang3) return this.lang3;
-    return null;
-  }
-
-  getLang4() {
-    debug("User.prototype.getLang4");
-    if (this.langArray && this.langArray[3]) return this.langArray[3];
-    if (this.lang4) return this.lang4;
-    return null;
-  }
-
+  /**
+   * Language number `i` (0 = main) of the user's list, undefined past its end.
+   * @param {number} i position in the list
+   * @returns {string|undefined} language id
+   */
   getLang(i) {
     debug("User.prototype.getLang");
-    if (!this.langArray) {
-      this.langArray = [];
-      this.langArray[0] = this.getMainLang();
-      if (this.getSecondLang()) this.langArray[1] = this.getSecondLang();
-      if (this.getLang3()) this.langArray[2] = this.getLang3();
-      if (this.getLang4()) this.langArray[3] = this.getLang4();
-    }
-    return (this.langArray[i]);
+    return this._languageList()[i];
   }
 
   getTranslations() {
@@ -779,20 +832,6 @@ export function getNewUsers(callback) {
   });
 }
 
-function migrateData(user) {
-  // This function can be used to modify user because of data modell changes
-
-  // migrate from lang to langArray
-  if (!user.langArray) {
-    user.langArray = [user.getMainLang(), user.getSecondLang(), user.getLang3(), user.getLang4()];
-    delete user.mainLang;
-    delete user.language;
-    delete user.secondLang;
-    delete user.lang3;
-    delete user.lang4;
-  }
-}
-
 // Creates an User object and stores it to database
 // can use a prototype to initialise data
 // Parameter: Prototype (optional)
@@ -813,7 +852,6 @@ const userModule = {
   find: find,
   findExact: findExact,
   search: search,
-  migrateData: migrateData,
   create: create,
   createNewUser: createNewUser,
   pg: pg,

@@ -110,7 +110,7 @@
       "count": 1
     },
     "jsdoc/require-jsdoc": {
-      "count": 31
+      "count": 21
     },
     "max-lines-per-function": {
       "count": 1
@@ -138,7 +138,7 @@
   },
   "notification/UserConfigFilter.js": {
     "jsdoc/require-jsdoc": {
-      "count": 6
+      "count": 4
     }
   },
   "notification/exportLogWriter.js": {
@@ -230,16 +230,6 @@
   },
   "routes/blog.js": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "routes/help.js": {
-    "jsdoc/require-jsdoc": {
-      "count": 1
-    }
-  },
-  "routes/index.js": {
-    "complexity": {
       "count": 1
     }
   },

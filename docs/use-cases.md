@@ -62,8 +62,9 @@ catalogue into a base for a user guide.
   filter, comment saved with the article, …).
 - **Removed:** 1 — **ADM-04** "Run a script plugin" (the script plugin and
   its menu were removed in 4.4.14). The old **USR-05** "help pages under
-  `/help/<page>`" no longer exists as such (the `help/*.md` pages are not
-  reachable from the UI any more); USR-05 now describes the Help menu.
+  `/help/<page>`" no longer exists as such (the route is gone since 2017,
+  the old `help/*.md` pages were deleted in 2026-12; their content lives
+  in the wiki); USR-05 now describes the Help menu.
 - **Added:** 24 new use cases (marked "(new)"), including new sections **LINK** (link
   check), **AUTO** (automatic transitions) and **WIKI** (built-in wiki).
 - **New in every use case:** **Goal** (in the user's words) and
@@ -426,7 +427,7 @@ case.
   the link area, the card "Links to check" (LINK-01), one text field with
   live preview per shown language, comments, "Votes & Tags ...", "Links
   used in other Post", "History". Shown languages: the user's language
-  pair / set (USR-01); the set "Active" shows every active language.
+  list (USR-01).
 - **Refused / exceptions:**
   - `ART-01.E1` — **When:** the id in the URL is not a number. **Result:**
     404 "Check Article ID in Url, it is not a number (conversion error)".
@@ -1663,10 +1664,18 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
 - **Frequency:** weekly.
 - **Preconditions/limits:** desktop only (phones: USR-06). Pages show two
   language menus; the article page up to the profile's "Num Languages"
-  (two/three/four). A chosen language can't be chosen twice. Language
-  sets: save the current choice as a set ("Add Set"), choose a set, "Delete
-  Set", "Active" = all active languages, "Individual" = back to single
-  menus.
+  (two/three/four). A chosen language can't be chosen twice. The choice
+  is stored as the user's language list; an unknown language is ignored.
+  Language sets (full users) are saved lists: "Save languages as set"
+  stores the current list (and translation services) under a name;
+  choosing a set in the first language menu makes its languages the
+  user's list (main language first, so columns, review state and inbox
+  follow); the set equal to the current list is marked, shown next to the
+  menus and can be deleted ("Delete set …"). Refused with a message: no
+  name (400), unknown set (404), a set without a known language (400),
+  an unknown action (400). Changing a language afterwards just leaves the
+  set unmarked. A user who never chose one works in the profile
+  "Language" (else EN).
 - **Steps:** coloured language menus at the right of the menu bar →
   choose.
 
@@ -1741,10 +1750,14 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
     Submissions** and **Changed Collections** (`all` / `only by editors` /
     `only by guests` / `off`), **Text Changes by Guests** (on/off).
   - Comments: **Mail All Comments** (every new or changed comment), **Mail
-    defined comments** (comments mentioning one of the chosen languages or
+    for mentions** (comments mentioning one of the chosen languages or
     your own name — tick your name, else you miss personal mentions),
     **Thread Mentioning** (also threads where you, or people in your list,
-    wrote before; works through the names in "Mail for mentions").
+    wrote before; works through the names in "Mail for mentions"). An
+    edited comment is checked by the same rules as a new one.
+  - Every notification mail ends with the setting that caused it (with the
+    matching mention, e.g. `@DE`) and a link to the own profile to change
+    it; guests are told to delete their e-mail address there.
   - **Mail Change in Review Status**: review start/comments/close of the
     chosen languages.
   - Language channels in Mattermost are set by admins (ADM-02
@@ -1931,7 +1944,7 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Preconditions/limits:** any full user (`/osmbc/admin`); the link on the start page is desktop only, on phones type the URL. "DeeplUsage" only with a DeepL API key.
 - **Steps:** start page "Admin View — click here" (desktop) or
   `/osmbc/admin` → left "Configuration" (link **What each configuration
-  does**, config links grouped Calendar / Editor Info / Pictures / Blog /
+  does**, config links grouped Calendar / Editor Info / Blog /
   Article / IM Notification, **Checked Links**, **First Draft Prompt
   (Claude)** if allowed) → right "Upcoming automatic actions" (AUTO-01),
   "Long Absent", "DeeplUsage", "Last Changes".
@@ -1943,7 +1956,7 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Frequency:** rare.
 - **Preconditions/limits:** each config page shows its help section from
   `docs/admin-config.md`. YAML or text in a monospace field; errors and
-  warnings are shown after **OK**. `licenses` is read by no code.
+  warnings are shown after **OK**.
 - **Steps:** admin page → config link → edit → **OK**. In `languageflags`,
   the "Emoji´s Preview" renders `emoji:` values starting with `/images/` or
   the local media folder as pictures, not as bare paths (#1197).
@@ -2038,16 +2051,8 @@ R-MOBILE. Remaining hints for the UX review (not verdicts):
   everyone; the model does not check who changes `access`. A guest
   posting to their own profile might be able to set `access=full`.
   Needs a test before anyone relies on it.
-- **Mail on comment edit** checks only the edited comment for "Mail
-  defined comments", not the thread ("Thread Mentioning" is built but not
-  used) — known open question.
 - **`Article.copyToBlog`** and **`/usert/createApiKey`** have no UI entry;
   **tags** (`setTag`) have routes but no UI.
-- **"no translation to rest"** skips `user.mainLang`, a field that may be
-  stale or missing for users with a language array; which language is
-  really skipped depends on the stored data.
-- **`help/*.md`** pages and `/changelog` (rendered CHANGELOG) exist but
-  are not linked by the default help menu.
 - **Tools menu** in the normal layout holds two hard-coded external links
   (team chat, skills list) — instance data in the code.
 - **Public profile** is generated for the saving user, not for the edited
