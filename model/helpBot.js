@@ -21,6 +21,7 @@ import { getNavbarBlogs } from "./navbarBlogs.js";
 import { getNextActions } from "./blogTransitionScheduler.js";
 import { WikiStore, helpBotState, userHasAccess } from "../wiki/wikiStore.js";
 import { isVisibleForValue } from "../util/visibleFor.js";
+import { cost, promptTokens, usageText } from "../util/claudeUsage.js";
 import { logAnswer } from "./helpBotLog.js";
 import { issueStateLines } from "./helpBotLanguageState.js";
 import { DEFAULT_FOOTER, PROMPT_TOKEN_WARNING, cleanAnswer, systemPrompt } from "./helpBotPrompt.js";
@@ -33,12 +34,6 @@ const defaultEffort = "medium";
 const MAX_QUESTION = 2000;
 const MAX_HISTORY = 10;
 const MAX_HISTORY_TEXT = 6000;
-
-// price per million tokens: input, output, cache read, cache write (5 min)
-const prices = {
-  "claude-haiku-5-5": [0.10, 0.50, 0.01, 0.125],
-  "claude-sonnet-5-5": [2.00, 10.00, 0.10, 2.50]
-};
 
 function botConfig() {
   return config.getValue("HelpBotConfig", { default: {} }) ?? {};
@@ -222,24 +217,10 @@ function checkInput(question, history) {
   return null;
 }
 
-function cost(model, usage) {
-  const p = prices[model];
-  if (!p || !usage) return null;
-  return ((usage.input_tokens ?? 0) * p[0] + (usage.output_tokens ?? 0) * p[1] +
-    (usage.cache_read_input_tokens ?? 0) * p[2] + (usage.cache_creation_input_tokens ?? 0) * p[3]) / 1e6;
-}
-
-function promptTokens(usage) {
-  return (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
-}
-
-function logUsage(model, usage) {
+function logUsage(model, configured, usage) {
   if (!usage) return;
-  const dollars = cost(model, usage);
-  const tokens = promptTokens(usage);
-  config.logger.info("HelpBot: " + model + ", prompt " + tokens + " tokens, answer " + (usage.output_tokens ?? 0) +
-    " tokens" + ((dollars === null) ? "" : ", " + dollars.toFixed(4) + " $"));
-  if (tokens > PROMPT_TOKEN_WARNING) {
+  config.logger.info("HelpBot: " + usageText(model, configured, usage));
+  if (promptTokens(usage) > PROMPT_TOKEN_WARNING) {
     config.logger.warn("HelpBot: prompt has " + tokens + " tokens, close to the price step at 100k; shorten or unmark wiki pages");
   }
 }
@@ -309,15 +290,17 @@ async function ask(user, question, history = [], options = {}) {
   } catch (err) {
     throw readableError(err);
   }
-  logUsage(model, response.usage);
+  // the model that answered, which may differ from the configured one
+  const answeredBy = response.model ?? model;
+  logUsage(answeredBy, model, response.usage);
   const text = answerText(response);
-  const dollars = cost(model, response.usage);
+  const dollars = cost(answeredBy, response.usage);
   const id = logAnswer({
     user: user.OSMUser,
     question: question.trim(),
     answer: text,
     turn: history.length / 2 + 1,
-    model: model,
+    model: answeredBy,
     usage: response.usage,
     cost: dollars,
     wikiPages: pages.map((p) => p.id)

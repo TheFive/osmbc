@@ -25,6 +25,21 @@ const htmlroot = config.htmlRoot();
 
 
 
+// configs with their own view in views/config/, all others use config.pug
+const configViews = {
+  helpmenu: "helpmenu",
+  calendarflags: "calendarflags",
+  categorydescription: "categorydescription",
+  languageflags: "calendarflags",
+  calendartranslation: "calendartranslation",
+  editorstrings: "editorstrings",
+  categorytranslation: "categorytranslation",
+  automatictranslatetext: "automatictranslatetext",
+  slacknotification: "slacknotification",
+  votes: "votes",
+  eventsfilter: "eventsfilter"
+};
+
 function renderConfigName(req, res, next) {
   debug("renderConfigName");
   const name = req.params.name;
@@ -58,26 +73,15 @@ function renderConfigName(req, res, next) {
     debug("finalRenderCB");
     if (err) return next(err);
     assert(res.rendervar);
-    let jadeFile = "config";
-    if (name === "helpmenu") jadeFile = name;
-    if (name === "calendarflags") jadeFile = name;
-    if (name === "categorydescription") jadeFile = name;
-    if (name === "languageflags") jadeFile = "calendarflags";
-    if (name === "calendartranslation") jadeFile = name;
-    if (name === "editorstrings") jadeFile = name;
-    if (name === "newArticles") jadeFile = "config";
-    if (name === "categorytranslation") jadeFile = name;
-    if (name === "automatictranslatetext") jadeFile = name;
-    if (name === "slacknotification") jadeFile = name;
-    if (name === "votes") jadeFile = name;
-    if (name === "eventsfilter") jadeFile = name;
-    if (name === "ignoreforsearch") jadeFile = "config";
+    const jadeFile = Object.hasOwn(configViews, name) ? configViews[name] : "config";
     res.set("content-type", "text/html");
     res.render("config/" + jadeFile, {
       config: config,
       changes: changes,
       params: params,
       helpText: help.getDocSection("admin-config.md", name),
+      // the prompt page names model and effort from FirstDraftConfig
+      firstDraftSettings: (name === "firstdraftprompt") ? firstDraft.settings() : null,
       layout: res.rendervar.layout
     });
   }

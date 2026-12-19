@@ -184,6 +184,8 @@ mixin markdownWithPreview(lang)
   - if (params.right_lang === lang) labelClass = "osmbc-label-lang2";
   span.badge.text-bg-secondary(class=labelClass)="  " + lang + "  "
   span.badge.text-bg-danger(style="display:none" id="markdown" + lang + "_unsaved" )="unsaved"
+  //- First Draft: which model wrote the draft (filled by firstDraft() in article_view.js)
+  span.badge.text-bg-info.ms-1.d-none(id="markdown" + lang + "_draftModel")
 
 
   textarea.d-none.form-control(id="old_markdown" + lang, name="old_markdown" + lang,rows=1,hide=true)=article["markdown" + lang]
@@ -253,6 +255,8 @@ mixin firstDraftMenu
       li.dropdown.navbar-item#firstDraft.d-none.d-sm-block
         a.nav-link.dropdown-toggle#articleFirstDraftMenu(href='#', data-bs-toggle='dropdown',role='button',aria-haspopup="true",aria-expanded="false") First Draft
         ul.dropdown-menu#articleFirstDraftDropdown(aria-labelledby="articleFirstDraftMenu" style="overflow-y: auto;")
+          li
+            h6.dropdown-header#firstDraftModelName="with " + firstDraftModelName
           each lang in fdLanguages
             each url in firstDraftUrls
               - let shortUrl = url.replace(/^https?:\/\/(www\.)?/, "")

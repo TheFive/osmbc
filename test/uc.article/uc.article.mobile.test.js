@@ -185,7 +185,7 @@ describe("uc.article save bar", function() {
       // only users in FirstDraftConfig.visibleFor (config.test.yaml) see it
       await userModule.createNewUser({ OSMUser: "TestUser", access: "full", langArray: ["DE", "EN"], email: "t@b.c" });
       draftArticle = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Party", collection: "https://news.example.org/party" });
-      firstDraft.fortestonly.setClient({ beta: { messages: { create: sinon.stub().resolves({ stop_reason: "end_turn", content: [{ type: "text", text: "Die Bonner Gruppe hat Bänke kartiert." }] }) } } });
+      firstDraft.fortestonly.setClient({ beta: { messages: { create: sinon.stub().resolves({ model: "claude-sonnet-5-5", stop_reason: "end_turn", content: [{ type: "text", text: "Die Bonner Gruppe hat Bänke kartiert." }] }) } } });
       nock("https://news.example.org").get("/party")
         .reply(200, "<html><body><article><p>The Bonn group mapped all benches in the city park, forty people joined.</p></article></body></html>", { "Content-Type": "text/html" });
     });
@@ -193,7 +193,7 @@ describe("uc.article save bar", function() {
       firstDraft.fortestonly.setClient(null);
       sinon.restore();
     });
-    it("should offer First Draft at the empty text field on a phone", async function() {
+    it("[ART-18] should offer First Draft at the empty text field on a phone", async function() {
       driver = await testutil.getNewDriver("TestUser", { device: "phone" });
       const articlePage = new ArticlePage(driver);
       await articlePage.open(osmbcLink("/article/" + draftArticle.id));
@@ -203,6 +203,7 @@ describe("uc.article save bar", function() {
       should(await articlePage.hasHorizontalScroll()).be.False();
       await articlePage.tapFirstDraft("DE");
       should(await articlePage.getMarkdown("DE")).eql("Die Bonner Gruppe hat Bänke kartiert.");
+      should(await articlePage.getDraftModel("DE")).eql("Draft by Claude Sonnet 5.5");
       // saved as ClaudeAI (#1185): nothing unsaved on the page
       should((await articleModule.findById(draftArticle.id)).markdownDE).eql("Die Bonner Gruppe hat Bänke kartiert.");
       should(await articlePage.isSaveBarShown()).be.False();

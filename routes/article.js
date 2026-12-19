@@ -276,7 +276,8 @@ function renderArticleId(req, res, next) {
       translationServices: translationServices,
       firstDraftUrls: (firstDraft.isVisibleFor(req.user) && firstDraft.active() && typeof article.collection === "string")
         ? [...new Set(util.getAllURL(article.collection))]
-        : []
+        : [],
+      firstDraftModelName: firstDraft.settings().name
     });
   }
   );
@@ -424,7 +425,8 @@ function searchAndCreate(req, res, next) {
         // judge the draft right away; in the language the user writes in
         firstDraftLang: (firstDraft.isVisibleFor(req.user) && firstDraft.active() && util.isURL(search))
           ? ((req.mobileView) ? req.user.getMobileLang() : req.user.getMainLang())
-          : null
+          : null,
+        firstDraftModelName: firstDraft.settings().name
       });
     });
   });
@@ -1069,7 +1071,7 @@ function postFirstDraft(req, res) {
   const lang = req.params.lang;
   firstDraft.draftForCollect(req.user, { lang: lang, url: req.body.url, blog: req.body.blog })
     .then((draft) => {
-      req.session.firstDraft = { url: req.body.url, lang: lang, markdown: draft.markdown };
+      req.session.firstDraft = { url: req.body.url, lang: lang, markdown: draft.markdown, model: draft.model };
       res.json(draft);
     })
     .catch((err) => sendDraftError(res, err));
@@ -1077,7 +1079,8 @@ function postFirstDraft(req, res) {
 
 /**
  * Article page: the draft is saved into the article as ClaudeAI, the answer
- * is the saved markdown.
+ * is JSON { markdown, model, modelName }: the saved markdown and the model
+ * that wrote it.
  * @param {object} req express request with req.article, body { url, old }
  * @param {object} res express response
  */
@@ -1087,7 +1090,7 @@ function postArticleFirstDraft(req, res) {
     return res.status(FORBIDDEN).type("text/plain").send("First Draft is not enabled for " + req.user.OSMUser);
   }
   firstDraft.draftIntoArticle(req.user, req.article, { lang: req.params.lang, url: req.body.url, old: req.body.old })
-    .then((markdown) => res.type("text/plain").send(markdown))
+    .then((draft) => res.json(draft))
     .catch((err) => sendDraftError(res, err));
 }
 

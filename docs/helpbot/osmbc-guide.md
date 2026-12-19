@@ -253,7 +253,7 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-2-FIRSTDRAFT — Collect with a First Draft
 **Goal:** "When I collect, give me a draft text right away."
 **Who:** only users the admins enabled for First Draft.
-**Steps:** G-2-COLLECT with a URL → area "Draft XX": "Claude is writing a first draft …" → edit the draft (preview below) → **Save with draft**, **Save link only**, or **Cancel**. For a link already found: **First Draft (XX)**.
+**Steps:** G-2-COLLECT with a URL → area "Draft XX": "<model> is writing a first draft …" (e.g. "Claude Haiku 5.5") → "Draft by <model>" below the draft → edit the draft (preview below) → **Save with draft**, **Save link only**, or **Cancel**. For a link already found: **First Draft (XX)**.
 
 **Good to know:**
 - Draft language: your main language (phone: mobile language).
@@ -363,7 +363,7 @@ A text icon before a link (phone: **⋯** → "Readable text" / "Page content") 
 ### G-3-FIRSTDRAFT — Let Claude write a first draft
 **Goal:** "I want a first text from the linked page."
 **Who:** only users the admins enabled.
-**Steps:** menu **First Draft** → "XX -> <url>" → spinner → check mark; the text is in the field. Phones: **First Draft <url>** above the empty field.
+**Steps:** menu **First Draft** (its first line: "with <model>") → "XX -> <url>" → spinner → check mark; the text is in the field, a badge "Draft by <model>" next to the language. Phones: **First Draft <url>** above the empty field.
 
 **Good to know:**
 - Only for **empty**, unlocked, shown languages, and only for links in the **saved** collection (save after adding a link).
@@ -536,7 +536,7 @@ Pencil ("Edit comment") next to **your own** comment → edit → **Update** / *
 Vote buttons at the top or in "Votes & Tags ..." → click toggles your vote. Which votes exist and what they mean is set by the admins. Votes are never locked. Using a vote to propose unpublishing: team rule, see the wiki.
 
 ### G-7-HISTORY — Who changed what
-Article page → table **History** at the bottom (user, what, inserted/removed text, when). Service users: `deeplPro API Call` (DeepL), `Copy User` (copy), `ClaudeAI` (First Draft), `OSMCAL` (calendar). Comments are not in this table. More: G-13-CHANGELOG.
+Article page → table **History** at the bottom (user, what, inserted/removed text, when). Service users: `deeplPro API Call` (DeepL), `Copy User` (copy), `ClaudeAI` (First Draft, with the model that wrote the text, e.g. "ClaudeAI (claude-haiku-5-5)"), `OSMCAL` (calendar). Comments are not in this table. More: G-13-CHANGELOG.
 
 ### G-7-CONFLICT — "Field … already changed in DB"
 **Goal:** "OSMBC says someone changed it — how do I keep my text?"
@@ -877,7 +877,7 @@ Admin page → config link → edit (YAML or text; help on the page) → **OK**;
 The person logs in once → **UserLists** → **List Guest** (or search) → profile → **Access** `full` (or `denied` to block) → **Save**. A renamed OSM user is a new account. Don't use the name `autocreate`; duplicate names are refused. The team's onboarding steps (chat invite, channels): see the wiki.
 
 ### G-13-PROMPT — Change the First Draft prompt
-Admin page → **First Draft Prompt (Claude)** → edit → **OK**. Only for users enabled for First Draft.
+Admin page → **First Draft Prompt (Claude)** → edit → **OK**. Only for users enabled for First Draft. The page names the model and effort in use; they are set by the server admin in the configuration file.
 
 ### G-13-CHECKEDLINKS — All checked links
 Admin page **Checked Links** (or **All checked links** in the card) → search url or user, **Show** (all, open, missing, exists, answered, expired) → **Filter** → **Exists** / **Missing** / **Undo** per link. Long lists show only the most recent; expired answers get the badge "expired".

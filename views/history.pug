@@ -60,7 +60,7 @@ block content
                  td
                    a(href=layout.htmlroot+'/changes/' + change.id)
                      i.fa.fa-info-circle
-                 td=change.user
+                 td=change.user + ((change.model) ? " (" + change.model + ")" : "")
                  td
                    if change.table == "blog"
                      a(href=layout.htmlroot+"/blog/" + change.oid)=change.blog

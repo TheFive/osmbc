@@ -183,7 +183,22 @@ Where it appears:
 
 Every draft is saved as user `ClaudeAI`, the editor's changes on top of it
 as the editor. So the history shows what Claude wrote and what the
-editors changed; `ClaudeAI` does not appear in the credits. For full users
+editors changed; `ClaudeAI` does not appear in the credits. Each `ClaudeAI`
+change also names the model that wrote the text (history: "ClaudeAI
+(claude-haiku-5-5)", change entry field `model`). It is the model that
+answered, which can differ from the configured one: when the configured
+model declines a page, the API lets another model write the draft. So
+after a change of `model` the drafts of both models can be compared.
+The page shows the model too: the collect page while Claude writes and
+below the draft, the article page in the *First Draft* menu and as a
+badge at the text field. The top of this configuration page names the
+configured model and effort.
+
+Every draft also writes one line to the application log:
+`FirstDraft: <article 123|collect> <language>, model …, prompt … tokens,
+answer … tokens, … $, … s` (the cost from the price table in
+`util/claudeUsage.js`; models without a price there are logged without
+cost). It also covers drafts that were never saved. For full users
 Claude also sees the current state of the issue in that language, so that
 the wording of the items varies; guests' drafts are made without it (they
 may not see other editors' texts).

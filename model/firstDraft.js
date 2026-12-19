@@ -14,6 +14,7 @@ import { CLAUDE_AI } from "./serviceUsers.js";
 import { BAD_REQUEST, CONFLICT } from "http-status-codes";
 import { UNPUBLISHED } from "./specialCategories.js";
 import { isVisibleForValue } from "../util/visibleFor.js";
+import { modelName, usageText } from "../util/claudeUsage.js";
 
 const debug = _debug("OSMBC:model:firstDraft");
 
@@ -56,6 +57,16 @@ function active() {
 
 function isVisibleFor(user) {
   return isVisibleForValue(firstDraftConfig.visibleFor, user);
+}
+
+/**
+ * The configured model and effort, for the pages that start a draft.
+ * The model that answers can differ (fallback), see createDraft.
+ * @returns {object} { model, name, effort }: model id, its display name, effort
+ */
+function settings() {
+  const model = firstDraftConfig.model ?? defaultModel;
+  return { model: model, name: modelName(model), effort: firstDraftConfig.effort ?? defaultEffort };
 }
 
 async function loadPageText(url) {
@@ -167,12 +178,22 @@ function parseDraftWithTitle(response, text, url, choice) {
   return { markdown: draft.markdown.trim(), title: (typeof draft.title === "string") ? draft.title.trim() : "", category: category };
 }
 
+// One log line per answer: where, which model answered, tokens, cost, time
+function logDraft(options, model, configured, usage, started) {
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  config.logger.info("FirstDraft: " + (options.place ?? "draft") + " " + options.lang + ", " +
+    usageText(model, configured, usage) + ", " + seconds + " s");
+}
+
 /**
  * Asks Claude for a first draft of the item for one link. Saves nothing.
- * @param {object} options { lang, url, withTitle, context }; context is the
- *   result of issueContext (or null), withTitle asks for title + category
- * @returns {Promise<string|object>} the markdown, with withTitle
- *   { markdown, title, category }
+ * Writes one log line with the model that answered, tokens and cost.
+ * @param {object} options { lang, url, withTitle, context, place }; context
+ *   is the result of issueContext (or null), withTitle asks for title +
+ *   category, place names the page for the log line ("article 123")
+ * @returns {Promise<object>} { markdown, model, modelName }, with withTitle
+ *   also title and category; model is the model that answered, which can
+ *   differ from the configured one (server-side fallback)
  */
 async function createDraft(options) {
   debug("createDraft %s %s", options.lang, options.url);
@@ -186,8 +207,10 @@ async function createDraft(options) {
   const outputConfig = { effort: firstDraftConfig.effort ?? defaultEffort };
   if (options.withTitle) outputConfig.format = { type: "json_schema", schema: draftWithTitleSchema(choice) };
 
+  const configured = settings().model;
+  const started = Date.now();
   const response = await getClient().beta.messages.create({
-    model: firstDraftConfig.model ?? defaultModel,
+    model: configured,
     max_tokens: 16000,
     output_config: outputConfig,
     betas: ["server-side-fallback-2026-07-01"],
@@ -196,9 +219,11 @@ async function createDraft(options) {
     messages: [{ role: "user", content: userMessage(options, page, choice) }]
   });
 
+  const model = response.model ?? configured;
+  logDraft(options, model, configured, response.usage, started);
   const text = answerText(response, options.url);
-  if (!options.withTitle) return text;
-  return parseDraftWithTitle(response, text, options.url, choice);
+  const draft = (options.withTitle) ? parseDraftWithTitle(response, text, options.url, choice) : { markdown: text };
+  return Object.assign(draft, { model: model, modelName: modelName(model) });
 }
 
 // Categories that say nothing about the wording of the items
@@ -244,7 +269,10 @@ function saveArticle(article, user, data) {
   });
 }
 
-const claudeUser = { OSMUser: CLAUDE_AI };
+// ClaudeAI as author of a change; the change log stores the model with it
+function claudeUser(model) {
+  return { OSMUser: CLAUDE_AI, model: model };
+}
 
 /**
  * Article page: writes a draft for one link of the article's collection and
@@ -254,7 +282,8 @@ const claudeUser = { OSMUser: CLAUDE_AI };
  * @param {object} article the article (from the route)
  * @param {object} options { lang, url, old }: old is the markdown the page
  *   was loaded with, a different value in the database gives a 409
- * @returns {Promise<string>} the saved markdown
+ * @returns {Promise<object>} { markdown, model, modelName }: the saved
+ *   markdown and the model that wrote it
  */
 async function draftIntoArticle(user, article, options) {
   debug("draftIntoArticle %s %s", article.id, options.lang);
@@ -267,9 +296,9 @@ async function draftIntoArticle(user, article, options) {
   const urls = (typeof article.collection === "string") ? util.getAllURL(article.collection) : [];
   if (!urls.includes(options.url)) throw badRequest("The url is not in the collection of the article");
   const context = await issueContext(user, options.lang, article.blog, article.id);
-  const markdown = await createDraft({ lang: options.lang, url: options.url, context: context });
-  await saveArticle(article, claudeUser, { [field]: markdown, old: { [field]: options.old ?? "" } });
-  return article[field];
+  const draft = await createDraft({ lang: options.lang, url: options.url, context: context, place: "article " + article.id });
+  await saveArticle(article, claudeUser(draft.model), { [field]: draft.markdown, old: { [field]: options.old ?? "" } });
+  return { markdown: article[field], model: draft.model, modelName: draft.modelName };
 }
 
 /**
@@ -279,13 +308,13 @@ async function draftIntoArticle(user, article, options) {
  * @param {object} user the user asking for the draft
  * @param {object} options { lang, url, blog }: blog is the one chosen in
  *   the collect form
- * @returns {Promise<object>} { markdown, title, category }
+ * @returns {Promise<object>} { markdown, title, category, model, modelName }
  */
 async function draftForCollect(user, options) {
   debug("draftForCollect %s", options.lang);
   checkLanguage(options.lang);
   const context = await issueContext(user, options.lang, options.blog, null);
-  return createDraft({ lang: options.lang, url: options.url, withTitle: true, context: context });
+  return createDraft({ lang: options.lang, url: options.url, withTitle: true, context: context, place: "collect" });
 }
 
 /**
@@ -295,7 +324,7 @@ async function draftForCollect(user, options) {
  * history as not usable).
  * @param {object} user the user who created the article
  * @param {object} article the new article
- * @param {object} draft { lang, markdown } kept from draftForCollect
+ * @param {object} draft { lang, markdown, model } kept from draftForCollect
  * @param {string|undefined} sentText markdown<lang> from the form
  * @returns {Promise<void>} resolves when both changes are saved
  */
@@ -310,13 +339,14 @@ async function saveCollectedDraft(user, article, draft, sentText) {
     if (sent !== "") await saveArticle(article, user, { [field]: sent, old: { [field]: current } });
     return;
   }
-  await saveArticle(article, claudeUser, { [field]: draft.markdown, old: { [field]: "" } });
+  await saveArticle(article, claudeUser(draft.model), { [field]: draft.markdown, old: { [field]: "" } });
   await saveArticle(article, user, { [field]: sent, old: { [field]: article[field] ?? "" } });
 }
 
 const firstDraft = {
   active: active,
   isVisibleFor: isVisibleFor,
+  settings: settings,
   createDraft: createDraft,
   draftIntoArticle: draftIntoArticle,
   draftForCollect: draftForCollect,

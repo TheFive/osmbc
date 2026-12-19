@@ -38,7 +38,7 @@ class LogModuleReceiver {
 
       series([
         function (cb) {
-          logModule.log({
+          const entry = {
             oid: article.id,
             blog: logblog,
             user: user.OSMUser,
@@ -47,7 +47,10 @@ class LogModuleReceiver {
             from: article[key],
             to: value,
             timestamp: timestamp
-          }, cb);
+          };
+          // ClaudeAI (First Draft): the model that wrote the text
+          if (typeof user.model === "string") entry.model = user.model;
+          logModule.log(entry, cb);
         }
       ], function (err) {
         cbEachOf(err);

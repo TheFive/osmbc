@@ -15,6 +15,10 @@ block content
           h2="List of URLs that are not duplicates"
         else
           h2=config.name
+    if firstDraftSettings
+      p#firstDraftSettings
+        | Model: #{firstDraftSettings.name} (#{firstDraftSettings.model}), effort #{firstDraftSettings.effort}.
+        | Set in FirstDraftConfig of the configuration file; the model that answered is named in the log and in the change history of each draft.
     //- this config's section of docs/admin-config.md
     if helpText
       details.mb-3#configHelp

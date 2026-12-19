@@ -44,7 +44,7 @@ describe("uc/collect with First Draft", function() {
     // the page is read for the title and for the draft
     nock("https://news.example.org").get("/party").times(2)
       .reply(200, "<html><head><title>Bench party</title></head><body><article><p>The Bonn group mapped all benches in the city park, forty people joined.</p></article></body></html>", { "Content-Type": "text/html" });
-    create = sinon.stub().resolves({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ markdown: draft, title: "Bänke im Bonner Stadtpark", category: "Mapping" }) }] });
+    create = sinon.stub().resolves({ model: "claude-haiku-5-5", stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ markdown: draft, title: "Bänke im Bonner Stadtpark", category: "Mapping" }) }] });
     firstDraft.fortestonly.setClient({ beta: { messages: { create: create } } });
     testutil.startServerSync();
     await testutil.clearDB();
@@ -60,13 +60,14 @@ describe("uc/collect with First Draft", function() {
     testutil.stopServer();
   });
 
-  it("should show a draft for a new link on a phone and save it with the link", async function() {
+  it("[COL-07] should show a draft for a new link on a phone and save it with the link", async function() {
     driver = await testutil.getNewDriver("TestUser", { device: "phone" });
     const collectPage = new SearchAndCollectPage(driver);
     await driver.get(osmbcLink("/article/create"));
     await collectPage.fillAndStartSearch(link);
     should(await collectPage.waitForDraft()).eql(draft);
     should(await collectPage.getDraftPreview()).eql("Die Bonner Gruppe hat alle Bänke im Stadtpark kartiert.");
+    should(await collectPage.getDraftModel()).eql("Draft by Claude Haiku 5.5");
     should(await collectPage.hasHorizontalScroll()).be.False();
     should(await collectPage.tapTargetsTooSmall("#OK, #OKWithDraft")).eql([]);
     should(await collectPage.tapTargetsTooClose("#OK, #OKWithDraft")).eql([]);

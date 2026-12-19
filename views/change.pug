@@ -29,6 +29,13 @@ block content
         td= change.user
         td
           | User who did the change
+      if change.model
+        tr
+          th
+            | model
+          td= change.model
+          td
+            | Claude model that wrote the text (First Draft)
       tr
         th
           | Timestamp
