@@ -176,9 +176,10 @@ block content
                   button.btn.btn-outline-primary.d-none#firstDraftStart(type="button")="First Draft (" + firstDraftLang + ")"
                   span.d-none#firstDraftWait
                     i.fa.fa-spinner.fa-spin
-                    |  Claude is writing a first draft …
+                    |  #{firstDraftModelName} is writing a first draft …
                   span.text-danger.d-none#firstDraftError
                 textarea.form-control.d-none#firstDraftMarkdown(name="markdown" + firstDraftLang rows=3 lang=firstDraftLang spellcheck="true" data-fit-content disabled)
+                small.text-body-secondary.d-none#firstDraftModel
                 div.card.card-body.my-2.d-none#firstDraftPreview
 
 block append scripts_to_load                

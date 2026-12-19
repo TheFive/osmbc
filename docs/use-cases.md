@@ -1015,8 +1015,11 @@ case.
   shown languages. The draft is **saved at once** as user `ClaudeAI`
   (history shows Claude's text vs. your edits); discarding = delete the
   text + Save. Full users' drafts get the current issue as context.
-- **Steps:** menu **First Draft** → "XX -> <url>" → spinner → check mark,
-  text in the field (saved).
+- **Steps:** menu **First Draft** (first line "with <configured model>")
+  → "XX -> <url>" → spinner → check mark, text in the field (saved),
+  badge "Draft by <model>" at the language. The history names the model
+  at `ClaudeAI` ("ClaudeAI (claude-sonnet-5-5)", change field `model`);
+  the log gets one line with model, tokens, cost and time.
 - **Refused / exceptions:**
   - `ART-18.E1` — **When:** user not in `visibleFor`, no API key, or no URL
     in the collection. **Result:** no menu / buttons; a hand-made request
@@ -1050,6 +1053,11 @@ case.
     is not empty in the database. **Result:** 409 "Markdown XX is not
     empty, a draft only fills an empty text.", Claude is not asked.
     **Decided in:** model `firstDraft.draftIntoArticle`.
+  - `ART-18.E10` — **When:** the configured model declines and the API
+    lets another model write the draft (server-side fallback).
+    **Result:** badge, history and log name the model that answered; the
+    log line adds "(configured <model>)". **Decided in:** model
+    `firstDraft.createDraft` (`response.model`).
 - **Screens and controls:** `firstDraftMenu`, `.firstDraftItem`,
   `article_view.js` `firstDraft()` → `POST /article/:id/firstdraft/:lang`.
 - **Mobile:** buttons **First Draft <url>** above the empty field.
@@ -1591,8 +1599,9 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   also replace the page title and the category, unless you changed them.
   **Save with draft** needs a title and a draft; **Save link only** saves
   without (the draft is still in the history as `ClaudeAI`, removed).
-- **Steps:** COL-01 → "Draft XX" area: "Claude is writing a first draft
-  …" → edit the draft (preview below) → **Save with draft** / **Save link
+- **Steps:** COL-01 → "Draft XX" area: "<configured model> is writing a
+  first draft …" → "Draft by <model that answered>" → edit the draft
+  (preview below) → **Save with draft** / **Save link
   only** / **Cancel**.
 
 ---
@@ -2001,6 +2010,8 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Frequency:** rare.
 - **Preconditions/limits:** the link is shown only to users in `FirstDraftConfig.visibleFor`; others get "First Draft is not enabled for <name>" (403). The default prompt is copied into the database on first start; later edits only here.
 - **Steps:** admin page **First Draft Prompt (Claude)** → text → **OK**.
+  The page names the configured model and effort (set in the
+  configuration file, not here).
 
 ---
 

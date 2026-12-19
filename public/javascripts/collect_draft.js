@@ -20,6 +20,7 @@
   const error = document.getElementById("firstDraftError");
   const field = document.getElementById("firstDraftMarkdown");
   const preview = document.getElementById("firstDraftPreview");
+  const modelNote = document.getElementById("firstDraftModel");
   const saveLinkButton = document.getElementById("OK");
   const saveDraftButton = document.getElementById("OKWithDraft");
   const md = markdownit();
@@ -59,6 +60,9 @@
         category.dispatchEvent(new Event("change"));
       }
       field.value = draft.markdown;
+      // the model that answered, it can differ from the configured one
+      modelNote.textContent = "Draft by " + draft.modelName;
+      modelNote.classList.remove("d-none");
       field.disabled = false;
       field.classList.remove("d-none");
       fitToContent(field);

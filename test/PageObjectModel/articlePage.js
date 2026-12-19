@@ -395,6 +395,11 @@ class ArticlePage extends StandardPage {
     await this._driver.wait(async () => (await button.findElements(By.css(".firstDraftDone:not(.d-none), .firstDraftError:not(.d-none)"))).length > 0, 5000, "First Draft did not finish");
   }
 
+  // badge at the text field after First Draft: "Draft by <model>"
+  async getDraftModel(lang) {
+    return this._driver.findElement(By.id("markdown" + lang + "_draftModel")).getText();
+  }
+
   async getMarkdown(lang) {
     return this._driver.findElement(By.id("markdown" + lang)).getAttribute("value");
   }

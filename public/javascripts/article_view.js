@@ -945,12 +945,14 @@ function firstDraft(event) {
   item.find(".firstDraftDone, .firstDraftError").addClass("d-none");
   item.find(".firstDraftWait").removeClass("d-none");
   const target = window.htmlroot + "/article/" + encodeURIComponent(item.data("article")) + "/firstdraft/" + encodeURIComponent(lang);
-  $.post(target, { url: url, old: oldMarkdown.val() }, function (data) {
+  $.post(target, { url: url, old: oldMarkdown.val() }, function (draft) {
     item.find(".firstDraftWait").addClass("d-none");
     item.find(".firstDraftDone").removeClass("d-none");
-    oldMarkdown.val(data);
-    markdown.val(data).trigger("change");
-  }).fail(function (jqXHR) {
+    oldMarkdown.val(draft.markdown);
+    markdown.val(draft.markdown).trigger("change");
+    // the model that answered, it can differ from the configured one
+    $("#markdown" + lang + "_draftModel").text("Draft by " + draft.modelName).removeClass("d-none");
+  }, "json").fail(function (jqXHR) {
     item.find(".firstDraftWait").addClass("d-none");
     item.find(".firstDraftError").removeClass("d-none");
     item.attr("title", url + "\n" + (jqXHR.responseText || "First Draft failed"));

@@ -95,6 +95,11 @@ export default class SearchAndCollectPage extends StandardPage {
     await this.tap(await this._driver.findElement(By.id("firstDraftStart")));
   }
 
+  // which model wrote the draft, e.g. "Draft by Claude Haiku 5.5"
+  async getDraftModel() {
+    return this._driver.findElement(By.id("firstDraftModel")).getText();
+  }
+
   async getDraftPreview() {
     return this._driver.findElement(By.id("firstDraftPreview")).getText();
   }

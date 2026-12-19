@@ -276,7 +276,8 @@ block content
                   td
                    a(href=layout.htmlroot+'/changes/' + change.id)
                       i.fa.fa-info-circle
-                  td= change.user
+                  //- model: ClaudeAI's changes name the model that wrote the text
+                  td= change.user + ((change.model) ? " (" + change.model + ")" : "")
                   td= change.property
                   td
                     |!{change.htmlDiffText(100)}

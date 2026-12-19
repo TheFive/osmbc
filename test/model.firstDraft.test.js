@@ -8,6 +8,7 @@ import firstDraft from "../model/firstDraft.js";
 import userModule from "../model/user.js";
 import articleModule from "../model/article.js";
 import logModule from "../model/logModule.js";
+import config from "../config.js";
 
 
 const page = "<html><head><title>Mapping Party</title></head><body><article>" +
@@ -17,10 +18,14 @@ const page = "<html><head><title>Mapping Party</title></head><body><article>" +
   "<p>The next meeting is planned for June, the group wants to map the playgrounds then.</p>" +
   "</article></body></html>";
 
-function claudeAnswer(text, stopReason) {
+// model: the model that answered; the configured one in the tests is the
+// default claude-opus-5-5, another value is an answer by a fallback model
+function claudeAnswer(text, stopReason, model) {
   return {
+    model: model ?? "claude-opus-5-5",
     stop_reason: stopReason ?? "end_turn",
-    content: [{ type: "text", text: text }]
+    content: [{ type: "text", text: text }],
+    usage: { input_tokens: 1000, output_tokens: 100 }
   };
 }
 
@@ -101,7 +106,7 @@ describe("model/firstDraft", function() {
 
       const result = await firstDraft.createDraft({ lang: "EN", url: "https://news.example.org/party" });
 
-      should(result).eql("The Bonn group [mapped](https://news.example.org/party) all benches.");
+      should(result).eql({ markdown: "The Bonn group [mapped](https://news.example.org/party) all benches.", model: "claude-opus-5-5", modelName: "Claude Opus 5.5" });
       should(create.calledOnce).be.true();
       const params = create.firstCall.args[0];
       should(params.model).eql("claude-opus-5-5");
@@ -126,7 +131,7 @@ describe("model/firstDraft", function() {
 
       const draft = await firstDraft.createDraft({ lang: "EN", url: "https://news.example.org/party", withTitle: true });
 
-      should(draft).eql({ markdown: "The Bonn group mapped all benches.", title: "Bench mapping in Bonn", category: "Community" });
+      should(draft).eql({ markdown: "The Bonn group mapped all benches.", title: "Bench mapping in Bonn", category: "Community", model: "claude-opus-5-5", modelName: "Claude Opus 5.5" });
       const params = create.firstCall.args[0];
       should(params.output_config.format.type).eql("json_schema");
       const schema = params.output_config.format.schema;
@@ -156,6 +161,31 @@ describe("model/firstDraft", function() {
       const params = create.firstCall.args[0];
       should(params.output_config.format).be.undefined();
       should(params.messages[0].content).not.containEql("working title");
+    });
+    it("[ART-18] should log the model, tokens and cost of every draft", async function() {
+      nock("https://news.example.org").get("/party").reply(200, page, { "Content-Type": "text/html" });
+      create.resolves(claudeAnswer("Text"));
+      const info = sinon.spy(config.logger, "info");
+
+      await firstDraft.createDraft({ lang: "EN", url: "https://news.example.org/party", place: "article 7" });
+
+      const line = info.args.map((a) => a[0]).find((t) => t.startsWith("FirstDraft:"));
+      should(line).match(/^FirstDraft: article 7 EN, model claude-opus-5-5, prompt 1000 tokens, answer 100 tokens, 0\.0060 \$, [0-9.]+ s$/);
+    });
+    it("[ART-18.E10] should name the model that answered when a fallback model wrote the draft", async function() {
+      nock("https://news.example.org").get("/party").reply(200, page, { "Content-Type": "text/html" });
+      create.resolves(claudeAnswer("Text", "end_turn", "claude-opus-5"));
+      const info = sinon.spy(config.logger, "info");
+
+      const draft = await firstDraft.createDraft({ lang: "EN", url: "https://news.example.org/party" });
+
+      should(draft.model).eql("claude-opus-5");
+      should(draft.modelName).eql("claude-opus-5");
+      should(info.args.map((a) => a[0]).find((t) => t.startsWith("FirstDraft:")))
+        .containEql("model claude-opus-5 (configured claude-opus-5-5), prompt 1000 tokens, answer 100 tokens, ");
+    });
+    it("[ADM-07] should give model and effort of the configuration", function() {
+      should(firstDraft.settings()).eql({ model: "claude-opus-5-5", name: "Claude Opus 5.5", effort: "medium" });
     });
     it("[Q-REL-03.5] should fail if the page can not be loaded", async function() {
       nock("https://news.example.org").get("/missing").reply(404, "not found");
@@ -238,16 +268,26 @@ describe("model/firstDraft", function() {
         nock("https://news.example.org").get("/party").reply(200, page, { "Content-Type": "text/html" });
         create.resolves(claudeAnswer("The Bonn group [mapped](https://news.example.org/party) all benches."));
 
-        const markdown = await firstDraft.draftIntoArticle(full, current, { lang: "EN", url: partyUrl, old: "" });
+        const draft = await firstDraft.draftIntoArticle(full, current, { lang: "EN", url: partyUrl, old: "" });
+        const markdown = draft.markdown;
 
-        should(markdown).eql("The Bonn group [mapped](https://news.example.org/party) all benches.");
+        should(draft).eql({ markdown: "The Bonn group [mapped](https://news.example.org/party) all benches.", model: "claude-opus-5-5", modelName: "Claude Opus 5.5" });
         const message = create.firstCall.args[0].messages[0].content;
         should(message).containEql("<current_issue>");
         should(message).containEql("Your item goes where [[YOUR ITEM GOES HERE]] stands.");
         should(message).containEql("Alice has developed a map of benches.");
         should((await loadParty()).markdownEN).eql(markdown);
         const changes = await changesOf(current);
-        should(changes.map((c) => [c.user, c.to])).eql([["ClaudeAI", markdown]]);
+        should(changes.map((c) => [c.user, c.to, c.model])).eql([["ClaudeAI", markdown, "claude-opus-5-5"]]);
+      });
+      it("[ART-18.E10] should store the model that answered in the history", async function() {
+        nock("https://news.example.org").get("/party").reply(200, page, { "Content-Type": "text/html" });
+        create.resolves(claudeAnswer("Draft", "end_turn", "claude-opus-5"));
+
+        await firstDraft.draftIntoArticle(full, current, { lang: "EN", url: partyUrl, old: "" });
+
+        const changes = await changesOf(current);
+        should(changes.map((c) => [c.user, c.model])).eql([["ClaudeAI", "claude-opus-5"]]);
       });
       it("should not send the issue for a guest", async function() {
         nock("https://news.example.org").get("/party").reply(200, page, { "Content-Type": "text/html" });
@@ -289,11 +329,12 @@ describe("model/firstDraft", function() {
 
     describe("saveCollectedDraft", function() {
       it("should save the draft as ClaudeAI, then the edited text as the user", async function() {
-        await firstDraft.saveCollectedDraft(full, current, { lang: "EN", markdown: "Claude's draft" }, "Edited draft\r\nsecond line");
+        await firstDraft.saveCollectedDraft(full, current, { lang: "EN", markdown: "Claude's draft", model: "claude-haiku-5-5" }, "Edited draft\r\nsecond line");
 
         should((await loadParty()).markdownEN).eql("Edited draft\nsecond line");
         const changes = await changesOf(current);
-        should(changes.map((c) => [c.user, c.to])).eql([["ClaudeAI", "Claude's draft"], ["Full", "Edited draft\nsecond line"]]);
+        // only Claude's change names a model
+        should(changes.map((c) => [c.user, c.to, c.model])).eql([["ClaudeAI", "Claude's draft", "claude-haiku-5-5"], ["Full", "Edited draft\nsecond line", undefined]]);
       });
       it("should keep an unchanged draft with one change", async function() {
         await firstDraft.saveCollectedDraft(full, current, { lang: "EN", markdown: "Claude's draft" }, "Claude's draft");
