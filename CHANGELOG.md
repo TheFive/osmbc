@@ -1,5 +1,43 @@
 # Changelog
 
+## [4.15.0](https://github.com/TheFive/osmbc/tree/4.15.0) (2026-12-22)
+
+[Full Changelog](https://github.com/TheFive/osmbc/compare/4.14.0...4.15.0)
+
+**Features:**
+
+- helpbot: tell the bot when and by whom languages were closed and reviewed
+- article: store unpublish reason "duplicate" instead of "doublette"
+- firstdraft: record and show the model that wrote a draft
+
+**Fixed bugs:**
+
+- article: guests change only title, collection and texts
+- article: "My Empty Collections" leaves out exported languages
+- article: refusals answer 400/409 instead of 500
+- transition: show the check window of Auto Review Start and Auto Close
+- article: table font on page load, dead code in submitAndRedraw
+- article: check blog, category, position and reason in the model
+- article: vote and mark comments read by POST only
+- ui: correct misleading English wording and typos
+- ui: rewrite German-style English in help texts and messages
+- ui: clearer names for filters and a few labels
+- ui: say "issue" where an issue is meant, explain "blog"
+- inbox: show mentions in closed blogs reopened for a correction
+- blog: link blog page and blog details as "Manage WNxxx" / "View WNxxx"
+- profile: create the profile dir without a branch, test the profile page
+- user: drop the ignored heatmap palette, fix guest change texts
+- article: "no translation to rest" only for written articles, no main-language exception
+- inbox: mentions of every language of the user, one menu badge
+- db: create tables with jsonb like production, compare values without key order
+- notification: mail edited comments by Thread Mentioning, name the setting in every mail
+- config: remove the unused config licenses, unknown config names answer 404
+- user: move the old language fields into the language list
+- user: language sets are templates for the language list
+- config: show emoji values under /images/ as pictures (#1198) [#1197](https://github.com/TheFive/osmbc/issues/1197)
+- user: fixed language set "All active languages"
+- collect: read link titles without cheerio, stop on deep nesting
+
 ## [4.14.0](https://github.com/TheFive/osmbc/tree/4.14.0) (2026-12-12)
 
 [Full Changelog](https://github.com/TheFive/osmbc/compare/4.13.0...4.14.0)
