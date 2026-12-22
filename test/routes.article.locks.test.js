@@ -4,7 +4,7 @@
 import should from "should";
 import nock from "nock";
 import HttpStatus from "http-status-codes";
-import * as cheerio from "cheerio";
+import { JSDOM } from "jsdom";
 import config from "../config.js";
 import initialiseModules from "../util/initialise.js";
 
@@ -49,55 +49,54 @@ describe("router/article locks on the page", function() {
     const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
     await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
     const page = await client.get(baseLink + "/article/" + id);
-    return cheerio.load(page.data);
+    return new JSDOM(page.data).window.document;
   }
-  function readonlyFields($) {
+  function readonlyFields(doc) {
     const result = {};
     for (const field of ["title", "collection", "markdownDE", "markdownEN"]) {
-      should($("#" + field).length).eql(1, field + " on the page");
-      result[field] = $("#" + field).attr("readonly") !== undefined;
+      should(doc.querySelectorAll("#" + field).length).eql(1, field + " on the page");
+      result[field] = doc.querySelector("#" + field).hasAttribute("readonly");
     }
     return result;
   }
   // blog name -> "selected" | "selectable" | "disabled"
-  function blogOptions($) {
+  function blogOptions(doc) {
     const result = {};
-    $("#blog option").each(function() {
-      const option = $(this);
+    for (const option of doc.querySelectorAll("#blog option")) {
       let state = "selectable";
-      if (option.attr("selected") !== undefined) state = "selected";
-      else if (option.attr("disabled") !== undefined) state = "disabled";
-      result[option.attr("value")] = state;
-    });
+      if (option.hasAttribute("selected")) state = "selected";
+      else if (option.hasAttribute("disabled")) state = "disabled";
+      result[option.getAttribute("value")] = state;
+    }
     return result;
   }
 
   it("[R-LOCK.1, R-BLOGFIELD.1, R-BLOGFIELD.2, R-BLOGFIELD.6] should leave every field editable while nothing is closed", async function() {
-    const $ = await openArticlePage(ARTICLE.inEdit);
-    should(readonlyFields($)).eql({ title: false, collection: false, markdownDE: false, markdownEN: false });
-    should(blogOptions($)).eql({ WN1: "selectable", WN2: "selected", WN3: "selectable", Future: "selectable" });
+    const page = await openArticlePage(ARTICLE.inEdit);
+    should(readonlyFields(page)).eql({ title: false, collection: false, markdownDE: false, markdownEN: false });
+    should(blogOptions(page)).eql({ WN1: "selectable", WN2: "selected", WN3: "selectable", Future: "selectable" });
   });
   it("[R-LOCK.3, R-LOCK.8, R-LOCK.9, R-BLOGFIELD.11] should lock the main fields and the closed language when a language is closed", async function() {
-    const $ = await openArticlePage(ARTICLE.enClosed);
-    should(readonlyFields($)).eql({ title: true, collection: true, markdownDE: false, markdownEN: true });
-    should(blogOptions($)).eql({ WN1: "disabled", WN2: "disabled", WN3: "selected", Future: "disabled" });
+    const page = await openArticlePage(ARTICLE.enClosed);
+    should(readonlyFields(page)).eql({ title: true, collection: true, markdownDE: false, markdownEN: true });
+    should(blogOptions(page)).eql({ WN1: "disabled", WN2: "disabled", WN3: "selected", Future: "disabled" });
   });
   it("[R-LOCK.4, R-LOCK.8, R-LOCK.9, R-BLOGFIELD.5, R-BLOGFIELD.10] should lock every field of an article in a closed blog", async function() {
-    const $ = await openArticlePage(ARTICLE.blogClosed);
-    should(readonlyFields($)).eql({ title: true, collection: true, markdownDE: true, markdownEN: true });
+    const page = await openArticlePage(ARTICLE.blogClosed);
+    should(readonlyFields(page)).eql({ title: true, collection: true, markdownDE: true, markdownEN: true });
     // a closed blog is never offered as a target, only shown as the current one
-    should(blogOptions($)).eql({ WN1: "disabled", WN2: "disabled", WN3: "disabled", Future: "disabled", WN4: "selected" });
+    should(blogOptions(page)).eql({ WN1: "disabled", WN2: "disabled", WN3: "disabled", Future: "disabled", WN4: "selected" });
   });
   it("[R-LOCK.11] should offer only the current unpublish reason while the main fields are locked", async function() {
     const locked = await openArticlePage(ARTICLE.enClosed);
-    should(locked("#unpublishReference").attr("readonly")).not.be.undefined();
-    should(locked("#unpublishReason option:not([disabled])").map((i, o) => locked(o).attr("value")).get()).eql([""]);
+    should(locked.querySelector("#unpublishReference").hasAttribute("readonly")).be.true();
+    should([...locked.querySelectorAll("#unpublishReason option:not([disabled])")].map((o) => o.getAttribute("value"))).eql([""]);
     const open = await openArticlePage(ARTICLE.inEdit);
-    should(open("#unpublishReference").attr("readonly")).be.undefined();
-    should(open("#unpublishReason option[disabled]").length).eql(0);
+    should(open.querySelector("#unpublishReference").hasAttribute("readonly")).be.false();
+    should(open.querySelectorAll("#unpublishReason option[disabled]").length).eql(0);
   });
   it("[R-BLOGFIELD.7] should offer Trash only for an unpublished article", async function() {
-    const $ = await openArticlePage(ARTICLE.unpublished);
-    should(blogOptions($)).eql({ WN1: "selectable", WN2: "selected", WN3: "selectable", Future: "selectable", Trash: "selectable" });
+    const page = await openArticlePage(ARTICLE.unpublished);
+    should(blogOptions(page)).eql({ WN1: "selectable", WN2: "selected", WN3: "selectable", Future: "selectable", Trash: "selectable" });
   });
 });

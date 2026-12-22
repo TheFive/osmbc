@@ -1,7 +1,6 @@
 
 
-import { load } from "cheerio";
-import util from "../util/util.js";
+import { Parser } from "htmlparser2";
 import { fetchExternalPage } from "../util/externalPage.js";
 
 import _debug from "debug";
@@ -15,28 +14,69 @@ function linkFrom(url, page) {
 }
 
 
+// A real page never has this many open tags before its title. Deeper
+// nesting makes every HTML parser slow (each new tag checks the open
+// ones), so reading stops there: a page built to block the server gets
+// no title instead.
+const MAX_OPEN_TAGS = 1000;
+
+/**
+ * Reads <title> and the og:description meta tag of an external page
+ * with a streaming parser (no DOM), stopping at the end of <head> once
+ * something is found, or when the page nests too deep.
+ * @param {Buffer|string} body the page
+ * @returns {{title: string, ogDescription: string|undefined}} what was found
+ */
+function readHead(body) {
+  const result = { title: "", ogDescription: undefined };
+  let open = 0;
+  let inTitle = false;
+  let titleDone = false;
+  let stopped = false;
+  const parser = new Parser({
+    onopentag(name, attribs) {
+      if (stopped) return;
+      open += 1;
+      if (open > MAX_OPEN_TAGS) return stop();
+      if (name === "title" && !titleDone) inTitle = true;
+      if (name === "meta" && attribs.property === "og:description" && result.ogDescription === undefined) result.ogDescription = attribs.content;
+    },
+    ontext(text) {
+      if (inTitle) result.title += text;
+    },
+    onclosetag(name) {
+      if (stopped) return;
+      open -= 1;
+      if (name === "title" && inTitle) { inTitle = false; titleDone = true; }
+      if (name === "head" && (titleDone || result.ogDescription !== undefined)) stop();
+    }
+  }, { decodeEntities: true });
+  function stop() {
+    stopped = true;
+    inTitle = false;
+    parser.pause();
+  }
+  parser.end(Buffer.isBuffer(body) ? body.toString("utf8") : String(body ?? ""));
+  return result;
+}
+
 function retrieveForum(body, url) {
   if (linkFrom(url, "forum.openstreetmap.org")) {
-    const c = load(body);
-    const title = c("title").text().replace(" / OpenStreetMap Forum", "").trim();
-    return title;
+    return readHead(body).title.replace(" / OpenStreetMap Forum", "").trim();
   }
   return null;
 }
 
 function retrieveOsmBlog(body, url) {
   if (linkFrom(url, "www.openstreetmap.org")) {
-    const c = load(body);
-    const title = c("title").text().replace("OpenStreetMap | ", "").trim();
-    return title;
+    return readHead(body).title.replace("OpenStreetMap | ", "").trim();
   }
   return null;
 }
 
 function retrieveTwitter(body, url) {
   if (linkFrom(url, "twitter.com")) {
-    const c = load(body);
-    let title = c('meta[property="og:description"]').attr("content");
+    let title = readHead(body).ogDescription;
 
     // Only replace Twitter Url, if it exists.
     if (title) title = title.replace(/(https?:\/\/[^[\] \n\r"”“]*)/gi, "<..>").trim();
@@ -46,9 +86,7 @@ function retrieveTwitter(body, url) {
 }
 
 function retrieveTitle(body) {
-  const c = load(body);
-  const title = c("title").text().trim();
-  return title;
+  return readHead(body).title.trim();
 }
 
 
