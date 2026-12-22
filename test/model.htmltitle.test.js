@@ -49,6 +49,20 @@ describe("model/htmltitle", function() {
     const result = await htmltitle.getTitle("https://www.test.de/page");
     should(result).eql("");
   });
+  it("[tech] should read the title of a very deeply nested page", async function() {
+    const body = "<html><head><title>Deep</title></head><body>" + "<div>".repeat(100000) + "</body></html>";
+    nock("https://www.test.de").get("/deep").reply(200, body);
+    const result = await htmltitle.getTitle("https://www.test.de/deep");
+    should(result).eql("Deep");
+  });
+  it("[tech] should give up on a page nested very deeply before its title", async function() {
+    const body = "<html><head>" + "<div>".repeat(100000) + "<title>Hidden</title></head></html>";
+    nock("https://www.test.de").get("/deephead").reply(200, body);
+    const start = Date.now();
+    const result = await htmltitle.getTitle("https://www.test.de/deephead");
+    should(result).eql("");
+    should(Date.now() - start).be.below(1000);
+  });
   it("should work with linebreak in  title", async function() {
     nock("https://www.test.de").get("/page").reply(200, "<title>line 1 \n line 2 \r\n line 3 \r last line</title>");
     const result = await htmltitle.getTitle("https://www.test.de/page");
