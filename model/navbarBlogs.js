@@ -15,6 +15,7 @@ import { each } from "async";
 import { getTBC, getGuestSubmissionBlog, find, findClosedInCorrection } from "./blog.js";
 import articleModule from "./article.js";
 import { onTableWrite } from "./tableWrites.js";
+import language from "./language.js";
 import _debug from "debug";
 
 const debug = _debug("OSMBC:model:navbarBlogs");
@@ -90,6 +91,24 @@ export function calculateAutoTranslate(blogs, callback) {
 }
 
 /**
+ * The active languages: those with a written text in an open blog or a
+ * blog in edit, in the order of the language configuration (the same
+ * blogs the menu bar shows). Used by the language set "All active
+ * languages".
+ * @param {Function} callback (err, languages)
+ */
+export function getActiveLanguages(callback) {
+  getNavbarBlogs(function (err, blogs) {
+    if (err) return callback(err);
+    const used = new Set();
+    for (const blog of [...blogs.open, ...blogs.edit]) {
+      for (const l in blog._usedLanguages) used.add(l);
+    }
+    callback(null, Object.keys(language.getLanguages()).filter((l) => used.has(l)));
+  });
+}
+
+/**
  * Drop the cached blogs; the next getNavbarBlogs loads them again. Called
  * automatically after writes to article, blog and changes.
  */
@@ -97,4 +116,4 @@ export function invalidate() {
   generation += 1;
 }
 
-export default { getNavbarBlogs, calculateAutoTranslate, invalidate };
+export default { getNavbarBlogs, calculateAutoTranslate, getActiveLanguages, invalidate };

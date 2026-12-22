@@ -472,6 +472,22 @@ describe("model/user", function() {
       should((await call(user, "applyLanguageSet", "empty")).status).eql(400);
       should((await reload(user)).langArray).eql(["DE"]);
     });
+    it("[USR-01] should add all active languages after the own ones", async function() {
+      const user = await newUser({ OSMUser: "setAll", langArray: ["ES", "DE"], translationServices: ["deepl"] });
+      should.not.exist(await call(user, "applyAllActiveLanguages", ["DE", "EN", "XX", "ES", "FR"]));
+      const stored = await reload(user);
+      should(stored.getLanguages()).eql(["ES", "DE", "EN", "FR"]);
+      should(stored.getMainLang()).eql("ES");
+      should(stored.getTranslations()).eql(["deepl"]);
+      should(stored.hasAllLanguages(["DE", "EN", "FR"])).be.true();
+      should(stored.hasAllLanguages(["DE", "EN", "FR", "PT-PT"])).be.false();
+    });
+    it("[USR-01] should refuse all active languages when no language is active (400)", async function() {
+      const user = await newUser({ OSMUser: "setAllEmpty", langArray: ["DE"] });
+      should((await call(user, "applyAllActiveLanguages", [])).status).eql(400);
+      should((await call(user, "applyAllActiveLanguages", ["XX"])).status).eql(400);
+      should((await reload(user)).langArray).eql(["DE"]);
+    });
     it("[USR-01] should delete a set and keep the languages", async function() {
       const user = await newUser({ OSMUser: "setDeleter", langArray: ["ES", "FR"], languageSets: { Iberia: { languages: ["ES", "FR"] } } });
       should.not.exist(await call(user, "deleteLanguageSet", "Iberia"));

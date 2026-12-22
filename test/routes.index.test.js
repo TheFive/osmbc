@@ -11,6 +11,7 @@ import nock from "nock";
 import testutil from "./testutil.js";
 import initialiseModules from "../util/initialise.js";
 import userModule from "../model/user.js";
+import navbarBlogs from "../model/navbarBlogs.js";
 import mockdate from "mockdate";
 
 
@@ -307,6 +308,25 @@ describe("routes/index", function() {
       response = await client.post(url, { action: "rename", set: "Romance" });
       should(response.status).eql(HttpStatus.BAD_REQUEST);
       should(response.data).eql("Unknown action");
+    });
+    it("[USR-01] should add all active languages and mark the fixed set", async function () {
+      await testutil.importData({
+        blog: [{ name: "WN1", status: "edit" }],
+        article: [{ blog: "WN1", title: "t", markdownDE: "Text", markdownFR: "Texte" }]
+      });
+      navbarBlogs.invalidate();
+      should((await client.post(url, { action: "all", set: "" })).data).eql("OK");
+      const user = await userModule.findById(1);
+      should(user.langArray).eql(["ES", "FR", "DE"]);
+      const page = (await client.get(baseLink + "/")).data;
+      should(page).match(/class="dropdown-item active" id="langsetAllActive"/);
+      should(page).match(/id="activeLanguageSet"[^>]*>All active languages</);
+    });
+    it("[USR-01] should refuse all active languages without an open issue text", async function () {
+      navbarBlogs.invalidate();
+      const response = await client.post(url, { action: "all", set: "" });
+      should(response.status).eql(HttpStatus.BAD_REQUEST);
+      should(response.data).eql("No language is active in the open issues");
     });
     it("[USR-01] should delete a set", async function () {
       await client.post(url, { action: "save", set: "Romance" });

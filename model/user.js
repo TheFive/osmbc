@@ -342,6 +342,35 @@ class User {
   }
 
   /**
+   * The fixed language set "All active languages", for editors who look
+   * over the whole issue: adds every given language to the user's list.
+   * The own languages keep their order, so main and second language stay;
+   * the others follow in the given order. Translation services stay.
+   * Refuses a list without a known language (400).
+   * @param {string[]} activeLanguages the active languages (navbarBlogs.getActiveLanguages)
+   * @param {function} callback called with (err)
+   */
+  applyAllActiveLanguages(activeLanguages, callback) {
+    debug("User.prototype.applyAllActiveLanguages");
+    const known = (Array.isArray(activeLanguages) ? activeLanguages : []).filter((l) => isKnownLanguage(l));
+    if (known.length === 0) return callback(badRequest("No language is active in the open issues"));
+    const own = this._languageList();
+    this.langArray = own.concat(known.filter((l) => !own.includes(l)));
+    this.save(callback);
+  }
+
+  /**
+   * Whether the user's list holds all given languages (marks "All active
+   * languages" in the menu).
+   * @param {string[]} languages language ids
+   * @returns {boolean} true if none is missing
+   */
+  hasAllLanguages(languages) {
+    const own = this._languageList();
+    return (languages ?? []).every((l) => own.includes(l));
+  }
+
+  /**
    * Deletes a saved set; the current languages stay. Unknown set 404.
    * @param {string} setName name of the set
    * @param {function} callback called with (err)

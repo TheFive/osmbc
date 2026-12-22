@@ -467,15 +467,17 @@ mixin langDropdownList(langNamedPosition,langlist,choosenLangs)
     - else
       a.dropdown-item.disabled()=litem 
 
-//- the saved language sets: a click makes the set the user's language list;
-//- the set that equals the current list is marked and can be deleted
-mixin langSetDropdownList(setList, activeSet)
-  if setList.length > 0
-    h6.dropdown-header Language sets
-    each litem in setList
-      a.dropdown-item(id="langset_"+litem class=(litem === activeSet ? "active" : undefined) href="#" data-langset=litem data-langset-action="set")=litem
-    if activeSet
-      a.dropdown-item#deleteLangSet(href="#" data-langset=activeSet data-langset-action="delete")="Delete set " + activeSet
+//- the language sets: a click on a saved set makes it the user's language
+//- list; the set that equals the current list is marked and can be deleted.
+//- "All active languages" (fixed, not deletable) adds every active language
+//- to the list, marked while none is missing
+mixin langSetDropdownList(setList, activeSet, allActive)
+  h6.dropdown-header Language sets
+  a.dropdown-item#langsetAllActive(class=(allActive ? "active" : undefined) href="#" data-langset="" data-langset-action="all") All active languages
+  each litem in setList
+    a.dropdown-item(id="langset_"+litem class=(litem === activeSet ? "active" : undefined) href="#" data-langset=litem data-langset-action="set")=litem
+  if activeSet
+    a.dropdown-item#deleteLangSet(href="#" data-langset=activeSet data-langset-action="delete")="Delete set " + activeSet
 
 
 
@@ -510,10 +512,10 @@ mixin langMenu(size)
     - choosenLangs.push(u.getLang(0))
     - const sets = u.getLanguageSets()
     - const activeSet = u.getActiveLanguageSet()
+    - const allActive = u.hasAllLanguages(layout.activeLanguages)
     +langChooser((u.getLang(0)) ? u.getLang(0):"--","osmbc-badge-lang","lang",languages,choosenLangs)
-      if sets.length > 0
-        .dropdown-divider
-        +langSetDropdownList(sets, activeSet)
+      .dropdown-divider
+      +langSetDropdownList(sets, activeSet, allActive)
     
     - languages.unshift("none")       
     - for (i = 1;  u.getLang(i) && i < size ; i++)
@@ -525,9 +527,9 @@ mixin langMenu(size)
     if (i < size)  
       +langChooser( "--",(i == 1) ? "osmbc-badge-lang2" : "bg-secondary","lang"+(i+1),languages,choosenLangs)
         + saveLangSet
-    if activeSet
+    if activeSet || allActive
       li.nav-item
-        span.navbar-text.small.px-1#activeLanguageSet(title="Language set")=activeSet
+        span.navbar-text.small.px-1#activeLanguageSet(title="Language set")=(activeSet || "All active languages")
 
 
 
