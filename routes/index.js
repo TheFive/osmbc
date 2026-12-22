@@ -182,12 +182,21 @@ function mobileLanguageSwitcher(req, res, next) {
   });
 }
 
+function applyAllActiveLanguages(user, cb) {
+  navbarBlogs.getActiveLanguages(function (err, languages) {
+    if (err) return cb(err);
+    user.applyAllActiveLanguages(languages, cb);
+  });
+}
+
 // the language set menu: save the current languages as a set, apply a set
-// (it becomes the user's language list) or delete one; checks in the model
+// (it becomes the user's language list), delete one, or add all active
+// languages (fixed set "All active languages"); checks in the model
 const LANGUAGE_SET_ACTIONS = {
   save: (user, set, cb) => user.saveLanguageSet(set, cb),
   set: (user, set, cb) => user.applyLanguageSet(set, cb),
-  delete: (user, set, cb) => user.deleteLanguageSet(set, cb)
+  delete: (user, set, cb) => user.deleteLanguageSet(set, cb),
+  all: (user, set, cb) => applyAllActiveLanguages(user, cb)
 };
 
 function languageSetSwitcher(req, res, next) {

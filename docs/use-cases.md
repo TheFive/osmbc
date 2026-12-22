@@ -1680,8 +1680,14 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
   choosing a set in the first language menu makes its languages the
   user's list (main language first, so columns, review state and inbox
   follow); the set equal to the current list is marked, shown next to the
-  menus and can be deleted ("Delete set …"). Refused with a message: no
+  menus and can be deleted ("Delete set …"). The fixed set "All active
+  languages" (always in the menu, not deletable) is for editors who look
+  over the whole issue: it adds every language with a written text in an
+  open issue or one in edit to the list, after the own languages (main
+  and second language stay); marked and shown next to the menus while
+  none is missing. Refused with a message: no
   name (400), unknown set (404), a set without a known language (400),
+  "All active languages" while no language has a text (400),
   an unknown action (400). Changing a language afterwards just leaves the
   set unmarked. A user who never chose one works in the profile
   "Language" (else EN).

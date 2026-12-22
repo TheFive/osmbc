@@ -129,7 +129,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 ### G-0-LANGPAIR — Choose my languages (desktop)
 **Goal:** "I work in German and English."
 **Who:** everybody.
-**Steps:** the two coloured language menus at the right of the menu bar → choose the **first** (left) and **second** (right) language. Language sets (full users): type a name below the last language menu and click **Save languages as set**; later choose the set under **Language sets** in the first language menu — its languages become your list (first one = main language). The set matching your current list is marked and shown next to the menus; **Delete set …** removes it (your languages stay).
+**Steps:** the two coloured language menus at the right of the menu bar → choose the **first** (left) and **second** (right) language. Language sets (full users): type a name below the last language menu and click **Save languages as set**; later choose the set under **Language sets** in the first language menu — its languages become your list (first one = main language). The set matching your current list is marked and shown next to the menus; **Delete set …** removes it (your languages stay). **All active languages** (always at the top of **Language sets**) adds every language that has a text in the open issues to your list, after your own languages — for looking over the whole issue; your main and second language stay. To go back, choose a saved set: save your own languages as a set before.
 
 **Good to know:**
 - The **first language** matters a lot. It decides which blogs the **Blog** field and the menu bar offer, the Inbox, and which column the blog views edit. A wrong first language makes blogs "disappear" (W-03).
