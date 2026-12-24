@@ -1,4 +1,4 @@
 {
   "recursive":true,
-  "require": ["test/noNetwork.mjs", "test/webdriverTrace.mjs", "test/browserCleanup.mjs"]
+  "require": ["test/timezone.mjs", "test/noNetwork.mjs", "test/webdriverTrace.mjs", "test/browserCleanup.mjs"]
 }
