@@ -261,7 +261,7 @@ block append scripts_to_load
 block append scripts_to_execute
   script(nonce=cspNonce).
     // chart data example
-    var chartData = JSON.parse('!{JSON.stringify(userHeatMapArray)}');
+    var chartData = !{scriptJson(userHeatMapArray)};
     let heatmapData = [];
     for (let i=0;i<chartData.length;i++) {
       let date = new Date(chartData[i].date)

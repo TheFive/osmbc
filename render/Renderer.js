@@ -2,6 +2,7 @@ import _debug from "debug";
 const debug = _debug("OSMBC:render:Renderer");
 
 import config from "../config.js";
+import { escapeHtml } from "../util/escapeHtml.js";
 import { NO_CATEGORY_YET, UNPUBLISHED } from "../model/specialCategories.js";
 
 
@@ -165,7 +166,7 @@ class Renderer {
    * @returns {string} The rendered warning markup for the missing category.
    */
   _renderMissingCategory(name, articles) {
-    let result = "<h2> Blog Missing Cat: " + name + "</h2>\n";
+    let result = "<h2> Blog Missing Cat: " + escapeHtml(name) + "</h2>\n";
     result += "<p> Please use [edit blog detail] to enter category</p>\n";
     result += "<p> Or edit The Articles ";
     for (let i = 0; i < articles.length; i++) {

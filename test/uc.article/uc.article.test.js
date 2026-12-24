@@ -316,6 +316,13 @@ describe("uc.article", function() {
       const warning = await osmbcApp.getArticlePage().getWarningMessage("DE");
       should(warning).equal("Please use a link from collection in article.");
     });
+    it("[ART-02] should show HTML in a warning as text", async function() {
+      await osmbcApp.getArticlePage().fillMarkdownInput("DE", "[a long link text with <u>HTML</u> in it, too long](https://www.test.de/holla)");
+      should(await osmbcApp.getArticlePage().getWarningMessage("DE")).containEql("&lt;u&gt;HTML");
+
+      await osmbcApp.getArticlePage().fillMarkdownInput("DE", "https://www.test.de/<u>x</u> and https://www.test.de/holla");
+      should(await osmbcApp.getArticlePage().getWarningMessage("DE")).containEql("https://www.test.de/&lt;u&gt;x&lt;/u");
+    });
     it("should handle issue '#1063'", async function() {
       await osmbcApp.getArticlePage().fillMarkdownInput("DE", "bevor er die Ergebnisse über JOSM (mit dem [PicLayer](https://www.test.de/holla)-Plugin) auf");
       const warning = await osmbcApp.getArticlePage().getWarningMessage("DE");

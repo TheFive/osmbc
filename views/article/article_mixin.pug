@@ -286,19 +286,19 @@ block append scripts_to_load
 block append scripts_to_execute
   script(nonce=cspNonce).
     // set Constant for Window with JADE Variables
-    googleTranslateText = JSON.parse('!{JSON.stringify(googleTranslateText)}');
-    activeLanguages = JSON.parse('!{JSON.stringify(layout.activeLanguages)}');
+    googleTranslateText = !{scriptJson(googleTranslateText)};
+    activeLanguages = !{scriptJson(layout.activeLanguages)};
     emojiShortcut = JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(languageFlags.shortcut)))}`)));
     emojiList =     JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(languageFlags.emoji)))}`)));
     linkAttributes = JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(linkAttributes)))}`)));
-    userLanguages =  JSON.parse('!{JSON.stringify(layout.user.langArray || layout.user.getLanguages())}');
-    blogStartDate = '!{ (blog) ? blog.startDate : new Date().toISOString()}'
-    translationServices = JSON.parse('!{JSON.stringify(translationServices)}');
-    urlWoErrorWhileEdit = JSON.parse('!{JSON.stringify(urlWoErrorWhileEdit)}');
-    mainTranslationService = "!{mainTranslationService}";
-    placeholder = !{JSON.stringify(placeholder.categories)}
-    var catArray = !{JSON.stringify(categories)};
-    var articleReferences = !{JSON.stringify(articleReferences)};
+    userLanguages =  !{scriptJson(layout.user.langArray || layout.user.getLanguages())};
+    blogStartDate = !{scriptJson((blog) ? blog.startDate : new Date().toISOString())};
+    translationServices = !{scriptJson(translationServices)};
+    urlWoErrorWhileEdit = !{scriptJson(urlWoErrorWhileEdit)};
+    mainTranslationService = !{scriptJson(mainTranslationService)};
+    placeholder = !{scriptJson(placeholder.categories)}
+    var catArray = !{scriptJson(categories)};
+    var articleReferences = !{scriptJson(articleReferences)};
     var noCategorie = "no categorie";
     if (catArray && catArray[0] && catArray[0].EN) noCategorie = catArray[0].EN;
     jQuery('#translation').on('show.bs.dropdown', function () {

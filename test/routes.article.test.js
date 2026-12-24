@@ -322,7 +322,7 @@ describe("router/article", function() {
       should(body.status).eql(HttpStatus.OK);
       body.data.should.not.containEql('id="articleTranslateMenu"');
       body.data.should.not.containEql('id="langset_');
-      body.data.should.containEql("userLanguages =  JSON.parse('[\"EN\"]')");
+      body.data.should.containEql("userLanguages =  [\"EN\"];");
     });
     it("should link the phone header of guests to the start page, not to the blog", async function () {
       const client = await guestClient();

@@ -33,6 +33,7 @@ import rateLimit from "express-rate-limit";
 import _debug from "debug";
 import { mountMediaProxy } from "./routes/mediaProxy.js";
 import { createSessionStore } from "./routes/sessionStore.js";
+import { scriptJson } from "./util/escapeHtml.js";
 const debug = _debug("OSMBC:app");
 
 
@@ -71,6 +72,8 @@ app.locals.stylesheet = config.getValue("style");
 // a non-production instance (beta) with a visible color/banner.
 app.locals.extraStyle = config.getValue("extraStyle");
 app.locals._path = path;
+// data in the script blocks of the views
+app.locals.scriptJson = scriptJson;
 
 
 
@@ -249,7 +252,7 @@ app.use(function(err, req, res, next) {
     config.logger.error(err.stack);
   }
   res.status(err.status || 500);
-  if (err.type && err.type === "API") return res.send(err.message);
+  if (err.type && err.type === "API") return res.type("text/plain").send(err.message);
   const prodErr = { message: err.message, status: err.status };
   try {
     const errHtml = renderFile(join(config.getDirName(), "views", "error.pug"),

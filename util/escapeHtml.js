@@ -13,3 +13,15 @@ export function escapeHtml(text) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+/**
+ * Writes data as a JavaScript value for a script block of a view, e.g.
+ * `var categories = !{scriptJson(categories)};` (available in all views).
+ * Use it without quotes around it and without JSON.parse. JSON.stringify
+ * alone is not enough: a text may contain the end tag of the block.
+ * @param {*} data anything JSON.stringify accepts
+ * @returns {string} JavaScript source, "undefined" for undefined
+ */
+export function scriptJson(data) {
+  return String(JSON.stringify(data)).replace(/</g, "\\u003c");
+}

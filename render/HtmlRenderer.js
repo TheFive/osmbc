@@ -7,6 +7,7 @@ import language from "../model/language.js";
 import { osmbcMarkdown } from "../util/md_util.js";
 import { strict as assert } from "assert";
 
+import { escapeHtml } from "../util/escapeHtml.js";
 import Renderer from "./Renderer.js";
 import { UNPUBLISHED } from "../model/specialCategories.js";
 
@@ -55,7 +56,7 @@ class HtmlRenderer extends Renderer {
   categoryTitle(lang, category) {
     debug("HtmlRenderer.prototype.categoryTitle");
     if (category.EN === "Picture") return "<!--         Picture Cateogry              -->\n";
-    return '<h2 id="' + util.linkify(this.blog.name + "_" + category[lang]) + '">' + category[lang] + "</h2>\n";
+    return '<h2 id="' + escapeHtml(util.linkify(this.blog.name + "_" + category[lang])) + '">' + escapeHtml(category[lang]) + "</h2>\n";
   }
 
   /**
@@ -69,7 +70,7 @@ class HtmlRenderer extends Renderer {
 
     let blogRef = article.blog;
     if (!blogRef) blogRef = "undefined";
-    const pageLink = util.linkify(blogRef + "_" + article.id);
+    const pageLink = escapeHtml(util.linkify(blogRef + "_" + article.id));
     return '<li id="' + pageLink + '">\n' + text + "</li>\n";
   }
 
@@ -129,7 +130,7 @@ class HtmlRenderer extends Renderer {
     const md = article["markdown" + lang];
 
     if (typeof (md) === "undefined" || md === "") {
-      return article.displayTitle(90) + "\n";
+      return escapeHtml(article.displayTitle(90)) + "\n";
     }
 
     let processedMd = md;
@@ -155,8 +156,8 @@ class HtmlRenderer extends Renderer {
   _renderArticleUnpublished(wrappedArticle, article) {
     let reason = "No Reason given";
     if (article.unpublishReason) reason = article.unpublishReason;
-    let addition = "<br>" + reason;
-    if (article.unpublishReference) addition += " (" + article.unpublishReference + ")";
+    let addition = "<br>" + escapeHtml(reason);
+    if (article.unpublishReference) addition += " (" + escapeHtml(article.unpublishReference) + ")";
     // Insert before the closing </li>, not after it
     const closeTagIndex = wrappedArticle.lastIndexOf("</li>\n");
     if (closeTagIndex >= 0) {
@@ -175,12 +176,12 @@ class HtmlRenderer extends Renderer {
    */
   articleTitle(lang, article) {
     debug("HtmlRenderer.prototype.article");
-    let text = article.displayTitle(999);
+    let text = escapeHtml(article.displayTitle(999));
     if (article.categoryEN === UNPUBLISHED) {
       let reason2 = "No Reason given";
       if (article.unpublishReason) reason2 = article.unpublishReason;
-      text += "<br>" + reason2;
-      if (article.unpublishReference) text += " (" + article.unpublishReference + ")";
+      text += "<br>" + escapeHtml(reason2);
+      if (article.unpublishReference) text += " (" + escapeHtml(article.unpublishReference) + ")";
     }
     return "<li>" + text + "</li>\n";
   }

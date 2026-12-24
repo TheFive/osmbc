@@ -4,6 +4,7 @@
 import { series, eachOfSeries, each, eachLimit, eachSeries } from "async";
 import language from "../model/language.js";
 import util from "../util/util.js";
+import { escapeHtml } from "../util/escapeHtml.js";
 import { FORBIDDEN, CONFLICT, BAD_REQUEST } from "http-status-codes";
 import config from "../config.js";
 
@@ -2583,6 +2584,7 @@ function convertLogsToTeamString(logs, lang, users) {
   editors.sort();
 
   for (let i = 0; i < editors.length; i++) {
+    const name = editors[i];
     for (let j = 0; j < users.length; j++) {
       if (editors[i] === users[j].OSMUser) {
         // Ignore the editor, if he wants to be anonymous
@@ -2599,9 +2601,11 @@ function convertLogsToTeamString(logs, lang, users) {
         }
         // default the link with the OSM Profile
         editors[i] =
-          '<a href="https://www.openstreetmap.org/user/' + encodeURIComponent(editors[i]) + '">' + editors[i] + "</a>";
+          '<a href="https://www.openstreetmap.org/user/' + encodeURIComponent(editors[i]) + '">' + escapeHtml(editors[i]) + "</a>";
       }
     }
+    // no such user (any more): the plain name
+    if (editors[i] === name) editors[i] = escapeHtml(name);
   }
 
   let editorsString = "";
