@@ -257,15 +257,26 @@ Use @OSMUser to address any special editor."></textarea>
     <script src="/javascripts/article_view.js"></script>
     <script nonce="">
       // set Constant for Window with JADE Variables
-      googleTranslateText = JSON.parse('{"DE":"(automatische [Übersetzung](##link##))","EN":"(automatic [translation](##link##))","ES":"(automatic [translation](##link##))","FR":"(automatic [translation](##link##))","CZ":"(automatic [translation](##link##))","PT":"(automatic [translation](##link##))","RU":"(automatic [translation](##link##))","JP":"(automatic [translation](##link##))","ID":"(automatic [translation](##link##))","TR":"(automatic [translation](##link##))"}');
-      activeLanguages = JSON.parse('["EN"]');
+      googleTranslateText = {
+        "DE": "(automatische [Übersetzung](##link##))",
+        "EN": "(automatic [translation](##link##))",
+        "ES": "(automatic [translation](##link##))",
+        "FR": "(automatic [translation](##link##))",
+        "CZ": "(automatic [translation](##link##))",
+        "PT": "(automatic [translation](##link##))",
+        "RU": "(automatic [translation](##link##))",
+        "JP": "(automatic [translation](##link##))",
+        "ID": "(automatic [translation](##link##))",
+        "TR": "(automatic [translation](##link##))"
+      };
+      activeLanguages = ["EN"];
       emojiShortcut = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIyc21pbGV5JTIyJTNBJTIyJTNBLSklMjIlN0Q=`)));
       emojiList = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIyc21pbGV5JTIyJTNBJTIyJUYwJTlGJTk4JTgzJTIyJTJDJTIyZ2VybWFueSUyMiUzQSUyMiUzQ2ltZyUyMHNyYyUzRCU1QyUyMiUyRmxvY2FsTWVkaWFGT2xkZXIyMDE1JTJGZGUtYmxhY2suc3ZnJTVDJTIyJTIwJTJGJTNFJTIyJTdE`)));
       linkAttributes = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIydGFyZ2V0JTIyJTNBJTIyX2JsYW5rJTIyJTJDJTIycmVsJTIyJTNBJTIybm9vcGVuZXIlMjIlN0Q=`)));
-      userLanguages = JSON.parse('["EN"]');
-      blogStartDate = '2015-11-06T00:00:00.000Z'
-      translationServices = JSON.parse('["deepl","copy","deeplPro"]');
-      urlWoErrorWhileEdit = JSON.parse('[]');
+      userLanguages = ["EN"];
+      blogStartDate = "2015-11-06T00:00:00.000Z";
+      translationServices = ["deepl", "copy", "deeplPro"];
+      urlWoErrorWhileEdit = [];
       mainTranslationService = "deeplPro";
       placeholder = {
         "-- no category yet --": "If you do not have any idea, which category to use.",
