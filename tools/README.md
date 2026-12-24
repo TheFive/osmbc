@@ -8,6 +8,7 @@ Run them from the repository root.
 | Tool | Purpose | Usage |
 |---|---|---|
 | `run-tests.mjs` | Runs a test command with its own port, database `osmbc_test_<port>` and temp directory, so parallel test runs don't collide. All `npm test*` scripts use it. | `NODE_ENV=test node tools/run-tests.mjs [--keep] <command> [args...]` |
+| `test-group.mjs` | Prints the test files of one group (`other`, or a part of the UI tests), for the parallel CI jobs. | `npm test -- $(node tools/test-group.mjs ui 1/3)` |
 | `coverage-uncovered-functions.js` | Lists the functions without coverage from an lcov report. | `npm run test:coverage:render:functions`, or `node tools/coverage-uncovered-functions.js [lcov.info] [path prefix]` |
 | `staticFileServer.js` | Serves `public/` and `test/` on port 3032, e.g. to look at the HTML files of the render tests in a browser. | `npm run staticHtmlServerd` |
 | `coverage-check.mjs` | Checks the c8 coverage per directory against `coverage-thresholds.json`; `--write` raises the floors. | `npm run coverage:check` after `npm run test:coverage` |

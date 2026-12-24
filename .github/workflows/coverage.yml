@@ -1,0 +1,72 @@
+# The full suite in one run, measured with c8, against the floors in
+# coverage-thresholds.json. Not on every push (measuring makes the tests
+# slower): weekly, and by hand when needed
+# (`gh workflow run coverage.yml`). See docs/development.md "Coverage".
+name: Coverage
+
+on:
+  schedule:
+    # Monday 03:17 UTC
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # pandoc for the DokuWiki migration tests (test/wiki.migration.test.js
+      # skips them without it); same version as in docs/wiki.md
+      - name: Install pandoc
+        run: |
+          curl -sSLf -o "$RUNNER_TEMP/pandoc.deb" https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-1-amd64.deb
+          sudo dpkg -i "$RUNNER_TEMP/pandoc.deb"
+          pandoc --version | head -1
+      # Chrome + chromedriver are preinstalled on ubuntu-latest (Selenium UI tests).
+      # The first Chrome start on a fresh runner is slow; doing it here keeps
+      # it out of the first UI test's 30 s hook timeout and logs both times.
+      - name: Warm up Chrome
+        run: NODE_ENV=test TEST_HEADLESS=TRUE node tools/warm-up-browser.mjs
+      # same tests as `npm test`, measured with c8 (V8 coverage, works with ESM)
+      - run: npm run test:coverage
+      # coverage per directory against coverage-thresholds.json, table in the job summary
+      - run: npm run coverage:check
+      - name: Upload coverage report
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload test diffs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-actual-files
+          path: |
+            test/**/*_actual.*
+          if-no-files-found: ignore
