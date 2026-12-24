@@ -180,6 +180,59 @@ describe("router/article", function() {
   });
 
 
+  describe("links used in other articles", function() {
+    const link = "https://example.com/used-link";
+    // what the page hands to the client script
+    function clientReferences(html) {
+      return JSON.parse(html.match(/var articleReferences = (\{.*\});/)[1]);
+    }
+    async function articlePage(user) {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: user, password: user });
+      const body = await client.get(baseLink + "/article/1");
+      should(body.status).eql(HttpStatus.OK);
+      return body.data;
+    }
+    beforeEach(async function () {
+      const other = { categoryEN: "Mapping", collection: link + " othercollection", markdownDE: "othertext" };
+      await testutil.importData({
+        blog: [{ name: "BLOG", status: "edit" }],
+        user: [{ OSMUser: "TestUser", access: "full" }],
+        article: [
+          { blog: "BLOG", title: "Own", collection: link, firstCollector: "TestUserNonExisting" },
+          { ...other, blog: "BLOG", title: "Closed title", commentList: [{ user: "Hallo", text: "othercomment" }] },
+          { ...other, blog: "BLOG", title: "Open title", commentList: [{ user: "Hallo", text: "othercomment @TestUserNonExisting" }] },
+          { ...other, blog: "Guest", title: "Waiting title", firstCollector: "Hallo" }],
+        clear: true
+      });
+    });
+    it("[ART-11.E5] should send only id, category and blog of the other articles to the script", async function () {
+      const html = await articlePage("TestUser");
+
+      html.should.not.match(/othertext|othercollection|othercomment/);
+      html.should.containEql("3 dupl.");
+      html.should.containEql('<a href="/article/2">Closed title</a>');
+      const references = clientReferences(html);
+      should(references.count).eql(3);
+      references[link].sort((a, b) => a.id - b.id).map((r) => ({ ...r, id: Number(r.id) })).should.eql([
+        { id: 2, blog: "BLOG", categoryEN: "Mapping" },
+        { id: 3, blog: "BLOG", categoryEN: "Mapping" },
+        { id: 4, blog: "Guest", categoryEN: "Mapping" }]);
+    });
+    it("[ART-11.E6] [R-GUEST.12] should show a guest only title and state of articles not open to them", async function () {
+      const html = await articlePage("TestUserNonExisting");
+
+      html.should.not.match(/othertext|othercollection|othercomment/);
+      html.should.containEql("3 dupl.");
+      html.should.containEql("Closed title");
+      const references = clientReferences(html);
+      references[link].sort((a, b) => a.id - b.id).map((r) => ({ ...r, id: Number(r.id) })).should.eql([
+        { id: 2, blog: "BLOG", categoryEN: "" },
+        { id: 3, blog: "BLOG", categoryEN: "Mapping" },
+        { id: 4, blog: "waiting for the editors", categoryEN: "" }]);
+    });
+  });
+
   describe("route GET /article/:id/votes", function() {
     const url = baseLink + "/article/" + id + "/votes";
     it("should run with full access user", async function () {
