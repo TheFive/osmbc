@@ -1973,8 +1973,10 @@ Help, language, avatar). Any full user may use them (see "How to read").
   `docs/admin-config.md`. YAML or text in a monospace field; errors and
   warnings are shown after **OK**.
 - **Steps:** admin page → config link → edit → **OK**. In `languageflags`,
-  the "Emoji´s Preview" renders `emoji:` values starting with `/images/` or
-  the local media folder as pictures, not as bare paths (#1197).
+  the "Emoji´s Preview" renders `emoji:` values below one of the
+  configured local media folders (`"media folder".local`) as pictures, not
+  as bare paths (#1197). Another path starting with `/` stays text and gives
+  a warning.
 
 ### ADM-03 — Find users in the user lists
 - **Goal:** "Find the account of a new editor."

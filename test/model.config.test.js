@@ -52,11 +52,18 @@ describe("model/config", function() {
       await lf.setAndSave({ OSMUser: "TheFive" }, { version: lf.version, yaml: yaml });
       return configModule.getConfig("languageflags").emoji;
     }
-    it("[ADM-02] should turn /images/ and media folder paths into pictures (#1197)", async function () {
-      const emoji = await saveEmoji("emoji:\n  images: /images/language-icons/xx.svg\n  media: /localMediaFOlder/xx.svg\n  smiley: \"😃\"\n");
+    it("[ADM-02] should turn paths below every configured media folder into pictures (#1197)", async function () {
+      const emoji = await saveEmoji("emoji:\n  images: /images/language-icons/xx.svg\n  media: /localMediaFOlder2015/xx.svg\n  smiley: \"😃\"\n");
       should(emoji.images).eql('<img src="/images/language-icons/xx.svg" />');
-      should(emoji.media).eql('<img src="/localMediaFOlder/xx.svg" />');
+      should(emoji.media).eql('<img src="/localMediaFOlder2015/xx.svg" />');
       should(emoji.smiley).eql("😃");
+    });
+    it("[ADM-02] should warn about a path outside the media folders and show it as text", async function () {
+      const emoji = await saveEmoji("emoji:\n  other: /imagesold/xx.svg\n  media: /images/xx.svg\n");
+      should(emoji.other).eql("/imagesold/xx.svg");
+      const warning = configModule.getConfig("languageflags").warning;
+      should(warning).have.length(1);
+      should(warning[0]).match(/^Emoji other: path \/imagesold\/xx\.svg is not below "media folder"\.local/);
     });
     it("[ADM-02] should accept an emoji without value", async function () {
       const emoji = await saveEmoji("emoji:\n  empty:\nshortcut:\n");

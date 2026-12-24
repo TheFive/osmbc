@@ -11,6 +11,7 @@ import language from "..//model/language.js";
 import util from "../util/util.js";
 import sanitize from "sanitize-html";
 import config from "../config.js";
+import { getMediaPrefixes, isMediaPath } from "../util/mediaFolder.js";
 
 
 import messageCenter from "../notification/messageCenter.js";
@@ -20,8 +21,7 @@ import { initialiseSlackReceiver } from "../notification/slackReceiver.js";
 import _debug from "debug";
 const debug = _debug("OSMBC:model:config");
 
-const mediaFolderLocal = config.getValue("media folder", { mustExist: true }).local;
-const imagesPrefix = "/images/";
+const mediaPrefixes = getMediaPrefixes();
 
 
 
@@ -45,11 +45,13 @@ function freshupEmoji(json) {
     for (const key in json.emoji) {
       let value = json.emoji[key];
 
-      if (
-        typeof value === "string" &&
-        (value.substring(0, mediaFolderLocal.length) === mediaFolderLocal ||
-          value.substring(0, imagesPrefix.length) === imagesPrefix)
-      ) value = `<img src="${value}"></img>`;
+      if (typeof value === "string") {
+        if (isMediaPath(value, mediaPrefixes)) {
+          value = `<img src="${value}"></img>`;
+        } else if (value.startsWith("/")) {
+          warning.push(`Emoji ${key}: path ${value} is not below "media folder".local (${mediaPrefixes.join(", ")}), shown as text`);
+        }
+      }
 
       value = sanitize(value, {
         allowedTags: sanitize.defaults.allowedTags.concat(["img"])

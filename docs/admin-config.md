@@ -127,8 +127,10 @@ the article view.
 
 - `<name>: <url>` — a flag in the strip (click copies it as markdown).
 - `emoji:` — `<name>: <character or image path>`, written as `:name:` in a
-  text. Paths starting with `/images/` or the configured local media folder
-  (e.g. `/wp-content`) are shown as images in the preview.
+  text. Paths below one of the local media folders (technical configuration
+  `"media folder".local`, e.g. `/wp-content` and `/images`) are shown as
+  images. Any other path starting with `/` stays text, and the page shows a
+  warning.
 - `shortcut:` — `<emoji name>: <text>`, e.g. `smiley: ":-)"` turns `:-)`
   into that emoji.
 
