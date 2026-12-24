@@ -20,7 +20,7 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
     baseLink = "http://localhost:" + config.getServerPort() + config.htmlRoot();
     testutil.startServerSync();
     async.series([
-      function(cb) { testutil.importData({ clear: true, user: [{ OSMUser: "TheFive", email: "simple@test.test", language: "DE", apiKey: "334433" }] }, cb); }
+      function(cb) { testutil.importData({ clear: true, user: [{ OSMUser: "TheFive", email: "simple@test.test", language: "DE", access: "full", apiKey: "334433" }] }, cb); }
     ], bddone);
   });
   afterEach(function(bddone) {
@@ -877,6 +877,48 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
       const response = await axios.get(baseLink + "/api/blogSync/testapikey/WN100", bearer("incorrecttestapikey"));
       should(response.status).eql(200);
     });
+  });
+
+  describe("personal API key and the access level of its owner", function() {
+    const keys = { full: "key-of-full", guest: "key-of-guest", denied: "key-of-denied" };
+
+    // The same request with the key in the path and in the header.
+    async function getBlogBothWays(key) {
+      const options = { validateStatus: () => true };
+      const inPath = await axios.get(baseLink + "/api/blogSync/" + key + "/WN100", options);
+      const inHeader = await axios.get(baseLink + "/api/blogSync/WN100", { ...options, headers: { Authorization: "Bearer " + key } });
+      return { inPath, inHeader };
+    }
+
+    beforeEach(function(bddone) {
+      testutil.importData({
+        clear: false,
+        user: Object.keys(keys).map((access) => ({ OSMUser: "User " + access, access, apiKey: keys[access] })),
+        blog: [{ name: "WN100", status: "closed", categories: ["Mapping"] }]
+      }, bddone);
+    });
+
+    it("should accept the key of a full user in path and header", async function() {
+      const { inPath, inHeader } = await getBlogBothWays(keys.full);
+      should(inPath.status).eql(200);
+      should(inHeader.status).eql(200);
+    });
+
+    for (const access of ["guest", "denied"]) {
+      it(`should answer the key of a ${access} user like an unknown key, in the path`, async function() {
+        const { inPath } = await getBlogBothWays(keys[access]);
+        const { inPath: unknown } = await getBlogBothWays("incorrecttestapikey");
+        should(inPath.status).eql(401);
+        should(inPath.data).eql(unknown.data);
+      });
+
+      it(`should answer the key of a ${access} user like an unknown key, in the header`, async function() {
+        const { inHeader } = await getBlogBothWays(keys[access]);
+        const { inHeader: unknown } = await getBlogBothWays("incorrecttestapikey");
+        should(inHeader.status).eql(401);
+        should(inHeader.data).eql(unknown.data);
+      });
+    }
   });
 
   // apiKeys is a plain object: a lookup without own-property check would

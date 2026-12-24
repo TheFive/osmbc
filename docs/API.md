@@ -39,7 +39,10 @@ header" below). Either way it is checked in one of two ways (see
 
 2. **Personal key** — a key stored on a `usert` record (`data->>'apiKey'`,
    manageable per-user in the web UI). Requests authenticated this way carry
-   the calling user's identity (`OSMUser`).
+   the calling user's identity (`OSMUser`). The key is valid only while its
+   owner has `full` access; with any other access level (`guest`, `denied`)
+   it is answered like an unknown key. This also applies while a full user
+   has temporarily switched to guest.
 
 An unknown key returns:
 

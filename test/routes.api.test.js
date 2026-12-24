@@ -46,7 +46,7 @@ describe("router/api", function() {
     baseLink = "http://localhost:" + config.getServerPort() + config.htmlRoot();
     testutil.startServerSync();
     async.series([
-      function(cb) { testutil.importData({ clear: true, user: [{ OSMUser: "TheFive", email: "simple@test.test", language: "DE", apiKey: "334433" }] }, cb); }
+      function(cb) { testutil.importData({ clear: true, user: [{ OSMUser: "TheFive", email: "simple@test.test", language: "DE", access: "full", apiKey: "334433" }] }, cb); }
     ], bddone);
   });
   afterEach(function(bddone) {
