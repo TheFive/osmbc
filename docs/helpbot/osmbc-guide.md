@@ -709,7 +709,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-15 — Why does nothing happen when I click Add Comment, a vote or the envelope?** Empty comment, or the request failed (login expired, too many requests). OSMBC shows no error. Fix: you (reload, retry). Technical.
 
-**W-16 — Why can't I edit someone's comment?** Only the writer can edit a comment or review comment; nobody can delete one. Ask the writer, or add a new comment. By design.
+**W-16 — Why can't I edit someone's comment?** Only the writer can edit a comment or review comment. Nobody can delete an article comment; a review comment can be deleted by its writer until the language is closed (G-8-EDITREVIEW). Ask the writer, or add a new comment. By design.
 
 **W-17 — Why is there no "ready for review" button?** The blog is still **open** (collecting), or the review already started (then you see the review card / Close), or the language is closed. Fix: wait for edit mode (or a full user sets status `edit`). Domain.
 
