@@ -31,7 +31,7 @@ import auth from "./routes/auth.js";
 import rateLimit from "express-rate-limit";
 
 import _debug from "debug";
-import { createProxyMiddleware } from "http-proxy-middleware";
+import { mountMediaProxy } from "./routes/mediaProxy.js";
 import { createSessionStore } from "./routes/sessionStore.js";
 const debug = _debug("OSMBC:app");
 
@@ -109,23 +109,7 @@ app.set("view engine", "pug");
 app.use(compression());
 app.use(favicon(join(config.getDirName(), "public", "images", "favicon.ico")));
 
-// check for media folder foreward
-
-const mediaFolder = config.getValue("media folder", { mustExist: true });
-
-if (mediaFolder["externally mirrored"] === false) {
-  const mediaProxyPrefix = mediaFolder.local;
-  app.use(mediaProxyPrefix, createProxyMiddleware({
-    target: mediaFolder.remote,
-    changeOrigin: true,
-    pathRewrite: (proxyPath) => proxyPath.startsWith(mediaProxyPrefix) ? proxyPath : mediaProxyPrefix + proxyPath
-  }));
-}
-
-
-
-
-
+mountMediaProxy(app, config.getValue("media folder", { mustExist: true }));
 
 // app.use(cookieParser());
 

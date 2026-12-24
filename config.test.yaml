@@ -157,7 +157,7 @@ auth:
 
   # Media URL mapping used by markdown/export sanitizing.
 "media folder":
-  local: /localMediaFOlder
+  local: [/localMediaFOlder2015, /images]
   remote: https://extern.site
   externally mirrored: true
 
