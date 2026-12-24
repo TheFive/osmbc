@@ -50,10 +50,13 @@ hand-written deny tests in `routes.article.test.js`.
 
 Coverage is measured with [c8](https://github.com/bcoe/c8) (V8's own
 coverage, works with ES modules; settings in `.c8rc.json`). It is a
-separate run, `npm test` does not measure it. CI runs
-`npm run test:coverage` followed by `npm run coverage:check` and attaches
-the HTML report (`coverage/index.html`) as artifact `coverage-report`;
-the per-directory table is in the job summary.
+separate run, `npm test` does not measure it, and neither does the CI run
+of a push. The workflow "Coverage" (`.github/workflows/coverage.yml`) runs
+`npm run test:coverage` followed by `npm run coverage:check` every Monday
+on `master`, and by hand with `gh workflow run coverage.yml` (add
+`--ref <branch>` for a branch). It attaches the HTML report
+(`coverage/index.html`) as artifact `coverage-report`; the per-directory
+table is in the job summary.
 
 `coverage-thresholds.json` holds one floor per top-level directory
 (lines, branches, functions in %). It means "don't get worse", not a
@@ -143,6 +146,22 @@ Which level a case belongs on: see "Who may call a route" above and the
 level table in `.claude/agents/test-reviewer.md` — the cheapest level that
 can see the result (model for the rule, router for status and rendered
 page, UI only for what needs a browser).
+
+### Parallel jobs in CI
+
+`.github/workflows/test.yml` runs the suite in four jobs at the same time:
+`other` (everything but the UI tests) and the UI tests in three parts.
+`tools/test-group.mjs` decides which file belongs where: UI tests by their
+name (`uc.*`), the parts by file length, so a new test file needs no entry
+anywhere. To repeat one job locally:
+
+```sh
+npm test -- $(node tools/test-group.mjs ui 2/3)
+```
+
+If the UI parts get too slow, add a part to the matrix (`ui 1/4` …
+`ui 4/4`); `test/tools.testGroup.test.js` fails if a file is then in no
+job or in two.
 
 ### Parallel test runs
 
@@ -335,11 +354,12 @@ When the tests run:
 * while working: only the affected part, `npm test -- test/<file>` or
   `npm run test:model` (a full run takes about 7 minutes locally);
 * on every push to `master`, `feature/**`, `fix/**`, `ci/**`: the full
-  suite with coverage in CI;
+  suite in CI, in parallel jobs, without coverage;
 * **before merging a branch into `master`:** the CI run of the branch's
   last commit is green;
 * **before a release:** the CI run of the commit on `master` that the
-  release is cut from is green (`gh run list --branch master --limit 1`).
+  release is cut from is green (`gh run list --branch master --workflow Tests --limit 1`).
+  A look at the last coverage run is useful, but it does not block a release.
   The release commit itself only changes version and changelog.
 
 Before a release, check the documentation for users against what the

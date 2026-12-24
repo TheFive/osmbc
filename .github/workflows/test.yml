@@ -16,9 +16,17 @@ permissions:
   contents: read
 
 jobs:
+  # The suite in parallel jobs, each with its own PostgreSQL. Which files a
+  # group holds: tools/test-group.mjs; test/tools.testGroup.test.js checks
+  # that the groups below cover every test file once.
   test:
+    name: test (${{ matrix.group }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ["other", "ui 1/3", "ui 2/3", "ui 3/3"]
     services:
       postgres:
         image: postgres:18
@@ -43,6 +51,7 @@ jobs:
       # pandoc for the DokuWiki migration tests (test/wiki.migration.test.js
       # skips them without it); same version as in docs/wiki.md
       - name: Install pandoc
+        if: matrix.group == 'other'
         run: |
           curl -sSLf -o "$RUNNER_TEMP/pandoc.deb" https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-1-amd64.deb
           sudo dpkg -i "$RUNNER_TEMP/pandoc.deb"
@@ -52,23 +61,16 @@ jobs:
       # it out of the first UI test's 30 s hook timeout and logs both times.
       - name: Warm up Chrome
         run: NODE_ENV=test TEST_HEADLESS=TRUE node tools/warm-up-browser.mjs
-      # same tests as `npm test`, measured with c8 (V8 coverage, works with ESM)
-      - run: npm run test:coverage
-      # coverage per directory against coverage-thresholds.json, table in the job summary
-      - run: npm run coverage:check
-      - name: Upload coverage report
-        if: success() || failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: coverage/
-          retention-days: 14
-          if-no-files-found: ignore
+      # coverage is measured in its own workflow (coverage.yml)
+      - name: Run tests
+        run: |
+          files=$(node tools/test-group.mjs ${{ matrix.group }})
+          npm test -- $files
       - name: Upload test diffs on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-actual-files
+          name: test-actual-files-${{ strategy.job-index }}
           path: |
             test/**/*_actual.*
           if-no-files-found: ignore

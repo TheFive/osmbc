@@ -53,7 +53,8 @@ that matter most, in short:
   (without the wrapper, e.g. `test-github`)
   still uses the fixed values from `config.test.yaml` and is not safe to
   run in parallel. `npm test` measures no coverage; `npm run
-  test:coverage` (c8) + `npm run coverage:check` do, CI runs those two
+  test:coverage` (c8) + `npm run coverage:check` do; CI runs those two
+  weekly and by hand (`gh workflow run coverage.yml`), not on a push
   (floors per directory in `coverage-thresholds.json`, see
   `docs/development.md` "Coverage").
 
@@ -170,7 +171,7 @@ that matter most, in short:
   `docs/development.md`), but don't rely on the hook being installed —
   write commit messages in this format regardless.
 - **Closing out a finished feature/fix branch:** the branch's last CI run
-  must be green (`gh run list --branch <branch> --limit 1`). Then merge
+  must be green (`gh run list --branch <branch> --workflow Tests --limit 1`). Then merge
   into `master` and push first, then — before removing anything — check the worktree for
   untracked files (`git status --short --untracked-files=all`), especially
   stray `.md` notes, that might hold content that should have been folded
