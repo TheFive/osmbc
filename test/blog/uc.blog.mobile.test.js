@@ -90,6 +90,22 @@ describe("uc/blog mobile inline editor", function() {
       const texts = (await blogModule.findOne({ name: "WN2" })).reviewCommentDE.map(c => c.text);
       should(texts).not.containEql("reviewing...");
     });
+    it("[BLOG-07] [BLOG-07.1] should change an own review comment, then delete it", async function() {
+      await blogModule.createNewBlog({ OSMUser: "test" }, {
+        name: "WN2", status: "edit",
+        reviewCommentDE: [{ user: "TheFive", text: "first\nhalf ok", timestamp: new Date().toISOString() }]
+      });
+      const texts = async () => (await blogModule.findOne({ name: "WN2" })).reviewCommentDE.map(c => c.text);
+      const blogPage = new BlogPage(driver);
+      await driver.get(osmbcLink("/blog/WN2/overview"));
+      await blogPage.clickEditReviewComment("DE", 0);
+      await blogPage.changeReviewComment("DE", 0, "all ok");
+      should(await texts()).eql(["all ok"]);
+
+      await blogPage.clickEditReviewComment("DE", 0);
+      await blogPage.changeReviewComment("DE", 0, "");
+      should(await texts()).eql([]);
+    });
     it("should list the blogs for the mobile language only (X10)", async function() {
       const blogListPage = new BlogListPage(driver);
       await driver.get(osmbcLink("/blog/list"));

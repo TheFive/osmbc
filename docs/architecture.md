@@ -154,8 +154,9 @@ sequenceDiagram
 
 `notification/messageCenter.js` has one global instance,
 `messageCenter.global`. `setAndSave`, `closeLanguage` and the other mutating
-functions call one of its eight methods: `sendInfo`, `updateArticle`,
-`updateBlog`, `sendReviewStatus`, `sendCloseStatus`, `sendCloseBlocked`
+functions call one of its nine methods: `sendInfo`, `updateArticle`,
+`updateBlog`, `sendReviewStatus`, `sendReviewCommentChange` (review comment
+written, changed or deleted), `sendCloseStatus`, `sendCloseBlocked`
 (Auto Close could not close a reviewed language), `addComment`,
 `editComment`. Registered today:
 
@@ -168,7 +169,7 @@ functions call one of its eight methods: `sendInfo`, `updateArticle`,
 
 Rules:
 
-* **Every receiver implements all eight methods.** The message center
+* **Every receiver implements all nine methods.** The message center
   calls them without checking whether they exist; a missing one throws as
   soon as that event happens. Use no-op stubs for events a receiver
   doesn't care about (see `notification/exportReceiver.js`). The list is

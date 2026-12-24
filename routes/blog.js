@@ -278,11 +278,10 @@ function editReviewComment(req, res, next) {
 
   const lang = req.body.lang;
   const user = req.user;
-  const data = req.body.text;
+  const change = { text: req.body.text, old: req.body.old_text };
   const index = req.params.index;
 
-
-  req.blog.editReviewComment(lang, user, index, data, function(err) {
+  req.blog.editReviewComment(lang, user, index, change, function(err) {
     if (err) return next(err);
     redirectBack(req, res);
   });

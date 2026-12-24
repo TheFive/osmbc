@@ -65,43 +65,73 @@ export class SlackReceiver {
     let subject = blogNameSlack(blog.name);
 
 
-    let reviewChangesLink = "";
-    let reviewChangesWithUserLink = "";
-
-    if (blog["reviewComment" + lang] && blog["reviewComment" + lang][0]) {
-      const baselink = osmbcUrl + "/changes/log?blog=" + blog.name + "&table=article&property=markdown" + lang + "&date=GE:" + blog["reviewComment" + lang][0].timestamp;
-      reviewChangesLink = "<" + baselink + "|Full Review>";
-      reviewChangesWithUserLink = "<" + baselink + "&user=" + user.OSMUser + "|User Review>";
-    }
-
+    const links = this._reviewChangesLinks(user, blog, lang);
 
     if (status === "startreview") {
-      subject += "(" + lang + ") review has been started (" + reviewChangesLink + ")";
+      subject += "(" + lang + ") review has been started (" + links.all + ")";
     } else if (status === "markexported") {
       subject += "(" + lang + ") is exported to WordPress";
-    } else if (status === "" || status === null) {
-      subject += "(" + lang + ") review comment deleted.";
     } else if (status === "reviewing...") {
       subject = "has started Review for: " + subject + "(" + lang + ")";
     } else {
-      subject += "(" + lang + ") has been reviewed: " + status + " (" + reviewChangesWithUserLink + ", " + reviewChangesLink + ")";
+      subject += "(" + lang + ") has been reviewed: " + status + " (" + links.ofUser + ", " + links.all + ")";
     }
-    const username = botName + "(" + user.OSMUser + ")";
-
-    if (this.slack) {
-      this.slack.send({
-        text: subject,
-        channel: this.channel,
-        username: username,
-        icon_url: iconUrl
-      }, function (_unused, sendErr) {
-        if (sendErr) {
-          config.logger.error("sendReviewStatus notification failed");
-          config.logger.error(JSON.stringify(util.summarizeError(sendErr, { hook: this.hook })));
-        }
-      }.bind(this));
-    }
+    this._sendReviewMessage(user, subject);
     return callback();
+  }
+
+  /**
+   * A review comment of a language was written, changed or deleted.
+   * @param {object} user who did it
+   * @param {object} blog the blog
+   * @param {string} lang language id
+   * @param {{from: (string|undefined), to: string}} change old text
+   *   (undefined = new comment) and new text (empty = deleted)
+   * @param {function(Error=)} callback called when done
+   */
+  sendReviewCommentChange(user, blog, lang, change, callback) {
+    debug("SlackReceiver::sendReviewCommentChange %s", this.name);
+    const links = this._reviewChangesLinks(user, blog, lang);
+    let action = "has been reviewed: ";
+    if (change.from !== undefined) action = "review comment changed: ";
+    let text = action + change.to + " (" + links.ofUser + ", " + links.all + ")";
+    if (change.to === "") text = "review comment deleted.";
+    this._sendReviewMessage(user, blogNameSlack(blog.name) + "(" + lang + ") " + text);
+    return callback();
+  }
+
+  /**
+   * Links to the text changes of a language since its review start.
+   * @param {object} user whose changes `ofUser` shows
+   * @param {object} blog the blog
+   * @param {string} lang language id
+   * @returns {{all: string, ofUser: string}} empty texts without a review
+   */
+  _reviewChangesLinks(user, blog, lang) {
+    const first = (blog["reviewComment" + lang] ?? [])[0];
+    if (!first) return { all: "", ofUser: "" };
+    const baselink = osmbcUrl + "/changes/log?blog=" + blog.name + "&table=article&property=markdown" + lang + "&date=GE:" + first.timestamp;
+    return { all: "<" + baselink + "|Full Review>", ofUser: "<" + baselink + "&user=" + user.OSMUser + "|User Review>" };
+  }
+
+  /**
+   * Sends a review message; does not wait for the answer, a failure is
+   * only logged.
+   * @param {object} user who did it, shown as sender
+   * @param {string} text the message
+   */
+  _sendReviewMessage(user, text) {
+    if (!this.slack) return;
+    this.slack.send({
+      text: text,
+      channel: this.channel,
+      username: botName + "(" + user.OSMUser + ")",
+      icon_url: iconUrl
+    }, function(_unused, sendErr) {
+      if (!sendErr) return;
+      config.logger.error("sendReviewStatus notification failed");
+      config.logger.error(JSON.stringify(util.summarizeError(sendErr, { hook: this.hook })));
+    }.bind(this));
   }
 
   /**

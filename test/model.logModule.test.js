@@ -92,6 +92,14 @@ describe("model/changes", function() {
       should(change.htmlDiffText(40)).eql('<span class="osmbc-deleted">Only spaces removed</span>');
     });
 
+    it("[ADM-05.1] should call a deleted review comment deleted", function() {
+      const proto = { table: "blog", property: "reviewCommentDE", from: "looks good", to: "" };
+      const html = '<span class="osmbc-deleted">looks good</span>\n';
+      should(logModule.create(proto).htmlDiffText(40)).equal("<span>deleted: </span>" + html);
+      should(logModule.create({ ...proto, property: "name" }).htmlDiffText(40)).equal(html);
+      // an empty comment of old data: nothing was deleted
+      should(logModule.create({ ...proto, from: "Add" }).htmlDiffText(40)).not.containEql("deleted: ");
+    });
     it("[tech] should escape HTML in inserted and deleted text", function() {
       const change = new logModule.Class({ from: "old", to: "<img src=\"x\" onerror='alert(1)'> &amp;" });
       const html = change.htmlDiffText(100);

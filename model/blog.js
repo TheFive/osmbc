@@ -21,6 +21,7 @@ import translator from "../model/translator.js";
 import { isServiceUser } from "../model/serviceUsers.js";
 import osmcalLoader from "../model/osmcalLoader.js";
 import { normaliseWeeklyTime, nextWeeklyTimeAtOrAfter } from "../util/weeklyTime.js";
+import { parseCommentIndex } from "../util/commentIndex.js";
 import { checkAnchor, findAnchors } from "../util/anchorCheck.js";
 
 import pgMap from "./pgMap.js";
@@ -32,6 +33,7 @@ import { UNPUBLISHED } from "./specialCategories.js";
 import { isSpecialBlog, GUEST } from "./specialBlogs.js";
 import { checkCategoryList, checkRemovedCategories } from "./blogCategories.js";
 import { BLOG_STATUS, statusActionsFor, planStatusAction, checkReason, isStateField } from "./blogStatus.js";
+import { REVIEW_STARTED, REVIEW_RUNNING, checkReviewComment, checkOwnReviewComment, isEmptyReviewComment } from "./blogReview.js";
 import { openCorrectionOf, languagesInCorrection, correctionsForLanguage, openCorrection, addReason, closeCorrection } from "./blogCorrection.js";
 const markdown = _markdownIt();
 const debug = _debug("OSMBC:model:blog");
@@ -41,8 +43,6 @@ export { BLOG_STATUS };
 
 // Marker entries in reviewComment<lang> (not comments): review of the
 // language started, personal review of a user running.
-const REVIEW_STARTED = "startreview";
-const REVIEW_RUNNING = "reviewing...";
 
 
 
@@ -296,23 +296,22 @@ class Blog {
     }
     const users = new Set();
     for (const review of self[rc]) {
-      if ((review.text !== "startreview") && (review.text !== "reviewing...")) users.add(review.user);
+      if ((review.text !== REVIEW_STARTED) && (review.text !== REVIEW_RUNNING)) users.add(review.user);
     }
     return users.size;
   }
 
   /**
    * Shared steps of every review change of a language: check the
-   * language, broadcast `status` (the receivers know these values, see
-   * sendReviewStatus), apply the change, save.
+   * language, tell the message center, apply the change, save.
    * @param {string} lang configured language id, else error 400
    * @param {object} user acting user (OSMUser)
-   * @param {string} status value for sendReviewStatus
+   * @param {function(function(Error=))} notify sends the event
    * @param {function(Array, function(Error=))} applyChange gets the review
    *   list of the language (created if missing)
    * @param {function(Error=)} callback
    */
-  _changeReview(lang, user, status, applyChange, callback) {
+  _changeReview(lang, user, notify, applyChange, callback) {
     const languageError = language.checkLanguage(lang);
     if (languageError) return callback(languageError);
     assert(typeof (user) === "object");
@@ -322,12 +321,37 @@ class Blog {
     const rc = "reviewComment" + lang;
     if (!Array.isArray(self[rc])) self[rc] = [];
     series([
-      (cb) => messageCenter.global.sendReviewStatus(user, self, lang, status, cb),
+      notify,
       (cb) => applyChange(self[rc], cb)
     ], function (err) {
       if (err) return callback(err);
       self.save(callback);
     });
+  }
+
+  /**
+   * _changeReview for a state (review started, running, exported …).
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {string} status value for sendReviewStatus
+   * @param {function(Array, function(Error=))} applyChange see _changeReview
+   * @param {function(Error=)} callback
+   */
+  _changeReviewState(lang, user, status, applyChange, callback) {
+    this._changeReview(lang, user, (cb) => messageCenter.global.sendReviewStatus(user, this, lang, status, cb), applyChange, callback);
+  }
+
+  /**
+   * _changeReview for a review comment (written, changed, deleted).
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {{from: (string|undefined), to: string}} change value for
+   *   sendReviewCommentChange
+   * @param {function(Array, function(Error=))} applyChange see _changeReview
+   * @param {function(Error=)} callback
+   */
+  _changeReviewComment(lang, user, change, applyChange, callback) {
+    this._changeReview(lang, user, (cb) => messageCenter.global.sendReviewCommentChange(user, this, lang, change, cb), applyChange, callback);
   }
 
   /**
@@ -350,7 +374,7 @@ class Blog {
   startReview(lang, user, callback) {
     debug("startReview");
     const self = this;
-    this._changeReview(lang, user, REVIEW_STARTED, function(reviews, cb) {
+    this._changeReviewState(lang, user, REVIEW_STARTED, function(reviews, cb) {
       if (reviews.length === 0) reviews.push({ user: user.OSMUser, text: REVIEW_STARTED, timestamp: new Date() });
       self.fillEventArticle(lang, cb);
     }, callback);
@@ -365,7 +389,7 @@ class Blog {
   markExported(lang, user, callback) {
     debug("markExported");
     const self = this;
-    this._changeReview(lang, user, "markexported", function(reviews, cb) {
+    this._changeReviewState(lang, user, "markexported", function(reviews, cb) {
       self["exported" + lang] = true;
       cb();
     }, callback);
@@ -381,7 +405,7 @@ class Blog {
   deleteAllReviews(lang, user, callback) {
     debug("deleteAllReviews");
     const self = this;
-    this._changeReview(lang, user, "deleteallreviews", function(reviews, cb) {
+    this._changeReviewState(lang, user, "deleteallreviews", function(reviews, cb) {
       delete self["reviewComment" + lang];
       cb();
     }, callback);
@@ -397,7 +421,7 @@ class Blog {
   startPersonalReview(lang, user, callback) {
     debug("startPersonalReview");
     if (Blog._personalReviewIndex(this["reviewComment" + lang], user) >= 0) return callback();
-    this._changeReview(lang, user, REVIEW_RUNNING, function(reviews, cb) {
+    this._changeReviewState(lang, user, REVIEW_RUNNING, function(reviews, cb) {
       reviews.push({ user: user.OSMUser, text: REVIEW_RUNNING, timestamp: new Date() });
       cb();
     }, callback);
@@ -413,7 +437,7 @@ class Blog {
   stopPersonalReview(lang, user, callback) {
     debug("stopPersonalReview");
     if (Blog._personalReviewIndex(this["reviewComment" + lang], user) < 0) return callback();
-    this._changeReview(lang, user, "delete", function(reviews, cb) {
+    this._changeReviewState(lang, user, "delete", function(reviews, cb) {
       reviews.splice(Blog._personalReviewIndex(reviews, user), 1);
       cb();
     }, callback);
@@ -422,28 +446,61 @@ class Blog {
   /**
    * Add the review comment `text` of `user`. A running personal review of
    * the user ends with it (its marker becomes the comment). The text is
-   * only a comment, never a command; the marker texts themselves are
-   * refused (400), the views would take them for markers.
+   * only a comment, never a command.
    * @param {string} lang configured language id, else error 400
    * @param {object} user reviewing user (OSMUser)
-   * @param {string} text the comment; undefined does nothing
+   * @param {string} text the comment; undefined does nothing, an empty or
+   *   reserved text is refused (400), as is a closed language (409)
    * @param {function(Error=)} callback
    */
   addReviewComment(lang, user, text, callback) {
     debug("addReviewComment");
     if (typeof text === "undefined") return callback();
-    if (text === REVIEW_STARTED || text === REVIEW_RUNNING) {
-      const error = new Error("Review comment >" + text + "< is reserved");
-      error.status = BAD_REQUEST;
-      return callback(error);
-    }
-    this._changeReview(lang, user, text, function(reviews, cb) {
+    const error = checkReviewComment(this, lang, text);
+    if (error) return callback(error);
+    if (isEmptyReviewComment(text)) return callback(Object.assign(new Error("Empty review comment"), { status: BAD_REQUEST }));
+    this._changeReviewComment(lang, user, { to: text }, function(reviews, cb) {
       const running = Blog._personalReviewIndex(reviews, user);
       if (running >= 0) {
         reviews[running].text = text;
         reviews[running].editstamp = new Date();
       } else {
         reviews.push({ user: user.OSMUser, text: text, timestamp: new Date() });
+      }
+      cb();
+    }, callback);
+  }
+
+  /**
+   * Change the own review comment number `index`; an empty text deletes it
+   * (the old text stays in the change history).
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser), must be the writer (403)
+   * @param {number|string} index index in the review list; 400 if there is
+   *   no comment
+   * @param {{text: string, old: (string|undefined)}} change the new text
+   *   (undefined does nothing; rules as in addReviewComment) and the text the
+   *   user saw (409 if it is no longer that; undefined = not checked)
+   * @param {function(Error=)} callback
+   */
+  editReviewComment(lang, user, index, change, callback) {
+    debug("editReviewComment");
+    const text = change.text;
+    if (typeof text === "undefined") return callback();
+    const reviews = this["reviewComment" + lang];
+    const error = language.checkLanguage(lang) || checkReviewComment(this, lang, text) ||
+      checkOwnReviewComment(reviews, user, index, change.old);
+    if (error) return callback(error);
+
+    const review = reviews[parseCommentIndex(index)];
+    if (review.text === text) return callback();
+    const remove = isEmptyReviewComment(text);
+    this._changeReviewComment(lang, user, { from: review.text, to: remove ? "" : text }, function(list, cb) {
+      if (remove) {
+        list.splice(list.indexOf(review), 1);
+      } else {
+        review.text = text;
+        review.editstamp = new Date();
       }
       cb();
     }, callback);
@@ -466,52 +523,6 @@ class Blog {
       const hint = osmcalLoader.missingPlacesHint(result.missing);
       if (hint) data.addComment = hint;
       eventArticle.setAndSave({ OSMUser: "OSMCAL" }, data, callback);
-    });
-  }
-
-  editReviewComment(lang, user, index, data, callback) {
-    debug("reviewComment");
-    const self = this;
-    const rc = "reviewComment" + lang;
-    assert(typeof (user) === "object");
-    assert(self.id);
-    assert(self.id !== 0);
-    if (typeof (data) === "undefined") return callback();
-    if (typeof (self[rc]) === "undefined" || self[rc] === null) {
-      self[rc] = [];
-    }
-    // Index out of range, just
-    if (index < 0 || index >= self[rc].length) return callback(new Error("Edit review comment: index out of range"));
-
-
-    if (self[rc][index].user !== user.OSMUser) {
-      const error = new Error(">" + user.OSMUser + "< is not allowed to change review");
-      error.status = FORBIDDEN;
-      return callback(error);
-    }
-
-    // nothing to change.
-    if (self[rc][index].text === data) return callback();
-
-    series([
-      function logInformation(cb) {
-        debug("editReviewComment->logInformation");
-        messageCenter.global.sendReviewStatus(user, self, lang, data, cb);
-        // This is the old log and has to be moved to the messageCenter (logReceiver)
-        // messageCenter.global.sendInfo({oid:self.id,blog:self.name,user:user,table:"blog",property:rc,from:"Add",to:data},callback);
-      },
-      function setValues(cb) {
-        debug("editReviewComment->setValues");
-        const date = new Date();
-
-        self[rc][index].text = data;
-        self[rc][index].editstamp = date;
-        return cb();
-      }
-    ], function (err) {
-      debug("setReviewComment->FinalFunction");
-      if (err) return callback(err);
-      self.save(callback);
     });
   }
 

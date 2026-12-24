@@ -58,6 +58,7 @@ export function suppressMigrationNotifications(receiver) {
     addComment: isNotMigrationUser,
     editComment: isNotMigrationUser,
     sendReviewStatus: isNotMigrationUser,
+    sendReviewCommentChange: isNotMigrationUser,
     sendCloseStatus: isNotMigrationUser,
     sendCloseBlocked: isNotMigrationUser
   });

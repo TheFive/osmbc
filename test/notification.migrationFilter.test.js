@@ -9,6 +9,7 @@ function makeSpyReceiver() {
     updateArticle(user, article, change, cb) { calls.push(["updateArticle", user]); cb(); },
     updateBlog(user, blog, change, cb) { calls.push(["updateBlog", user]); cb(); },
     sendReviewStatus(user, blog, lang, status, cb) { calls.push(["sendReviewStatus", user]); cb(); },
+    sendReviewCommentChange(user, blog, lang, change, cb) { calls.push(["sendReviewCommentChange", user]); cb(); },
     sendCloseStatus(user, blog, lang, status, cb) { calls.push(["sendCloseStatus", user]); cb(); },
     addComment(user, article, comment, cb) { calls.push(["addComment", user]); cb(); },
     editComment(user, article, index, comment, cb) { calls.push(["editComment", user]); cb(); }

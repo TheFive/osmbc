@@ -139,6 +139,21 @@ class ConfigFilter {
   }
 
   /**
+   * A review comment of a language was written, changed or deleted.
+   * @param {object} user who did it
+   * @param {object} blog the blog
+   * @param {string} lang language id
+   * @param {{from: (string|undefined), to: string}} change old text
+   *   (undefined = new comment) and new text (empty = deleted)
+   * @param {function(Error=)} cb called when done
+   */
+  sendReviewCommentChange(user, blog, lang, change, cb) {
+    debug("ConfigFilter::sendReviewCommentChange");
+    if (!languageInFilter(this.config.notifyBlogLanguageStatusChange, lang)) return cb();
+    this.receiver.sendReviewCommentChange(user, blog, lang, change, cb);
+  }
+
+  /**
    * Auto Close could not close a reviewed language (issue #1130).
    * @param {object} user actor of the rule
    * @param {object} blog the blog

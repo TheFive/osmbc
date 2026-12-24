@@ -58,15 +58,28 @@ class IteratorReceiver {
   }
 
   /**
-   * The review state of a language changed (review started, comment, exported).
+   * The review state of a language changed (review started, running, deleted, exported).
    * @param {object} user who did it
    * @param {object} blog the blog
    * @param {string} lang language id
-   * @param {string} status the review comment or state marker
+   * @param {string} status the new state
    * @param {function(Error=)} callback called at once
    */
   sendReviewStatus(user, blog, lang, status, callback) {
     this._sendToAll("sendReviewStatus", [user, blog, lang, status], callback);
+  }
+
+  /**
+   * A review comment of a language was written, changed or deleted.
+   * @param {object} user who did it
+   * @param {object} blog the blog
+   * @param {string} lang language id
+   * @param {{from: (string|undefined), to: string}} change old text
+   *   (undefined = new comment) and new text (empty = deleted)
+   * @param {function(Error=)} callback called at once
+   */
+  sendReviewCommentChange(user, blog, lang, change, callback) {
+    this._sendToAll("sendReviewCommentChange", [user, blog, lang, change], callback);
   }
 
   /**

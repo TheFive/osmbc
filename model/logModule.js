@@ -114,7 +114,19 @@ class Change {
       diffCache.delete(key); // re-insert below: most recently used last
     }
     diffCache.set(key, result);
-    return result;
+    return this.deletedNote() + result;
+  }
+
+  /**
+   * A deleted review comment is stored as "old text -> empty"; says so in
+   * front of its coloured text.
+   * @returns {string} HTML, empty for every other change
+   */
+  deletedNote() {
+    const isReviewComment = this.table === "blog" && String(this.property).startsWith("reviewComment");
+    // "Add" -> empty: an empty comment written before 2026-12, nothing deleted
+    if (!isReviewComment || this.to !== "" || !this.from || this.from === "Add") return "";
+    return "<span>deleted: </span>";
   }
 
 

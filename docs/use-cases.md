@@ -332,8 +332,8 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | BLOG-03 | Read and edit the full text, two languages side by side | full | per issue | – (not converted) |
 | BLOG-04 | Change what the blog views show / filter articles | full | weekly | – (not converted) |
 | BLOG-05 | Set my language ready for review | full | per issue × language | – (not converted) |
-| BLOG-06 | Do my personal review and write the review comment | full | per issue × reviewer | – (not converted) |
-| BLOG-07 | Change my review comment | full | per issue, some | – (not converted) |
+| BLOG-06 | Do my personal review and write the review comment | full | per issue × reviewer | 4 |
+| BLOG-07 | Change or delete my review comment | full | per issue, some | 7 |
 | BLOG-08 | Correct texts in the Review tab / confirm a machine translation | full | per issue, many | – (not converted) |
 | BLOG-09 | Close my language (or confirm it was exported) | full | per issue × language | – (not converted) |
 | BLOG-10 | Export / download the issue | full | per issue × language | – (not converted) |
@@ -1301,20 +1301,56 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   review** (ends without a comment). Links **[changes]** in the card show
   the language's text changes since the review start (per reviewer: their
   changes).
+- **Refusals and exceptions:**
+  - `BLOG-06.E1` — **When:** the comment is `startreview` or `reviewing...`.
+    **Result:** 400 "Review comment >…< is reserved", nothing saved.
+    **Decided in:** `checkReviewComment` (`model/blogReview.js`).
+  - `BLOG-06.E2` — **When:** the comment is empty. **Result:** **Review** is
+    disabled; a hand-made request: 400 "Empty review comment". **Decided
+    in:** client (`data-review-text`), model `Blog.addReviewComment`.
+  - `BLOG-06.E3` — **When:** the language was closed after the page was
+    loaded. **Result:** 409 "Language XX is closed, …", nothing saved.
+    **Decided in:** `checkReviewComment`.
+  - `BLOG-06.E4` — **When:** a hand-made request with an unknown language.
+    **Result:** 400, nothing saved. **Decided in:** model `_changeReview`.
 - **Screens and controls:** `reviewBlog` mixin, `action` values
   `startpersonalreview` / `stoppersonalreview` / `comment` →
   `POST /blog/:id/setReviewComment`.
 - **Mobile:** the card of the mobile language only; Review at the right
   under the thumb.
 
-### BLOG-07 — Change my review comment
+### BLOG-07 — Change or delete my review comment
 - **Goal:** "I want to add something to my review comment."
 - **Role:** full.
 - **Frequency:** per issue, some.
-- **Preconditions/limits:** only my own comment (else 403), only while
-  the language is not closed.
+- **Preconditions/limits:** only my own comment, only while the language
+  is not closed.
 - **Steps:** pencil ("Edit review comment") next to my comment → edit →
-  **Change**.
+  **Change**. Mails and channel messages say "review comment changed", the
+  history shows old and new text.
+- **Variants:**
+  - `BLOG-07.1` — an empty text deletes the comment (hint in the empty
+    field). It no longer counts as a review for Auto Close; mails and
+    channel messages say "deleted", the history keeps the old text
+    (ADM-05.1).
+- **Refusals and exceptions** (nothing is saved, logged or sent):
+  - `BLOG-07.E1` — **When:** someone else's comment. **Result:** no pencil;
+    a hand-made request: 403.
+  - `BLOG-07.E2` — **When:** the language was closed after the page was
+    loaded. **Result:** 409 "Language XX is closed, …".
+  - `BLOG-07.E3` — **When:** the new text is `startreview` or
+    `reviewing...`. **Result:** 400 "Review comment >…< is reserved".
+  - `BLOG-07.E4` — **When:** a hand-made request with a number that is no
+    comment, or that of a marker (review started, review running).
+    **Result:** 400 "There is no review comment with this number.".
+  - `BLOG-07.E5` — **When:** the comment has no longer the text my page
+    shows (changed elsewhere, or the numbers moved because an entry was
+    deleted). **Result:** 409 "The review comments were changed in the
+    meantime. Please reload the page.".
+  - `BLOG-07.E6` — **When:** a hand-made request with an unknown language.
+    **Result:** 400.
+- **Decided in:** `checkReviewComment`, `checkOwnReviewComment`
+  (`model/blogReview.js`), `Blog.editReviewComment`.
 
 ### BLOG-08 — Correct texts in the Review tab / confirm a machine translation
 - **Goal:** "I want to read the issue as it will be published and fix
@@ -2003,6 +2039,9 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Steps:** **[changes]** links or `/changes/log` → user, blog, table,
   Object Id, property, date → **Filter** → row: show text / info icon →
   `/changes/<id>`.
+- **Variants:**
+  - `ADM-05.1` — a deleted review comment (BLOG-07.1) shows "deleted:" and
+    the old text. **Decided in:** model `Change.deletedNote`.
 - **Refusals and exceptions:**
   - `ADM-05.E1` — **When:** a changed text contains HTML. **Result:** list
     and detail page show it as text, never run it. **Decided in:** model

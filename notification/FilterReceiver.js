@@ -25,6 +25,7 @@ export const RECEIVER_METHODS = [
   "updateArticle",
   "updateBlog",
   "sendReviewStatus",
+  "sendReviewCommentChange",
   "sendCloseStatus",
   "sendCloseBlocked",
   "addComment",

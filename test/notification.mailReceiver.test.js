@@ -434,6 +434,33 @@ describe("notification/mailReceiver", function() {
         });
       });
     });
+    for (const [text, action, shown] of [["better", "changed", "Review comment: better"], ["", "deleted", "Deleted review comment: good"]]) {
+      it("[BLOG-07] should send out mail when a review comment is " + action, async function () {
+        const user = { OSMUser: "testuser" };
+        const blog = await blogModule.createNewBlog(user, { name: "blog", status: "edit", reviewCommentES: [{ user: "testuser", text: "good" }] });
+        const mailChecker = sinon.spy(function(obj, doit) { return doit(null, { response: "t" }); });
+        MailReceiverForTestOnly.transporter.sendMail = mailChecker;
+        await new Promise((resolve, reject) => blog.editReviewComment("ES", user, 0, { text: text }, (err) => err ? reject(err) : resolve()));
+
+        // mails are fire and forget, the template is rendered later
+        for (let i = 0; i < 100 && !mailChecker.called; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+        const mail = mailChecker.firstCall.args[0];
+        should(mail.subject).eql("[TESTBC] blog(ES) review comment " + action + " by user testuser");
+        should(mail.text.replace(/\s+/g, " ")).containEql(shown);
+      });
+    }
+    it("[BLOG-06] should mail a comment that reads like a status as a comment", async function () {
+      const user = { OSMUser: "testuser" };
+      const blog = await blogModule.createNewBlog(user, { name: "blog", status: "edit" });
+      const mailChecker = sinon.spy(function(obj, doit) { return doit(null, { response: "t" }); });
+      MailReceiverForTestOnly.transporter.sendMail = mailChecker;
+      await new Promise((resolve, reject) => blog.addReviewComment("ES", user, "markexported", (err) => err ? reject(err) : resolve()));
+
+      for (let i = 0; i < 100 && !mailChecker.called; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+      const text = mailChecker.firstCall.args[0].text.replace(/\s+/g, " ");
+      should(text).containEql("Review comment: markexported");
+      should(text).not.containEql("REVIEW FINISHED");
+    });
     it("should send out mail when review is marked as exported", function (bddone) {
       blogModule.createNewBlog({ OSMUser: "testuser" }, { name: "blog", status: "edit" }, function(err, blog) {
         should.not.exist(err);

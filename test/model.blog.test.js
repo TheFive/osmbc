@@ -684,7 +684,7 @@ describe("model/blog", function() {
         });
       });
     });
-    it("should edit a review", function (bddone) {
+    it("[BLOG-07] should edit a review", function (bddone) {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "Title", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         should.exist(newBlog);
@@ -694,7 +694,7 @@ describe("model/blog", function() {
 
           blogModule.findById(id, function(err, blog) {
             should.not.exist(err);
-            blog.editReviewComment("DE", { OSMUser: "user" }, 0, "is nearly approved.", function(err) {
+            blog.editReviewComment("DE", { OSMUser: "user" }, 0, { text: "is nearly approved." }, function(err) {
               should.not.exist(err);
               testutil.getJsonWithId("blog", id, function(err, result) {
                 should.not.exist(err);
@@ -720,7 +720,7 @@ describe("model/blog", function() {
                     delete result[i].timestamp;
                   }
                   should(result).containEql(logModule.create({ oid: id, blog: "Title", user: "user", table: "blog", property: "reviewCommentDE", to: "it is approved.", from: "Add" }));
-                  should(result).containEql(logModule.create({ oid: id, blog: "Title", user: "user", table: "blog", property: "reviewCommentDE", to: "is nearly approved.", from: "Add" }));
+                  should(result).containEql(logModule.create({ oid: id, blog: "Title", user: "user", table: "blog", property: "reviewCommentDE", to: "is nearly approved.", from: "it is approved." }));
                   bddone();
                 });
               });
@@ -728,6 +728,84 @@ describe("model/blog", function() {
           });
         });
       });
+    });
+    describe("rules for review comments", function() {
+      const user = { OSMUser: "user" };
+      const start = { user: "starter", text: "startreview" };
+      const running = { user: "user", text: "reviewing..." };
+      const own = { user: "user", text: "own" };
+      const other = { user: "other", text: "not mine" };
+
+      async function createBlog(values) {
+        return await blogModule.createNewBlog({ OSMUser: "test" }, Object.assign({ name: "Title", status: "edit" }, values));
+      }
+      function edit(blog, lang, index, change) {
+        return new Promise((resolve) => blog.editReviewComment(lang, user, index, change, resolve));
+      }
+      function add(blog, lang, text) {
+        return new Promise((resolve) => blog.addReviewComment(lang, user, text, resolve));
+      }
+      const storedTexts = async (blog) => (await blogModule.findById(blog.id)).reviewCommentDE.map((c) => c.text);
+      const logged = async (blog) => (await logModule.find({ oid: blog.id, property: "reviewCommentDE" })).map((c) => [c.from, c.to]);
+
+      const refusedEdits = [
+        { title: "[BLOG-07.E1] a comment of someone else", index: 3, status: 403 },
+        { title: "[BLOG-07.E2] a closed language", index: 2, values: { closeDE: true }, status: 409 },
+        { title: "[BLOG-07.E3] a marker text", index: 2, text: "reviewing...", status: 400 },
+        { title: "[BLOG-07.E4] an index that is no number", index: "abc", status: 400 },
+        { title: "[BLOG-07.E4] a broken index", index: "0.5", status: 400 },
+        { title: "[BLOG-07.E4] an index past the end", index: "4", status: 400 },
+        { title: "[BLOG-07.E4] a negative index", index: "-1", status: 400 },
+        { title: "[BLOG-07.E4] the marker of the running review", index: 1, status: 400 },
+        { title: "[BLOG-07.E5] a text changed in the meantime", index: 2, old: "older", status: 409 },
+        { title: "[BLOG-07.E6] an unknown language", index: 2, lang: "XX", status: 400 }
+      ];
+      for (const c of refusedEdits) {
+        it("should refuse to edit: " + c.title, async function() {
+          const blog = await createBlog(Object.assign({ reviewCommentDE: [start, running, own, other] }, c.values));
+          const err = await edit(blog, c.lang ?? "DE", c.index, { text: c.text ?? "new", old: c.old });
+          should(err.status).eql(c.status);
+          should(await storedTexts(blog)).eql(["startreview", "reviewing...", "own", "not mine"]);
+          should(await logged(blog)).eql([]);
+        });
+      }
+      it("[BLOG-07.E4] should not let the starter change the start marker", async function() {
+        const blog = await createBlog({ reviewCommentDE: [{ user: "user", text: "startreview" }] });
+        should((await edit(blog, "DE", 0, { text: "hello" })).status).eql(400);
+        should(blog.getClosedReviewCount("DE")).eql(0);
+      });
+      it("[BLOG-07.1] should delete a comment that is edited to an empty text", async function() {
+        const blog = await createBlog({ reviewCommentDE: [start, own, other] });
+        should.not.exist(await edit(blog, "DE", 1, { text: " \r\n", old: "own" }));
+        should(await storedTexts(blog)).eql(["startreview", "not mine"]);
+        should(await logged(blog)).eql([["own", ""]]);
+        should(blog.getClosedReviewCount("DE")).eql(1);
+      });
+      it("[BLOG-07] should accept the old text with the line breaks of a browser", async function() {
+        const blog = await createBlog({ reviewCommentDE: [{ user: "user", text: "two\nlines" }] });
+        should.not.exist(await edit(blog, "DE", 0, { text: "three", old: "two\r\nlines" }));
+        should(await storedTexts(blog)).eql(["three"]);
+      });
+      it("[BLOG-07] should store and log nothing for an unchanged text", async function() {
+        const blog = await createBlog({ reviewCommentDE: [own] });
+        should.not.exist(await edit(blog, "DE", 0, { text: "own", old: "own" }));
+        should(await logged(blog)).eql([]);
+      });
+
+      const refusedComments = [
+        { title: "[BLOG-06.E1] a marker text", text: "startreview", status: 400 },
+        { title: "[BLOG-06.E2] an empty comment", text: " ", status: 400 },
+        { title: "[BLOG-06.E3] a closed language", text: "late", values: { closeDE: true }, status: 409 },
+        { title: "[BLOG-06.E4] an unknown language", text: "new", lang: "XX", status: 400 }
+      ];
+      for (const c of refusedComments) {
+        it("should refuse to add: " + c.title, async function() {
+          const blog = await createBlog(Object.assign({ reviewCommentDE: [running] }, c.values));
+          should((await add(blog, c.lang ?? "DE", c.text)).status).eql(c.status);
+          should(await storedTexts(blog)).eql(["reviewing..."]);
+          should(await logged(blog)).eql([]);
+        });
+      }
     });
     it("should reset a review process", function (bddone) {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "Title", status: "EDIT" }, function(err, newBlog) {

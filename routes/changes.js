@@ -88,7 +88,7 @@ function renderChangeId(req, res, next) {
     res.set("content-type", "text/html");
     res.render("change", {
       change: change,
-      coloredChange: generateHTMLDiff(change.from, change.to),
+      coloredChange: change.deletedNote() + generateHTMLDiff(change.from, change.to),
       layout: res.rendervar.layout
     });
   });

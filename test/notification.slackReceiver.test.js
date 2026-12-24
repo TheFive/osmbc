@@ -219,6 +219,24 @@ describe("notification/slackReceiver", function() {
       compactErrorLine.should.not.match(/nativeProtocols|_redirectable|_headerSent|\[Circular\]/);
     });
 
+    const reviewMessages = [
+      { title: "a changed comment", change: { from: "good", to: "very good" }, text: "review comment changed: very good (, )" },
+      { title: "a deleted comment", change: { from: "good", to: "" }, text: "review comment deleted." },
+      { title: "a comment that reads like a status", change: { to: "markexported" }, text: "has been reviewed: markexported (, )" }
+    ];
+    for (const message of reviewMessages) {
+      it("[BLOG-07] should name " + message.title, function (bddone) {
+        const receiver = new SlackReceiver("test", "osmde", "#osmbcblog");
+        const sent = [];
+        receiver.slack = { send(data, cb) { sent.push(data.text); cb(); } };
+        receiver.sendReviewCommentChange({ OSMUser: "testuser" }, { name: "blog" }, "ES", message.change, function(err) {
+          should.not.exist(err);
+          should(sent).eql(["<https://localhost:35043/blog/blog|blog>(ES) " + message.text]);
+          bddone();
+        });
+      });
+    }
+
     it("should not slack when an unrelated field changes (e.g. the exportedBy export marker)", function (bddone) {
       const receiver = new SlackReceiver("test", "osmde", "#osmbcblog");
       let sendCalled = false;
