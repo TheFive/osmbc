@@ -269,7 +269,7 @@ jQuery(document).on("click", "[data-mobile-lang]", function (event) {
 
 // an avatar that does not load (changed on OSM, blocked by the browser)
 // shows the placeholder; error does not bubble, so listen while capturing
-// The placeholder is the data URL of public/images/avatar.svg, the same
+// The placeholder is the data URL of public/osmbc-images/avatar.svg, the same
 // string as in model/user.js (a test checks it): no request needed.
 const avatarPlaceholder = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=";
 document.addEventListener("error", function (event) {

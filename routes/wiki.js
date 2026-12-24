@@ -25,7 +25,7 @@ function createOsmbcNotifier(settings) {
     send: (message) => slack.send(message),
     siteUrl,
     botName: (config.getValue("AppName") || "osmbc").toLowerCase(),
-    iconUrl: siteUrl + config.htmlRoot() + "/images/osmbc_im_logo.png",
+    iconUrl: siteUrl + config.htmlRoot() + "/osmbc-images/osmbc_im_logo.png",
     logger: config.logger
   });
 }

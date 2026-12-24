@@ -24,7 +24,9 @@ config.initialise();
 const botName = config.getValue("AppName").toLowerCase();
 
 const osmbcUrl = config.getValue("url") + config.htmlRoot();
-const iconUrl = osmbcUrl + "/images/osmbc_im_logo.png";
+// not in public/images: a reverse proxy may serve /images/ from another site
+// (the media folder, e.g. flags), only favicon.ico stays there
+const iconUrl = osmbcUrl + "/osmbc-images/osmbc_im_logo.png";
 
 export class SlackReceiver {
   constructor(name, slack, channel) {
