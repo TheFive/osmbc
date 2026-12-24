@@ -24,7 +24,7 @@ block content
     input.form-control(name = "text" id ="textanalysefield")
   form.d-none#noTranslationForm(action=`${layout.htmlroot}/article/${article.id}/notranslation`, method="post", hide = true)
     textarea(type="text" name="language")
-      | !{JSON.stringify(layout.activeLanguages)}
+      | #{JSON.stringify(layout.activeLanguages)}
   
   form(name="input",id="input", action=`${layout.htmlroot}/article/${article.id}/witholdvalues`, method="post")
     //- Save copies the comment field into it, so the comment is stored with

@@ -571,7 +571,7 @@ mixin linkCheckCard
 //- browser only asks for the others (osmbc_staff.js checkAllLinks).
 mixin knownLinkResults(results)
   if results
-    script(nonce=cspNonce)!= "window.cacheLink = " + JSON.stringify(results).replace(/</g, "\\u003c") + ";"
+    script(nonce=cspNonce)!= "window.cacheLink = " + scriptJson(results) + ";"
 
 //- within the coming week the weekday is enough, day and month only from the next week on (or when past); noZone leaves out the timezone name when the caller shows it once
 mixin upcomingTime(ts, tz, noZone)

@@ -1281,6 +1281,17 @@ describe("model/blog", function() {
       result.should.not.containEql("ClaudeAI");
       result.should.not.containEql("deeplPro");
     });
+    for (const known of [true, false]) {
+      it("shows HTML characters in the name of " + (known ? "a user" : "someone who is no user any more") + " as text", async function() {
+        const name = "Alice <u>& Bob</u>";
+        if (known) await userModule.createNewUser({ OSMUser: name });
+        await logModule.log({ user: name, blog: "WN1", oid: "1", property: "reviewCommentEN" });
+        const blog = await blogModule.findOne({ name: "WN1" });
+        const result = await new Promise((resolve, reject) => blog.createTeamString("EN", (err, r) => (err) ? reject(err) : resolve(r)));
+        result.should.containEql("Alice &lt;u&gt;&amp; Bob&lt;/u&gt;");
+        result.should.not.containEql("<u>");
+      });
+    }
     it("URL-encodes spaces in the OSM username instead of leaving them literal in the href", function(bddone) {
       userModule.createNewUser({ OSMUser: "Laura Barroso" }, function(err) {
         should.not.exist(err);

@@ -190,8 +190,8 @@ block append scripts_to_load
 block append scripts_to_execute
   script(nonce=cspNonce).
     window.onload = init;
-    var placeholder = !{JSON.stringify(placeholder.categories)};
-    var catArray = !{JSON.stringify(categories)};
+    var placeholder = !{scriptJson(placeholder.categories)};
+    var catArray = !{scriptJson(categories)};
     var noCategorie = "no categorie";
     if (catArray && catArray[0] && catArray[0].EN ) noCategorie = catArray[0].EN;
 

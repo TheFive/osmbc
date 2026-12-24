@@ -60,7 +60,7 @@ block append scripts_to_execute
       $("#email").val($(this).data("emailAction"));
     });
     // chart data example
-    var chartData = JSON.parse('!{JSON.stringify(userHeatMapArray)}');
+    var chartData = !{scriptJson(userHeatMapArray)};
     let heatmapData = [];
     for (let i=0;i<chartData.length;i++) {
       let date = new Date(chartData[i].date)

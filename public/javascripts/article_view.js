@@ -416,7 +416,7 @@ function checkMarkdownError() {
   const longLink = md.search(/\[[^\]]{40,}\]/g);
   if (longLink >= 0) {
     text.show(400);
-    text.html("Please shorten [" + md.substring(longLink + 1, longLink + 40) + "...]");
+    text.text("Please shorten [" + md.substring(longLink + 1, longLink + 40) + "...]");
     errorOccured = true;
   }
 
@@ -469,17 +469,17 @@ function checkMarkdownError() {
   }
   if (allLinksFound === false && md.indexOf("----------") < 0) {
     text.show(400);
-    text.html("Please check links (e.g." + errorLinkNotInCollection + "), some looks not to be in collection, nor be a translation link");
+    text.text("Please check links (e.g." + errorLinkNotInCollection + "), some looks not to be in collection, nor be a translation link");
     errorOccured = true;
   }
   if (linksInCollection && linkFromCollectionFound === false && md !== "" && md !== "no translation" && md.indexOf("----------") < 0) {
     text.show(400);
-    text.html("Please use a link from collection in article.");
+    text.text("Please use a link from collection in article.");
     errorOccured = true;
   }
   if (errorLinkTwice) {
     text.show(400);
-    text.html("Link " + errorLinkTwice + " is used twice in markdown");
+    text.text("Link " + errorLinkTwice + " is used twice in markdown");
     errorOccured = true;
   }
 

@@ -86,6 +86,8 @@ block append scripts_to_execute
     
      
 
+    var blogNameInUrl = encodeURIComponent(!{scriptJson(blog.name)});
+
     var openEditor = null;
     // preview as last saved, per editor id: Cancel puts it back. Rendering
     // the old text again would lose what the server shows for an empty
@@ -365,11 +367,11 @@ block append scripts_to_execute
       var from =  langFrom.toLowerCase();
       var to = langTo.toLowerCase();
 
-      let url =window.htmlroot + "/blog/!{blog.name}/translate/" + service + "/" + from + "/" + to;
+      let url =window.htmlroot + "/blog/" + blogNameInUrl + "/translate/" + service + "/" + from + "/" + to;
 
 
 
-      jQuery.post(window.htmlroot + "/blog/!{blog.name}/translate/" + service + "/" + from + "/" + to, function (data) {
+      jQuery.post(window.htmlroot + "/blog/" + blogNameInUrl + "/translate/" + service + "/" + from + "/" + to, function (data) {
         location.reload();
       }).fail(function (err) {
         console.error("Translation failed");
@@ -410,7 +412,7 @@ block append scripts_to_execute
       const label = button.text();
       button.prop("disabled", true);
       button.text("wait ...");
-      jQuery.post(window.htmlroot + "/blog/!{blog.name}/setLangStatus", data, function () {
+      jQuery.post(window.htmlroot + "/blog/" + blogNameInUrl + "/setLangStatus", data, function () {
         location.reload();
       }).fail(function (err) {
         // 409/400: refused with a message for the editor, e.g. articles not
