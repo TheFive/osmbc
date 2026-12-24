@@ -10,6 +10,7 @@ import { diffChars, diffWordsWithSpace, diffLines } from "diff";
 import _debug from "debug";
 import { createHash } from "node:crypto";
 import { reportTableWrite } from "./tableWrites.js";
+import { escapeHtml } from "../util/escapeHtml.js";
 const debug = _debug("OSMBC:model:logModule");
 
 
@@ -76,7 +77,7 @@ function htmlDiff(change, maxChars) {
     if (!(part.added || part.removed)) partstr = "…";
     partstr = partstr.substring(0, chars);
     chars -= Math.max(0, partstr.length);
-    result += "<span " + styleColor + ">" + partstr + "</span>\n";
+    result += "<span " + styleColor + ">" + escapeHtml(partstr) + "</span>\n";
   });
   return result;
 }

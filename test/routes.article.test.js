@@ -208,6 +208,23 @@ describe("router/article", function() {
         expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
       }));
   });
+  describe("history on the article page", function() {
+    it("[ART-16.E4] should show HTML typed by a guest as text, not run it", async function () {
+      const evilTitle = "<img src=x onerror=alert('title')>";
+      const guest = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await guest.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });
+      const saved = await guest.post(baseLink + "/article/1/witholdvalues", { title: evilTitle, old_title: "" });
+      should(saved.status).eql(HttpStatus.OK);
+      should((await articleModule.findById(1)).title).eql(evilTitle);
+
+      const editor = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await editor.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const page = await editor.get(baseLink + "/article/1");
+      should(page.status).eql(HttpStatus.OK);
+      should(page.data).containEql('<span class="osmbc-inserted">&lt;img src=x onerror=alert(&#39;title&#39;)&gt;</span>');
+      should(page.data).not.containEql("<img src=x");
+    });
+  });
   describe("guest access through a mention", function() {
     it("should allow a guest mentioned in a comment",
       testutil.checkUrlWithUser({

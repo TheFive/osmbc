@@ -5,6 +5,7 @@
 // so the footer never names a setting that did not cause the mail.
 
 import util from "../util/util.js";
+import { escapeHtml } from "../util/escapeHtml.js";
 import { articleChangeWanted, userArticleSettings } from "./articleChangeFilter.js";
 
 // profile labels (views/user.pug) of the settings that cause mails
@@ -103,10 +104,6 @@ export function languageStatusMailReason(user, lang) {
 export function blogStatusMailReason(user) {
   if (user.access === "guest") return null;
   return (user.mailBlogStatusChange === "true") ? reason("mailBlogStatusChange") : null;
-}
-
-function escapeHtml(text) {
-  return String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
 }
 
 /**

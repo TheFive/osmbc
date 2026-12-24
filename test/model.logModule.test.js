@@ -92,6 +92,17 @@ describe("model/changes", function() {
       should(change.htmlDiffText(40)).eql('<span class="osmbc-deleted">Only spaces removed</span>');
     });
 
+    it("[tech] should escape HTML in inserted and deleted text", function() {
+      const change = new logModule.Class({ from: "old", to: "<img src=\"x\" onerror='alert(1)'> &amp;" });
+      const html = change.htmlDiffText(100);
+      should(html.replace(/<\/?span[^>]*>/g, "")).not.match(/[<>"']/);
+      should(html).containEql("&amp;amp;");
+      should(new logModule.Class({ from: "<b>gone</b>" }).htmlDiffText(100)).equal('<span class="osmbc-deleted">&lt;b&gt;gone&lt;/b&gt;</span>\n');
+    });
+    it("[tech] should count the length limit on the text, not on the escaped HTML", function() {
+      const change = new logModule.Class({ to: "<<<<<<" });
+      should(change.htmlDiffText(4)).equal('<span class="osmbc-inserted">&lt;&lt;&lt;&lt;</span>\n');
+    });
     it("should give a stored change the same text from the cache", function() {
       const proto = { from: "This is The origin text", to: "And This is the changed text" };
       const expected = new logModule.Class(proto).htmlDiffText(40);

@@ -157,6 +157,21 @@ describe("routes/changes", function() {
       should(body).not.containEql("text EN");
       should(body).not.containEql("old DE");
     });
+    it("[ADM-05.E1] should show HTML in a changed text as text", async function () {
+      await testutil.importData({
+        change: [{ blog: "WN901", table: "blog", property: "reviewCommentDE", from: "old", to: "<img src=x onerror=alert(1)>", timestamp: "2016-05-25T19:00:00.000Z" }]
+      });
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const list = (await client.get(url + "?blog=WN901")).data;
+      should(list).containEql("&lt;img");
+      should(list).not.containEql("<img src=x");
+
+      const stored = await logModule.find({ blog: "WN901" });
+      const single = (await client.get(baseLink + "/changes/" + stored[0].id)).data;
+      should(single).containEql("&lt;img");
+      should(single).not.containEql("<img src=x");
+    });
     it("should keep the prefix match for other date texts", async function () {
       should(await logWithDate("2016-01-26T21")).containEql(changeLink);
       should(await logWithDate("2016-01-26T22")).not.containEql(changeLink);
