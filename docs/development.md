@@ -54,7 +54,9 @@ separate run, `npm test` does not measure it, and neither does the CI run
 of a push. The workflow "Coverage" (`.github/workflows/coverage.yml`) runs
 `npm run test:coverage` followed by `npm run coverage:check` every Monday
 on `master`, and by hand with `gh workflow run coverage.yml` (add
-`--ref <branch>` for a branch). It attaches the HTML report
+`--ref <branch>` for a branch). The Monday run is skipped if only
+documentation (`docs/`, `*.md`) changed since the last successful one; a
+run by hand always measures. It attaches the HTML report
 (`coverage/index.html`) as artifact `coverage-report`; the per-directory
 table is in the job summary.
 

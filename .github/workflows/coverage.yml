@@ -1,7 +1,8 @@
 # The full suite in one run, measured with c8, against the floors in
 # coverage-thresholds.json. Not on every push (measuring makes the tests
 # slower): weekly, and by hand when needed
-# (`gh workflow run coverage.yml`). See docs/development.md "Coverage".
+# (`gh workflow run coverage.yml`). The weekly run is skipped if nothing but
+# documentation changed since the last successful one. See docs/development.md "Coverage".
 name: Coverage
 
 on:
@@ -12,9 +13,42 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  # Decides whether the weekly run is needed; a run by hand always is.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.compare.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      # A skipped run counts as successful too. That is fine: only
+      # documentation had changed up to its commit.
+      - name: Compare with the last successful run
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          needed=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            last=$(gh run list --workflow coverage.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json headSha --jq '.[].headSha')
+            # an unknown commit (no run yet, rewritten history) means: measure
+            if [ -n "$last" ] && git cat-file -e "$last^{commit}"; then
+              changed=$(git diff --name-only --no-renames "$last" HEAD -- . ':!docs' ':!*.md')
+              if [ -z "$changed" ]; then needed=false; fi
+            fi
+            echo "Last successful run: ${last:-none}, coverage needed: $needed" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+
   coverage:
+    needs: changes
+    if: needs.changes.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
