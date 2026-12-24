@@ -158,7 +158,7 @@ function renderArticleId(req, res, next) {
   const placeholder = configModule.getPlaceholder();
   auto({
     // Find usage of Links in other articles
-    articleReferences: article.calculateUsedLinks.bind(article, { ignoreStandard: true }),
+    articleReferences: article.findReferencesFor.bind(article, req.user),
     knownLinks: (cb) => linkModule.knownResultsForArticles(req.user, [article], cb),
     // Find the associated blog for this article
 

@@ -276,6 +276,11 @@ model `applyGuestRules`.
   Team to enable your account."; not logged in: redirect to `/login`, back
   to the requested page after the login. **Decided in:** `routes/auth.js`
   `ensureAuthenticated`.
+- **R-GUEST.12** — "Links used in other Post" on the article page
+  (ART-11). **Result:** an article of R-GUEST.1/.2 as for editors; of any
+  other article only the title and the state as in R-GUEST.10, no
+  category; its link answers R-GUEST.3 (403). **Decided in:** model
+  `asReferenceFor`.
 
 ### R-MOBILE — Mobile mode
 - Below 992 px viewport width OSMBC renders a **mobile mode** (cookie
@@ -315,7 +320,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | ART-08 | Comment, mention someone or a team, solve a thread | full, guest | per issue, many | 8 |
 | ART-09 | Edit my own comment / mark comments as read | full, guest | weekly | 6 |
 | ART-10 | Vote on an article | full | per issue, several | 5 |
-| ART-11 | Check whether the link was already used | full, guest | per article | 4 |
+| ART-11 | Check whether the link was already used | full, guest | per article | 6 |
 | ART-12 | Read the linked page's text inside OSMBC | full | per article, sometimes | 3 |
 | ART-13 | Insert a language flag / emoji | full, guest | per issue, a few | 2 |
 | ART-14 | Get the event calendar text | full | per issue × language | 4 |
@@ -386,8 +391,8 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 Counts: Article 22, Blog/Review 18, Collect/Inbox 7, Guest 5,
 User/Profile 8, Link check 2, Automatic transitions 5, Wiki 4,
 Admin/Config 6 — 77 in total (ADM-04 removed, its number not reused).
-Refusal cases so far (Article only): 113 in the use cases, plus R-LOCK 11,
-R-BLOGFIELD 12, R-GUEST 11.
+Refusal cases so far (Article only): 115 in the use cases, plus R-LOCK 11,
+R-BLOGFIELD 12, R-GUEST 12.
 
 ---
 
@@ -883,6 +888,11 @@ case.
   - `ART-11.E4` — **When:** a link was used in many articles. **Result:**
     the table lists the first five per link. **Decided in:** view
     `article.pug` `#doublettes`.
+  - `ART-11.E5` — **When:** anybody opens the page. **Result:** the page
+    gets only id, title, category and blog of the other articles, never
+    their texts, collection, votes or comments. **Decided in:** model
+    `findReferencesFor`.
+  - `ART-11.E6` — **When:** a guest. **Result:** R-GUEST.12.
 - **Screens and controls:** `+doublettesButton`, `#doublettes`
   (`table-responsive`).
 

@@ -912,6 +912,44 @@ class Article {
   }
 
   /**
+   * What the article page of another article may show about this one in
+   * "Links used in other Post": never texts, collection, votes or comments.
+   * Guests get for an article that is not open to them only what their
+   * collect search shows (title and state) and the id the page links to;
+   * opening it is refused.
+   * @param {object} user the user looking at the page
+   * @returns {{id: (string|number), blog: string, categoryEN: string, displayTitle: Function}} the reference
+   */
+  asReferenceFor(user) {
+    const title = this.displayTitle();
+    const reference = { id: this.id, blog: this.blog, categoryEN: this.categoryEN, displayTitle: () => title };
+    if (user.access === "full" || this.isOpenForGuest(user.OSMUser)) return reference;
+    reference.categoryEN = "";
+    if (this.isOpenGuestSubmission()) reference.blog = "waiting for the editors";
+    return reference;
+  }
+
+  /**
+   * The other articles using the links of this article, reduced to what the
+   * article page may show to `user` (asReferenceFor). Links of the config
+   * "ignoreforsearch" are left out.
+   * @param {object} user the user looking at the page
+   * @param {Function} callback (err, references): link -> list of
+   *   references, plus `count`, the number of all references
+   */
+  findReferencesFor(user, callback) {
+    this.calculateUsedLinks({ ignoreStandard: true }, function(err, usedLinks) {
+      if (err) return callback(err);
+      const { count, ...articlesByLink } = usedLinks;
+      const references = { count };
+      for (const [link, articles] of Object.entries(articlesByLink)) {
+        references[link] = articles.map((article) => article.asReferenceFor(user));
+      }
+      return callback(null, references);
+    });
+  }
+
+  /**
    * Adds a comment on its own (the "Add Comment" buttons), saves the article
    * and then tells the message center. A comment that comes with other
    * changes goes through setAndSave (`data.addComment`) instead, so both are

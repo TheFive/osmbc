@@ -246,7 +246,7 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-2-DUPLICATE — Was the link used before?
 **Goal:** "I don't want to report the same news twice."
 **Who:** full users.
-**Steps:** on the article page a red **"N dupl."** button → jumps to "Links used in other Post" (link, article, category, blog). Used links are highlighted in the preview.
+**Steps:** on the article page a red **"N dupl."** button → jumps to "Links used in other Post" (link, article, category, blog). Used links are highlighted in the preview. Guests see of other people's articles only the title and the state; the link to them is refused.
 
 **Good to know:** admins can exclude general links. How to write "we reported earlier": team rule, see the wiki.
 
