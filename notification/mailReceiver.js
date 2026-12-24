@@ -200,6 +200,26 @@ class MailReceiver {
   }
 
   /**
+   * A review comment of a language was written, changed or deleted.
+   * @param {object} user who did it
+   * @param {object} blog the blog
+   * @param {string} lang language id
+   * @param {{from: (string|undefined), to: string}} change old text
+   *   (undefined = new comment) and new text (empty = deleted)
+   * @param {function(Error=)} cb called when done
+   */
+  sendReviewCommentChange(user, blog, lang, change, cb) {
+    debug("MailReceiver::sendReviewCommentChange");
+    if (this.invalidMail) return cb();
+    let subject = blog.name + "(" + lang + ") has been reviewed by user " + user.OSMUser;
+    if (change.from !== undefined) {
+      subject = blog.name + "(" + lang + ") review comment " + (change.to === "" ? "deleted" : "changed") + " by user " + user.OSMUser;
+    }
+    const data = { user: user, blog: blog, status: change.to, isComment: true, commentBefore: change.from, lang: lang, layout: layout };
+    this._renderAndSend(infoMailReviewtemplateDir, "infomailReview html.pug", data, { subject: subject, reason: languageStatusMailReason(this.user, lang) }, cb);
+  }
+
+  /**
    * Auto Close could not close a reviewed language (issue #1130).
    * @param {object} user actor of the rule
    * @param {object} blog the blog

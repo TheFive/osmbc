@@ -584,8 +584,8 @@ Article page → table **History** at the bottom (user, what, inserted/removed t
 - **[changes]** in the card shows what changed in the language since review start.
 - What a review comment should contain, what a reviewer may change, how many reviews: team rules. Your team decides this; see the wiki.
 
-### G-8-EDITREVIEW — Change my review comment
-Pencil ("Edit review comment") next to **your own** review comment → edit → **Change**. Only until the language is closed.
+### G-8-EDITREVIEW — Change or delete my review comment
+Pencil ("Edit review comment") next to **your own** review comment → edit → **Change**. To delete it, empty the field → **Change**; it then no longer counts as a review for Auto Close (the old text stays in the change history). Only until the language is closed. "The review comments were changed in the meantime": reload the page and edit again.
 
 ### G-8-REVIEWTAB — Correct texts in the Review tab
 **Goal:** "Read the issue as published and fix mistakes on the spot."

@@ -287,6 +287,15 @@ class BlogPage extends StandardPage {
     await this._driver.wait(until.elementIsVisible(await this._driver.findElement(By.id(`reviewComment${lang}${n}`))), 2000, "edit form not shown");
   }
 
+  // types a new text into the open edit form of a review comment and sends it
+  async changeReviewComment(lang, n, text) {
+    await this.assertPage();
+    const field = await this._driver.findElement(By.id(`reviewComment${lang}${n}`));
+    await field.clear();
+    if (text) await field.sendKeys(text);
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.id(`reviewButton${lang}${n}`)));
+  }
+
   async clickStopReview(lang) {
     await this.assertPage();
     await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("reviewButtonCancel" + lang)));

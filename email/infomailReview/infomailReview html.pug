@@ -1,14 +1,14 @@
 
 
 
-if status === "markexported"
+if !isComment && status === "markexported"
   h2
     | #{blog.name} (#{lang}): review finished.
   p
     span=user.OSMUser + " has finished the review of issue "
     a(href=layout.url + layout.htmlroot + "/blog/" + blog.name)=((blog.name) ? blog.name : "MISSING NAME")
 
-else if status === "startreview"
+else if !isComment && status === "startreview"
   h2
     | #{blog.name} (#{lang}) is ready for proofreading.
   p
@@ -22,14 +22,22 @@ else if status === "startreview"
     | Don't forget to note your review in the text box. Thank you in advance.
 else
   h2
-    | #{blog.name} (#{lang}) was reviewed by #{user.OSMUser}
+    if commentBefore === undefined
+      | #{blog.name} (#{lang}) was reviewed by #{user.OSMUser}
+    else
+      | #{blog.name} (#{lang}): review comment #{status === "" ? "deleted" : "changed"} by #{user.OSMUser}
   p
     span="Issue "
     a(href=layout.url + layout.htmlroot + "/blog/" + blog.name)=((blog.name) ? blog.name : "MISSING NAME")
     span=" was changed by " + user.OSMUser
 
 
-  p
-    | Review comment:
-  p=status
+  if status === ""
+    p
+      | Deleted review comment:
+    p=commentBefore
+  else
+    p
+      | Review comment:
+    p=status
   

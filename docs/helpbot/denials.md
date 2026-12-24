@@ -556,7 +556,8 @@ Patterns behind most of them:
 
 #### BLOG-D06 — Review comment "startreview" / "reviewing..."
 - **Action:** BLOG-06
-- **Condition:** reserved marker texts, 400 (`model/blog.js:380-384`).
+- **Condition:** reserved marker texts, 400 (`checkReviewComment` in
+  `model/blogReview.js`).
 - **Kind:** domain
 - **User sees:** error page "Review comment >startreview< is reserved".
 - **Who can fix:** the user.
@@ -565,9 +566,8 @@ Patterns behind most of them:
 #### BLOG-D07 — Change someone else's review comment
 - **Action:** BLOG-07
 - **Condition:** pencil only on own comments
-  (`views/blog/blogheader.pug:56`); server 403 ">x< is not allowed to
-  change review", index out of range "Edit Review Comment, Index out of
-  Range" (500) (`model/blog.js:426-433`).
+  (`views/blog/blogheader.pug`); server 403 ">x< is not allowed to
+  change review" (`checkOwnReviewComment` in `model/blogReview.js`).
 - **Kind:** domain
 - **User sees:** no pencil.
 - **Who can fix:** nobody (by design).

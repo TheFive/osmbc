@@ -658,7 +658,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 GOAL] Review rules: only fix errors, tell the other languages (wiki review) — what the comment must contain is gap 18.
 - [P2 WIKI] `/wiki/osmbc/review` (editorial, short); review video in `/wiki/osmbc/beginners-how-to` (old UI).
 
-#### BLOG-07 — Change my review comment
+#### BLOG-07 — Change or delete my review comment
 - [P3 HIDDEN] Only your own, only until the language is closed (→ BLOG-D07).
 
 #### BLOG-08 — Correct texts in the Review tab / confirm a machine translation

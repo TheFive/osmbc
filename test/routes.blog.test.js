@@ -319,7 +319,7 @@ describe("routes/blog", function() {
       should(blog.reviewCommentEN.map(c => c.text)).eql(["first review", "deleteallreviews", "markexported"]);
       should(blog.exportedEN).be.undefined();
     });
-    it("should refuse a marker text as comment", async function () {
+    it("[BLOG-06.E1] should refuse a marker text as comment", async function () {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.post(url, { lang: "EN", text: "startreview" });
@@ -401,7 +401,7 @@ describe("routes/blog", function() {
         editstamp: "2016-05-25T20:00:00.000Z"
       }]);
     });
-    it("should not allow other users to edit comment", async function () {
+    it("[BLOG-07.E1] should not allow other users to edit comment", async function () {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "Hallo", password: "Hallo" });
       const body = await client.post(url, form);
@@ -414,14 +414,22 @@ describe("routes/blog", function() {
         user: "TestUser"
       }]);
     });
-    it("should raise an index fail", async function () {
+    it("[BLOG-07.E4] should refuse a comment number that does not exist", async function () {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.post(baseLink + "/blog/secondblog/editReviewComment/1", form);
 
 
-      body.data.should.containEql("index out of range");
-      should(body.status).eql(500);
+      body.data.should.containEql("There is no review comment with this number.");
+      should(body.status).eql(HttpStatus.BAD_REQUEST);
+    });
+    it("[BLOG-07.E5] should refuse the edit of a page that shows an older text", async function () {
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.post(url, { ...form, old_text: "an older text" });
+
+      should(body.status).eql(HttpStatus.CONFLICT);
+      should((await blogModule.findById(2)).reviewCommentDE[0].text).eql("first review");
     });
     it("should deny denied access user",
       testutil.checkPostUrlWithUser({
