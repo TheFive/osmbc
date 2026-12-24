@@ -430,7 +430,7 @@ describe("routes/index", function() {
   });
   describe("route POST /setuserconfig", function() {
     const url = baseLink + "/setuserconfig";
-    const form = { view: "v1", option: "o1", value: "v2" };
+    const form = { view: "inbox", option: "showRead", value: "true" };
     it("should set options for a view (full user)", async function () {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
 
@@ -442,15 +442,29 @@ describe("routes/index", function() {
         OSMUser: "TestUser",
         access: "full",
         version: 2,
-        option: { v1: { o1: "v2" } }
+        option: { inbox: { showRead: "true" } }
       });
     });
+    for (const [what, wrongForm] of [
+      ["an unknown view", { view: "v1", option: "showRead", value: "true" }],
+      ["a reserved option name", { view: "inbox", option: "constructor", value: "true" }],
+      ["a value that is no text", { view: "inbox", option: "showRead", value: true }]
+    ]) {
+      it("[BLOG-04] should refuse " + what + " and store nothing", async function () {
+        await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+
+        const answer = await client.post(url, wrongForm, { validateStatus: () => true });
+        should(answer.status).eql(HttpStatus.BAD_REQUEST);
+        const user = await userModule.findById(1);
+        should(user.option).be.undefined();
+      });
+    }
     it("should throw an error on missing option",
       testutil.checkPostUrlWithUser({
         url: url,
         username: "TestUser",
         password: "TestUser",
-        form: { view: "v1", option: "o1" },
+        form: { view: "inbox", option: "showRead" },
         expectedStatusCode: HttpStatus.BAD_REQUEST,
         expectedMessage: '<h1 id="errorTitle">missing value in option</h1>'
       }));
@@ -494,7 +508,7 @@ describe("routes/index", function() {
         access: "guest",
         mdWeeklyAuthor: "anonymous",
         version: 2,
-        option: { v1: { o1: "v2" } }
+        option: { inbox: { showRead: "true" } }
       });
     });
   });

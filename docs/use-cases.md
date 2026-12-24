@@ -1265,6 +1265,9 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Steps:** filter icon tab (desktop) or scroll to **Options** → tick an
   option → page reloads. Overview has a "Symbol Legend" and "Filter
   Explanation" below.
+- **Refusals:** only these five views, an option name that is not
+  reserved and a text as value are accepted; anything else (never sent by
+  the page) is refused with 400 and nothing is stored.
 - **Screens and controls:** `userConfigOption` → `POST /setuserconfig`.
 
 ### BLOG-05 — Set my language ready for review
