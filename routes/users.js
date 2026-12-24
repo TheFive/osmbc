@@ -141,7 +141,8 @@ function renderUserId(req, res, next) {
     });
     return;
   }
-  if (req.query.becomeFull === "true" && req.user.access === "guest" && req.user.temporaryGuest === true) {
+  if (req.query.becomeFull === "true" && req.user.access === "guest" &&
+    Object.hasOwn(req.user, "temporaryGuest") && req.user.temporaryGuest === true) {
     req.user.access = "full";
     delete req.user.temporaryGuest;
     req.user.save({ noVersionIncrease: true }, function(err) {

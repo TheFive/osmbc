@@ -56,6 +56,11 @@ function conditionFor(k, rawValue, parameters) {
   return "data->>'" + k + "'" + op + " " + param;
 }
 
+// a search given as { sql, params } by the code; only own properties count
+function isSqlQuery(obj) {
+  return Boolean(obj) && typeof obj === "object" && Object.hasOwn(obj, "sql") && Boolean(obj.sql);
+}
+
 function generateQuery(table, obj, order) {
   debug("generateQuery %s", table);
 
@@ -65,7 +70,7 @@ function generateQuery(table, obj, order) {
 
   let parameters = [];
   let paramWhere = obj;
-  if (obj && typeof (obj) === "object" && obj.sql) {
+  if (isSqlQuery(obj)) {
     paramWhere = obj.sql;
     parameters = obj.params;
   }

@@ -16,6 +16,9 @@ const debug = _debug("OSMBC:model:user");
 
 const accessLevels = ["full", "guest", "denied"];
 
+// The views with display options (views/mixins.pug, userConfigOption)
+const optionViews = ["inbox", "overview", "full", "review", "tbc"];
+
 // Only full users may change the access of a user (guests saved their own
 // profile with access=full and became full users), and only to a known
 // level. The temporary guest switch (routes/users.js) does not come here.
@@ -456,8 +459,20 @@ class User {
     return (result.indexOf(service) >= 0);
   }
 
+  /**
+   * Stores a display option of this user, e.g. "show numbers" in the full
+   * view. Does not save the user.
+   * @param {string} view one of the views that have options
+   * @param {string} option name of the option
+   * @param {string} value "true" or "false"
+   * @throws {Error} with status 400 for an unknown view, an invalid option
+   *   name or a value that is no text
+   */
   setOption(view, option, value) {
     debug("User.prototype.setOption");
+    if (!optionViews.includes(view)) throw badRequest("Unknown view for a user option");
+    if (typeof option !== "string" || option in Object.prototype) throw badRequest("Invalid name of a user option");
+    if (typeof value !== "string") throw badRequest("The value of a user option must be a text");
     if (!this.option) this.option = {};
     if (!this.option[view]) this.option[view] = {};
     this.option[view][option] = value;
