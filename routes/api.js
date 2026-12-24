@@ -34,6 +34,7 @@ function notAuthorised() {
 
 // Shared by both ways to pass the key: sets req.apiKey to the `apiKeys`
 // label for a shared key, or req.user for a personal (usert) key.
+// A personal key is valid only while its owner has full access.
 // Object.hasOwn: a plain lookup would accept inherited names like
 // "constructor" as a valid key.
 function verifyApiKey(apiKey, req, next) {
@@ -46,7 +47,7 @@ function verifyApiKey(apiKey, req, next) {
 
   // exact match only: find() would read "%", ">" … as an operator (#1188)
   userModule.findExact("apiKey", apiKey, function(err, users) {
-    if (err || users.length !== 1) return next(notAuthorised());
+    if (err || users.length !== 1 || !users[0].hasFullAccess()) return next(notAuthorised());
     req.user = users[0];
     return next();
   });
