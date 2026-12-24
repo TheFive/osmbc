@@ -19,7 +19,7 @@ import config from "../config.js";
 // /images/ from another site (production: weeklyOSM's Hugo 404 page)
 // can't break it. public/javascripts/osmbc_staff.js holds the same string.
 const avatarPlaceholder = "data:image/svg+xml;base64," +
-  readFileSync(join(config.getDirName(), "public", "images", "avatar.svg")).toString("base64");
+  readFileSync(join(config.getDirName(), "public", "osmbc-images", "avatar.svg")).toString("base64");
 
 // OSMUser -> avatar URL
 const avatarUrls = new Map();

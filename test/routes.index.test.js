@@ -58,6 +58,12 @@ describe("routes/index", function() {
     return bddone();
   });
 
+  it("[tech] should serve the logo of the Mattermost messages without login, outside /images/", async function() {
+    const res = await client.get(baseLink + "/osmbc-images/osmbc_im_logo.png");
+    should(res.status).eql(HttpStatus.OK);
+    should(res.headers["content-type"]).startWith("image/png");
+  });
+
   describe("session cookie", function() {
     function sessionCookie(response) {
       const name = config.getValue("SessionName");

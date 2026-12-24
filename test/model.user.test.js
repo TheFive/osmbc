@@ -513,7 +513,7 @@ describe("model/user", function() {
       // a request for /images/... can be answered by another site behind a proxy (production)
       should(avatarTest.placeholder).startWith("data:image/svg+xml;base64,");
       const svg = Buffer.from(avatarTest.placeholder.split(",")[1], "base64").toString();
-      should(svg).eql(fs.readFileSync(path.join(config.getDirName(), "public", "images", "avatar.svg"), "utf8"));
+      should(svg).eql(fs.readFileSync(path.join(config.getDirName(), "public", "osmbc-images", "avatar.svg"), "utf8"));
       const script = fs.readFileSync(path.join(config.getDirName(), "public", "javascripts", "osmbc_staff.js"), "utf8");
       should(script).containEql(`const avatarPlaceholder = "${avatarTest.placeholder}";`);
     });
