@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.15.1](https://github.com/TheFive/osmbc/tree/4.15.1) (2026-12-24)
+
+[Full Changelog](https://github.com/TheFive/osmbc/compare/4.15.0...4.15.1)
+
+**Fixed bugs:**
+
+- notification: serve the message logo outside /images/ [#1197](https://github.com/TheFive/osmbc/issues/1197)
+- config: take all local picture paths from "media folder".local [#1197](https://github.com/TheFive/osmbc/issues/1197)
+- history: show HTML in changed texts as text
+- review: check, delete and report edited review comments properly
+- user: check view, name and value of display options
+- api: tie personal API keys to the access level of their owner
+- article: reduce the used-links list to the fields it shows
+- render: show HTML characters in titles, names and links as text
+
 ## [4.15.0](https://github.com/TheFive/osmbc/tree/4.15.0) (2026-12-22)
 
 [Full Changelog](https://github.com/TheFive/osmbc/compare/4.14.0...4.15.0)
