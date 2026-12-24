@@ -1,6 +1,7 @@
 import should from "should";
 
-import { htmlLineDiff, escapeHtml } from "../wiki/wikiDiff.js";
+import { htmlLineDiff } from "../wiki/wikiDiff.js";
+import { escapeHtml } from "../util/escapeHtml.js";
 import { createWikiNotifier, wikiChangeText } from "../wiki/wikiNotify.js";
 
 describe("wiki/wikiDiff", function() {

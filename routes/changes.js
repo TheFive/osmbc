@@ -6,6 +6,7 @@ import assert from "assert";
 import logModule from "../model/logModule.js";
 import blogModule from "../model/blog.js";
 import { diffWords } from "diff";
+import { escapeHtml } from "../util/escapeHtml.js";
 import auth from "../routes/auth.js";
 const router    = express.Router();
 const debug = _debug("OSMBC:routes:changes");
@@ -30,7 +31,7 @@ function generateHTMLDiff(one, other) {
     if (part.removed) styleColor = 'class="osmbc-deleted-inverted"';
 
 
-    result += "<span " + styleColor + ">" + part.value + "</span>";
+    result += "<span " + styleColor + ">" + escapeHtml(part.value) + "</span>";
   });
   return result;
 }

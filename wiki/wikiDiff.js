@@ -2,15 +2,7 @@
 // part is escaped (the page text is user input).
 
 import { diffLines } from "diff";
-
-export function escapeHtml(text) {
-  return String(text)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+import { escapeHtml } from "../util/escapeHtml.js";
 
 function splitLines(value) {
   const lines = value.split("\n");

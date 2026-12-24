@@ -989,6 +989,9 @@ case.
     (ADM-05). **Decided in:** view `article.pug`.
   - `ART-16.E3` — **When:** a guest. **Result:** no history (R-GUEST.7);
     `/changes/…` 403 (R-GUEST.9).
+  - `ART-16.E4` — **When:** the old or new text contains HTML (e.g. typed by
+    a guest). **Result:** shown as text, never run. **Decided in:** model
+    `htmlDiffText`.
 - **Screens and controls:** `article.pug` History table.
 
 ### ART-17 — Run the German text analysis
@@ -2000,6 +2003,10 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Steps:** **[changes]** links or `/changes/log` → user, blog, table,
   Object Id, property, date → **Filter** → row: show text / info icon →
   `/changes/<id>`.
+- **Refusals and exceptions:**
+  - `ADM-05.E1` — **When:** a changed text contains HTML. **Result:** list
+    and detail page show it as text, never run it. **Decided in:** model
+    `htmlDiffText`, route `generateHTMLDiff`.
 
 ### ADM-06 — Give someone full access, block them, handle a renamed OSM user (new)
 - **Goal:** "A new team member should be able to edit."
