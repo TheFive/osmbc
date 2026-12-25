@@ -64,6 +64,16 @@ class UserPage extends Page {
     await this._setSelectValue("language", lang);
   }
 
+  // whether the browser jumped to the field "Language" and it is not
+  // covered by the menu bar
+  async isLanguageFieldInView() {
+    await this.assertPage();
+    return this._driver.executeScript(`
+      const field = document.querySelector("select#language").getBoundingClientRect();
+      const nav = document.getElementById("fixedNavbar").getBoundingClientRect();
+      return window.location.hash === "#language" && field.top >= nav.bottom && field.bottom <= window.innerHeight;`);
+  }
+
   async selectAccess(access) {
     await this.assertPage();
     await this._setSelectValue("access", access);

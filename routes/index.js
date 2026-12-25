@@ -7,7 +7,6 @@ import async from "async";
 import HttpStatus from "http-status-codes";
 import help from "../routes/help.js";
 import config from "../config.js";
-import language from "../model/language.js";
 import logModule from "../model/logModule.js";
 import userModule from "../model/user.js";
 import articleModule from "../model/article.js";
@@ -132,54 +131,28 @@ function renderAdminHome(req, res, next) {
 }
 
 
-function languageSwitcher(req, res, next) {
-  debug("languageSwitcher");
-
-  const lang = Array.isArray(req.user.langArray) ? req.user.langArray.slice() : [req.user.getMainLang()];
-
-  function isValidLang(lang) {
-    return language.getLanguages()[lang] !== undefined;
-  }
-
-  // the main language can't be removed: an unknown value is ignored
-  const main = req.body.lang0 || req.body.lang;
-  if (main && isValidLang(main)) lang[0] = main;
-  for (let i = 1; i < 20; i++) {
-    if (req.body["lang" + i]) {
-      if (isValidLang(req.body["lang" + i])) {
-        lang[i - 1] = req.body["lang" + i];
-      } else {
-        lang[i - 1] = null;
-      }
-    }
-  }
-
-
-  for (let v = 0; v < lang.length - 1; v++) {
-    for (let i = v + 1; i < lang.length; i++) {
-      while (i < lang.length && (lang[v] === lang[i] || lang[i] === null)) {
-        lang.splice(i, 1);
-      }
-    }
-  }
-
-  req.user.langArray = lang;
-
-  req.user.save(function finalLanguageSwitcher(err) {
+// answer of the language menus: refusals of the model as plain text, the
+// menu shows them
+function languageMenuAnswer(res, next) {
+  return function (err) {
+    if (err && err.status) return res.status(err.status).type("text/plain").end(err.message);
     if (err) return next(err);
     res.end("OK");
-  });
+  };
+}
+
+// one of the language menus: position (0 = first) and the language to show
+// there, or "none" to remove it
+function languageSwitcher(req, res, next) {
+  debug("languageSwitcher");
+  const position = /^\d+$/.test(req.body.position) ? Number(req.body.position) : null;
+  if (req.body.lang === "none") return req.user.removeLanguageAt(position, languageMenuAnswer(res, next));
+  req.user.setLanguageAt(position, req.body.lang, languageMenuAnswer(res, next));
 }
 
 function mobileLanguageSwitcher(req, res, next) {
   debug("mobileLanguageSwitcher");
-  const lang = req.body.lang;
-  if (!language.getLanguages()[lang]) return res.status(HttpStatus.BAD_REQUEST).end("Unknown language");
-  req.user.mobileLang = lang;
-  req.user.save(function finalMobileLanguageSwitcher(err) {
-    if (err) return next(err);
-    res.end("OK");
-  });
+  req.user.setMobileLang(req.body.lang, languageMenuAnswer(res, next));
 }
 
 function applyAllActiveLanguages(user, cb) {
@@ -203,12 +176,7 @@ function languageSetSwitcher(req, res, next) {
   debug("languageSetSwitcher");
   const action = Object.hasOwn(LANGUAGE_SET_ACTIONS, req.body.action) ? LANGUAGE_SET_ACTIONS[req.body.action] : null;
   if (!action) return res.status(HttpStatus.BAD_REQUEST).end("Unknown action");
-  action(req.user, req.body.set, function (err) {
-    // the menu shows refusals as plain text
-    if (err && err.status) return res.status(err.status).type("text/plain").end(err.message);
-    if (err) return next(err);
-    res.end("OK");
-  });
+  action(req.user, req.body.set, languageMenuAnswer(res, next));
 }
 
 function setUserConfig(req, res, next) {
@@ -287,9 +255,10 @@ router.get("/osmbc/admin", auth.checkRole(["full"]), renderAdminHome);
 router.get("/changelog", auth.checkRole(["full", "guest"]), renderChangelog);
 router.get("/help/admin-config", auth.checkRole(["full"]), renderAdminConfigHelp);
 router.get("/help/wiki-helpbot", auth.checkRole(["full", "guest"]), renderWikiHelpBotHelp);
-router.post("/language", auth.checkRole(["full", "guest"]), languageSwitcher);
-router.post("/languageset", auth.checkRole(["full", "guest"]), languageSetSwitcher);
-router.post("/mobilelanguage", auth.checkRole(["full", "guest"]), mobileLanguageSwitcher);
+// the language menus are for editors, guests write in their main language
+router.post("/language", auth.checkRole(["full"]), languageSwitcher);
+router.post("/languageset", auth.checkRole(["full"]), languageSetSwitcher);
+router.post("/mobilelanguage", auth.checkRole(["full"]), mobileLanguageSwitcher);
 router.post("/setuserconfig", auth.checkRole(["full", "guest"]), setUserConfig);
 router.get("/createblog", auth.checkRole(["full"]), createBlog);
 

@@ -104,6 +104,22 @@ function languageSetsToTemplates(callback) {
 }
 
 /**
+ * Removes the profile field "Num Languages" (languageCount): nothing read
+ * it any more, the language menus set how many languages are displayed.
+ * No change log entries.
+ * @param {function(Error|null, number=)} callback number of changed users
+ */
+function removeUserLanguageCount(callback) {
+  const sql = "update usert set data = (data::jsonb - 'languageCount') " +
+    "|| jsonb_build_object('version', coalesce((data->>'version')::int, 0) + 1) " +
+    "where data::jsonb ? 'languageCount'";
+  db.query(sql, function (err, result) {
+    if (err) return callback(err);
+    return callback(null, result.rowCount);
+  });
+}
+
+/**
  * All migrations, oldest first. `version` is the release that brought the
  * migration: a database restored from a dump older than that release
  * needs it. Append new ones at the end; never reorder or reuse a name.
@@ -111,7 +127,8 @@ function languageSetsToTemplates(callback) {
 export const MIGRATIONS = [
   { version: "4.15.0", name: "unpublish reason doublette → duplicate", run: renameUnpublishReasonDuplicate },
   { version: "4.15.0", name: "user language fields → langArray", run: moveUserLanguageFields },
-  { version: "4.15.0", name: "language sets → templates", run: languageSetsToTemplates }
+  { version: "4.15.0", name: "language sets → templates", run: languageSetsToTemplates },
+  { version: "4.16.0", name: "user field languageCount removed", run: removeUserLanguageCount }
 ];
 
 /**

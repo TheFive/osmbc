@@ -372,22 +372,13 @@ function renderBlogTab(req, res, next) {
 
   if (req.params.blog_id === "TBC") tab = "TBC";
 
-  let lang = req.user.getMainLang();
-  if (typeof (lang) === "undefined") lang = "DE";
-  // small screens: one language only (see routes/layout.js)
-  let leftLang = req.user.getMainLang();
-  let rightLang = req.user.getSecondLang();
-  if (req.mobileView) {
-    lang = req.user.getMobileLang();
-    leftLang = lang;
-    rightLang = null;
-  }
+  const [leftLang, rightLang = null] = req.user.getWorkingLanguages(req.mobileView);
 
 
   async.auto({
     dataCollect: function(callback) {
       debug("converter function");
-      blog.getPreviewData({ lang: lang, collectors: true }, function(err, result) {
+      blog.getPreviewData({ lang: leftLang, collectors: true }, function(err, result) {
         return callback(err, result);
       });
     },
@@ -454,7 +445,7 @@ function renderBlogTab(req, res, next) {
       teamString: result.teamString,
       userMap: result.userMap,
       languageFlags: languageFlags,
-      lang: lang,
+      lang: leftLang,
       tab: tab,
       votes: votes,
       left_lang: leftLang,

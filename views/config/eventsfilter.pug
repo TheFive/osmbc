@@ -29,7 +29,7 @@ mixin countryRow(country)
 
 
 block showContentOfConfig
-  - lang = layout.user.getLang(0)
+  - lang = layout.workingLanguages[0]
   - var countries = {}
   if config.getJSON()
 

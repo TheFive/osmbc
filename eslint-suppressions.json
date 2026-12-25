@@ -4,7 +4,7 @@
       "count": 1
     },
     "jsdoc/require-jsdoc": {
-      "count": 13
+      "count": 11
     }
   },
   "model/article.js": {
@@ -110,7 +110,7 @@
       "count": 1
     },
     "jsdoc/require-jsdoc": {
-      "count": 20
+      "count": 17
     },
     "max-lines-per-function": {
       "count": 1

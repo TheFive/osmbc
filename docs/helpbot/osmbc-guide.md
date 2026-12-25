@@ -99,10 +99,9 @@ Several of these steps can run automatically (see G-1-AUTO).
 **Who:** everybody (guests see only OSMUser, EMail, Language).
 **Steps:** avatar in the menu bar (phone: in the side panel, with your name) → change fields → **Save**.
 - **Author for Blog**: the name printed in the issue's author list. Markdown links are allowed; `anonymous` hides you.
-- **Language**: your main language. Not the same as the language pair in the menu bar (G-0-LANGPAIR). It is used for collect drafts.
+- **Language**: your main language. Not the same as the displayed languages in the menu bar (G-0-LANGPAIR). It sets date formats and is always offered in the language menus, even if nobody writes in it yet. Guests write their texts in it.
 - **Mattermost User**: your Mattermost name, exactly. Needed for Mattermost direct messages.
 - **Translation Services Used (One to One)** / **(One to Many)**: see G-5-TRANSLATE.
-- **Num Languages**: languages on the article page (2–4).
 - **Public Profile** / **Public Markdown**: a public page about you. Only you can change it.
 
 **Good to know:**
@@ -128,22 +127,23 @@ Several of these steps can run automatically (see G-1-AUTO).
 
 ### G-0-LANGPAIR — Choose my languages (desktop)
 **Goal:** "I work in German and English."
-**Who:** everybody.
-**Steps:** the two coloured language menus at the right of the menu bar → choose the **first** (left) and **second** (right) language. Language sets (full users): type a name below the last language menu and click **Save languages as set**; later choose the set under **Language sets** in the first language menu — its languages become your list (first one = main language). The set matching your current list is marked and shown next to the menus; **Delete set …** removes it (your languages stay). **All active languages** (always at the top of **Language sets**) adds every language that has a text in the open issues to your list, after your own languages — for looking over the whole issue; your main and second language stay. To go back, choose a saved set: save your own languages as a set before.
+**Who:** full users. Guests have one language: the button at the top right shows it and leads to **Language** in the profile, also on the phone.
+**Steps:** the two coloured language menus at the right of the menu bar → choose the **first** (left) and **second** (right) language. Choosing a language that is already shown swaps the two. The article page shows a menu for every language of your list and **--** to add another; **none** removes one. Language sets: type a name below the last language menu and click **Save languages as set**; later choose the set under **Language sets** in the first language menu — its languages become your list. The set matching your current list is marked and shown next to the menus; **Delete set …** removes it (your languages stay). **All active languages** (always at the top of **Language sets**) adds every language that has a text in the open issues to your list, after your own languages — for looking over the whole issue; your first and second language stay. To go back, choose a saved set: save your own languages as a set before.
 
 **Good to know:**
 - The **first language** matters a lot. It decides which blogs the **Blog** field and the menu bar offer, the Inbox, and which column the blog views edit. A wrong first language makes blogs "disappear" (W-03).
 - A common choice: your own language first, EN second (EN is often the source for translations).
-- If a switch does nothing, reload the page.
+- Your language is not offered? Only active languages are, plus the main language of your profile: set **Language** there (G-0-PROFILE), then choose it in the menu.
+- If a switch is refused with a message, reload the page.
 
 ### G-0-PHONE — Work on a phone
 **Goal:** "On my phone I only work in one language."
-**Who:** everybody.
+**Who:** full users (guests: the button shows your one language and leads to the profile).
 **Steps:** the language pill at the top right → choose your **mobile language**. The menu is a side panel (button at the top left).
 
 **Good to know:**
 - On narrow screens OSMBC shows one language at a time. The phone language is stored apart from the desktop pair.
-- The Inbox and the menu badges still use the **desktop** languages.
+- Everything on the phone follows this language: texts, Inbox titles, menu counters and which blogs the **Blog** field offers. Only mentions in the Inbox still count for all languages of your desktop list.
 - Desktop only, on purpose: export/download menu, admin page link, **Close Blog**, language flags, the second-language column of the blog views, Translate Blog. Translate and First Draft are buttons at the text field instead of menus.
 - Way out: the phone browser's "desktop site" setting shows the desktop version.
 
@@ -256,7 +256,7 @@ The five steps (each one only if your installation switched it on; times and num
 **Steps:** G-2-COLLECT with a URL → area "Draft XX": "<model> is writing a first draft …" (e.g. "Claude Haiku 5.5") → "Draft by <model>" below the draft → edit the draft (preview below) → **Save with draft**, **Save link only**, or **Cancel**. For a link already found: **First Draft (XX)**.
 
 **Good to know:**
-- Draft language: your main language (phone: mobile language).
+- Draft language: your first language in the menu bar (phone: phone language).
 - Claude may replace the title and the category unless you changed them first.
 - **Save link only** still keeps Claude's text in the history (as user `ClaudeAI`, then removed).
 - A failure shows "First Draft failed: …". The text may be a raw technical message (also when the AI credit is used up). Known problem: tell an admin if it repeats.
@@ -683,7 +683,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-02 — Why can't I change category, blog, title, position or the unpublish reason?** A language is closed or exported and this article does not say `no translation` in it (an empty text counts too), or the blog is closed (G-10-LOCKS). See: black-font badges. Fix: any full user reopens those languages, changes, closes again. Domain.
 
-**W-03 — Why is the blog I want not in the Blog list?** The list offers open blogs, Future, the current blog, and only edit blogs where **your first language** is not closed. Closed blogs never appear. Fix: switch your first language (G-0-LANGPAIR) if the target is still open for another team, or a full user reopens the language or the blog. Domain.
+**W-03 — Why is the blog I want not in the Blog list?** The list offers open blogs, Future, the current blog, and only edit blogs where **your first language** (phone: your phone language) is not closed. Closed blogs never appear. Fix: switch your first language (G-0-LANGPAIR) if the target is still open for another team, or a full user reopens the language or the blog. Domain.
 
 **W-04 — Why can't I move an article to Trash?** Trash is offered only after the article was **saved** as `--unpublished--` with a reason. Fix: you, in two saves (G-4-UNPUBLISH). Domain.
 

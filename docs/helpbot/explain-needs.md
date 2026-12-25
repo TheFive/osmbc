@@ -361,7 +361,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P1 TERM] Language pair: **first (left, yellow)** and **second (right, blue)** language; language set; "Active".
 - [P1 HIDDEN] The **first language** decides which issues the Blog field and menu bar offer (R-BLOGFIELD), the Inbox lists, and which column the blog views edit — a wrong first language makes issues "disappear" (→ ART-D08).
 - [P1 GOAL] Typical newcomer pair: own language left, EN right (source for translation).
-- [P2 TERM] "Num Languages" in the profile: up to four languages on the article page.
+- [P2 TERM] The article page shows every language of the list; choosing one that is already shown swaps places.
 - [P3 HIDDEN] A failing switch does nothing (console only) — reload (→ USR-D11).
 - [P2 WIKI] `/wiki/osmbc/the-blog-views` "The languages" and `/wiki/osmbc/the-article-editor` explain the two menus; the "hidden language switcher" by clicking language badges in the editor is outdated (the article page renders badges without a click action).
 

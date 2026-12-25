@@ -263,7 +263,6 @@ function postUserId(req, res, next) {
     SlackUser: req.body.SlackUser,
     mdWeeklyAuthor: req.body.mdWeeklyAuthor,
     color: req.body.color,
-    languageCount: req.body.languageCount,
     language: req.body.language,
     mailAllComment: req.body.mailAllComment,
     notifyNewCollection: req.body.notifyNewCollection,
@@ -273,11 +272,6 @@ function postUserId(req, res, next) {
     mailComment: req.body.mailComment,
     translationServices: req.body.translationServices,
     translationServicesMany: req.body.translationServicesMany,
-    languageSetName1: req.body.languageSetName1,
-    languageSetName2: req.body.languageSetName2,
-    languageSetName3: req.body.languageSetName3,
-    languageSetName4: req.body.languageSetName4,
-    languageSetName5: req.body.languageSetName5,
     mailBlogLanguageStatusChange: req.body.mailBlogLanguageStatusChange,
     mailCommentGeneral: req.body.mailCommentGeneral,
     email: req.body.email,
@@ -313,7 +307,6 @@ function postUserId(req, res, next) {
   if (typeof (changes.mailBlogLanguageStatusChange) === "undefined") {
     changes.mailBlogLanguageStatusChange = [];
   }
-  if (["three", "four"].indexOf(changes.languageCount) < 0) changes.languageCount = "two";
   let user;
   let allowedToChangeUser = true;
   series([

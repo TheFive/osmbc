@@ -1,7 +1,7 @@
 extends config
 
 block showContentOfConfig
-  - lang = layout.user.getLang(0)
+  - lang = layout.workingLanguages[0]
   if config.json
     .row
       .col-md-3

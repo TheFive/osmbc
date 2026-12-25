@@ -9,9 +9,9 @@ mixin firstBlogOfList(list,count,c)
         if i<count
           li.navbar-item.active
             a.nav-link(href=`${layout.htmlroot}/blog/${blog.name}`)=blog.name
-              span.badge.rounded-pill.osmbc-badge-lang=blogNumberNotFormulated(blog, layout.user.getLang(0))
-              if layout.user.getLang(1)
-                span.badge.rounded-pill.osmbc-badge-lang2=blogNumberNotFormulated(blog, layout.user.getLang(1))
+              span.badge.rounded-pill.osmbc-badge-lang=blogNumberNotFormulated(blog, layout.workingLanguages[0])
+              if layout.workingLanguages[1]
+                span.badge.rounded-pill.osmbc-badge-lang2=blogNumberNotFormulated(blog, layout.workingLanguages[1])
 
 
 
@@ -26,7 +26,7 @@ mixin collectMenu
 mixin tbcMenu
   if (layout && layout.user && layout.user.hasFullAccess())
     li.navbar-item.active
-      if blogNumberNotFormulated(layout.tbc, layout.user.getLang(0)) > 0
+      if blogNumberNotFormulated(layout.tbc, layout.workingLanguages[0]) > 0
         - dynamicHide = ""
         if (layout.tbcOwnArticleNumber == 0)
           - dynamicHide = "d-none d-sm-flex"
@@ -92,6 +92,12 @@ mixin mobileHeader
     a.navbar-brand.ms-2.me-auto.text-truncate(href=layout.htmlroot + "/blog/" + contextBlog)=contextBlog
   else
     +homeButton("navbar-brand ms-2 me-auto")
+  if layout.user.hasFullAccess()
+    +mobileLanguageMenu
+  else
+    +guestLanguage
+
+mixin mobileLanguageMenu
   div.dropdown
     button.btn.badge.rounded-pill.osmbc-badge-lang.dropdown-toggle.fs-6#mobileLangMenu(type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Language you work in on this device")=layout.mobileLang
     ul.dropdown-menu.dropdown-menu-end(aria-labelledby="mobileLangMenu")
@@ -191,6 +197,9 @@ block all
               ul.navbar-nav.ms-auto.align-items-lg-center
                 +helpMenu(layout.helpMenu)
                 block additionalMenuRight
+                if layout && layout.user && !layout.user.hasFullAccess() && !layout.mobileView
+                  li.nav-item
+                    +guestLanguage
                 +userAvatar
 
 

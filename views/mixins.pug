@@ -113,7 +113,7 @@ mixin languageDisplay(article,options)
     - langList = layout.activeLanguages
     - onClick = ""
     - if (options && options.short) {
-    -  langList = layout.user.getLanguages()
+    -  langList = layout.mobileView ? layout.workingLanguages : layout.user.getLanguages()
     - }
     each lang in langList
       - if (options && options.func) onClick = options.func+"('"+lang+"')"
@@ -148,10 +148,10 @@ mixin commentIcons(a)
   if a.isMentioned(layout.user.OSMUser)
       i.fa.fa-comment.small-margin.osmbc-color-user
       - shown=true
-  if a.isMentioned(layout.user.getMainLang())
+  if a.isMentioned(layout.workingLanguages[0])
       i.fa.fa-comment.small-margin.osmbc-color-lang
       - shown=true
-  if layout.user.getSecondLang() && a.isMentioned(layout.user.getSecondLang())
+  if layout.workingLanguages[1] && a.isMentioned(layout.workingLanguages[1])
       i.fa.fa-comment.small-margin.osmbc-color-lang2
       - shown=true
   if !shown
@@ -307,7 +307,7 @@ mixin blogSelector(article,readonly)
       +blogSelection(layout.listOfOpenBlog,missingList,"",readonly)
       if (layout.user.access === "full")
         +blogSelection(layout.listOfEditBlog,missingList,"(Edit)",readonly)
-        +blogSelection(layout.listOfReviewBlog,missingList,"(Review "+layout.user.getLang(0)+")",readonly)
+        +blogSelection(layout.listOfReviewBlog,missingList,"(Review "+layout.workingLanguages[0]+")",readonly)
       +blogSelection([{name: "Future"}],missingList,"",readonly)
       if (article && article.isUnpublished())
         +blogSelection([{name: "Trash"}],missingList,"",readonly)
@@ -460,12 +460,16 @@ mixin helpMenu(configarray)
 mixin homeButton(addclass)
   a(href=htmlroot+'/osmbc.html' class=addclass)=appName
 
-mixin langDropdownList(langNamedPosition,langlist,choosenLangs)
+//- entries of the menu at a position (0 = first): a click shows the language
+//- there (osmbc_staff.js); one that is already displayed changes places. The
+//- languages in disabled have no action.
+mixin langDropdownList(position, langlist, disabled)
+  - const idPrefix = "lang" + ((position > 0) ? position + 1 : "")
   each litem in langlist
-    - if (choosenLangs.indexOf(litem) < 0)
-      a.dropdown-item(id=langNamedPosition+"_"+litem onclick = "chooseLanguage('" + langNamedPosition +"','" + litem +"')")=litem   
-    - else
-      a.dropdown-item.disabled()=litem 
+    if disabled.includes(litem)
+      a.dropdown-item.disabled=litem
+    else
+      a.dropdown-item(id=idPrefix + "_" + litem href="#" data-lang-position=position data-lang-choice=litem)=litem
 
 //- the language sets: a click on a saved set makes it the user's language
 //- list; the set that equals the current list is marked and can be deleted.
@@ -481,16 +485,13 @@ mixin langSetDropdownList(setList, activeSet, allActive)
 
 
 
-mixin langChooser(choosenLang,cssClass,langString,languages,choosenLangs)
-  
-  - let langNumber = parseInt(langString.substr(4,2))
-
+mixin langChooser(position, shown, cssClass, languages, disabled)
+  - const id = "language" + ((position > 0) ? position + 1 : "")
   li.dropdown.nav-item
-    - label_temp = "language" + ((langNumber > 0 ) ? langNumber : "")
-    a.nav-link.dropdown-toggle(id=label_temp, class=cssClass, href='#', style="color:white", data-bs-toggle='dropdown',aria-haspopup="true",aria-expanded="false")=choosenLang
-    div.dropdown-menu.dropdown-menu-end(aria-labelledby=label_temp)
-      +langDropdownList(langString,languages, choosenLangs)
-      if block 
+    a.nav-link.dropdown-toggle(id=id class=cssClass href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false")=shown
+    div.dropdown-menu.dropdown-menu-end(aria-labelledby=id)
+      +langDropdownList(position, languages, disabled)
+      if block
         block
 
 mixin saveLangSet
@@ -501,37 +502,33 @@ mixin saveLangSet
       div.btn.btn-primary#saveNewSet(data-langset-action="save")="Save languages as set"
 
 
+//- the displayed languages, one menu each, at most size
 mixin langMenu(size)
   //- small screens: the mobile language is chosen in the header (layout.pug);
   //- language sets are an editor tool, guests write in their profile language
   if !layout.mobileView && layout.user.hasFullAccess()
-    - const u = layout.user
-    - let languages = layout.activeLanguages.slice()
-    - let i = 0
-    - let choosenLangs = []
-    - choosenLangs.push(u.getLang(0))
-    - const sets = u.getLanguageSets()
-    - const activeSet = u.getActiveLanguageSet()
-    - const allActive = u.hasAllLanguages(layout.activeLanguages)
-    +langChooser((u.getLang(0)) ? u.getLang(0):"--","osmbc-badge-lang","lang",languages,choosenLangs)
-      .dropdown-divider
-      +langSetDropdownList(sets, activeSet, allActive)
-    
-    - languages.unshift("none")       
-    - for (i = 1;  u.getLang(i) && i < size ; i++)
-      - choosenLangs.push(u.getLang(i))
-      +langChooser((u.getLang(i)),(i == 1) ? "osmbc-badge-lang2" : "bg-secondary","lang"+(i+1),languages,choosenLangs)
-        if (size === 2)
-            + saveLangSet
-    
-    if (i < size)  
-      +langChooser( "--",(i == 1) ? "osmbc-badge-lang2" : "bg-secondary","lang"+(i+1),languages,choosenLangs)
-        + saveLangSet
+    - const cssClasses = ["osmbc-badge-lang", "osmbc-badge-lang2"]
+    - const displayed = layout.user.getLanguages()
+    - const offered = layout.activeLanguages
+    - const activeSet = layout.user.getActiveLanguageSet()
+    - const allActive = layout.user.hasAllLanguages(layout.usedLanguages)
+    each lang, position in displayed.slice(0, size)
+      +langChooser(position, lang, cssClasses[position] || "bg-secondary", (position === 0) ? offered : ["none"].concat(offered), [lang])
+        if position === 0
+          .dropdown-divider
+          +langSetDropdownList(layout.user.getLanguageSets(), activeSet, allActive)
+        else if size === 2
+          +saveLangSet
+    if displayed.length < size
+      +langChooser(displayed.length, "--", cssClasses[displayed.length] || "bg-secondary", offered, displayed)
+        +saveLangSet
     if activeSet || allActive
       li.nav-item
         span.navbar-text.small.px-1#activeLanguageSet(title="Language set")=(activeSet || "All active languages")
 
-
+//- the one language of a guest: leads to the profile, where it is changed
+mixin guestLanguage
+  a.btn.badge.rounded-pill.osmbc-badge-lang.fs-6#guestLanguage(href=layout.htmlroot + "/usert/self#language" title="Your language, change it in your profile")=layout.workingLanguages[0]
 
 mixin userAvatar
   if layout && layout.user && layout.user

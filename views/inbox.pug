@@ -43,7 +43,7 @@ mixin displayArticle(article,lang)
 
 
 block content
-  - left_lang = layout.user.getLang(0)
+  - left_lang = layout.workingLanguages[0]
 
   - showRead = (layout.user.getOption("inbox","showRead")=="true")
   .row
@@ -70,7 +70,7 @@ block content
       .row
         .col-1
         .col-11
-          h4=blog.name+" "+blog.getStatus(layout.left_lang)
+          h4=blog.name+" "+blog.getStatus(left_lang)
           p="User mentions: "+mentions.userMention.length
         for article in mentions.userMention
           +displayArticle(article,left_lang)

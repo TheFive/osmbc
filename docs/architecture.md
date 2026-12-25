@@ -273,6 +273,22 @@ field with the language code as suffix (`markdownDE` on the article,
 `exportedEN`, `closeEN` on the blog …), so a
 language id must never be renamed once it holds data.
 
+Two places answer language questions; routes and views only ask them:
+
+- "What is this language?" — `model/language.js` (configuration): known or
+  not (`checkLanguage`), locale, ISO and DeepL codes.
+- "Which languages does this user have?" — `model/user.js`. The **main
+  language** (profile field `language`, `getMainLanguage`) sets personal
+  defaults and is always offered in the menus, but need not be displayed.
+  The **displayed languages** (`langArray`, `getLanguages`,
+  `getFirstLang` …) are chosen in the menu bar, `mobileLang` in the header
+  on a phone. A page works in `getWorkingLanguages(mobileView)`
+  (`layout.workingLanguages` in the views): on a phone one language, else
+  the first two. Guests have one language everywhere, the main language;
+  the methods take care of it, no special case in routes or views.
+  Changes go through `setLanguageAt`, `removeLanguageAt`, `setMobileLang`
+  and the language set methods, never by writing `langArray`.
+
 ### Text status of an article: one rule
 
 Whether a text counts as written is decided in one place:
@@ -300,7 +316,7 @@ Rules for changes:
 
 The same applies to the inbox mentions (`Blog.mentionsFor`, rule in
 `mentionKind` in `model/blog.js`: a direct mention of the user wins, then
-the main language or `@all`, then the second language).
+the first of the user's languages that the thread mentions, then `@all`).
 
 ### Menu bar data is cached
 

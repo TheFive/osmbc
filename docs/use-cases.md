@@ -184,8 +184,8 @@ correction again.
 ### R-BLOGFIELD — What the "Blog" field offers (`views/mixins.pug` `blogSelector`)
 Only full users see the field (guests: R-GUEST.7). The lists come from
 `routes/layout.js` `navbarDataFor` (the same lists feed the menu bar and
-the Inbox). "My first language" is the first language of the desktop
-language pair (`User.getMainLang`), on phones too. Options appear in the
+the Inbox). "My first language" is the first displayed language, on phones
+the phone language (`User.getWorkingLanguages`). Options appear in the
 order of the cases below.
 
 - **R-BLOGFIELD.1** — blog with status `open`. **Result:** offered, no
@@ -362,12 +362,12 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | GST-03 | See what happened to my submitted links | guest | occasional | – (not converted) |
 | GST-04 | Answer a comment on my submission | guest | occasional | – (not converted) |
 | GST-05 | Write or correct the text of my submission | guest | occasional | – (not converted) |
-| USR-01 | Switch my language pair / language set (desktop) | full, guest | weekly | – (not converted) |
+| USR-01 | Switch my language pair / language set (desktop) | full | weekly | – (not converted) |
 | USR-02 | Change my profile (email, author name, public profile) | full, guest | rare | – (not converted) |
 | USR-03 | Try the guest view / log out | full | rare | – (not converted) |
 | USR-04 | Look at another editor's profile | full | rare | – (not converted) |
 | USR-05 | Find help (Help menu, wiki, version) | full, guest | rare | – (not converted) |
-| USR-06 | Choose the language I work in on my phone | full, guest | per device, sometimes | – (not converted) |
+| USR-06 | Choose the language I work in on my phone | full | per device, sometimes | – (not converted) |
 | USR-07 | Choose which notifications I get, by mail or Mattermost | full, guest | once, then rare | – (not converted) |
 | USR-08 | Confirm my e-mail address | full, guest | once | – (not converted) |
 | LINK-01 | Say whether a link that can't be checked exists | full | per issue, some | – (not converted) |
@@ -1608,7 +1608,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Role:** full.
 - **Frequency:** weekly.
 - **Preconditions/limits:** "My Empty Collections" = articles I collected
-  that have no text in my main language, not in closed blogs (see "Could
+  that have no text in my first language (phone: phone language), not in closed blogs (see "Could
   not classify" at the end).
 - **Steps:** **Search** menu → "My Empty Collections", "Trash", "TBC",
   "Future", "No Blog"; or a badge in the start page table (unwritten /
@@ -1646,7 +1646,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Role:** as ART-18 (`FirstDraftConfig.visibleFor`).
 - **Frequency:** weekly, many where enabled.
 - **Preconditions/limits:** only when the search text is a URL. Language:
-  my main language (phone: mobile language). New link: the draft starts
+  my first language (phone: phone language). New link: the draft starts
   at once; link already found: only on **First Draft (XX)**. Claude may
   also replace the page title and the category, unless you changed them.
   **Save with draft** needs a title and a draft; **Save link only** saves
@@ -1721,30 +1721,57 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
 
 ### USR-01 — Switch my language pair / language set (desktop)
 - **Goal:** "I work in German and English today."
-- **Role:** full, guest.
+- **Role:** full (guests: USR-01.2).
 - **Frequency:** weekly.
-- **Preconditions/limits:** desktop only (phones: USR-06). Pages show two
-  language menus; the article page up to the profile's "Num Languages"
-  (two/three/four). A chosen language can't be chosen twice. The choice
-  is stored as the user's language list; an unknown language is ignored.
-  Language sets (full users) are saved lists: "Save languages as set"
+- **Preconditions/limits:** desktop only (phones: USR-06). The **displayed
+  languages** are the user's list, one language menu each. They are not
+  the **main language** of the profile (USR-02), which only sets personal
+  defaults and need not be displayed. Pages show two language menus, the
+  article page one per displayed language and one to add another ("--"),
+  the admin pages and the profile only the first. A user who never chose
+  one sees the main language (else EN).
+  Language sets are saved lists: "Save languages as set"
   stores the current list (and translation services) under a name;
   choosing a set in the first language menu makes its languages the
-  user's list (main language first, so columns, review state and inbox
+  user's list (columns, review state and inbox
   follow); the set equal to the current list is marked, shown next to the
   menus and can be deleted ("Delete set …"). The fixed set "All active
   languages" (always in the menu, not deletable) is for editors who look
   over the whole issue: it adds every language with a written text in an
-  open issue or one in edit to the list, after the own languages (main
+  open issue or one in edit to the list, after the own languages (first
   and second language stay); marked and shown next to the menus while
   none is missing. Refused with a message: no
   name (400), unknown set (404), a set without a known language (400),
   "All active languages" while no language has a text (400),
   an unknown action (400). Changing a language afterwards just leaves the
-  set unmarked. A user who never chose one works in the profile
-  "Language" (else EN).
+  set unmarked.
 - **Steps:** coloured language menus at the right of the menu bar →
-  choose.
+  choose. A language that is already displayed **changes places** with the
+  one in this menu (DE, EN → EN in the first menu → EN, DE). **none** (from
+  the second menu on) removes the language, the next ones move up.
+- **Variants:**
+  - `USR-01.1` — the main language of the profile is not active (nobody
+    writes in it yet). **Result:** the menus offer it anyway, so a new
+    language can start; it is not displayed by itself. **Decided in:**
+    model `User.getSelectableLanguages`.
+  - `USR-01.2` — a guest. **Result:** one language on every device: the
+    main language of the profile (without one: what was chosen earlier,
+    else EN). No language menu; a button at the top right shows the
+    language and leads to the profile field "Language", where it is
+    changed. **Decided in:** model `User._languageList`, view mixin
+    `guestLanguage`.
+- **Refusals and exceptions** (the list stays as it is, the message is
+  shown):
+  - `USR-01.E1` — **When:** a language that is not configured. **Result:**
+    400 "Unknown language >XX<". **Decided in:** model
+    `User.setLanguageAt`.
+  - `USR-01.E2` — **When:** a position without a language menu (page open
+    while the list was shortened elsewhere). **Result:** 400 "Unknown
+    position in the language list". **Decided in:** model
+    `User.setLanguageAt`, `User.removeLanguageAt`.
+  - `USR-01.E3` — **When:** a hand-made request of a guest (language menus,
+    language sets, phone language). **Result:** 403. **Decided in:**
+    `routes/index.js`.
 
 ### USR-02 — Change my profile
 - **Goal:** "I want my e-mail, my name in the issue and my public page
@@ -1760,9 +1787,16 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
   - **Public Profile** (Yes/No, then "Public Markdown"): only the user
     himself may change it; saving writes a public page.
   - **Access** is shown to full users on every profile (ADM-06).
+  - **Language** is the main language: date formats, always offered in the
+    language menus (USR-01.1); guests write their texts in it (USR-01.2).
 - **Steps:** avatar (menu bar; in the side panel with your name) →
   "Edit OSMBC User …" → fields → **Save**. Below: heatmap (≥ md),
   history.
+- **Refusals and exceptions:**
+  - `USR-02.E1` — **When:** a hand-made request changes **Language** to one
+    that is not configured. **Result:** 400, nothing saved; an old value
+    stays and does not block saving other fields. **Decided in:** model
+    `User.setAndSave`.
 - **Mobile:** explanations next to fields are hidden below md.
 
 ### USR-03 — Try the guest view / log out
@@ -1794,14 +1828,17 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
 
 ### USR-06 — Choose the language I work in on my phone (new)
 - **Goal:** "On my phone I only translate into Portuguese."
-- **Role:** full, guest.
+- **Role:** full (guests: USR-01.2).
 - **Frequency:** per device, sometimes.
 - **Preconditions/limits:** mobile mode only; stored separately from the
-  desktop pair (desktop choice unchanged). Choice: active languages and
-  the user's own. Menu-bar badges and the Inbox still use the desktop
-  pair.
+  displayed languages of the desktop (they stay unchanged). Choice: active
+  languages, the main language and the user's own. **Everything on the
+  phone follows this language**: texts, article list, Inbox titles, menu
+  counters, which blogs count as "Edit" or "Review" and the Blog field.
+  Only mentions count for all the user's languages (COL-03). An unknown
+  language is refused (400).
 - **Steps:** language pill at the top right (`#mobileLangMenu`) → choose.
-  Test: `test/layout/uc.mobilelanguage.test.js`.
+- **Decided in:** model `User.getWorkingLanguages`.
 
 ### USR-07 — Choose which notifications I get (new)
 - **Goal:** "Tell me about mentions and new guest submissions, but not

@@ -200,23 +200,14 @@ function getValue(key, subkey, options) {
 };
 
 
-const languages = getValue("languages", { mustExist: true });
+getValue("languages", { mustExist: true });
 const _htmlRoot = getValue("htmlroot", { mustExist: true });
 const _url =  getValue("url", { mustExist: true });
 
 
-function getLanguages() {
-  assert(false, "OSMBC Error Function obsolote");
-  return languages;
-};
-
 function htmlRoot() { return _htmlRoot; };
 function url() { return _url; };
 
-function momentLocale(lang) {
-  assert(false, "Function obsolote");
-  return configuration.moment_locale[lang];
-};
 
 
 
@@ -307,10 +298,8 @@ const config = {
   env: env,
   logger: logger,
   version: packageJson.version,
-  getLanguages: getLanguages,
   htmlRoot: htmlRoot,
   url: url,
-  momentLocale: momentLocale,
   getServerPort: getServerPort,
   getServerKey: getServerKey,
   getServerCert: getServerCert,

@@ -132,15 +132,12 @@ function renderArticleId(req, res, next) {
   // Params is used for indicating EditMode
   const params = {};
   params.edit = req.query.edit;
-  params.left_lang = req.user.getMainLang();
-  params.right_lang = req.user.getSecondLang();
-  // small screens: one language only (see routes/layout.js)
+  const workingLanguages = req.user.getWorkingLanguages(req.mobileView);
+  params.left_lang = workingLanguages[0];
+  params.right_lang = workingLanguages[1] ?? null;
   if (req.mobileView) {
-    params.left_lang = req.user.getMobileLang();
-    params.right_lang = null;
     // a second language to show on demand: the other one of the desktop pair
-    const pair = [req.user.getMainLang(), req.user.getSecondLang()];
-    params.mobile_second_lang = pair.find((l) => l && l !== params.left_lang) || null;
+    params.mobile_second_lang = req.user.getWorkingLanguages(false).find((l) => l !== params.left_lang) ?? null;
   }
   params.editComment = null;
   let mainTranslationService = "deepl";
@@ -424,7 +421,7 @@ function searchAndCreate(req, res, next) {
         // First Draft while collecting: the collector knows the page and can
         // judge the draft right away; in the language the user writes in
         firstDraftLang: (firstDraft.isVisibleFor(req.user) && firstDraft.active() && util.isURL(search))
-          ? ((req.mobileView) ? req.user.getMobileLang() : req.user.getMainLang())
+          ? req.user.getWorkingLanguages(req.mobileView)[0]
           : null,
         firstDraftModelName: firstDraft.settings().name
       });
@@ -980,7 +977,7 @@ function renderList(req, res, next) {
       if (!myArticles) return callback();
 
 
-      articleModule.findEmptyUserCollectedArticles(req.user.getMainLang(), req.user.displayName, function(err, result) {
+      articleModule.findEmptyUserCollectedArticles(req.user.getWorkingLanguages(req.mobileView)[0], req.user.displayName, function(err, result) {
         debug("renderList->findMyArticles->find");
         if (err) return callback(err);
         articles = result;

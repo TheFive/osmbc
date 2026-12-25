@@ -32,7 +32,7 @@ block content
                 button.btn.btn-outline-secondary(type="submit" data-email-action="none") delete email
         +labeledSelect("Language",
                       "language",
-                       usershown.language,
+                       usershown.getMainLanguage() || usershown.getFirstLang(),
                        langlist,
                        langlist,
                        "The language you write your texts in.")
@@ -41,10 +41,11 @@ block content
             a.btn.btn-outline-secondary#logout(href=layout.htmlroot + "/logout") Log out
             if (layout.user.temporaryGuest)
               a.btn.btn-outline-secondary(href=layout.htmlroot + "/usert/self?becomeFull=true") Switch back to full
-          input.btn.btn-primary(name="OK" type="submit" value="Save")
+          input.btn.btn-primary#save(name="OK" type="submit" value="Save")
 
       h2.h4.mt-4 Your activity
-      p#heatmap
+      //- wider than a phone: scrolls by itself, not the page
+      p#heatmap.overflow-x-auto
 
 
 block append scripts_to_load

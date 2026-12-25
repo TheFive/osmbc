@@ -56,17 +56,16 @@ const layoutConst = {
 // shared and read only), the unread mention counts for the Inbox badges,
 // the user's mentions per blog for the Inbox page (closed blogs with an
 // open correction included, see Blog.correctionMentionsFor), the
-// languages in use.
-function navbarDataFor(user, blogs) {
-  const mainLang = user.getMainLang();
+// languages in use. The edit and review lists follow workingLang, the
+// first language the page works in (User.getWorkingLanguages).
+function navbarDataFor(user, blogs, workingLang) {
   const usedLanguages = {};
-  if (user.language) usedLanguages[user.language] = true;
   for (const blog of [...blogs.open, ...blogs.edit]) {
     for (const k in blog._usedLanguages) usedLanguages[k] = true;
   }
   const listOfOpenBlog = blogs.open.slice();
-  const listOfEditBlog = blogs.edit.filter((blog) => !blog["reviewComment" + mainLang]);
-  const listOfReviewBlog = blogs.edit.filter((blog) => blog["reviewComment" + mainLang] && !blog["close" + mainLang]);
+  const listOfEditBlog = blogs.edit.filter((blog) => !blog["reviewComment" + workingLang]);
+  const listOfReviewBlog = blogs.edit.filter((blog) => blog["reviewComment" + workingLang] && !blog["close" + workingLang]);
 
   const mentions = new Map();
   let userMentions = 0;
@@ -80,7 +79,7 @@ function navbarDataFor(user, blogs) {
   }
   const empty = { userMention: [], languageMentions: [] };
   return {
-    usedLanguages,
+    usedLanguages: Object.keys(usedLanguages),
     listOfOpenBlog,
     listOfEditBlog,
     listOfReviewBlog,
@@ -119,21 +118,17 @@ function prepareRenderLayout(req, res, next) {
       debug(JSON.stringify(err));
       return next(err);
     }
-    const result = navbarDataFor(req.user, blogs);
-    const usedLanguages = result.usedLanguages;
     // Small screens (below Bootstrap's lg breakpoint) work in one language,
     // see the osmbc_view cookie set in layout.pug.
     const mobileView = /(?:^|;\s*)osmbc_view=mobile(?:;|$)/.test((req.headers && req.headers.cookie) || "");
     const mobileLang = req.user.getMobileLang();
     req.mobileView = mobileView;
-    if (mobileView) usedLanguages[mobileLang] = true;
-    const activeLanguages = [];
-    languages.forEach(function(item) {
-      if (usedLanguages[item]) activeLanguages.push(item);
-    });
+    const workingLanguages = req.user.getWorkingLanguages(mobileView);
+    const result = navbarDataFor(req.user, blogs, workingLanguages[0]);
+    const usedLanguages = result.usedLanguages;
+    const activeLanguages = req.user.getSelectableLanguages(mobileView ? [...usedLanguages, mobileLang] : usedLanguages);
     // choice for the mobile language: the active languages and the user's own
-    const ownLanguages = [req.user.getMainLang()].concat(req.user.getLanguages() || []);
-    const mobileLanguages = languages.filter((item) => usedLanguages[item] || ownLanguages.indexOf(item) >= 0);
+    const mobileLanguages = req.user.getSelectableLanguages([...activeLanguages, ...req.user.getLanguages()]);
     const markdown = osmbcMarkdown({ target: "editor" });
 
     const manyTranslationEnabled = config.getValue("manyTranslationEnabled", { default: true }) !== false;
@@ -178,15 +173,15 @@ function prepareRenderLayout(req, res, next) {
       guestBlog: result.guestBlog,
       guestSubmissions: result.guestSubmissions,
       activeLanguages: activeLanguages,
+      usedLanguages: usedLanguages,
+      workingLanguages: workingLanguages,
       mobileView: mobileView,
       mobileLang: mobileLang,
       mobileLanguages: mobileLanguages,
       style: style,
       helpMenu: helpMenu,
       wikiReadable: wikiReadable,
-      user_locale: language.momentLocale((req.user.language) ? req.user.language : req.user.getMainLang()),
-      language_locale: language.momentLocale(req.user.getMainLang()),
-      language2_locale: language.momentLocale(req.user.getSecondLang()),
+      user_locale: language.momentLocale(req.user.getMainLanguage() ?? req.user.getFirstLang()),
       md_renderInline: (text) => markdown.renderInline(text ?? ""),
       mentions: util.mentions,
       getAvatar: _getAvatar,

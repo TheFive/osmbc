@@ -149,6 +149,11 @@ Based on the polls (5 participants), the access log and the analysis:
    Default: the user's main language. Choice: all active languages (e.g. for
    reviewers checking several languages). The phone UI then needs only one
    language display and one language choice.
+   **Changed 2026-12-25:** everything on the phone follows the phone
+   language, also menu counters, Inbox titles, article list and Blog field
+   (they followed the first desktop language). Mentions count for all the
+   user's languages. Guests have no choice there: the button shows the
+   main language and leads to the profile.
 
 7. **Beta feedback (2026-10-20).** Reopening a language (BLOG-12) is needed
    on phones; it works already and gets a better layout later. Delete Review

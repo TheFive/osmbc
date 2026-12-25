@@ -77,13 +77,12 @@
                   <div class="dropdown-divider"></div><span class="dropdown-item-text text-muted small" id="osmbcVersion">OSMBC T.V.S</span>
                 </div>
               </li>
-              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">DE</a>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">DE</a>
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">EN</a>
                   <div class="dropdown-divider"></div>
-                  <h6 class="dropdown-header">Language sets</h6><a class="dropdown-item active" id="langsetAllActive" href="#" data-langset="" data-langset-action="all">All active languages</a>
+                  <h6 class="dropdown-header">Language sets</h6><a class="dropdown-item" id="langsetAllActive" href="#" data-langset="" data-langset-action="all">All active languages</a>
                 </div>
               </li>
-              <li class="nav-item"><span class="navbar-text small px-1" id="activeLanguageSet" title="Language set">All active languages</span></li>
               <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/2" title="TestUser"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">TestUser</span></a></li>
             </ul>
           </div>
@@ -115,12 +114,12 @@
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="language">Language</label>
           <div class="col-12 col-md-5"><select class="form-control" id="language" name="language">
-              <option value="DE" selected="selected">DE</option>
-              <option value="EN">EN</option>
+              <option value="DE">DE</option>
+              <option value="EN" selected="selected">EN</option>
               <option value="FR">FR</option>
               <option value="ES">ES</option>
               <option value="PT-PT">PT-PT</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Main Language for the user, used for default values.</label>
+            </select></div><label class="col-12 col-md d-none d-md-block form-text">Main language: used for date formats, always offered in the language menus. Guests write their texts in it.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="access">Access</label>
           <div class="col-12 col-md-5"><select class="form-control" id="access" name="access">
@@ -256,13 +255,6 @@
           <div class="col-12 col-md"><label class="col-form-label" for="SlackUser">Mattermost User</label></div>
           <div class="col-12 col-md-5"><input class="form-control" name="SlackUser" id="SlackUser" value=""></div>
           <div class="col-12 col-md"><label class="d-none d-md-block form-text">Your Mattermost user name: for notifications as direct message.</label></div>
-        </div>
-        <div class="row mb-3"><label class="col-12 col-md col-form-label" for="languageCount">Num Languages</label>
-          <div class="col-12 col-md-5"><select class="form-control" id="languageCount" name="languageCount">
-              <option value="two" selected="selected">two</option>
-              <option value="three">three</option>
-              <option value="four">four</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Set this to 3 if you would like to see the new article editor with 3 languages.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="publicProfile">Public Profile</label>
           <div class="col-12 col-md-5"><select class="form-control" id="publicProfile" name="publicProfile">
@@ -785,21 +777,13 @@
             <tr>
               <td><a href="/changes/2">2</a></td>
               <td>TheFive</td>
-              <td>languageCount</td>
+              <td>language</td>
               <td></td>
-              <td>two</td>
+              <td>EN</td>
               <td>a few seconds ago</td>
             </tr>
             <tr>
               <td><a href="/changes/3">3</a></td>
-              <td>TheFive</td>
-              <td>language</td>
-              <td></td>
-              <td>DE</td>
-              <td>a few seconds ago</td>
-            </tr>
-            <tr>
-              <td><a href="/changes/4">4</a></td>
               <td>TheFive</td>
               <td>translationServices</td>
               <td></td>
@@ -807,7 +791,7 @@
               <td>a few seconds ago</td>
             </tr>
             <tr>
-              <td><a href="/changes/5">5</a></td>
+              <td><a href="/changes/4">4</a></td>
               <td>TheFive</td>
               <td>translationServicesMany</td>
               <td></td>
@@ -815,7 +799,7 @@
               <td>a few seconds ago</td>
             </tr>
             <tr>
-              <td><a href="/changes/6">6</a></td>
+              <td><a href="/changes/5">5</a></td>
               <td>TheFive</td>
               <td>mailCommentGeneral</td>
               <td></td>
@@ -823,7 +807,7 @@
               <td>a few seconds ago</td>
             </tr>
             <tr>
-              <td><a href="/changes/7">7</a></td>
+              <td><a href="/changes/6">6</a></td>
               <td>TheFive</td>
               <td>access</td>
               <td></td>
@@ -831,7 +815,7 @@
               <td>a few seconds ago</td>
             </tr>
             <tr>
-              <td><a href="/changes/8">8</a></td>
+              <td><a href="/changes/7">7</a></td>
               <td>TheFive</td>
               <td>publicProfile</td>
               <td></td>
