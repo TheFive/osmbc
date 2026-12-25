@@ -27,17 +27,48 @@ describe("model/user", function() {
   describe("language list", function() {
     it("[USR-01] should read all languages from the language list, without gaps", function() {
       const user = userModule.create({ OSMUser: "u", langArray: ["DE", null, "EN"] });
-      should(user.getMainLang()).eql("DE");
+      should(user.getFirstLang()).eql("DE");
       should(user.getSecondLang()).eql("EN");
       should(user.getLang(2)).be.undefined();
       should(user.getLanguages()).eql(["DE", "EN"]);
     });
     it("[USR-01] should use the profile language without a list, else EN", function() {
       const profile = userModule.create({ OSMUser: "u", language: "CZ" });
-      should(profile.getMainLang()).eql("CZ");
+      should(profile.getFirstLang()).eql("CZ");
       should(profile.getSecondLang()).be.null();
       should(profile.getLanguages()).eql(["CZ"]);
       should(userModule.create({ OSMUser: "v" }).getLanguages()).eql(["EN"]);
+    });
+    it("[USR-01] should drop doubles of an old list", function() {
+      should(userModule.create({ langArray: ["DE", "EN", "DE"] }).getLanguages()).eql(["DE", "EN"]);
+    });
+    it("[USR-01.1] should offer the main language although it is neither active nor displayed", function() {
+      const user = userModule.create({ language: "DE", langArray: ["EN", "FR"] });
+      should(user.getMainLanguage()).eql("DE");
+      should(user.getLanguages()).eql(["EN", "FR"]);
+      const selectable = user.getSelectableLanguages(["EN", "FR", "XX"]);
+      should(selectable.slice().sort()).eql(["DE", "EN", "FR"]);
+      should(userModule.create({}).getSelectableLanguages(["EN"])).eql(["EN"]);
+    });
+    it("[USR-06] should work in the phone language on phones, in the first two languages else", function() {
+      const user = userModule.create({ langArray: ["DE", "ES", "FR"], mobileLang: "EN" });
+      should(user.getWorkingLanguages(true)).eql(["EN"]);
+      should(user.getWorkingLanguages(false)).eql(["DE", "ES"]);
+      should(userModule.create({ langArray: ["DE"] }).getWorkingLanguages(false)).eql(["DE"]);
+      should(userModule.create({ langArray: ["DE", "ES"] }).getWorkingLanguages(true)).eql(["DE"]);
+    });
+    it("[USR-01.2] should give guests one language: the profile's, else what they chose before, else EN", function() {
+      function languagesOf(fields) {
+        const guest = userModule.create(Object.assign({ access: "guest" }, fields));
+        should(guest.getMobileLang()).eql(guest.getFirstLang());
+        should(guest.getSecondLang()).be.null();
+        should(guest.getWorkingLanguages(true)).eql(guest.getWorkingLanguages(false));
+        return guest.getLanguages();
+      }
+      should(languagesOf({ language: "ES", mobileLang: "FR", langArray: ["DE", "EN"] })).eql(["ES"]);
+      should(languagesOf({ mobileLang: "FR", langArray: ["DE", "EN"] })).eql(["FR"]);
+      should(languagesOf({ langArray: ["DE", "EN"] })).eql(["DE"]);
+      should(languagesOf({})).eql(["EN"]);
     });
   });
   before(function (bddone) {
@@ -433,7 +464,7 @@ describe("model/user", function() {
       should(stored.languageSets).eql({ Iberia: { languages: ["ES", "FR"], translationServices: ["deepl"] } });
       should(stored.getActiveLanguageSet()).eql("Iberia");
     });
-    it("[USR-01] should make a set the user's language list, main language included", async function() {
+    it("[USR-01] should make a set the user's language list, first language included", async function() {
       const user = await newUser({
         OSMUser: "setApplier",
         langArray: ["DE", "EN"],
@@ -442,7 +473,7 @@ describe("model/user", function() {
       });
       should.not.exist(await call(user, "applyLanguageSet", "Iberia"));
       const stored = await reload(user);
-      should(stored.getMainLang()).eql("ES");
+      should(stored.getFirstLang()).eql("ES");
       should(stored.getSecondLang()).eql("FR");
       should(stored.getLanguages()).eql(["ES", "FR"]);
       should(stored.getTranslations()).eql(["deepl"]);
@@ -477,10 +508,11 @@ describe("model/user", function() {
       should.not.exist(await call(user, "applyAllActiveLanguages", ["DE", "EN", "XX", "ES", "FR"]));
       const stored = await reload(user);
       should(stored.getLanguages()).eql(["ES", "DE", "EN", "FR"]);
-      should(stored.getMainLang()).eql("ES");
+      should(stored.getFirstLang()).eql("ES");
       should(stored.getTranslations()).eql(["deepl"]);
       should(stored.hasAllLanguages(["DE", "EN", "FR"])).be.true();
       should(stored.hasAllLanguages(["DE", "EN", "FR", "PT-PT"])).be.false();
+      should(stored.hasAllLanguages([])).be.false();
     });
     it("[USR-01] should refuse all active languages when no language is active (400)", async function() {
       const user = await newUser({ OSMUser: "setAllEmpty", langArray: ["DE"] });
@@ -494,6 +526,89 @@ describe("model/user", function() {
       const stored = await reload(user);
       should(stored.languageSets).eql({});
       should(stored.langArray).eql(["ES", "FR"]);
+    });
+  });
+  describe("choosing languages", function() {
+    beforeEach(async function() {
+      await testutil.clearDB();
+    });
+    async function userWith(fields) {
+      return userModule.createNewUser(Object.assign({ OSMUser: "chooser", access: "full" }, fields));
+    }
+    async function call(user, method, ...args) {
+      return new Promise((resolve) => user[method](...args, (err) => resolve(err)));
+    }
+    async function storedList(user) {
+      return (await userModule.findById(user.id)).langArray;
+    }
+    for (const [what, position, lang, expected] of [
+      ["replace the language at a position", 1, "FR", ["DE", "FR", "ES"]],
+      ["replace the first language", 0, "FR", ["FR", "EN", "ES"]],
+      ["add a language at the end", 3, "FR", ["DE", "EN", "ES", "FR"]],
+      ["swap with the second language", 0, "EN", ["EN", "DE", "ES"]],
+      ["swap from a later position", 2, "DE", ["ES", "EN", "DE"]],
+      ["keep the list for the same language", 1, "EN", ["DE", "EN", "ES"]],
+      ["keep the list when a displayed language is added again", 3, "DE", ["DE", "EN", "ES"]]
+    ]) {
+      it("[USR-01] should " + what, async function() {
+        const user = await userWith({ langArray: ["DE", "EN", "ES"] });
+        should.not.exist(await call(user, "setLanguageAt", position, lang));
+        should(await storedList(user)).eql(expected);
+      });
+    }
+    it("[USR-01] should start the list with the main language", async function() {
+      const user = await userWith({ language: "DE" });
+      should.not.exist(await call(user, "setLanguageAt", 1, "EN"));
+      should(await storedList(user)).eql(["DE", "EN"]);
+    });
+    it("[USR-01] should close gaps of an old list", async function() {
+      const user = await userWith({ langArray: ["DE", null, "EN"] });
+      should.not.exist(await call(user, "setLanguageAt", 2, "FR"));
+      should(await storedList(user)).eql(["DE", "EN", "FR"]);
+    });
+    it("[USR-01] should remove a language, the next ones move up", async function() {
+      const user = await userWith({ langArray: ["DE", "EN", "ES"] });
+      should.not.exist(await call(user, "removeLanguageAt", 0));
+      should(await storedList(user)).eql(["EN", "ES"]);
+    });
+    it("[USR-01] should show the main language after the last language was removed", async function() {
+      const user = await userWith({ language: "DE", langArray: ["ES"] });
+      should.not.exist(await call(user, "removeLanguageAt", 0));
+      should((await userModule.findById(user.id)).getLanguages()).eql(["DE"]);
+    });
+    it("[USR-01.E1] should refuse an unknown language (400)", async function() {
+      const user = await userWith({ langArray: ["DE"] });
+      for (const lang of ["XX", "constructor", "de", "", undefined, ["EN"]]) {
+        should((await call(user, "setLanguageAt", 0, lang)).status).eql(400);
+        should((await call(user, "setMobileLang", lang)).status).eql(400);
+      }
+      should(await storedList(user)).eql(["DE"]);
+      should((await userModule.findById(user.id)).mobileLang).be.undefined();
+    });
+    it("[USR-01.E2] should refuse a position outside the list (400)", async function() {
+      const user = await userWith({ langArray: ["DE", "EN"] });
+      for (const position of [-1, 3, 0.5, "0", null, undefined]) {
+        should((await call(user, "setLanguageAt", position, "FR")).status).eql(400);
+      }
+      for (const position of [-1, 2, null]) {
+        should((await call(user, "removeLanguageAt", position)).status).eql(400);
+      }
+      should(await storedList(user)).eql(["DE", "EN"]);
+    });
+    it("[USR-06] should store the phone language apart from the list", async function() {
+      const user = await userWith({ langArray: ["DE", "EN"] });
+      should.not.exist(await call(user, "setMobileLang", "FR"));
+      const stored = await userModule.findById(user.id);
+      should(stored.getMobileLang()).eql("FR");
+      should(stored.langArray).eql(["DE", "EN"]);
+    });
+    it("[USR-02.E1] should refuse an unknown main language, but keep an old one when saving (400)", async function() {
+      const user = await userWith({ language: "XX" });
+      const admin = { OSMUser: "chooser", access: "full" };
+      should((await call(user, "setAndSave", admin, { OSMUser: "chooser", language: "YY" })).status).eql(400);
+      should.not.exist(await call(user, "setAndSave", admin, { OSMUser: "chooser", language: "XX", color: "red" }));
+      should.not.exist(await call(user, "setAndSave", admin, { OSMUser: "chooser", language: "DE" }));
+      should((await userModule.findById(user.id)).language).eql("DE");
     });
   });
   describe("getLanguages", function() {

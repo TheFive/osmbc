@@ -94,10 +94,10 @@ block content
 
       +labeledSelect("Language",
                     "language",
-                     usershown.language,
+                     usershown.getMainLanguage() || usershown.getFirstLang(),
                      langlist,
                      langlist,
-                     "Main Language for the user, used for default values.")
+                     "Main language: used for date formats, always offered in the language menus. Guests write their texts in it.")
       +labeledSelect("Access",
                      "access",
                      usershown.access,
@@ -173,12 +173,6 @@ block content
                        ["Deepl Translator API", "DeeplTranslator Online", "Simple Text Copy"],
                        "Choose the translation services you want to use (one language to all open languages).")
       +labeledInput("Mattermost User","SlackUser",usershown.SlackUser,"Your Mattermost user name: for notifications as direct message.")
-      +labeledSelect( "Num Languages",
-                "languageCount",
-                usershown.languageCount,
-                ["two", "three","four"],
-                ["two", "three","four"],
-                "Set this to 3 if you would like to see the new article editor with 3 languages.")
       +labeledSelect("Public Profile",
                 "publicProfile",
                 usershown.publicProfile,

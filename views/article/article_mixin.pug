@@ -218,13 +218,12 @@ mixin translationMenu
         each tService in tsList
           - emptyMenu = false
           li.dropdown-header="Use " + tService +":"
-            - list = []
-            - for ( i=0;layout.user.getLang(i);i++) {list.push(layout.user.getLang(i));}
+            - list = layout.user.getLanguages()
             - let nothingToTranslate = true
             each a in list
               - all = []
               each b in list
-                if (a !== b && a !== null && b !== null)
+                if (a !== b)
                   if (article["markdown" + a] && !article["markdown" + b] && article.isChangeAllowed("markdown" + b))
                     - all.push(b);
                     if (layout.user.useOneTranslation(tService))
@@ -291,7 +290,7 @@ block append scripts_to_execute
     emojiShortcut = JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(languageFlags.shortcut)))}`)));
     emojiList =     JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(languageFlags.emoji)))}`)));
     linkAttributes = JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(linkAttributes)))}`)));
-    userLanguages =  !{scriptJson(layout.user.langArray || layout.user.getLanguages())};
+    userLanguages =  !{scriptJson([...new Set(layout.workingLanguages.concat(layout.user.getLanguages()))])};
     blogStartDate = !{scriptJson((blog) ? blog.startDate : new Date().toISOString())};
     translationServices = !{scriptJson(translationServices)};
     urlWoErrorWhileEdit = !{scriptJson(urlWoErrorWhileEdit)};

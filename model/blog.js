@@ -42,11 +42,6 @@ const debug = _debug("OSMBC:model:blog");
 // Status values and transitions: model/blogStatus.js
 export { BLOG_STATUS };
 
-// Marker entries in reviewComment<lang> (not comments): review of the
-// language started, personal review of a user running.
-
-
-
 
 const wpExpressTitle = config.getValue("Blog Title For Export", { mustExist: true });
 function getGlobalCategories() {

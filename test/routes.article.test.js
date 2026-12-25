@@ -54,9 +54,9 @@ describe("router/article", function() {
         user: [{ OSMUser: "TestUser", access: "full" },
           { OSMUser: "TestUserDenied", access: "denied" },
           { OSMUser: "Hallo", access: "full" },
-          { OSMUser: "UserWith3Lang", access: "full", languageCount: "three" },
-          { OSMUser: "guestUser", access: "guest", languageCount: "three" },
-          { OSMUser: "UserWith4Lang", access: "full", languageCount: "four" }
+          { OSMUser: "UserWith3Lang", access: "full" },
+          { OSMUser: "guestUser", access: "guest" },
+          { OSMUser: "UserWith4Lang", access: "full" }
         ],
         article: [
           { blog: "BLOG", markdownDE: "* Dies ist ein kleiner Testartikel.", category: "Mapping", firstCollector: "TestUserNonExisting" },
@@ -324,13 +324,14 @@ describe("router/article", function() {
       body.data.should.not.containEql('id="langset_');
       body.data.should.containEql("userLanguages =  [\"EN\"];");
     });
-    it("should link the phone header of guests to the start page, not to the blog", async function () {
+    it("[USR-01.2] should link the phone header of guests to the start page and their language to the profile", async function () {
       const client = await guestClient();
       client.setCookie("osmbc_view", "mobile");
       const body = await client.get(baseLink + "/article/1");
 
       should(body.status).eql(HttpStatus.OK);
-      body.data.should.containEql('id="mobileLangMenu"');
+      body.data.should.containEql('id="guestLanguage"');
+      body.data.should.not.containEql('id="mobileLangMenu"');
       body.data.should.not.containEql('href="/blog/BLOG"');
     });
     it("should link the phone header of editors to the blog", async function () {

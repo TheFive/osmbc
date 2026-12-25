@@ -68,6 +68,28 @@ describe("router/user", function() {
       body.data.should.containEql("FR mentions: 1");
       body.data.should.containEql("Town name in Paris");
     });
+    it("[USR-06] should show the inbox and the blog choice in the phone language on phones", async function () {
+      await new Promise((resolve, reject) => testutil.importData({
+        user: [{ OSMUser: "TheFive", access: "full", langArray: ["DE", "ES"], mobileLang: "EN" }],
+        blog: [{ name: "WN5", status: "edit", reviewCommentDE: [{ user: "a", text: "ok" }], closeDE: true }],
+        article: [{
+          blog: "WN5",
+          title: "Bridge",
+          commentStatus: "open",
+          commentList: [{ user: "x", timestamp: "2026-12-13T10:00:00.000Z", text: "@TheFive please check, also @ES" }]
+        }]
+      }, (err) => err ? reject(err) : resolve()));
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TheFive", password: "TheFive" });
+      const desktop = (await client.get(url)).data;
+      desktop.should.not.containEql("User mentions: 1");
+      client.setCookie("osmbc_view", "mobile");
+      const phone = (await client.get(url)).data;
+      phone.should.containEql("User mentions: 1");
+      phone.should.containEql("Mentions of your languages: <b>DE, ES</b>, and @all.");
+      const collect = (await client.get(baseLink + "/article/create")).data;
+      collect.should.containEql('id="mobileLangMenu"');
+    });
     it("[COL-03] should name the user's languages and show mentions of a third language", async function () {
       await new Promise((resolve, reject) => testutil.importData({
         user: [{ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN", "FR"] }],
@@ -395,7 +417,6 @@ describe("router/user", function() {
         mailComment: [],
         color: "red",
         language: "ES",
-        languageCount: "two",
         translationServices: [],
         translationServicesMany: [],
         mailBlogLanguageStatusChange: []

@@ -19,7 +19,9 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
   so the desktop DOM and the HTML snapshots stay unchanged.
 - On phones editors work **in one language at a time**: their mobile
   language (`user.mobileLang`, chosen in the menu), separate from the
-  desktop language pair. A second language is shown on demand.
+  desktop language pair. A second language is shown on demand. Views take
+  the languages of the page from `layout.workingLanguages` (phone: one,
+  desktop: the first two), not from the user.
 
 ## Rules
 

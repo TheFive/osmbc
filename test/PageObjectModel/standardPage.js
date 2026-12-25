@@ -69,6 +69,55 @@ export default class StandardPage extends Page {
     await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("menuHome")));
   }
 
+  // Language menus of the menu bar (mixin langMenu, desktop), position 0 = first
+
+  // the languages shown on the menus, "--" for the menu that adds one
+  async getLanguageMenus() {
+    await this.assertPage();
+    const menus = await this._driver.findElements(By.css("a.nav-link.dropdown-toggle[id^='language']"));
+    return Promise.all(menus.map((menu) => menu.getText()));
+  }
+
+  async _openLanguageMenu(position) {
+    const id = "language" + ((position > 0) ? position + 1 : "");
+    await this._driver.findElement(By.css("a.dropdown-toggle#" + id)).click();
+  }
+
+  // the languages (and "none") that can be chosen in a menu
+  async getLanguageChoices(position) {
+    await this.assertPage();
+    const entries = await this._driver.findElements(By.css("[data-lang-choice][data-lang-position='" + position + "']"));
+    return Promise.all(entries.map((entry) => entry.getAttribute("data-lang-choice")));
+  }
+
+  // choose a language in a menu, "none" removes the one shown there
+  async chooseLanguage(position, lang) {
+    await this.assertPage();
+    await this._openLanguageMenu(position);
+    const entry = await this._driver.findElement(By.css("[data-lang-choice='" + lang + "'][data-lang-position='" + position + "']"));
+    await this._clickAndWaitForNavigation(entry);
+  }
+
+  // choose the phone language in the header
+  async choosePhoneLanguage(lang) {
+    await this.assertPage();
+    await this.tap(await this._driver.findElement(By.id("mobileLangMenu")));
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("mobileLang_" + lang)));
+  }
+
+  // the language button of a guest, null if there is none on the screen
+  async getGuestLanguage() {
+    await this.assertPage();
+    const buttons = await this._driver.findElements(By.id("guestLanguage"));
+    return (buttons.length === 1 && await buttons[0].isDisplayed()) ? buttons[0].getText() : null;
+  }
+
+  // leads to the field "Language" of the profile
+  async clickGuestLanguage() {
+    await this.assertPage();
+    await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("guestLanguage")));
+  }
+
   async clickUserIcon() {
     await this.assertPage();
     await (await this._driver.findElement(By.css("#navbarSupportedContent #userAvatar"))).click();

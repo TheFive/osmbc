@@ -597,15 +597,23 @@ table {
   max-width: 100%;
 }
 
+/* the language button of guests links to this field, the fixed menu bar
+   must not cover it (its label sits above the field on phones) */
+select#language {
+  scroll-margin-top: calc(var(--osmbc-navbar-height, 4rem) + 3rem);
+}
+
 /* header: menu button, language badge (hit area larger than the badge;
    ::before, because ::after is Bootstrap's dropdown caret) and its menu */
 .osmbc-mobile .navbar-toggler {
   min-width: 44px;
   min-height: 44px;
 }
+.osmbc-mobile #guestLanguage,
 .osmbc-mobile #mobileLangMenu {
   position: relative;
 }
+.osmbc-mobile #guestLanguage::before,
 .osmbc-mobile #mobileLangMenu::before {
   content: "";
   position: absolute;

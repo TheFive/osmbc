@@ -293,11 +293,12 @@ describe("routes/index", function() {
     const url = baseLink + "/languageset";
     beforeEach(async function () {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      await client.post(baseLink + "/language", { lang: "ES", lang2: "FR" });
+      await client.post(baseLink + "/language", { position: 0, lang: "ES" });
+      await client.post(baseLink + "/language", { position: 1, lang: "FR" });
     });
     it("[USR-01] should save the languages as a set and apply it later", async function () {
       should((await client.post(url, { action: "save", set: "Romance" })).data).eql("OK");
-      await client.post(baseLink + "/language", { lang: "DE", lang2: "EN" });
+      await client.post(baseLink + "/language", { position: 0, lang: "DE" });
       should((await client.post(url, { action: "set", set: "Romance" })).data).eql("OK");
       const user = await userModule.findById(1);
       should(user.langArray).eql(["ES", "FR"]);
@@ -345,79 +346,52 @@ describe("routes/index", function() {
   describe("route POST /language", function() {
     const url = baseLink + "/language";
 
-    async function requestLanguageSetter(client, whichLang, lang) {
-      const form = {};
-      form[whichLang] = lang;
-      await client.post(baseLink + "/language?", form);
+    async function choose(position, lang) {
+      return client.post(url, { position, lang }, { validateStatus: () => true });
+    }
+    async function languages() {
+      return (await userModule.findById(1)).langArray;
     }
 
-    it("should change language for full access", async function () {
+    it("[USR-01] should replace, add, swap and remove languages (full user)", async function () {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-
-
-      await requestLanguageSetter(client, "lang", "ES");
-      await requestLanguageSetter(client, "lang3", "EN");
-      await requestLanguageSetter(client, "lang4", "EN");
-
-      const user = await userModule.findById(1);
-      should(user).eql({
-        id: "1",
-        OSMUser: "TestUser",
-        access: "full",
-        version: 4,
-        langArray: ["ES", "EN"]
-      });
+      should((await choose(0, "ES")).data).eql("OK");
+      should((await choose(1, "PT-PT")).data).eql("OK");
+      should((await choose(2, "EN")).data).eql("OK");
+      should(await languages()).eql(["ES", "PT-PT", "EN"]);
+      await choose(0, "EN");
+      should(await languages()).eql(["EN", "PT-PT", "ES"]);
+      await choose(1, "none");
+      should(await languages()).eql(["EN", "ES"]);
     });
-
-    it("should change language with complex changes", async function () {
+    it("[USR-01.E1] should refuse an unknown language as plain text", async function () {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-
-      await requestLanguageSetter(client, "lang", "ES");
-      await requestLanguageSetter(client, "lang2", "PT-PT");
-      await requestLanguageSetter(client, "lang3", "EN");
-      await requestLanguageSetter(client, "lang4", "DE");
-      // remove 3rd language after setting it to EN by setting it to none
-      await requestLanguageSetter(client, "lang3", "none");
-
-
-      const user = await userModule.findById(1);
-
-      should(user).eql({
-        id: "1",
-        OSMUser: "TestUser",
-        access: "full",
-        version: 6,
-        langArray: ["ES", "PT-PT", "DE"]
-      });
+      await choose(0, "ES");
+      for (const lang of ["XX", "constructor"]) {
+        const answer = await choose(0, lang);
+        should(answer.status).eql(HttpStatus.BAD_REQUEST);
+        should(answer.data).eql("Unknown language >" + lang + "<");
+      }
+      should(await languages()).eql(["ES"]);
     });
-
-    it("[USR-01] should ignore an unknown main language", async function () {
+    it("[USR-01.E2] should refuse a position outside the list", async function () {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      await requestLanguageSetter(client, "lang", "ES");
-      await requestLanguageSetter(client, "lang", "XX");
-      await requestLanguageSetter(client, "lang0", "none");
-
-      const user = await userModule.findById(1);
-      should(user.langArray).eql(["ES"]);
+      await choose(0, "ES");
+      for (const position of [5, "x", undefined]) {
+        should((await choose(position, "DE")).status).eql(HttpStatus.BAD_REQUEST);
+        should((await choose(position, "none")).status).eql(HttpStatus.BAD_REQUEST);
+      }
+      should(await languages()).eql(["ES"]);
     });
-
-
-    it("should change language for guest access", async function () {
+    it("[USR-01.E3] should refuse guests, they write in their main language", async function () {
       await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });
-
-      await requestLanguageSetter(client, "lang", "ES");
-      await requestLanguageSetter(client, "lang3", "EN");
-      await requestLanguageSetter(client, "lang4", "EN");
-
+      should((await choose(0, "ES")).status).eql(HttpStatus.FORBIDDEN);
+      const options = { validateStatus: () => true };
+      should((await client.post(baseLink + "/mobilelanguage", { lang: "ES" }, options)).status).eql(HttpStatus.FORBIDDEN);
+      should((await client.post(baseLink + "/languageset", { action: "save", set: "a" }, options)).status).eql(HttpStatus.FORBIDDEN);
       const user = await userModule.findOne({ OSMUser: "TestUserNonExisting" });
-      should(user).eql({
-        id: "4",
-        OSMUser: "TestUserNonExisting",
-        access: "guest",
-        version: 4,
-        mdWeeklyAuthor: "anonymous",
-        langArray: ["ES", "EN"]
-      });
+      should(user.langArray).be.undefined();
+      should(user.mobileLang).be.undefined();
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({
@@ -427,6 +401,15 @@ describe("routes/index", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
+  });
+  describe("route POST /mobilelanguage", function() {
+    it("[USR-06] should store the phone language and refuse an unknown one", async function () {
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      should((await client.post(baseLink + "/mobilelanguage", { lang: "FR" })).data).eql("OK");
+      const answer = await client.post(baseLink + "/mobilelanguage", { lang: "XX" }, { validateStatus: () => true });
+      should(answer.status).eql(HttpStatus.BAD_REQUEST);
+      should((await userModule.findById(1)).mobileLang).eql("FR");
+    });
   });
   describe("route POST /setuserconfig", function() {
     const url = baseLink + "/setuserconfig";

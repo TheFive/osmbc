@@ -19,18 +19,11 @@ const accessLevels = ["full", "guest", "denied"];
 // The views with display options (views/mixins.pug, userConfigOption)
 const optionViews = ["inbox", "overview", "full", "review", "tbc"];
 
-// Only full users may change the access of a user (guests saved their own
-// profile with access=full and became full users), and only to a known
-// level. The temporary guest switch (routes/users.js) does not come here.
 // the languages of a saved set; very old sets were a plain array
 function setLanguages(set) {
   if (Array.isArray(set)) return set.filter((l) => l);
   if (set && Array.isArray(set.languages)) return set.languages.filter((l) => l);
   return [];
-}
-
-function isKnownLanguage(lang) {
-  return typeof lang === "string" && Object.hasOwn(language.getLanguages(), lang);
 }
 
 function badRequest(text) {
@@ -41,6 +34,16 @@ function notFound(setName) {
   return Object.assign(new Error("Language set >" + setName + "< not found"), { status: NOT_FOUND });
 }
 
+// The main language (profile field) becomes part of field names. An old
+// value that is no longer configured does not block saving other fields.
+function checkMainLanguageChange(self, data) {
+  if (!data.language || data.language === self.language) return null;
+  return language.checkLanguage(data.language);
+}
+
+// Only full users may change the access of a user (guests saved their own
+// profile with access=full and became full users), and only to a known
+// level. The temporary guest switch (routes/users.js) does not come here.
 function checkAccessChange(user, self, data) {
   if (typeof data.access === "undefined" || data.access === self.access) return null;
   if (!accessLevels.includes(data.access)) {
@@ -129,6 +132,8 @@ class User {
     }
     const accessError = checkAccessChange(user, self, data);
     if (accessError) return callback(accessError);
+    const languageError = checkMainLanguageChange(self, data);
+    if (languageError) return callback(languageError);
 
 
     // check and react on Mail Change
@@ -275,7 +280,8 @@ class User {
   }
 
   /**
-   * The user's languages in their order, main language first.
+   * The displayed languages in the order of the language menus. A guest
+   * has one language, see _guestLanguage.
    * @returns {string[]} language ids, never empty
    */
   getLanguages() {
@@ -327,7 +333,7 @@ class User {
 
   /**
    * Makes a saved set the user's language list (and translation services):
-   * main language, columns, review state and inbox follow it. Unknown set
+   * columns, review state and inbox follow it. Unknown set
    * 404, a set without a known language 400.
    * @param {string} setName name of the set
    * @param {function} callback called with (err)
@@ -336,7 +342,7 @@ class User {
     debug("User.prototype.applyLanguageSet");
     const set = this._languageSet(setName);
     if (!set) return callback(notFound(setName));
-    const languages = setLanguages(set).filter((l) => isKnownLanguage(l));
+    const languages = setLanguages(set).filter((l) => !language.checkLanguage(l));
     if (languages.length === 0) return callback(badRequest("Language set >" + setName + "< has no language"));
     this.langArray = languages;
     if (Array.isArray(set.translationServices)) this.translationServices = set.translationServices.slice();
@@ -347,7 +353,7 @@ class User {
   /**
    * The fixed language set "All active languages", for editors who look
    * over the whole issue: adds every given language to the user's list.
-   * The own languages keep their order, so main and second language stay;
+   * The own languages keep their order, so first and second language stay;
    * the others follow in the given order. Translation services stay.
    * Refuses a list without a known language (400).
    * @param {string[]} activeLanguages the active languages (navbarBlogs.getActiveLanguages)
@@ -355,7 +361,7 @@ class User {
    */
   applyAllActiveLanguages(activeLanguages, callback) {
     debug("User.prototype.applyAllActiveLanguages");
-    const known = (Array.isArray(activeLanguages) ? activeLanguages : []).filter((l) => isKnownLanguage(l));
+    const known = (Array.isArray(activeLanguages) ? activeLanguages : []).filter((l) => !language.checkLanguage(l));
     if (known.length === 0) return callback(badRequest("No language is active in the open issues"));
     const own = this._languageList();
     this.langArray = own.concat(known.filter((l) => !own.includes(l)));
@@ -366,11 +372,12 @@ class User {
    * Whether the user's list holds all given languages (marks "All active
    * languages" in the menu).
    * @param {string[]} languages language ids
-   * @returns {boolean} true if none is missing
+   * @returns {boolean} true if none is missing, false without any language
    */
   hasAllLanguages(languages) {
+    if (!languages || languages.length === 0) return false;
     const own = this._languageList();
-    return (languages ?? []).every((l) => own.includes(l));
+    return languages.every((l) => own.includes(l));
   }
 
   /**
@@ -385,56 +392,176 @@ class User {
     this.save(callback);
   }
 
+  /**
+   * @param {string} setName name of a saved set
+   * @returns {object|null} the set as stored, null if there is none
+   * @private
+   */
   _languageSet(setName) {
     if (typeof setName !== "string" || !this.languageSets) return null;
     if (!Object.hasOwn(this.languageSets, setName)) return null;
     return this.languageSets[setName];
   }
 
-  // the language list of the menus (langArray), without gaps; a user who
-  // never chose one works in the main language only
+  /**
+   * The one source for "which languages does this user see": the list of
+   * the language menus; a user who never chose one sees the main language
+   * only.
+   * @returns {string[]} language ids, never empty
+   * @private
+   */
   _languageList() {
-    const list = Array.isArray(this.langArray) ? this.langArray.filter((l) => l) : [];
-    return (list.length > 0) ? list : [this.getMainLang()];
+    if (this.access === "guest") return [this._guestLanguage()];
+    const list = this._storedLanguageList();
+    return (list.length > 0) ? list : [this.getMainLanguage() ?? "EN"];
   }
 
   /**
-   * The first language of the user's list; without a list the profile
-   * language ("language"), else EN.
+   * The stored list (langArray) without gaps and doubles.
+   * @returns {string[]} language ids, may be empty
+   * @private
+   */
+  _storedLanguageList() {
+    return Array.isArray(this.langArray) ? [...new Set(this.langArray.filter((l) => l))] : [];
+  }
+
+  /**
+   * Guests write in one language on every device: the main language. What
+   * was chosen in the menus before (guests had them once) only counts
+   * without a main language.
+   * @returns {string} language id
+   * @private
+   */
+  _guestLanguage() {
+    return this.getMainLanguage() ?? (this.mobileLang || this._storedLanguageList()[0] || "EN");
+  }
+
+  /**
+   * The main language of the profile (field "language"): used for personal
+   * settings like date formats and always offered in the language menus.
+   * It need not be one of the displayed languages (getLanguages).
+   * @returns {string|null} language id, null if none is set
+   */
+  getMainLanguage() {
+    return this.language || null;
+  }
+
+  /**
+   * The first displayed language (left column). Not the main language of
+   * the profile, see getMainLanguage.
    * @returns {string} language id
    */
-  getMainLang() {
-    debug("User.prototype.getMainLang");
-    if (Array.isArray(this.langArray) && this.langArray[0]) return this.langArray[0];
-    if (this.language) return this.language;
-    return "EN";
-  }
-
-  // The one language a user works in on a small screen. Kept separately
-  // from the desktop languages, so switching it on the phone does not
-  // change the desktop language pair and vice versa.
-  getMobileLang() {
-    if (this.mobileLang) return this.mobileLang;
-    return this.getMainLang();
+  getFirstLang() {
+    return this._languageList()[0];
   }
 
   /**
-   * The second language of the user's list, or null.
+   * The second displayed language, or null.
    * @returns {string|null} language id
    */
   getSecondLang() {
-    debug("User.prototype.getSecondLang");
-    return this._languageList()[1] || null;
+    return this._languageList()[1] ?? null;
   }
 
   /**
-   * Language number `i` (0 = main) of the user's list, undefined past its end.
+   * Displayed language number `i` (0 = first), undefined past the end.
    * @param {number} i position in the list
    * @returns {string|undefined} language id
    */
   getLang(i) {
-    debug("User.prototype.getLang");
     return this._languageList()[i];
+  }
+
+  /**
+   * The one language a user works in on a phone. Kept apart from the
+   * displayed languages, so switching it does not change them and vice
+   * versa. Without a choice, and for guests, the first language.
+   * @returns {string} language id
+   */
+  getMobileLang() {
+    if (this.access !== "guest" && this.mobileLang) return this.mobileLang;
+    return this.getFirstLang();
+  }
+
+  /**
+   * The languages a page works in: menu bar counters, review and edit
+   * lists, article texts, blog columns. On a phone the phone language only,
+   * else the first and, if there is one, the second displayed language.
+   * @param {boolean} mobileView page for a phone (req.mobileView)
+   * @returns {string[]} one or two language ids
+   */
+  getWorkingLanguages(mobileView) {
+    if (mobileView) return [this.getMobileLang()];
+    return this._languageList().slice(0, 2);
+  }
+
+  /**
+   * The languages the menus offer: the active ones and always the main
+   * language, so an editor can start a language nobody writes in yet.
+   * @param {string[]} activeLanguages languages used in the open issues
+   * @returns {string[]} language ids in the order of the configuration
+   */
+  getSelectableLanguages(activeLanguages) {
+    const main = this.getMainLanguage();
+    return language.getLid().filter((l) => l === main || activeLanguages.includes(l));
+  }
+
+  /**
+   * Shows a language at a position of the menus (0 = first). A language
+   * that is already displayed changes places with the one there. Refuses
+   * an unknown language and a position beyond the end of the list (400).
+   * @param {number} position 0 to the number of displayed languages
+   * @param {string} lang language id
+   * @param {function} callback called with (err)
+   */
+  setLanguageAt(position, lang, callback) {
+    debug("User.prototype.setLanguageAt");
+    const languageError = language.checkLanguage(lang);
+    if (languageError) return callback(languageError);
+    const list = this._languageList();
+    if (!Number.isInteger(position) || position < 0 || position > list.length) {
+      return callback(badRequest("Unknown position in the language list"));
+    }
+    const oldPosition = list.indexOf(lang);
+    if (oldPosition < 0) {
+      list[position] = lang;
+    } else if (position < list.length) {
+      list[oldPosition] = list[position];
+      list[position] = lang;
+    }
+    this.langArray = list;
+    this.save(callback);
+  }
+
+  /**
+   * Removes the language at a position of the menus, the next ones move
+   * up. Refuses a position without a language (400).
+   * @param {number} position 0 = first displayed language
+   * @param {function} callback called with (err)
+   */
+  removeLanguageAt(position, callback) {
+    debug("User.prototype.removeLanguageAt");
+    const list = this._languageList();
+    if (!Number.isInteger(position) || position < 0 || position >= list.length) {
+      return callback(badRequest("Unknown position in the language list"));
+    }
+    list.splice(position, 1);
+    this.langArray = list;
+    this.save(callback);
+  }
+
+  /**
+   * Chooses the phone language; the displayed languages stay. Refuses an
+   * unknown language (400).
+   * @param {string} lang language id
+   * @param {function} callback called with (err)
+   */
+  setMobileLang(lang, callback) {
+    debug("User.prototype.setMobileLang");
+    const languageError = language.checkLanguage(lang);
+    if (languageError) return callback(languageError);
+    this.mobileLang = lang;
+    this.save(callback);
   }
 
   getTranslations() {

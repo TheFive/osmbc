@@ -124,10 +124,10 @@ mixin translationBlogMenu
       div.dropdown-menu(aria-labelledby="translateMenu")
         each tService in layout.user.getTranslations()
           a.dropdown-header="Use " + tService +":"
-            - list = [layout.user.getLang(0), layout.user.getLang(1)]
+            - list = layout.workingLanguages
             each a in list
               each b in list
-                if (a!==b && a!== null && b!== null)
+                if (a !== b)
                   +blogTranslateMenu(a, b, tService)
 
 block additionalMenuMain

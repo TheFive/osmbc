@@ -84,7 +84,7 @@ describe("uc/mobile language", function() {
 
       const u = await user();
       should(u.mobileLang).eql("EN");
-      should(u.getMainLang()).eql("DE");
+      should(u.getFirstLang()).eql("DE");
       should(u.getSecondLang()).eql("EN");
     });
     it("should offer translations from all languages with text, English first", async function() {

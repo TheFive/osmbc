@@ -111,6 +111,18 @@ describe("model/dataMigration", function() {
     should(again[2].changed).eql(0);
   });
 
+  it("[tech] should remove the unused user field languageCount", async function() {
+    const old = await storeUser({ OSMUser: "a", languageCount: "three", langArray: ["DE"], version: 2 });
+    const without = await storeUser({ OSMUser: "b", langArray: ["DE"], version: 5 });
+
+    const results = await runAllMigrations();
+
+    should(results[3]).eql({ version: "4.16.0", name: "user field languageCount removed", changed: 1 });
+    should(await readUser(old)).eql({ OSMUser: "a", langArray: ["DE"], version: 3 });
+    should(await readUser(without)).eql({ OSMUser: "b", langArray: ["DE"], version: 5 });
+    should((await runAllMigrations())[3].changed).eql(0);
+  });
+
   it("[tech] should list the migrations by release, oldest first, with unique names", function() {
     const versions = dataMigration.MIGRATIONS.map((m) => m.version);
     for (const v of versions) should(v).match(/^\d+\.\d+\.\d+$/);

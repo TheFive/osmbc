@@ -3,7 +3,7 @@ extends config
 block showContentOfConfig
   p
     h2= "Calendar Preview"
-    - lang = layout.user.getLang(0)
+    - lang = layout.workingLanguages[0]
     if config.json
       - table = ["town", "title", "online", "date", "country"];
       - if (config.json.table)  {table = config.json.table};

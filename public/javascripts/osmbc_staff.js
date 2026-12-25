@@ -1,7 +1,6 @@
 
 
 /* exported highlightWrongLinks */
-/* exported chooseLanguage */
 /* exported setUserConfig */
 /* exported addSpinnerAndSubmit */
 /* exported fitToContentIn, fitToContent, showCommentTimes */
@@ -241,30 +240,27 @@ function checkAllLinks() {
 }
 
 
-function chooseLanguage(number, lang) {
-  const data = {};
-  data[number] = lang;
-  jQuery.post(window.htmlroot + "/language", data, function () {
+function postLanguageChoice(url, choice) {
+  jQuery.post(window.htmlroot + url, choice, function () {
     location.reload();
   }).fail(function (err) {
-    console.error("Problem changing language " + number + " " + lang);
-    console.error(err);
+    // refusals (unknown language or position) come as plain text
+    alert((err.status < 500 && err.responseText) || ("Problem changing the language to " + choice.lang));
   });
 }
-// small screens work in one language, stored separately from the desktop ones
-function chooseMobileLanguage(lang) {
-  jQuery.post(window.htmlroot + "/mobilelanguage", { lang: lang }, function () {
-    location.reload();
-  }).fail(function (err) {
-    console.error("Problem changing mobile language " + lang);
-    console.error(err);
-  });
-}
+
+// language menus of the menu bar (mixins.pug langMenu): "none" removes the
+// language at that position
+jQuery(document).on("click", "[data-lang-choice]", function (event) {
+  event.preventDefault();
+  postLanguageChoice("/language", { position: jQuery(this).data("lang-position"), lang: jQuery(this).data("lang-choice") });
+});
 
 // language menu in the mobile header (layout.pug)
 jQuery(document).on("click", "[data-mobile-lang]", function (event) {
   event.preventDefault();
-  chooseMobileLanguage(jQuery(this).data("mobile-lang"));
+  // small screens work in one language, stored separately from the desktop ones
+  postLanguageChoice("/mobilelanguage", { lang: jQuery(this).data("mobile-lang") });
 });
 
 // an avatar that does not load (changed on OSM, blocked by the browser)
