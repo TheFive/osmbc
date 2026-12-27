@@ -162,55 +162,20 @@ function save(options, callback) {
       });
     } else {
       debug("Object will be updated, current version is %s", self.version);
-      series([
-        function(cb) {
-          debug("Check version of object");
-          let versionsEqual = false;
-          const startTime = new Date().getTime();
-
-          db.query("select (data->>'version')::int as version from " + table + " where id = $1",
-            [self.id], function(err, result) {
-              if (err) return cb(err);
-              let row = null;
-              if (result && result.rows) row = result.rows[0];
-              if (row.version === null) {
-                // No Data in Database, so no conflict.
-                versionsEqual = true;
-              } else if (row.version === self.version) {
-                debug("No Error");
-                versionsEqual = true;
-              }
-              debug("end");
-              err = null;
-              const endTime = new Date().getTime();
-              sqldebug("SQL get Version: [" + (endTime - startTime) / 1000 + "](" + table + " versionCheck " + versionsEqual + ")");
-              if (!versionsEqual && (!options || !options.onlyIfVersionEqual)) {
-                err = new Error("Version Number Differs");
-                return cb(err, "save");
-              }
-              if (!versionsEqual && (options && options.onlyIfVersionEqual)) {
-                return cb(null, "do-not-save");
-              }
-              return cb();
-            });
-        }
-      ],
-      function finalFunction(err, result) {
-        debug("final Function save");
-        if (err) {
-          return callback(err);
-        }
-        if (result === "do-not-save") return callback();
-
-        if (!options || !options.noVersionIncrease) {
-          self.version += 1;
-        }
-        db.query("update " + table + " set data = $2 where id = $1", [self.id, self], function(err) {
-          if (typeof blog !== "undefined") self._blog = blog;
-          return callback(err, self);
-        });
-      }
-      );
+      // Check and write in one statement: two saves at the same time must
+      // not both see the old version, one of them would be lost silently.
+      const loadedVersion = self.version;
+      if (!options || !options.noVersionIncrease) self.version += 1;
+      const sqlquery = "update " + table + " set data = $2 where id = $1 and " +
+        "(data->>'version' is null or (data->>'version')::int = $3::int)";
+      db.query(sqlquery, [self.id, self, loadedVersion], function(err, result) {
+        if (blog !== undefined) self._blog = blog;
+        if (err) return callback(err, self);
+        if (result.rowCount > 0) return callback(null, self);
+        self.version = loadedVersion;
+        if (options && options.onlyIfVersionEqual) return callback();
+        return callback(new Error("Version Number Differs"));
+      });
     }
   }
   // report every write attempt, also a failed one (see model/tableWrites.js)

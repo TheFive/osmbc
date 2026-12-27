@@ -325,6 +325,42 @@ describe("model/pgMap", function() {
     });
   });
   describe("save", function() {
+    describe("at the same time", function() {
+      const save = (object, options) => new Promise((resolve, reject) => {
+        pgMap.save.call(object, options, (err) => err ? reject(err) : resolve());
+      });
+      const load = (id) => new Promise((resolve, reject) => {
+        pgMap.findById(id, testModule, (err, result) => err ? reject(err) : resolve(result));
+      });
+      let id;
+      beforeEach(async function() {
+        await new Promise((resolve, reject) => {
+          pgMap.createTables(testTableObject, { createTables: true, dropTables: true }, (err) => err ? reject(err) : resolve());
+        });
+        const object = new TestTable({ id: 0, name: "old" });
+        await save(object);
+        id = object.id;
+      });
+      it("should let only one of several saves of the same version through", async function() {
+        const copies = await Promise.all([1, 2, 3, 4, 5].map(() => load(id)));
+        const results = await Promise.allSettled(copies.map((copy, i) => {
+          copy.name = "copy " + i;
+          return save(copy);
+        }));
+        const saved = results.findIndex((r) => r.status === "fulfilled");
+        should(results.filter((r) => r.status === "fulfilled").length).eql(1);
+        should(results.find((r) => r.status === "rejected").reason.message).eql("Version Number Differs");
+        should(await load(id)).have.properties({ name: "copy " + saved, version: 2 });
+      });
+      it("should leave the row alone with onlyIfVersionEqual and an old version", async function() {
+        const old = await load(id);
+        await save(Object.assign(await load(id), { name: "new" }));
+        old.name = "outdated";
+        await save(old, { noVersionIncrease: true, onlyIfVersionEqual: true });
+        should((await load(id)).name).eql("new");
+        should(old.version).eql(1);
+      });
+    });
     it("should return an error, if problems with the database (id!=0)", function(bddone) {
       const testObject = new TestTable({ id: 1 });
       const connectString = config.pgstring;
