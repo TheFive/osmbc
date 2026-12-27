@@ -33,6 +33,7 @@ import userModule from "../model/user.js";
 import session from "../model/session.js";
 import configModule from "../model/config.js";
 import linkModule from "../model/link.js";
+import translationRuns from "../model/translationRuns.js";
 
 import { initialiseMailReceiver, mailReceiverUpdateUser } from "../notification/mailReceiver.js";
 import messageCenter from "../notification/messageCenter.js";
@@ -105,7 +106,8 @@ function clearDB(done) {
       function(done) { pgMap.createTables(userModule.pg, pgOptions, done); },
       function(done) { pgMap.createTables(session.pg, pgOptions, done); },
       function(done) { pgMap.createTables(configModule.pg, pgOptions, done); },
-      function(done) { pgMap.createTables(linkModule.pg, pgOptions, done); }
+      function(done) { pgMap.createTables(linkModule.pg, pgOptions, done); },
+      function(done) { pgMap.createTables(translationRuns.pg, pgOptions, done); }
 
     ], function(err) {
       if (err) {

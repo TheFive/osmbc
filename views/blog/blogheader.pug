@@ -108,30 +108,14 @@ mixin reviewBlog(reviewComments,lang)
                   button.btn.btn-lg.btn-primary(id="reviewButton" + lang type="submit" name="action" value="startpersonalreview") Start Personal Review
 
 
-mixin blogTranslateMenu(langFrom,langTo,service)
-  if (!blog["close"+langTo])
-    a.dropdown-item(
-        class="translate"+langFrom+langTo name = "translate"+langFrom+langTo
-        onClick =`window.translate('${langFrom}','${langTo}','${service}');return false;`
-        )="Translate " + langFrom+  "->" +langTo
-
-
-mixin translationBlogMenu
-  if (layout.blogTranslationVisibleFor === "full" || (Array.isArray(layout.blogTranslationVisibleFor) && layout.blogTranslationVisibleFor.indexOf(layout.user.OSMUser)>=0))
-    li.dropdown.navbar-item
-      a.nav-link.dropdown-toggle#translateMenu(href='#', data-bs-toggle='dropdown', role='button',aria-haspopup="true",aria-expanded="false") 
-        | Translate Blog
-      div.dropdown-menu(aria-labelledby="translateMenu")
-        each tService in layout.user.getTranslations()
-          a.dropdown-header="Use " + tService +":"
-            - list = layout.workingLanguages
-            each a in list
-              each b in list
-                if (a !== b)
-                  +blogTranslateMenu(a, b, tService)
+include blog_translate
 
 block additionalMenuMain
-  +translationBlogMenu
+  +translateBlogMenuEntry
+
+block append scripts_to_load
+  if translation
+    script(src=layout.htmlroot + "/javascripts/blog_translate.js?osmbc_v=" + layout.osmbc_version)
 
 block additionalMenuRight  
   +langMenu(2)
@@ -141,6 +125,7 @@ block additionalMenuRight
 
 
 block content
+  +translateBlogDialog
   .row
     - unedited = blog.getUnEdited(left_lang);
     - notranslate = blog.getNoTranslate(left_lang);

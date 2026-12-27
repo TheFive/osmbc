@@ -144,7 +144,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 **Good to know:**
 - On narrow screens OSMBC shows one language at a time. The phone language is stored apart from the desktop pair.
 - Everything on the phone follows this language: texts, Inbox titles, menu counters and which blogs the **Blog** field offers. Only mentions in the Inbox still count for all languages of your desktop list.
-- Desktop only, on purpose: export/download menu, admin page link, **Close Blog**, language flags, the second-language column of the blog views, Translate Blog. Translate and First Draft are buttons at the text field instead of menus.
+- Desktop only, on purpose: export/download menu, admin page link, **Close Blog**, language flags, the second-language column of the blog views. Translate and First Draft are buttons at the text field instead of menus.
 - Way out: the phone browser's "desktop site" setting shows the desktop version.
 
 ### G-0-HELP — Find help
@@ -473,7 +473,19 @@ Blog page → tab **Full** → left the first, right the second language → cli
 - When "Mark Auto Translation OK" is enough and when a human must rewrite: your team decides this; ask in your language channel.
 
 ### G-5-TRANSLATEBLOG — Translate the whole blog
-Menu **Translate Blog** on the blog page → "Translate XX->YY" → wait → reload. Only for users the admins enabled; mostly replaced by Auto Translate. Only "Deepl Translator API" and "Simple Text Copy" work here. It skips Upcoming Events, unpublished articles and texts that already exist. Failures are silent or a "Problem with translation" comment.
+**Goal:** "Fill all empty texts of a language in one go."
+**Who:** full users the admins enabled for it. Works the same on phones and desktop.
+**Steps:** blog page → menu **Translate Blog** (phone: in the side panel) → choose the source language in **Translate from** → press **Translate** in the row of the target language. Later the row says "Last: … translated" with service, user and time.
+
+**Good to know:**
+- You can leave the page: the server goes on. Open the dialog again to see the state and the result.
+- The number "… to translate" says how many texts would be filled. Existing texts are never changed. Upcoming Events, unpublished articles, articles without a source text and `no translation` are skipped.
+- Several languages: press **Translate** in several rows, they run one after the other.
+- The dialog does not depend on the languages in your menu bar. Your team can limit the translations it offers (admin page, 'Languages for "Translate Blog"'). Closed and exported languages are named below the list.
+- Only "Deepl Translator API" and "Simple Text Copy" work here (your profile, G-0-PROFILE).
+- "… failed": open **What failed** for the articles and the reasons; the menu entry and the source language are marked until a run without a failure. Press **Translate** again or translate them by hand. A quota or key problem: tell an admin.
+- Somebody else has already started it: the row says "Started: …" with service, user and time and has no button until it is finished. A translation can not be started twice.
+- Editing at the same time is fine: a text you write yourself stays.
 
 ---
 
@@ -733,7 +745,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-27 — Why is everything in the issue locked although we were not done?** The whole blog was closed: by **Close blog** (one confirmation, no check of the languages) or by Auto Blog Close (old blog, languages idle). Fix: any full user presses **Reopen blog** with a reason (G-9-UNDOAUTO). Domain.
 
-**W-28 — Why is there no Translate Blog menu, or why did it translate nothing?** The admins enable it only for some users; it hides for a closed target. It translates nothing with "DeeplTranslator Online", without a DeepL key, or into an exported language; errors are silent. Fix: an admin; you (use the right service). Config / technical.
+**W-28 — Why is there no Translate Blog menu, or why did it translate nothing?** The admins enable it only for some users. The dialog has no row for a closed or exported language or for a pair your team did not configure, and no **Translate** button if there is nothing to translate (the source text is missing or the target has a text already) or if your profile has no service that works here ("DeeplTranslator Online" does not). Fix: an admin; you (choose "Deepl Translator API" in your profile). Config / domain.
 
 **W-29 — Why can't I copy texts from another language?** **Copy From** exists only where the admins set a source for your language, and only before the review started and while not closed. If it fails half-way, some articles are copied. Fix: an admin (setting); any full user (reopen, delete review). Config / domain.
 
@@ -937,7 +949,7 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **Deepl Translator API**: machine translation inside OSMBC (needs the installation's DeepL key).
 - **DeeplTranslator Online**: only opens deepl.com; you copy the result back.
 - **Translate into many**: one click translates into several empty languages.
-- **Translate Blog**: menu: machine-translates all empty texts of one language (enabled users only).
+- **Translate Blog**: menu entry and dialog: machine-translates all empty texts of a language (enabled users only).
 - **Machine translation / "auto" badge**: text whose last author is DeepL (`deeplPro API Call`), not yet checked.
 - **Mark Auto Translation OK**: confirms an unedited machine translation as checked.
 - **First Draft / ClaudeAI**: Claude writes a first text from the linked page; saved as user `ClaudeAI` (where enabled).

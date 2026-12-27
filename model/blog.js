@@ -1,7 +1,7 @@
 
 // Exported Functions and prototypes are defined at end of file
 
-import { series, eachOfSeries, each, eachLimit, eachSeries } from "async";
+import { series, eachOfSeries, each, eachSeries } from "async";
 import language from "../model/language.js";
 import util from "../util/util.js";
 import { escapeHtml } from "../util/escapeHtml.js";
@@ -35,6 +35,7 @@ import { isSpecialBlog, GUEST } from "./specialBlogs.js";
 import { checkCategoryList, checkRemovedCategories } from "./blogCategories.js";
 import { BLOG_STATUS, statusActionsFor, planStatusAction, checkReason, isStateField } from "./blogStatus.js";
 import { REVIEW_STARTED, REVIEW_RUNNING, checkReviewComment, checkOwnReviewComment, isEmptyReviewComment } from "./blogReview.js";
+import { articlesToTranslate, checkBlogTranslation } from "./blogTranslate.js";
 import { openCorrectionOf, languagesInCorrection, correctionsForLanguage, openCorrection, addReason, closeCorrection } from "./blogCorrection.js";
 const markdown = _markdownIt();
 const debug = _debug("OSMBC:model:blog");
@@ -55,6 +56,55 @@ function sanitizeBlogKey(blog) {
   if (isSpecialBlog(blog)) return blog;
   const str = blog.replace(/[^WN0-9]/gim, "");
   return str.trim();
+}
+
+
+const SAVE_ATTEMPTS = 3;
+
+// Translates one article of a blog and saves the text as the user of the
+// service. The article is read again right before saving, because an editor
+// may have saved it during the call of the service; their texts stay.
+// callback(null, { translated: true }), { problem: text } or {} if there is
+// nothing to do any more.
+function translateArticle(blogName, articleId, job, callback) {
+  const { fromLang, toLang, service } = job;
+  const serviceUser = { OSMUser: translator[service].user };
+  // source text and its translation, so a second attempt costs nothing
+  let done = null;
+
+  function attempt(number) {
+    articleModule.findById(articleId, function (err, article) {
+      if (err) return callback(null, { problem: err.message });
+      if (!article || article.blog !== blogName) return callback(null, {});
+      if (articlesToTranslate([article], fromLang, toLang).length === 0) return callback(null, {});
+      const source = article["markdown" + fromLang];
+      if (!done || done.source !== source) return callService(article, source, number);
+
+      const data = { old: {} };
+      data["markdown" + toLang] = done.text;
+      data.old["markdown" + toLang] = "";
+      article.setAndSave(serviceUser, data, function (err) {
+        if (!err) return callback(null, { translated: true });
+        if (number < SAVE_ATTEMPTS) return attempt(number + 1);
+        return callback(null, { problem: err.message });
+      });
+    });
+  }
+
+  function callService(article, source, number) {
+    translator[service].translate({ fromLang: fromLang, toLang: toLang, text: source }, function (err, text) {
+      if (!err) {
+        done = { source: source, text: text };
+        return attempt(number);
+      }
+      article.addCommentFunction(serviceUser, "Problem with translation", function (commentError) {
+        if (commentError) config.logger.error(commentError);
+        return callback(null, { problem: err.message });
+      });
+    });
+  }
+
+  attempt(1);
 }
 
 
@@ -1024,29 +1074,39 @@ class Blog {
     ], callback);
   }
 
-  translateAllArticles(user, fromLang, toLang, service, callback) {
+  /**
+   * Translate all texts still missing in a language, one article after the
+   * other (articlesToTranslate). A problem with one article does not stop
+   * the others. Started through model/translationRuns.js, which keeps the
+   * result and lets only one run per blog work at a time.
+   * @param {object} user who started it, for the change log of the blog
+   * @param {{fromLang: string, toLang: string, service: string, onProgress: Function=}} job
+   *   service: key of model/translator.js; onProgress(result) is called after
+   *   every article
+   * @param {function(Error|null, {total: number, translated: number, failed: number, problems: object[]}=)} callback
+   *   problems: { articleId, title, message }; error with status 400
+   *   (unknown language, service not available) or 409 (language closed) if
+   *   it did not start
+   */
+  translateAllArticles(user, job, callback) {
     debug("translateAllArticles");
     const self = this;
     assert(typeof user === "object");
-    assert(typeof fromLang === "string");
-    assert(typeof toLang === "string");
-    assert(typeof service === "string");
     assert(typeof callback === "function");
+    const { fromLang, toLang, service, onProgress = () => {} } = job;
 
-    fromLang = fromLang.toUpperCase();
-    toLang = toLang.toUpperCase();
+    const problem = checkBlogTranslation(self, fromLang, toLang, service);
+    if (problem) return callback(problem);
 
-    if (!this.isEditable(toLang)) return callback(new Error(toLang + " can not be edited"));
-
-    const blogName = this.name;
+    const result = { total: 0, translated: 0, failed: 0, problems: [] };
     let articleList = [];
 
     series([
-      function readArticlesWithCollector(cb) {
-        debug("readArticlesWithCollector");
-        articleModule.find({ blog: blogName }, { column: "title" }, function (err, result) {
+      function readArticles(cb) {
+        articleModule.find({ blog: self.name }, { column: "title" }, function (err, articles) {
           if (err) return cb(err);
-          articleList = result;
+          articleList = articlesToTranslate(articles, fromLang, toLang);
+          result.total = articleList.length;
           return cb();
         });
       },
@@ -1056,41 +1116,34 @@ class Blog {
         messageCenter.global.updateBlog(user, self, data, cb);
       },
       function translateArticles(cb) {
-        debug("translateArticles");
-        eachLimit(articleList, 1, function (article, cb2) {
-          debug("translateArticles.forEach");
-          if (article.categoryEN === "Upcoming Events") return cb2();
-          if (article.categoryEN === UNPUBLISHED) return cb2();
-
-          // to lang already defined
-          if (article["markdown" + toLang] && article["markdown" + toLang].length > 0) return cb2();
-
-          if (!article["markdown" + fromLang]) return cb2();
-
-          const source = article["markdown" + fromLang];
-
-          if (source === "no translation") return cb2();
-
-
-          const options = { fromLang: fromLang, toLang: toLang, text: source };
-
-          if (translator[service] && translator[service].active()) {
-            const fakeUser = { OSMUser: translator[service].user };
-            translator[service].translate(options, function (err, text) {
-              if (err) {
-                return article.addCommentFunction(fakeUser, "Problem with translation", cb2);
-              }
-              const data = {};
-              data["markdown" + toLang] = text;
-              data.old = {};
-              data.old["markdown" + toLang] = "";
-              debug("copyArticles.forEach.setAndSave");
-              article.setAndSave(fakeUser, data, cb2);
-            });
-          } else return cb2();
+        eachSeries(articleList, function (article, cb2) {
+          translateArticle(self.name, article.id, job, function (err, outcome) {
+            if (err) return cb2(err);
+            if (outcome.translated) result.translated += 1;
+            if (outcome.problem) {
+              result.failed += 1;
+              result.problems.push({ articleId: article.id, title: article.title, message: outcome.problem });
+            }
+            onProgress(result);
+            return cb2();
+          });
         }, cb);
       }
-    ], callback);
+    ], function (err) {
+      if (err) return callback(err);
+      return callback(null, result);
+    });
+  }
+
+  /**
+   * How many texts translateAllArticles would write now. Needs
+   * calculateStatus first.
+   * @param {string} fromLang source language id
+   * @param {string} toLang target language id
+   * @returns {number} number of articles
+   */
+  countToTranslate(fromLang, toLang) {
+    return articlesToTranslate(this.#articles, fromLang, toLang).length;
   }
 
   // Generate Articles and Category for rendering a preview by a JADE Template

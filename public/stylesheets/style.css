@@ -892,3 +892,11 @@ a.osmbc-wiki-missing {
 .osmbc-guest-text {
   overflow-wrap: anywhere;
 }
+
+/* Dialog "Translate Blog": rows keep their height when the button goes */
+.osmbc-translate-row {
+  margin: 0;
+}
+.osmbc-translate-row > .d-flex {
+  min-height: 2.75rem;
+}

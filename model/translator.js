@@ -28,12 +28,12 @@ async function deeplTranslate(url, params) {
       });
     return response.data;
   } catch (err) {
-    let message = err.messsage;
+    let message = err.message;
     if (err.response && err.response.data && err.response.data.message) {
       message = message + "\n" + err.response.data.message;
     }
     if (typeof message === "undefined") throw err;
-    message.replaceAll(deeplConfig.authKey, "APIKEY");
+    message = message.replaceAll(deeplConfig.authKey, "APIKEY");
     throw (new Error(message));
   }
 }

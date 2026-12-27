@@ -47,6 +47,78 @@ class BlogPage extends StandardPage {
     await this._assertUrlStartsWith(osmbcLink("/blog"));
   }
 
+  // Dialog "Translate Blog" (views/blog/blog_translate.pug). On phones the
+  // entry is in the menu panel.
+  async openTranslateDialog() {
+    await this.assertPage();
+    if (await this.isMobileMode()) await this._openMenuPanel();
+    await this._driver.findElement(By.id("translateMenu")).click();
+    // Bootstrap moves the focus into the dialog when the fade-in is over
+    await this._driver.wait(() => this._driver.executeScript(
+      "return document.getElementById('translateDialog').contains(document.activeElement) && !document.querySelector('.offcanvas.show');"
+    ), 5000, "translate dialog did not open");
+    await this.waitForBackgroundRequests();
+  }
+
+  // Text of one part of every row, read in one step: the page rebuilds a row
+  // when its state changes.
+  async #translateRowTexts(part) {
+    return this._driver.executeScript(`
+      return Object.fromEntries([...document.querySelectorAll("[data-translate-pair]")].map((row) =>
+        [row.dataset.translatePair, row.querySelector("[" + arguments[0] + "]").innerText]));`, part);
+  }
+
+  // { "EN-DE": "2 to translate", ... } for the chosen source language
+  async getTranslateStates() {
+    return this.#translateRowTexts("data-translate-status");
+  }
+
+  // the note about closed languages, as the user sees it (hidden: "")
+  async getTranslateLockedNote() {
+    return (await this._driver.findElement(By.id("translateLocked"))).getText();
+  }
+
+  // source languages of the dialog, e.g. ["EN", "DE · failed"]
+  async getTranslateSources() {
+    const options = await this._driver.findElements(By.css("#translateFrom option"));
+    return Promise.all(options.map((option) => option.getText()));
+  }
+
+  async chooseTranslateSource(lang) {
+    await this._driver.findElement(By.css(`#translateFrom option[value="${lang}"]`)).click();
+  }
+
+  async clickTranslate(from, to) {
+    await this.tap(await this._driver.findElement(By.css(`[data-translate-pair="${from}-${to}"] [data-translate-start]`)));
+  }
+
+  // result line of the last run, e.g. "Last: 2 translated · copy · TheFive · …"
+  async getLastTranslation(from, to) {
+    return (await this.#translateRowTexts("data-translate-last"))[from + "-" + to];
+  }
+
+  async waitForLastTranslation(from, to, text) {
+    await this._driver.wait(async () => (await this.getLastTranslation(from, to))?.includes(text), 8000,
+      `last run ${from}-${to} does not show "${text}"`);
+  }
+
+  // article title and reason of every failed text
+  async getTranslationProblems(from, to) {
+    const box = await this._driver.findElement(By.css(`[data-translate-pair="${from}-${to}"] [data-translate-problems]`));
+    await this.tap(await box.findElement(By.css("summary")));
+    return Promise.all((await box.findElements(By.css("li"))).map((item) => item.getText()));
+  }
+
+  // warning at the menu entry
+  async hasTranslationProblemMark() {
+    return (await this._driver.findElements(By.id("translateProblem"))).length > 0;
+  }
+
+  // closing reloads the page after a translation
+  async closeTranslateDialogAndWaitForReload() {
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.css("#translateDialog .modal-footer button")));
+  }
+
   async clickEditBlogDetail() {
     await this.assertPage();
     const clickEditBlogDetail = await this._driver.findElement(By.id("editBlogDetail"));

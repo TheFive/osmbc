@@ -1183,7 +1183,7 @@ describe("model/blog", function() {
         ]
       }, bddone);
     });
-    it("should translate article and write changelog", function(bddone) {
+    it("[BLOG-11] should translate article and write changelog", function(bddone) {
       nock("https://api.deepl.com")
         .post("/v2/translate",
           {
@@ -1196,8 +1196,9 @@ describe("model/blog", function() {
       blogModule.findOne({ name: "WN1" }, function(err, blog) {
         should.not.exist(err);
         should.exist(blog);
-        blog.translateAllArticles({ OSMUser: "Test" }, "DE", "EN", "deeplPro", function(err) {
+        blog.translateAllArticles({ OSMUser: "Test" }, { fromLang: "DE", toLang: "EN", service: "deeplPro" }, function(err, counts) {
           should.not.exist(err);
+          should(counts).eql({ total: 1, translated: 1, failed: 0, problems: [] });
 
           articleModule.find({}, function(err, result) {
             should.not.exist(err);

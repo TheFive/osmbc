@@ -342,7 +342,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | BLOG-08 | Correct texts in the Review tab / confirm a machine translation | full | per issue, many | – (not converted) |
 | BLOG-09 | Close my language (or confirm it was exported) | full | per issue × language | – (not converted) |
 | BLOG-10 | Export / download the issue | full | per issue × language | – (not converted) |
-| BLOG-11 | Translate the whole blog in one go | full (config) | per issue | – (not converted) |
+| BLOG-11 | Translate the whole blog in one go, see later what became of it | full (config) | per issue | 7 |
 | BLOG-12 | Reopen a language, delete its reviews, copy texts from another language | full | rare | – (not converted) |
 | BLOG-13 | Edit the blog details (name, dates, status, categories, team) | full | rare | – (not converted) |
 | BLOG-14 | Look at the blog statistics | full | rare | – (not converted) |
@@ -1425,20 +1425,67 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   per language (`/blog/<name>/preview?lang=XX`, **Edit** goes back).
 
 ### BLOG-11 — Translate the whole blog in one go
-- **Goal:** "Fill every empty text in my language with a machine
+- **Goal:** "Fill every empty text in a language with a machine
   translation."
 - **Role:** full, only if the config `blogTranslationVisibleFor` is
   `full` or lists the user.
-- **Frequency:** per issue (mostly replaced by Auto Translate, AUTO-02).
-- **Preconditions/limits:** menu entries for the first two languages of
-  the pair and the user's services; hidden for a closed target; refused
-  if the target is closed/exported or the blog is closed. Skips **Upcoming
-  Events**, `--unpublished--`, articles with a text in the target, and
-  sources with `no translation`. Only active server services work (DeepL
-  API, copy); "DeeplTranslator Online" does nothing here. A failing
-  article gets the comment "Problem with translation". No progress bar —
-  the page reloads at the end.
-- **Steps:** menu **Translate Blog** → "Translate XX->YY" → wait → reload.
+- **Frequency:** per issue (the main languages also by Auto Translate,
+  AUTO-02).
+- **Preconditions/limits:** the same dialog on phones and desktop. It
+  offers every translation between active languages, independent of the
+  languages of the menu bar; the admin configuration `blogtranslation` can
+  limit that and says which source language comes first.
+  Only services that work for a whole blog: DeepL API and copy. Never
+  replaces a text; skips **Upcoming Events**, `--unpublished--`, articles
+  without a text in the source and sources with `no translation`.
+- **Steps:** menu **Translate Blog** → **Translate from** (a language with a
+  running or failed translation is marked and chosen first) → the row of the
+  target language shows "12 to translate" →
+  **Translate** → "Translating … 3 of 12" → "Last: 12 translated · service ·
+  user · time". The server does the work, the page can be left. Further rows
+  can be started meanwhile, they show "Waiting"; one blog is translated into
+  one language after the other. **Close** reloads the page if texts were
+  written.
+- **Variants:**
+  - `BLOG-11.1` — look up later what became of a translation: the state of a
+    running one and the result of the last run of every pair (service, user,
+    time, failures) stay visible for everybody who may use the dialog, also
+    after closing the page and for runs of Auto Translate.
+  - `BLOG-11.2` — the team limits the offered translations and their order
+    with the admin configuration `blogtranslation` (ADM-02); without it every
+    translation between active languages is offered.
+- **Refusals and exceptions:**
+  - `BLOG-11.E1` — **When:** the config does not name me. **Result:** no
+    menu entry; a hand-made request for the state: 403.
+  - `BLOG-11.E2` — **When:** the target language is closed or exported, or
+    the blog is closed. **Result:** no row, but the note "Not offered,
+    closed or exported: XX"; closed after the page was loaded: "Not started:
+    XX can not be edited" (409); closed while the run waited: "Last:
+    Stopped: XX can not be edited".
+  - `BLOG-11.E3` — **When:** some articles can not be translated.
+    **Result:** the others are; "Last: 9 translated, 3 failed", **What
+    failed** lists articles and reasons, the menu entry shows a warning sign
+    until the next run without a failure. If the service failed, the article
+    also gets the comment "Problem with translation".
+  - `BLOG-11.E4` — **When:** a hand-made request with an unknown language,
+    twice the same one, or a service that does not work here. **Result:**
+    400. Without a usable service in my profile the dialog has no buttons
+    and links to the profile.
+  - `BLOG-11.E5` — **When:** the server is restarted during a run.
+    **Result:** after two minutes "Last: Interrupted by a restart of the
+    server"; it can be started again. If only my page has no connection:
+    "No connection to the server. …", the run goes on.
+  - `BLOG-11.E6` — **When:** someone else works on the blog during the run.
+    **Result:** only a change of the target text counts: a text an editor
+    wrote meanwhile stays, other changes (title, comments) disturb nothing.
+  - `BLOG-11.E7` — **When:** somebody else (or Auto Translate) has already
+    started the pair. **Result:** the open dialog shows it within a few
+    seconds: "Translating … 3 of 12" or "Waiting", below "Started: service ·
+    user · time", no button. A click that comes before that starts nothing
+    (409), the row then shows the run.
+- **Decided in:** `model/translationRules.js`, `model/blogTranslate.js`,
+  `model/translationRuns.js`, `Blog.translateAllArticles`, client
+  `blog_translate.js`, view `blog/blog_translate.pug`.
 
 ### BLOG-12 — Reopen a language, delete its reviews, copy texts from another language
 - **Goal:** "We closed too early" / "start the review again" / "fill BR
@@ -2125,7 +2172,7 @@ The October inventory of hidden controls is mostly obsolete; see
 R-MOBILE. Remaining hints for the UX review (not verdicts):
 
 - Desktop-only by design: export, admin, Close Blog, flags, second
-  language in the blog views, Translate Blog.
+  language in the blog views.
 - Wide tables remain: blog detail language table, statistics, history,
   user list, doublettes.
 - `userConfigOption` checkboxes share one id (`exampleCheck1`) and react

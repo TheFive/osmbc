@@ -22,6 +22,7 @@ import configModule from "../model/config.js";
 import { startTransitionScheduler, stopTransitionScheduler } from "../model/blogTransitionScheduler.js";
 import userModule from "../model/user.js";
 import linkModule from "../model/link.js";
+import translationRuns from "../model/translationRuns.js";
 import osmcalLoader from "../model/osmcalLoader.js";
 import messageCenter from "../notification/messageCenter.js";
 import { initialiseMailReceiver } from "../notification/mailReceiver.js";
@@ -91,7 +92,8 @@ function initialiseServer() {
   auto({
     configModule: configModule.initialise,
     linkModule: linkModule.ensureTable,
-    blogModule: ["configModule", startBlogTimer],
+    translationRuns: translationRuns.ensureTable,
+    blogModule: ["configModule", "translationRuns", startBlogTimer],
     messageCenter: messageCenter.initialise,
     startMailReceiver: startMailReceiver,
     startSlackReceiver: ["configModule", startSlackReceiver]

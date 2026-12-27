@@ -26,7 +26,7 @@
       "count": 3
     },
     "jsdoc/require-jsdoc": {
-      "count": 41
+      "count": 40
     },
     "max-lines-per-function": {
       "count": 2
@@ -97,7 +97,7 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     }
   },
   "model/translator.js": {
