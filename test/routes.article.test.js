@@ -161,6 +161,24 @@ describe("router/article", function() {
       body.data.should.containEql('id="guestBlog">BLOG<');
       body.data.should.not.containEql('id="categoryEN"');
     });
+    it("[ART-23] should link the articles before and after it", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(url);
+
+      should(body.status).eql(HttpStatus.OK);
+      body.data.should.match(/id="previousArticle" href="[^"]*\/article\/1"/);
+      body.data.should.match(/id="nextArticle" href="[^"]*\/article\/3"/);
+      body.data.should.containEql("BLOG: 2 of 3");
+    });
+    it("[ART-23.E2] should not offer a guest the other articles", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });
+      const body = await client.get(baseLink + "/article/1");
+
+      should(body.status).eql(HttpStatus.OK);
+      body.data.should.not.containEql('id="articleNavigation"');
+    });
     it("should deny for guest user for non self collected", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });

@@ -16,6 +16,30 @@ class ArticlePage extends StandardPage {
     await this._assertUrlStartsWith(util.osmbcLink("/article"));
   }
 
+  // Previous / Next through the articles of the issue; null if not shown
+  async getArticlePosition() {
+    const found = await this._driver.findElements(By.id("articlePosition"));
+    return (found.length === 0) ? null : found[0].getText();
+  }
+
+  async clickNextArticle() {
+    await this.assertPage();
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("nextArticle")));
+  }
+
+  async clickPreviousArticle() {
+    await this.assertPage();
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("previousArticle")));
+  }
+
+  async isNextArticleActive() {
+    return (await this._driver.findElement(By.id("nextArticle")).getTagName()) === "a";
+  }
+
+  async getTitleInput() {
+    return this._driver.findElement(By.id("title")).getAttribute("value");
+  }
+
   async selectCategory(category) {
     await this.assertPage();
     await (await this._driver.findElement(By.id("categoryEN"))).click();

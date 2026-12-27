@@ -155,6 +155,22 @@ mixin saveBar
     //- room for the bar below the last content
     div.osmbc-save-bar-spacer.d-none(style="height: 4rem;")
 
+//- Step through the articles of the issue in the order of the blog overview
+//- (model/articleNavigation.js). At the ends the button stays, inactive, so
+//- the other one does not move under the finger.
+mixin articleNavigationButton(id, neighbour, label)
+  if neighbour
+    a.btn.btn-outline-secondary(id=id href=`${layout.htmlroot}/article/${neighbour.id}` title=neighbour.title)=label
+  else
+    span.btn.btn-outline-secondary.disabled(id=id aria-disabled="true")=label
+
+mixin articleNavigationBar
+  if articleNavigation
+    nav.d-flex.flex-wrap.align-items-center.gap-2.mb-2#articleNavigation(aria-label="Articles of this issue")
+      +articleNavigationButton("previousArticle", articleNavigation.previous, "‹ Previous")
+      span#articlePosition=`${article.blog}: ${articleNavigation.position} of ${articleNavigation.count}`
+      +articleNavigationButton("nextArticle", articleNavigation.next, "Next ›")
+
 mixin doublettesButton
   if articleReferences.count >= 1
     a(href="#doublettes")

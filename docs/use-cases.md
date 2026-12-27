@@ -332,6 +332,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | ART-20 | Save although someone else changed the article | full, guest | rare | 3 |
 | ART-21 | Find out why I can't change a text, the category or the blog | full, guest | per issue, some | 5 |
 | ART-22 | Accept or deny a guest submission | full | weekly, many | 9 |
+| ART-23 | Go through the articles of an issue one after the other | full | per issue × language, many | 3 |
 | BLOG-01 | Open the current issue and see how far my language is | full | daily during an issue | – (not converted) |
 | BLOG-02 | Quickly fix an article in the blog overview | full | per issue, many | – (not converted) |
 | BLOG-03 | Read and edit the full text, two languages side by side | full | per issue | – (not converted) |
@@ -1206,6 +1207,33 @@ case.
   `test/uc.article/uc.guestSubmissions.test.js`.
 - **Mobile:** the selects and buttons wrap (`flex-wrap`); hint: long
   collections and texts make each card tall.
+
+### ART-23 — Go through the articles of an issue one after the other (new)
+- **Goal:** "I translate the issue article by article and don't want to go
+  back to the list after each one."
+- **Role:** full.
+- **Frequency:** per issue × language, many.
+- **Preconditions/limits:** the article is in an issue. The order is the
+  one of the blog overview: categories of the blog, in a category by
+  predecessor and title, articles in an unknown category last. All
+  articles count, also unpublished ones and those with `no translation`;
+  the filters of the blog views don't apply.
+- **Steps:** open an article (ART-01) → at the top of the page **Next ›**
+  or **‹ Previous**; between them the position ("WN857: 3 of 12").
+- **Refused / exceptions:**
+  - `ART-23.E1` — **When:** the first / last article of the issue.
+    **Result:** **‹ Previous** / **Next ›** is shown but inactive.
+    **Decided in:** view mixin `articleNavigationButton`.
+  - `ART-23.E2` — **When:** the article is in a special blog (`Future`,
+    `TBC`, `Trash`, `Guest`), or a guest opens it. **Result:** no
+    buttons. **Decided in:** model `findArticleNavigation`, route
+    `renderArticleId`.
+  - `ART-23.E3` — **When:** something is unsaved. **Result:** the browser
+    asks before leaving, as for every link on the page (not reliable on
+    phones). **Decided in:** client `unloadWindowWarning`.
+- **Screens and controls:** `article_mixin.pug` `+articleNavigationBar`:
+  `#previousArticle`, `#articlePosition`, `#nextArticle`.
+- **Mobile:** the same buttons at the top of the page.
 
 ---
 

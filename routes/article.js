@@ -30,6 +30,7 @@ import firstDraft from "../model/firstDraft.js";
 import auth from "../routes/auth.js";
 
 import linkModule from "../model/link.js";
+import { findArticleNavigation } from "../model/articleNavigation.js";
 import { ANCHOR_RE, checkAnchor } from "../util/anchorCheck.js";
 import featureImage from "../util/featureImage.js";
 import { UNPUBLISHED, NO_CATEGORY_YET, UNPUBLISH_REASONS } from "../model/specialCategories.js";
@@ -184,6 +185,11 @@ function renderArticleId(req, res, next) {
         callback(err, blog);
       });
     },
+    // guests may not open the other articles
+    articleNavigation: ["blog", function (results, callback) {
+      if (req.user.access !== "full") return callback(null, null);
+      findArticleNavigation(article, results.blog, callback);
+    }],
     originArticle:
     function findOriginArticle(callback) {
       if (article.originArticleId) {
@@ -256,6 +262,7 @@ function renderArticleId(req, res, next) {
       placeholder: placeholder,
       votes: votes,
       articleCategories: result.articleForSort,
+      articleNavigation: result.articleNavigation,
       blog: result.blog,
       changes: result.changes,
       originArticle: result.originArticle,
