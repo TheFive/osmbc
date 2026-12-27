@@ -52,6 +52,10 @@ blog and language, and never overwrites a text. Articles with
 `--unpublished--` are skipped. A badge on the blog page counts
 the machine translated articles nobody has edited yet.
 
+Whoever may use **Translate Blog** on the blog page sees there whether it
+is still running, when it ended and which articles failed and why. A failed
+text can be translated again from the same dialog.
+
 ## 3. Auto Review Start — the review starts when everything is written
 
 Example: Saturday 12:00, then every hour until Auto Close. OSMBC checks for
