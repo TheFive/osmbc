@@ -47,6 +47,56 @@ class BlogPage extends StandardPage {
     await this._assertUrlStartsWith(osmbcLink("/blog"));
   }
 
+  // Dialog "Translate Blog" (views/blog/blog_translate.pug). On phones the
+  // entry is in the menu panel.
+  async openTranslateDialog() {
+    await this.assertPage();
+    if (await this.isMobileMode()) await this._openMenuPanel();
+    await this._driver.findElement(By.id("translateMenu")).click();
+    // Bootstrap moves the focus into the dialog when the fade-in is over
+    await this._driver.wait(() => this._driver.executeScript(
+      "return document.getElementById('translateDialog').contains(document.activeElement) && !document.querySelector('.offcanvas.show');"
+    ), 5000, "translate dialog did not open");
+  }
+
+  // { "EN-DE": "2 to translate", ... } in the order of the dialog
+  async getTranslateStates() {
+    const states = {};
+    for (const row of await this._driver.findElements(By.css("[data-translate-pair]"))) {
+      states[await row.getAttribute("data-translate-pair")] = await row.findElement(By.css("[data-translate-status]")).getText();
+    }
+    return states;
+  }
+
+  // the note about closed languages, as the user sees it (hidden: "")
+  async getTranslateLockedNote() {
+    return (await this._driver.findElement(By.id("translateLocked"))).getText();
+  }
+
+  async clickTranslate(from, to) {
+    await this.tap(await this._driver.findElement(By.css(`[data-translate-pair="${from}-${to}"] [data-translate-start]`)));
+  }
+
+  async waitForTranslateState(from, to, text) {
+    await this._driver.wait(async () => (await this.getTranslateStates())[from + "-" + to] === text, 5000,
+      `${from}-${to} did not become "${text}"`);
+  }
+
+  // the page's requests end without an answer after this time, as with a
+  // lost connection
+  async giveUpOnAnswersAfter(ms) {
+    await this._driver.executeScript("jQuery.ajaxSetup({ timeout: arguments[0] });", ms);
+  }
+
+  async isTranslateConnectionLostShown() {
+    return (await this._driver.findElement(By.id("translateLost"))).isDisplayed();
+  }
+
+  // closing reloads the page after a translation
+  async closeTranslateDialogAndWaitForReload() {
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.css("#translateDialog .modal-footer button")));
+  }
+
   async clickEditBlogDetail() {
     await this.assertPage();
     const clickEditBlogDetail = await this._driver.findElement(By.id("editBlogDetail"));

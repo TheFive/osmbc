@@ -1,0 +1,54 @@
+//- Menu entry and dialog "Translate Blog" (BLOG-11), the same on phones and
+//- desktop. Offer: model/blogTranslate.js, behaviour: blog_translate.js.
+
+mixin translateBlogMenuEntry
+  if translation
+    li.nav-item
+      button.nav-link.btn.btn-link#translateMenu(type="button" data-translate-open) Translate Blog
+
+
+//- One row per pair, all of the same height: buttons must not move under the
+//- finger while other rows change their state.
+mixin translatePairRow(pair, usable)
+  li.list-group-item.osmbc-translate-row(data-translate-pair=pair.from + "-" + pair.to data-from=pair.from data-to=pair.to)
+    b.text-nowrap #{pair.from} → #{pair.to}
+    span.flex-grow-1(data-translate-status role="status")=pair.count ? pair.count + " to translate" : "nothing to translate"
+    if pair.count && usable
+      button.btn.btn-primary(type="button" data-translate-start aria-label="Translate " + pair.from + " to " + pair.to) Translate
+
+
+mixin translateBlogDialog
+  if translation
+    #translateDialog.modal(tabindex="-1" aria-labelledby="translateDialogTitle" aria-hidden="true" data-blog=blog.name)
+      .modal-dialog.modal-dialog-scrollable.modal-fullscreen-lg-down
+        .modal-content
+          .modal-header
+            h5.modal-title#translateDialogTitle Translate #{blog.name}
+            button.btn-close(type="button" data-bs-dismiss="modal" aria-label="Close")
+          .modal-body
+            p Fills empty texts only. Existing texts are not changed.
+            if translation.services.length === 0
+              p.alert.alert-warning#translateNoService
+                | No translation service for whole issues is set.
+                | 
+                a.alert-link(href=layout.htmlroot + "/usert/self") Choose one in your profile
+            else if translation.services.length === 1
+              input#translateService(type="hidden" value=translation.services[0])
+              p.text-body-secondary Service: #{translation.services[0]}
+            else
+              label.form-label(for="translateService") Service
+              select.form-select.mb-3#translateService
+                each service in translation.services
+                  option(value=service)=service
+            .alert.alert-warning.d-none#translateLost(role="alert")
+              p Connection lost. The translation may still be running, wait a moment before you reload.
+              button.btn.btn-outline-secondary(type="button" data-translate-reload) Reload
+            each group in translation.groups
+              h6.mt-3=group.title
+              ul.list-group
+                each pair in group.pairs
+                  +translatePairRow(pair, translation.services.length > 0)
+            if translation.locked.length > 0
+              p.text-body-secondary.mt-3#translateLocked Not offered, closed or exported: #{translation.locked.join(", ")}
+          .modal-footer
+            button.btn.btn-outline-secondary(type="button" data-bs-dismiss="modal") Close

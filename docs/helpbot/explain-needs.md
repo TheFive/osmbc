@@ -368,7 +368,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 #### USR-06 — Choose the language I work in on my phone
 - [P1 TERM] Mobile mode (< 992 px) and the **mobile language** pill; stored apart from the desktop pair.
 - [P1 HIDDEN] Inbox and menu badges still use the **desktop** pair, not the phone language.
-- [P2 HIDDEN] Desktop-only on purpose: export, admin, Close Blog, flags, second column, Translate Blog (→ USR-D14); way out: the browser's "desktop site".
+- [P2 HIDDEN] Desktop-only on purpose: export, admin, Close Blog, flags, second column (→ USR-D14); way out: the browser's "desktop site".
 - [P1 WIKI] No wiki page about phones at all.
 
 #### USR-05 — Find help

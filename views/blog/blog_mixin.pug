@@ -361,26 +361,6 @@ block append scripts_to_execute
 
     }
 
-    function translate(langFrom, langTo, service) {
-      $(".translate" + langFrom + langTo).addClass("d-none");
-      $(".translateWait" + langFrom + langTo).removeClass("d-none");
-      var from =  langFrom.toLowerCase();
-      var to = langTo.toLowerCase();
-
-      let url =window.htmlroot + "/blog/" + blogNameInUrl + "/translate/" + service + "/" + from + "/" + to;
-
-
-
-      jQuery.post(window.htmlroot + "/blog/" + blogNameInUrl + "/translate/" + service + "/" + from + "/" + to, function (data) {
-        location.reload();
-      }).fail(function (err) {
-        console.error("Translation failed");
-        console.error(err);
-        $(".translateWait" + langFrom + langTo).addClass("d-none");
-        $(".translateError" + langFrom + langTo).removeClass("d-none");
-      });
-    } 
-        
     // review comments (blogheader.pug): edit an own comment, Review only with
     // a text, stop the personal review
     $(document).on("click", "[data-edit-review]", function () {

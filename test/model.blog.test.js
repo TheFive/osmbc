@@ -11,6 +11,7 @@ import config from "../config.js";
 import logModule from "../model/logModule.js";
 import blogModule from "../model/blog.js";
 import userModule from "../model/user.js";
+import { blogTranslationOffer } from "../model/blogTranslate.js";
 import articleModule from "../model/article.js";
 import pgMap from "../model/pgMap.js";
 import blogRenderer from "../render/BlogRenderer.js";
@@ -1183,7 +1184,7 @@ describe("model/blog", function() {
         ]
       }, bddone);
     });
-    it("should translate article and write changelog", function(bddone) {
+    it("[BLOG-11] should translate article and write changelog", function(bddone) {
       nock("https://api.deepl.com")
         .post("/v2/translate",
           {
@@ -1196,8 +1197,9 @@ describe("model/blog", function() {
       blogModule.findOne({ name: "WN1" }, function(err, blog) {
         should.not.exist(err);
         should.exist(blog);
-        blog.translateAllArticles({ OSMUser: "Test" }, "DE", "EN", "deeplPro", function(err) {
+        blog.translateAllArticles({ OSMUser: "Test" }, "DE", "EN", "deeplPro", function(err, counts) {
           should.not.exist(err);
+          should(counts).eql({ translated: 1, failed: 0 });
 
           articleModule.find({}, function(err, result) {
             should.not.exist(err);
@@ -1240,6 +1242,82 @@ describe("model/blog", function() {
           });
         });
       });
+    });
+  });
+
+  describe("translate the whole blog", function () {
+    const user = { OSMUser: "Test" };
+    // promise around the callback API
+    function translate(blog, from, to, service) {
+      return new Promise((resolve, reject) => {
+        blog.translateAllArticles(user, from, to, service, (err, counts) => err ? reject(err) : resolve(counts));
+      });
+    }
+    async function loadBlog(blogData, articles) {
+      await testutil.importData({ clear: true, blog: [{ name: "WN1", status: "edit", ...blogData }], article: articles });
+      const blog = await blogModule.findOne({ name: "WN1" });
+      await new Promise((resolve, reject) => blog.calculateStatus((err) => err ? reject(err) : resolve()));
+      return blog;
+    }
+    const articles = [
+      { blog: "WN1", title: "a", id: 1, markdownEN: "Text" },
+      { blog: "WN1", title: "b", id: 2, markdownEN: "Text", markdownES: "Texto" },
+      { blog: "WN1", title: "c", id: 3, markdownEN: "no translation" },
+      { blog: "WN1", title: "d", id: 4 },
+      { blog: "WN1", title: "e", id: 5, categoryEN: "Upcoming Events", markdownEN: "Calendar" },
+      { blog: "WN1", title: "f", id: 6, categoryEN: "--unpublished--", markdownEN: "Text" },
+      { blog: "WN1", title: "g", id: 7, markdownEN: "Text" }
+    ];
+    afterEach(function() { nock.cleanAll(); });
+
+    it("[BLOG-11] should announce exactly the number of texts it then translates", async function() {
+      const blog = await loadBlog({}, articles);
+      should(blog.countToTranslate("EN", "ES")).eql(2);
+      should(await translate(blog, "EN", "ES", "copy")).eql({ translated: 2, failed: 0 });
+      should(await translate(blog, "EN", "ES", "copy")).eql({ translated: 0, failed: 0 });
+    });
+    it("[BLOG-11.E3] should go on after a failed article and count it", async function() {
+      const blog = await loadBlog({}, articles);
+      nock("https://api.deepl.com").post("/v2/translate").reply(456, { message: "Quota exceeded" });
+      nock("https://api.deepl.com").post("/v2/translate").reply(200, { translations: [{ text: "<p>Texto</p>" }] });
+      should(await translate(blog, "EN", "ES", "deeplPro")).eql({ translated: 1, failed: 1 });
+      const failed = await articleModule.findById(1);
+      should(failed.markdownES).be.undefined();
+      should(failed.commentList[0].text).eql("Problem with translation");
+    });
+    it("[BLOG-11.E2] should refuse a closed target language", async function() {
+      const blog = await loadBlog({ closeES: true }, articles);
+      await translate(blog, "EN", "ES", "copy").should.be.rejectedWith({ status: 409, message: "ES can not be edited" });
+    });
+    it("[BLOG-11.E4] should refuse unknown languages and services without a log entry", async function() {
+      const blog = await loadBlog({}, articles);
+      await translate(blog, "EN", "XX", "copy").should.be.rejectedWith({ status: 400 });
+      await translate(blog, "constructor", "ES", "copy").should.be.rejectedWith({ status: 400 });
+      await translate(blog, "EN", "EN", "copy").should.be.rejectedWith({ status: 400 });
+      await translate(blog, "EN", "ES", "deepl").should.be.rejectedWith({ status: 400 });
+      await translate(blog, "EN", "ES", "deeplUsage").should.be.rejectedWith({ status: 400 });
+      const entries = await logModule.find({ table: "blog" });
+      should(entries.filter((entry) => entry.property.startsWith("translation"))).eql([]);
+    });
+
+    const pairsOf = (offer) => offer.groups.map((g) => g.title + ": " + g.pairs.map((p) => p.from + ">" + p.to + " " + p.count).join(", "));
+    it("[BLOG-11] should offer the phone language into EN and EN into all active languages", async function() {
+      const offer = blogTranslationOffer(await loadBlog({}, articles), ["DE"], ["DE", "EN", "ES"]);
+      should(pairsOf(offer)).eql(["Into EN: DE>EN 0", "From EN: EN>DE 3, EN>ES 2"]);
+      should(offer.locked).eql([]);
+    });
+    it("[BLOG-11] should offer only translations from EN if the phone language is EN", async function() {
+      const offer = blogTranslationOffer(await loadBlog({}, articles), ["EN"], ["EN", "ES"]);
+      should(pairsOf(offer)).eql(["From EN: EN>ES 2"]);
+    });
+    it("[BLOG-11] should offer a pair without EN in both directions", async function() {
+      const offer = blogTranslationOffer(await loadBlog({}, articles), ["ES", "DE"], []);
+      should(pairsOf(offer).at(-1)).eql("Between your languages: ES>DE 1, DE>ES 0");
+    });
+    it("[BLOG-11.E2] should list closed languages instead of offering them", async function() {
+      const offer = blogTranslationOffer(await loadBlog({ closeES: true, closeEN: true }, articles), ["DE"], ["EN", "ES"]);
+      should(pairsOf(offer)).eql(["From EN: EN>DE 3"]);
+      should(offer.locked).eql(["EN", "ES"]);
     });
   });
 

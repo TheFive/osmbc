@@ -24,6 +24,7 @@ import logModule from "../model/logModule.js";
 import userModule from "../model/user.js";
 import linkModule from "../model/link.js";
 import translator from "../model/translator.js";
+import { blogTranslationOffer, isBlogTranslationService } from "../model/blogTranslate.js";
 
 import auth from "../routes/auth.js";
 const router   = express.Router();
@@ -352,6 +353,16 @@ function collectCloseInfo(blog, user, callback) {
   });
 }
 
+// what the dialog "Translate Blog" offers, null for users who may not use it
+function translationForDialog(blog, user, layout) {
+  const visibleFor = layout.blogTranslationVisibleFor;
+  if (visibleFor !== "full" && !(Array.isArray(visibleFor) && visibleFor.includes(user.OSMUser))) return null;
+  return {
+    ...blogTranslationOffer(blog, layout.workingLanguages, layout.activeLanguages),
+    services: user.getTranslations().filter(isBlogTranslationService)
+  };
+}
+
 function renderBlogTab(req, res, next) {
   debug("renderBlogTab");
 
@@ -406,6 +417,8 @@ function renderBlogTab(req, res, next) {
         return callback(error);
       } else return callback();
     },
+    // the articles counted by translationForDialog
+    status: function (callback) { blog.calculateStatus((err) => callback(err)); },
     closeInfo: function (callback) {
       collectCloseInfo(blog, req.user, callback);
     },
@@ -456,7 +469,8 @@ function renderBlogTab(req, res, next) {
       categories: blog.getCategories(),
       apiAuthors: apiAuthors,
       closeInfo: result.closeInfo,
-      knownLinks: result.knownLinks
+      knownLinks: result.knownLinks,
+      translation: translationForDialog(blog, req.user, res.rendervar.layout)
     });
   }
   );
@@ -478,20 +492,18 @@ function copyAllArticles(req, res, next) {
   });
 }
 
+// Dialog "Translate Blog": answers with the numbers of translated and failed
+// texts, or with a text the dialog shows (400, 409).
 function translateAllArticles(req, res, next) {
   debug("translateAllArticles");
+  const { fromLang, toLang, service } = req.params;
 
-  const blog = req.blog;
-
-  const user = req.user;
-
-  const fromLang = req.params.fromLang;
-  const toLang = req.params.toLang;
-  const service = req.params.service;
-
-  blog.translateAllArticles(user, fromLang, toLang, service, function (err) {
+  req.blog.translateAllArticles(req.user, fromLang, toLang, service, function (err, result) {
+    if (err && (err.status === CONFLICT || err.status === BAD_REQUEST)) {
+      return res.status(err.status).type("text/plain").send(err.message);
+    }
     if (err) return next(err);
-    redirectBack(req, res);
+    res.json(result);
   });
 }
 

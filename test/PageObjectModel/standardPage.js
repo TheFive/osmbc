@@ -55,9 +55,8 @@ export default class StandardPage extends Page {
     await this._clickAndWaitForNavigation(collectButton);
   }
 
-  // small screens: the app name at the top of the menu panel leads home
-  async clickHomeInMenu() {
-    await this.assertPage();
+  // small screens: the menu is a side panel
+  async _openMenuPanel() {
     await this.tap(await this._driver.findElement(By.css("button.navbar-toggler")));
     // Bootstrap marks the panel .show at the start of its slide-in and drops
     // .showing when it has arrived
@@ -66,6 +65,12 @@ export default class StandardPage extends Page {
       const cls = await panel.getAttribute("class");
       return cls.includes("show") && !cls.includes("showing");
     }, 3000, "menu panel did not open");
+  }
+
+  // small screens: the app name at the top of the menu panel leads home
+  async clickHomeInMenu() {
+    await this.assertPage();
+    await this._openMenuPanel();
     await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("menuHome")));
   }
 

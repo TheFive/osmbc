@@ -66,9 +66,7 @@
                   <div class="dropdown-divider"></div><a class="dropdown-header">About The Team</a><a class="dropdown-item" href="https://docs.google.com/spreadsheets/d/1LAoVqxf3GkE3a-P6zmrT7_D-Q7SMIAFXoK4MizoMThM/edit?usp=sharing">Google List of Skills</a>
                 </div>
               </li>
-              <li class="dropdown navbar-item"><a class="nav-link dropdown-toggle" id="translateMenu" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"> Translate Blog</a>
-                <div class="dropdown-menu" aria-labelledby="translateMenu"><a class="dropdown-header">Use deeplPro:</a><a class="dropdown-item translateDEEN" name="translateDEEN" onclick="window.translate('DE','EN','deeplPro');return false;">Translate DE-&gt;EN</a><a class="dropdown-item translateENDE" name="translateENDE" onclick="window.translate('EN','DE','deeplPro');return false;">Translate EN-&gt;DE</a></div>
-              </li>
+              <li class="nav-item"><button class="nav-link btn btn-link" id="translateMenu" type="button" data-translate-open="data-translate-open">Translate Blog</button></li>
             </ul>
             <ul class="navbar-nav ms-auto align-items-lg-center">
               <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
@@ -100,6 +98,32 @@
     </nav>
     <div class="container-fluid">
       <p></p>
+      <div class="modal" id="translateDialog" tabindex="-1" aria-labelledby="translateDialogTitle" aria-hidden="true" data-blog="WN290">
+        <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-lg-down">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="translateDialogTitle">Translate WN290</h5><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <p>Fills empty texts only. Existing texts are not changed.</p><input id="translateService" type="hidden" value="deeplPro">
+              <p class="text-body-secondary">Service: deeplPro</p>
+              <div class="alert alert-warning d-none" id="translateLost" role="alert">
+                <p>Connection lost. The translation may still be running, wait a moment before you reload.</p><button class="btn btn-outline-secondary" type="button" data-translate-reload="data-translate-reload">Reload</button>
+              </div>
+              <h6 class="mt-3">Into EN</h6>
+              <ul class="list-group">
+                <li class="list-group-item osmbc-translate-row" data-translate-pair="DE-EN" data-from="DE" data-to="EN"><b class="text-nowrap">DE → EN</b><span class="flex-grow-1" data-translate-status="data-translate-status" role="status">nothing to translate</span></li>
+              </ul>
+              <h6 class="mt-3">From EN</h6>
+              <ul class="list-group">
+                <li class="list-group-item osmbc-translate-row" data-translate-pair="EN-DE" data-from="EN" data-to="DE"><b class="text-nowrap">EN → DE</b><span class="flex-grow-1" data-translate-status="data-translate-status" role="status">nothing to translate</span></li>
+                <li class="list-group-item osmbc-translate-row" data-translate-pair="EN-ES" data-from="EN" data-to="ES"><b class="text-nowrap">EN → ES</b><span class="flex-grow-1" data-translate-status="data-translate-status" role="status">nothing to translate</span></li>
+              </ul>
+            </div>
+            <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Close</button></div>
+          </div>
+        </div>
+      </div>
       <div class="row"></div>
       <div class="row">
         <div class="col-md-1">
@@ -3055,6 +3079,7 @@ Die Kurvigkeit von Straßen: tortuOSMity von Martin Raifert [[1]](#wn290_Kurvigk
     <script src="/javascripts/markdown-it-emoji.min.js"></script>
     <script src="/javascripts/markdown-it-sup.min.js"></script>
     <script src="/javascripts/markdown-it-imsize.min.js"></script>
+    <script src="/javascripts/blog_translate.js"></script>
     <script nonce="">
       emojiShortcut = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIyc21pbGV5JTIyJTNBJTIyJTNBLSklMjIlN0Q=`)));
       emojiList = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIyc21pbGV5JTIyJTNBJTIyJUYwJTlGJTk4JTgzJTIyJTJDJTIyZ2VybWFueSUyMiUzQSUyMiUzQ2ltZyUyMHNyYyUzRCU1QyUyMiUyRmxvY2FsTWVkaWFGT2xkZXIyMDE1JTJGZGUtYmxhY2suc3ZnJTVDJTIyJTIwJTJGJTNFJTIyJTdE`)));
@@ -3366,26 +3391,6 @@ Die Kurvigkeit von Straßen: tortuOSMity von Martin Raifert [[1]](#wn290_Kurvigk
           });
         });
 
-      }
-
-      function translate(langFrom, langTo, service) {
-        $(".translate" + langFrom + langTo).addClass("d-none");
-        $(".translateWait" + langFrom + langTo).removeClass("d-none");
-        var from = langFrom.toLowerCase();
-        var to = langTo.toLowerCase();
-
-        let url = window.htmlroot + "/blog/" + blogNameInUrl + "/translate/" + service + "/" + from + "/" + to;
-
-
-
-        jQuery.post(window.htmlroot + "/blog/" + blogNameInUrl + "/translate/" + service + "/" + from + "/" + to, function(data) {
-          location.reload();
-        }).fail(function(err) {
-          console.error("Translation failed");
-          console.error(err);
-          $(".translateWait" + langFrom + langTo).addClass("d-none");
-          $(".translateError" + langFrom + langTo).removeClass("d-none");
-        });
       }
 
       // review comments (blogheader.pug): edit an own comment, Review only with

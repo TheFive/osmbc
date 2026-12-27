@@ -75,7 +75,7 @@ measured). The top 10 are the ones to fix first.
 | 12 | [ART-D13](#art-d13--translate-with-deepl-when-no-deepl-key-is-configured) | "No license for DeepLPro configured" inserted into the text field as translation | misleading |
 | 13 | [COL-D03](#col-d03--collect-a-link-whose-page-cannot-be-loaded) | title "Something is wrong with url", collection gets "Please Review URL: Problem with url" | unclear |
 | 14 | [ART-D23](#art-d23--add-or-change-a-comment-vote-mark-as-read-fails) | comment/vote/mark-read click does nothing (console only) | none |
-| 15 | [BLOG-D15](#blog-d15--translate-the-whole-blog-request-fails) / [BLOG-D16](#blog-d16--translate-the-whole-blog-with-a-service-that-is-not-active) | Translate Blog: page reloads, nothing translated, or nothing happens | none |
+| 15 | [BLOG-D15](#blog-d15--translate-the-whole-blog-request-fails) / [BLOG-D16](#blog-d16--translate-the-whole-blog-with-a-service-that-is-not-active) | Translate Blog: "Stopped: …" or "Connection lost" with a next step | good |
 | 16 | [BLOG-D17](#blog-d17--translate-the-whole-blog-when-deepl-fails-for-some-articles) / [AUTO-D04](#auto-d04--auto-translate-when-deepl-fails-or-is-not-configured) | comment "Problem with translation" on every failed article, no reason, no retry | unclear |
 | 17 | [ART-D30](#art-d30--save-after-the-session-has-expired) | after login "Page Not Found /article/123/witholdvalues", typed text lost | misleading |
 | 18 | [USR-D11](#usr-d11--switch-language-language-set-or-a-view-option) | language / language set switch does nothing (console only) | none |
@@ -650,49 +650,44 @@ Patterns behind most of them:
 #### BLOG-D14 — "Translate Blog" menu is missing or incomplete
 - **Action:** BLOG-11
 - **Condition:** config `blogTranslationVisibleFor` is `"full"` or lists
-  the user (`views/blog/blogheader.pug:119`, `routes/layout.js:149`); only
-  the user's first two languages and only targets not closed (`:111`,
-  `:124-130`); one entry per service in the profile.
-- **Kind:** config
-- **User sees:** no menu / entry.
+  the user (`translationForDialog`, `routes/blog.js`); no row for closed or
+  exported targets; no buttons without a usable service in the profile.
+- **Kind:** config / domain
+- **User sees:** no menu entry; in the dialog the note "Not offered, closed
+  or exported: …" or "No translation service for whole issues is set."
 - **Who can fix:** an admin; the user (profile services).
-- **Message quality:** none.
+- **Message quality:** good in the dialog, none for the missing entry.
 
 #### BLOG-D15 — Translate the whole blog: request fails
 - **Action:** BLOG-11
-- **Condition:** target exported (menu checks only closed) → "XX can not
-  be edited" (`model/blog.js:759`), or any 4xx/5xx; the page script logs
-  only (`views/blog/blog_mixin.pug:352-356`); the `translateWait` /
-  `translateError` elements it switches do not exist in
-  `blogTranslateMenu` (`views/blog/blogheader.pug:110-115`).
+- **Condition:** target closed meanwhile (409), an article saved by someone
+  else during the run, no answer (`blog_translate.js` `showFailure`).
 - **Kind:** domain / technical
-- **User sees:** the menu entry disappears, nothing else.
-- **Who can fix:** any full user (reopen); the user (reload).
-- **Message quality:** none.
+- **User sees:** "Stopped: …" + **Try again**, or "Connection lost. …" +
+  **Reload**.
+- **Who can fix:** any full user (reopen); the user (try again).
+- **Message quality:** good.
 
 #### BLOG-D16 — Translate the whole blog with a service that is not active
-- **Action:** BLOG-11 with `deepl` (free) or `deeplPro` without key
-- **Condition:** `translator[service]` missing or inactive → every article
-  is skipped silently (`model/blog.js:797-810`); the log entry
-  "translation with …" is written anyway (`:773-777`).
+- **Action:** BLOG-11 with `deepl` (online) or `deeplPro` without key
+- **Condition:** not offered; a hand-made request: 400
+  (`checkBlogTranslation`, `model/blogTranslate.js`).
 - **Kind:** config
-- **User sees:** page reloads, nothing translated.
-- **Who can fix:** an admin (key); the user (use `deeplPro` /
-  `copy`).
-- **Message quality:** none.
+- **User sees:** the service is not in the list.
+- **Who can fix:** an admin (key); the user (use `deeplPro` / `copy`).
+- **Message quality:** good.
 
 #### BLOG-D17 — Translate the whole blog when DeepL fails for some articles
 - **Action:** BLOG-11
 - **Condition:** each failed article gets the comment "Problem with
-  translation" by `deeplPro API Call` (`model/blog.js:799-802`); the reason
-  is dropped.
+  translation" by `deeplPro API Call` (`translateArticle`,
+  `model/blog.js`); the reason is dropped.
 - **Kind:** technical
-- **User sees:** one comment per failed article (inbox noise for every
-  mention filter on that article).
-- **Who can fix:** an admin (DeepL key/plan); the user translates those
-  articles one by one.
-- **Message quality:** unclear — no reason (quota? key?), no hint that
-  the text is still empty.
+- **User sees:** "9 translated, 3 failed" + **Try again**, and one comment
+  per failed article.
+- **Who can fix:** an admin (DeepL key/plan); the user tries again or
+  translates those articles one by one.
+- **Message quality:** unclear — the number, but no reason (quota? key?).
 
 #### BLOG-D18 — Copy texts from another language / set empty articles to "no translation"
 - **Action:** BLOG-12

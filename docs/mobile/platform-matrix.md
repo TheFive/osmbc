@@ -94,7 +94,7 @@ they are at a desktop. So:
 | BLOG-08 | Correct in review / confirm auto translation | many/issue | M\* | X3, X4 | same editor as BLOG-02 | 25 % (2) | M\* |
 | BLOG-09 | Close language / did export | per issue × lang | M | X4 | | 2.5 % (1) ⚠A | M |
 | BLOG-10 | Export / download | per issue × lang | D | | publishing happens on a desktop | 0 % of 62 | D |
-| BLOG-11 | Translate whole blog | per issue | D | | | 0 % of 75 | D |
+| BLOG-11 | Translate whole blog | per issue | M | | dialog "Translate Blog", the same on phones and desktop (2026-12-27) | 0 % of 75 | M |
 | BLOG-12 | Reopen, delete review, copy texts | rare | D | | Reopen works on phones (beta feedback 2026-10-17), improve: 8-column table without `table-responsive`, buttons at the far right, Delete Review without confirmation | – | M (Reopen only; Delete Review, Copy: D) |
 | BLOG-13 | Edit blog details | rare | D | | | save 0 % of 51 | D |
 | BLOG-14 | Blog statistics | rare | R | | | 0 % of 3 | R |
