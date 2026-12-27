@@ -59,20 +59,52 @@ function sanitizeBlogKey(blog) {
 }
 
 
-// Writes the machine translation of one article as the user of the service.
-// callback(err, false) if the service failed: the article got a comment.
-function translateArticle(article, fromLang, toLang, service, callback) {
+const SAVE_ATTEMPTS = 3;
+
+// Translates one article of a blog and saves the text as the user of the
+// service. The article is read again right before saving, because an editor
+// may have saved it during the call of the service; their texts stay.
+// callback(null, { translated: true }), { problem: text } or {} if there is
+// nothing to do any more.
+function translateArticle(blogName, articleId, job, callback) {
+  const { fromLang, toLang, service } = job;
   const serviceUser = { OSMUser: translator[service].user };
-  const options = { fromLang: fromLang, toLang: toLang, text: article["markdown" + fromLang] };
-  translator[service].translate(options, function (err, text) {
-    if (err) {
-      return article.addCommentFunction(serviceUser, "Problem with translation", (err) => callback(err, false));
-    }
-    const data = { old: {} };
-    data["markdown" + toLang] = text;
-    data.old["markdown" + toLang] = "";
-    article.setAndSave(serviceUser, data, (err) => callback(err, true));
-  });
+  // source text and its translation, so a second attempt costs nothing
+  let done = null;
+
+  function attempt(number) {
+    articleModule.findById(articleId, function (err, article) {
+      if (err) return callback(null, { problem: err.message });
+      if (!article || article.blog !== blogName) return callback(null, {});
+      if (articlesToTranslate([article], fromLang, toLang).length === 0) return callback(null, {});
+      const source = article["markdown" + fromLang];
+      if (!done || done.source !== source) return callService(article, source, number);
+
+      const data = { old: {} };
+      data["markdown" + toLang] = done.text;
+      data.old["markdown" + toLang] = "";
+      article.setAndSave(serviceUser, data, function (err) {
+        if (!err) return callback(null, { translated: true });
+        if (number < SAVE_ATTEMPTS) return attempt(number + 1);
+        return callback(null, { problem: err.message });
+      });
+    });
+  }
+
+  function callService(article, source, number) {
+    translator[service].translate({ fromLang: fromLang, toLang: toLang, text: source }, function (err, text) {
+      if (!err) {
+        done = { source: source, text: text };
+        return attempt(number);
+      }
+      article.addCommentFunction(serviceUser, "Problem with translation", function (commentError) {
+        if (commentError) config.logger.error(commentError);
+        return callback(null, { problem: err.message });
+      });
+    });
+  }
+
+  attempt(1);
 }
 
 
@@ -1044,34 +1076,29 @@ class Blog {
 
   /**
    * Translate all texts still missing in a language, one article after the
-   * other (articlesToTranslate). An article the service fails on gets a
-   * comment and the run goes on; an error while saving stops it, texts
-   * translated so far stay. Runs for the same blog must not overlap: the
-   * second one stops with "Version Number Differs".
+   * other (articlesToTranslate). A problem with one article does not stop
+   * the others. Started through model/translationRuns.js, which keeps the
+   * result and lets only one run per blog work at a time.
    * @param {object} user who started it, for the change log of the blog
-   * @param {string} fromLang source language id
-   * @param {string} toLang target language id
-   * @param {string} service key of model/translator.js
-   * @param {function(Error|null, {translated: number, failed: number}=)} callback
-   *   error with status 400 (unknown language, service not available) or 409
-   *   (language closed) if it did not start
+   * @param {{fromLang: string, toLang: string, service: string, onProgress: Function=}} job
+   *   service: key of model/translator.js; onProgress(result) is called after
+   *   every article
+   * @param {function(Error|null, {total: number, translated: number, failed: number, problems: object[]}=)} callback
+   *   problems: { articleId, title, message }; error with status 400
+   *   (unknown language, service not available) or 409 (language closed) if
+   *   it did not start
    */
-  translateAllArticles(user, fromLang, toLang, service, callback) {
+  translateAllArticles(user, job, callback) {
     debug("translateAllArticles");
     const self = this;
     assert(typeof user === "object");
-    assert(typeof fromLang === "string");
-    assert(typeof toLang === "string");
-    assert(typeof service === "string");
     assert(typeof callback === "function");
-
-    fromLang = fromLang.toUpperCase();
-    toLang = toLang.toUpperCase();
+    const { fromLang, toLang, service, onProgress = () => {} } = job;
 
     const problem = checkBlogTranslation(self, fromLang, toLang, service);
     if (problem) return callback(problem);
 
-    const result = { translated: 0, failed: 0 };
+    const result = { total: 0, translated: 0, failed: 0, problems: [] };
     let articleList = [];
 
     series([
@@ -1079,6 +1106,7 @@ class Blog {
         articleModule.find({ blog: self.name }, { column: "title" }, function (err, articles) {
           if (err) return cb(err);
           articleList = articlesToTranslate(articles, fromLang, toLang);
+          result.total = articleList.length;
           return cb();
         });
       },
@@ -1089,9 +1117,14 @@ class Blog {
       },
       function translateArticles(cb) {
         eachSeries(articleList, function (article, cb2) {
-          translateArticle(article, fromLang, toLang, service, function (err, translated) {
+          translateArticle(self.name, article.id, job, function (err, outcome) {
             if (err) return cb2(err);
-            result[translated ? "translated" : "failed"] += 1;
+            if (outcome.translated) result.translated += 1;
+            if (outcome.problem) {
+              result.failed += 1;
+              result.problems.push({ articleId: article.id, title: article.title, message: outcome.problem });
+            }
+            onProgress(result);
             return cb2();
           });
         }, cb);

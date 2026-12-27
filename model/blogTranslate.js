@@ -62,33 +62,27 @@ export function checkBlogTranslation(blog, fromLang, toLang, service) {
 }
 
 /**
- * The language pairs the dialog "Translate Blog" offers. EN is the hub:
- * the user's languages into EN, EN into every language in use, and the
- * pair of the user if it is without EN. Languages that can not be edited
- * are no target, they are listed in `locked`. Needs blog.calculateStatus.
+ * What the dialog "Translate Blog" shows: per source language the targets
+ * with the number of texts to translate and the last run. Languages that
+ * can not be edited are no target, they are listed in `locked`. Needs
+ * blog.calculateStatus.
  * @param {object} blog the blog to translate
- * @param {string[]} workingLanguages the user's languages (phone: one)
- * @param {string[]} activeLanguages languages in use in the open issues
- * @returns {{groups: {title: string, pairs: {from: string, to: string, count: number}[]}[], locked: string[]}}
- *   groups without a pair are left out
+ * @param {Map<string, string[]>} targets see targetsBySource
+ * @param {object[]} runs last runs of the blog (translationRuns.lastRuns)
+ * @returns {{sources: {from: string, pairs: {from: string, to: string, count: number, run: object|null}[]}[], locked: string[]}}
+ *   sources without a target are left out
  */
-export function blogTranslationOffer(blog, workingLanguages, activeLanguages) {
-  const HUB = "EN";
-  const own = workingLanguages.filter((lang) => lang !== HUB);
-  const targets = language.getLid().filter((lang) => lang !== HUB && (own.includes(lang) || activeLanguages.includes(lang)));
-  const groups = [
-    { title: "Into EN", pairs: own.map((lang) => [lang, HUB]) },
-    { title: "From EN", pairs: targets.map((lang) => [HUB, lang]) },
-    { title: "Between your languages", pairs: own.length === 2 ? [own, own.toReversed()] : [] }
-  ];
-  const wanted = own.length > 0 ? [HUB, ...targets] : targets;
+export function blogTranslationOffer(blog, targets, runs) {
+  const lastRun = (from, to) => runs.find((run) => run.fromLang === from && run.toLang === to) ?? null;
+  const sources = [...targets].map(([from, langs]) => ({
+    from,
+    pairs: langs
+      .filter((to) => blog.isEditable(to))
+      .map((to) => ({ from, to, count: blog.countToTranslate(from, to), run: lastRun(from, to) }))
+  }));
+  const all = new Set([...targets.values()].flat());
   return {
-    groups: groups.map((group) => ({
-      title: group.title,
-      pairs: group.pairs
-        .filter(([, to]) => blog.isEditable(to))
-        .map(([from, to]) => ({ from, to, count: blog.countToTranslate(from, to) }))
-    })).filter((group) => group.pairs.length > 0),
-    locked: wanted.filter((lang) => !blog.isEditable(lang))
+    sources: sources.filter((source) => source.pairs.length > 0),
+    locked: [...all].filter((lang) => !blog.isEditable(lang))
   };
 }

@@ -105,21 +105,15 @@
               <h5 class="modal-title" id="translateDialogTitle">Translate WN251</h5><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-              <p>Fills empty texts only. Existing texts are not changed.</p>
+              <p>Fills empty texts only. Existing texts are not changed. The translation goes on when you leave the page, the result stays here.</p>
               <p class="alert alert-warning" id="translateNoService">No translation service for whole issues is set.
                 <a class="alert-link" href="/usert/self">Choose one in your profile</a>
               </p>
               <div class="alert alert-warning d-none" id="translateLost" role="alert">
-                <p>Connection lost. The translation may still be running, wait a moment before you reload.</p><button class="btn btn-outline-secondary" type="button" data-translate-reload="data-translate-reload">Reload</button>
-              </div>
-              <h6 class="mt-3">Into EN</h6>
-              <ul class="list-group">
-                <li class="list-group-item osmbc-translate-row" data-translate-pair="DE-EN" data-from="DE" data-to="EN"><b class="text-nowrap">DE → EN</b><span class="flex-grow-1" data-translate-status="data-translate-status" role="status">nothing to translate</span></li>
-              </ul>
-              <h6 class="mt-3">From EN</h6>
-              <ul class="list-group">
-                <li class="list-group-item osmbc-translate-row" data-translate-pair="EN-DE" data-from="EN" data-to="DE"><b class="text-nowrap">EN → DE</b><span class="flex-grow-1" data-translate-status="data-translate-status" role="status">nothing to translate</span></li>
-              </ul>
+                <p>No connection to the server. Running translations go on there.</p><button class="btn btn-outline-secondary" type="button" data-translate-reload="data-translate-reload">Reload</button>
+              </div><label class="form-label" for="translateFrom">Translate from</label><select class="form-select mb-3" id="translateFrom"></select>
+              <ul class="list-group" id="translateRows"></ul>
+              <p class="text-body-secondary mt-3" id="translateLocked"></p>
             </div>
             <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Close</button></div>
           </div>

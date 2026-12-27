@@ -8,6 +8,7 @@ import { resolve } from "path";
 
 import pgMap from "../model/pgMap.js";
 import language from "..//model/language.js";
+import { translationRulesProblem } from "../model/translationRules.js";
 import util from "../util/util.js";
 import sanitize from "sanitize-html";
 import config from "../config.js";
@@ -123,6 +124,7 @@ class Config {
       util.requireTypes([user, data, callback], ["object", "object", "function"]);
       // try to convert YAML if necessary
       delete self.json;
+      const before = { yaml: self.yaml, text: self.text };
 
 
       eachOf(data, function setAndSaveEachOf(value, key, cbEachOf) {
@@ -163,7 +165,11 @@ class Config {
         if (err) return callback(err);
         checkAndRepair[self.name](self);
         if (self.json && self.json.error) {
-          return callback(new Error(self.json.errorMessage));
+          const error = new Error(self.json.errorMessage);
+          // refused: the old value stays in use, also in memory
+          for (const key in before) if (before[key] !== undefined) self[key] = before[key];
+          delete self.json;
+          return callback(error);
         }
         actualiseConfigMap(self);
 
@@ -307,6 +313,11 @@ pgObject.table = "config";
 
 
 const checkAndRepair = {
+  blogtranslation: function (c) {
+    const rules = c.getJSON() ?? [];
+    const problem = rules.error ? null : translationRulesProblem(rules);
+    c.json = problem ? { error: problem, errorMessage: problem } : rules;
+  },
   formulation_tipEN: function () {},
   formulation_tipDE: function () {},
   firstdraftprompt: function () {},
@@ -445,7 +456,8 @@ function initialise(callback) {
       initConfigElement.bind(null, "eventsfilter"),
       initConfigElement.bind(null, "ignoreforsearch"),
       initConfigElement.bind(null, "newArticles"),
-      initConfigElement.bind(null, "firstdraftprompt")
+      initConfigElement.bind(null, "firstdraftprompt"),
+      initConfigElement.bind(null, "blogtranslation")
     ],
     function final(err) {
       debug("finalFunction initialise");

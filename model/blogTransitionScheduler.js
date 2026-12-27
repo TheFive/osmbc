@@ -4,6 +4,7 @@ import { scheduleJob } from "node-schedule";
 import config from "../config.js";
 import language from "./language.js";
 import blogModule from "./blog.js";
+import translationRuns from "./translationRuns.js";
 import translator from "./translator.js";
 import { normaliseWeeklyTime, nextWeeklyTimeAtOrAfter } from "../util/weeklyTime.js";
 import { openCorrectionOf } from "./blogCorrection.js";
@@ -445,7 +446,8 @@ function runAutoTranslateRule(callback) {
         eachSeries(planTranslate(blog, previousBlogs, ruleConfig).translate, function(lang, cbLanguage) {
           debug("Auto translate language %s for blog %s", lang, blog.name);
           const actor = { OSMUser: ruleConfig.actorUser };
-          blog.translateAllArticles(actor, ruleConfig.sourceLanguage, lang, ruleConfig.service, function(err) {
+          const job = { fromLang: ruleConfig.sourceLanguage, toLang: lang, service: ruleConfig.service };
+          translationRuns.runAndWait(blog, actor, job, function(err) {
             // a problem in one language should not stop the others
             if (err) {
               config.logger.error(err);

@@ -1,7 +1,8 @@
 
 
 import express from "express";
-import { BAD_REQUEST, CONFLICT, NOT_FOUND } from "http-status-codes";
+import { ACCEPTED, BAD_REQUEST, CONFLICT, FORBIDDEN, NOT_FOUND } from "http-status-codes";
+import { callbackify, promisify } from "util";
 
 import async from "async";
 import { strict as assert } from "assert";
@@ -25,6 +26,8 @@ import userModule from "../model/user.js";
 import linkModule from "../model/link.js";
 import translator from "../model/translator.js";
 import { blogTranslationOffer, isBlogTranslationService } from "../model/blogTranslate.js";
+import { targetsBySource } from "../model/translationRules.js";
+import translationRuns, { hasProblem } from "../model/translationRuns.js";
 
 import auth from "../routes/auth.js";
 const router   = express.Router();
@@ -353,13 +356,19 @@ function collectCloseInfo(blog, user, callback) {
   });
 }
 
-// what the dialog "Translate Blog" offers, null for users who may not use it
-function translationForDialog(blog, user, layout) {
+function mayTranslateBlog(user, layout) {
   const visibleFor = layout.blogTranslationVisibleFor;
-  if (visibleFor !== "full" && !(Array.isArray(visibleFor) && visibleFor.includes(user.OSMUser))) return null;
+  return visibleFor === "full" || (Array.isArray(visibleFor) && visibleFor.includes(user.OSMUser));
+}
+
+// For the page: menu entry and frame of the dialog "Translate Blog", null
+// for users who may not use it. The rows come from sendTranslations.
+async function translationFrame(blog, user, layout) {
+  if (!mayTranslateBlog(user, layout)) return null;
+  const runs = await translationRuns.lastRuns(blog.name);
   return {
-    ...blogTranslationOffer(blog, layout.workingLanguages, layout.activeLanguages),
-    services: user.getTranslations().filter(isBlogTranslationService)
+    services: user.getTranslations().filter(isBlogTranslationService),
+    problem: runs.some(hasProblem)
   };
 }
 
@@ -417,8 +426,9 @@ function renderBlogTab(req, res, next) {
         return callback(error);
       } else return callback();
     },
-    // the articles counted by translationForDialog
-    status: function (callback) { blog.calculateStatus((err) => callback(err)); },
+    translation: function (callback) {
+      callbackify(translationFrame)(blog, req.user, res.rendervar.layout, callback);
+    },
     closeInfo: function (callback) {
       collectCloseInfo(blog, req.user, callback);
     },
@@ -470,7 +480,7 @@ function renderBlogTab(req, res, next) {
       apiAuthors: apiAuthors,
       closeInfo: result.closeInfo,
       knownLinks: result.knownLinks,
-      translation: translationForDialog(blog, req.user, res.rendervar.layout)
+      translation: result.translation
     });
   }
   );
@@ -492,19 +502,37 @@ function copyAllArticles(req, res, next) {
   });
 }
 
-// Dialog "Translate Blog": answers with the numbers of translated and failed
-// texts, or with a text the dialog shows (400, 409).
-function translateAllArticles(req, res, next) {
-  debug("translateAllArticles");
-  const { fromLang, toLang, service } = req.params;
+// Dialog "Translate Blog": queues the translation and answers at once; the
+// dialog asks sendTranslations for the state.
+function startTranslation(req, res, next) {
+  debug("startTranslation");
+  const { service } = req.params;
+  const job = { service, fromLang: req.params.fromLang.toUpperCase(), toLang: req.params.toLang.toUpperCase() };
 
-  req.blog.translateAllArticles(req.user, fromLang, toLang, service, function (err, result) {
-    if (err && (err.status === CONFLICT || err.status === BAD_REQUEST)) {
-      return res.status(err.status).type("text/plain").send(err.message);
-    }
-    if (err) return next(err);
-    res.json(result);
+  translationRuns.start(req.blog, req.user, job).then(() => res.status(ACCEPTED).json({}), (err) => {
+    if (err.status !== CONFLICT && err.status !== BAD_REQUEST) return next(err);
+    return res.status(err.status).type("text/plain").send(err.message);
   });
+}
+
+async function sendTranslations(req, res, next) {
+  debug("sendTranslations");
+  const { blog, user } = req;
+  const layout = res.rendervar.layout;
+  if (!mayTranslateBlog(user, layout)) {
+    const error = new Error("Translate Blog is not enabled for " + user.OSMUser);
+    error.status = FORBIDDEN;
+    return next(error);
+  }
+  try {
+    await promisify(blog.calculateStatus).call(blog);
+    // a user can start a language nobody has written in yet
+    const active = [...layout.activeLanguages, ...user.getLanguages()];
+    const targets = targetsBySource(configModule.getConfig("blogtranslation"), active);
+    res.json(blogTranslationOffer(blog, targets, await translationRuns.lastRuns(blog.name)));
+  } catch (err) {
+    next(err);
+  }
 }
 
 function createBlog(req, res, next) {
@@ -603,12 +631,13 @@ router.post("/:blog_id/editReviewComment/:index", auth.checkRole(["full"]), requ
 router.post("/:blog_id/setStatus", auth.checkRole(["full"]), requireBlog, changeBlogStatus);
 router.post("/:blog_id/setLangStatus", auth.checkRole(["full"]), requireBlog, setBlogStatus);
 router.post("/:blog_id/copy/:fromLang/:toLang", auth.checkRole(["full"]), requireBlog, copyAllArticles);
-router.post("/:blog_id/translate/:service/:fromLang/:toLang/", auth.checkRole(["full"]), requireBlog, translateAllArticles);
+router.post("/:blog_id/translate/:service/:fromLang/:toLang/", auth.checkRole(["full"]), requireBlog, startTranslation);
 
 
 router.get("/create", auth.checkRole(["full"]), createBlog);
 router.get("/list", auth.checkRole(["full"]), renderBlogList);
 router.get("/:blog_id", auth.checkRole(["full"]), requireBlog, renderBlogTab);
+router.get("/:blog_id/translations", auth.checkRole(["full"]), requireBlog, sendTranslations);
 router.get("/:blog_id/stat", auth.checkRole(["full"]), requireBlog, renderBlogStat);
 router.get("/:blog_id/preview", auth.checkRole(["full"]), requireBlog, renderBlogPreview);
 router.get("/:blog_id/previewHeader", auth.checkRole(["full"]), requireBlog, renderBlogPreviewHeader);

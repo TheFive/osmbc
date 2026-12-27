@@ -104,6 +104,36 @@ Picture:
   title: "#BlogName# Picture"
 ```
 
+## `blogtranslation` — Languages for "Translate Blog"
+
+Which translations the dialog **Translate Blog** offers. The editor chooses
+the source language and gets its target languages. A list; each entry has
+`from` and `to`:
+
+| Value | Meaning |
+|---|---|
+| `active` | all languages in use in the open issues, and the user's own |
+| `EN` | this language |
+| `[DE, FR]` | these languages |
+
+The default is every translation between active languages. The order of the
+entries is the order of the source languages: the first one is chosen when
+the dialog opens. Closed and exported languages are left out. Example for a
+team that translates everything through English:
+
+```yaml
+- from: EN
+  to: active
+- from: active
+  to: EN
+- from: PT
+  to: BR
+```
+
+An entry with an unknown language is refused when saving. Who sees the
+dialog is a server setting (`blogTranslationVisibleFor`); the automatic
+translation has its own settings.
+
 ## `editorstrings` — Author Documentation
 
 The line with the team below an exported issue, per language. `##Team##`

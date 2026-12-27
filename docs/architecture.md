@@ -85,7 +85,7 @@ flowchart LR
 ## Data and persistence
 
 * Every table (`article`, `blog`, `usert`, `config`, `changes`,
-  `session`, `link`) is `id` + one `jsonb` column `data`. There are no typed
+  `session`, `link`, `translationrun`) is `id` + one `jsonb` column `data`. There are no typed
   columns. A field is queried as `data->>'field'`
   (e.g. `data->>'categoryEN'`).
 * The user table is called `usert`, not `users`.
@@ -138,7 +138,15 @@ sequenceDiagram
 * **Conflict check.** The form sends either the `version` it was loaded
   with, or for single fields the old value (`data.old`). If the DB holds a
   different value, the change is refused with HTTP 409 and the editor
-  sees both values.
+  sees both values. Prefer `data.old` where several people or jobs write to
+  one article: it reacts only to a change of the same field, a version to
+  any change. Below that, `pgMap.save` compares the version in the `update`
+  statement itself, so two saves at the same time never overwrite each
+  other; a background job then reads the object again and repeats (see
+  `translateArticle` in `model/blog.js`).
+* **Background jobs.** Translating a whole blog runs on the server
+  (`model/translationRuns.js`): one queue per blog, state and result of the
+  last run per language pair in the table `translationrun`.
 * **Broadcast before save.** The message center gets the old object and
   the change. It forwards it to *every* registered receiver; it filters
   nothing itself.

@@ -852,11 +852,9 @@ describe("routes/blog", function() {
       }, bddone);
     });
     it("[BLOG-11.E2] should not offer a translation into a closed language", async function () {
-      const body = (await (await login("TheFive")).get(url)).data;
-      body.should.containEql("Translate Blog");
-      body.should.containEql("data-translate-pair=\"EN-DE\"");
-      body.should.not.containEql("data-translate-pair=\"DE-EN\"");
-      body.should.containEql("Not offered, closed or exported: EN");
+      const offer = (await (await login("TheFive")).get(url + "/translations")).data;
+      should(offer.sources).eql([{ from: "EN", pairs: [{ from: "EN", to: "DE", count: 1, run: null }] }]);
+      should(offer.locked).eql(["EN"]);
     });
     it("[BLOG-11] should offer only services that work for a whole blog", async function () {
       const body = (await (await login("TheFive")).get(url)).data;
@@ -867,10 +865,21 @@ describe("routes/blog", function() {
       body.should.containEql("WN444");
       body.should.not.containEql("Translate Blog");
     });
-    it("[BLOG-11] should answer with the numbers of the run", async function () {
-      const answer = await (await login("TheFive")).post(url + "/translate/copy/EN/DE");
-      should(answer.status).eql(HttpStatus.OK);
-      should(answer.data).eql({ translated: 1, failed: 0 });
+    it("[BLOG-11] [BLOG-11.1] should start the translation and tell state and result afterwards", async function () {
+      const client = await login("TheFive");
+      should((await client.post(url + "/translate/copy/EN/DE")).status).eql(HttpStatus.ACCEPTED);
+      let pair;
+      for (let i = 0; i < 50 && pair?.run?.state !== "done"; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        pair = (await client.get(url + "/translations")).data.sources[0].pairs[0];
+      }
+      should(pair).have.properties({ from: "EN", to: "DE", count: 0 });
+      should(pair.run).have.properties({ state: "done", user: "TheFive", service: "copy", translated: 1, failed: 0 });
+      new Date(pair.run.finishedAt).getTime().should.be.approximately(Date.now(), 10000);
+    });
+    it("[BLOG-11.E1] should not tell the state to users the config does not name", async function () {
+      const answer = await (await login("TestUser")).get(url + "/translations");
+      should(answer.status).eql(HttpStatus.FORBIDDEN);
     });
     it("[BLOG-11.E2] should answer a closed target with a readable text", async function () {
       const answer = await (await login("TheFive")).post(url + "/translate/copy/DE/EN");

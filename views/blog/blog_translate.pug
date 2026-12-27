@@ -1,20 +1,15 @@
 //- Menu entry and dialog "Translate Blog" (BLOG-11), the same on phones and
-//- desktop. Offer: model/blogTranslate.js, behaviour: blog_translate.js.
+//- desktop. The rows are built by blog_translate.js from
+//- /blog/<name>/translations when the dialog opens.
 
 mixin translateBlogMenuEntry
   if translation
     li.nav-item
-      button.nav-link.btn.btn-link#translateMenu(type="button" data-translate-open) Translate Blog
-
-
-//- One row per pair, all of the same height: buttons must not move under the
-//- finger while other rows change their state.
-mixin translatePairRow(pair, usable)
-  li.list-group-item.osmbc-translate-row(data-translate-pair=pair.from + "-" + pair.to data-from=pair.from data-to=pair.to)
-    b.text-nowrap #{pair.from} → #{pair.to}
-    span.flex-grow-1(data-translate-status role="status")=pair.count ? pair.count + " to translate" : "nothing to translate"
-    if pair.count && usable
-      button.btn.btn-primary(type="button" data-translate-start aria-label="Translate " + pair.from + " to " + pair.to) Translate
+      button.nav-link.btn.btn-link#translateMenu(type="button" data-translate-open)
+        | Translate Blog
+        if translation.problem
+          | 
+          i.fa.fa-exclamation-triangle.text-danger#translateProblem(role="img" aria-label="A translation had problems")
 
 
 mixin translateBlogDialog
@@ -26,7 +21,7 @@ mixin translateBlogDialog
             h5.modal-title#translateDialogTitle Translate #{blog.name}
             button.btn-close(type="button" data-bs-dismiss="modal" aria-label="Close")
           .modal-body
-            p Fills empty texts only. Existing texts are not changed.
+            p Fills empty texts only. Existing texts are not changed. The translation goes on when you leave the page, the result stays here.
             if translation.services.length === 0
               p.alert.alert-warning#translateNoService
                 | No translation service for whole issues is set.
@@ -41,14 +36,11 @@ mixin translateBlogDialog
                 each service in translation.services
                   option(value=service)=service
             .alert.alert-warning.d-none#translateLost(role="alert")
-              p Connection lost. The translation may still be running, wait a moment before you reload.
+              p No connection to the server. Running translations go on there.
               button.btn.btn-outline-secondary(type="button" data-translate-reload) Reload
-            each group in translation.groups
-              h6.mt-3=group.title
-              ul.list-group
-                each pair in group.pairs
-                  +translatePairRow(pair, translation.services.length > 0)
-            if translation.locked.length > 0
-              p.text-body-secondary.mt-3#translateLocked Not offered, closed or exported: #{translation.locked.join(", ")}
+            label.form-label(for="translateFrom") Translate from
+            select.form-select.mb-3#translateFrom
+            ul.list-group#translateRows
+            p.text-body-secondary.mt-3#translateLocked
           .modal-footer
             button.btn.btn-outline-secondary(type="button" data-bs-dismiss="modal") Close
