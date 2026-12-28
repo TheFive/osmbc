@@ -160,16 +160,21 @@ mixin saveBar
 //- the other one does not move under the finger.
 mixin articleNavigationButton(id, neighbour, label)
   if neighbour
-    a.btn.btn-outline-secondary(id=id href=`${layout.htmlroot}/article/${neighbour.id}` title=neighbour.title)=label
+    a.btn.btn-outline-secondary(id=id href=`${layout.htmlroot}/article/${neighbour.id}` title=neighbour.title class=layout.mobileView ? "px-2" : undefined)=label
   else
-    span.btn.btn-outline-secondary.disabled(id=id aria-disabled="true")=label
+    span.btn.btn-outline-secondary.disabled(id=id aria-disabled="true" class=layout.mobileView ? "px-2" : undefined)=label
 
 mixin articleNavigationBar
   if articleNavigation
-    nav.d-flex.flex-wrap.align-items-center.gap-2.mb-2#articleNavigation(aria-label="Articles of this issue")
+    //- phones: Next at the right edge, the date on a line of its own; the
+    //- narrow padding of the buttons keeps them on one line at 360 px
+    nav.d-flex.flex-wrap.align-items-center.gap-2.mb-2#articleNavigation(aria-label="Articles of this issue" class=layout.mobileView ? "justify-content-between" : undefined)
       +articleNavigationButton("previousArticle", articleNavigation.previous, "‹ Previous")
-      span#articlePosition=`${article.blog}: ${articleNavigation.position} of ${articleNavigation.count}`
+      span#articlePosition
+        a#articleBlog(href=layout.blogUrl(article.blog) class=layout.mobileView ? "osmbc-text-link" : undefined)=article.blog
+        | : #{articleNavigation.position} of #{articleNavigation.count}
       +articleNavigationButton("nextArticle", articleNavigation.next, "Next ›")
+      span.small.text-muted#articleBlogDate(class=layout.mobileView ? "w-100 text-center" : undefined)=`${layout.util.dateFormat(article._blog.startDate, "EN")} - ${layout.util.dateFormat(article._blog.endDate, "EN")}`
 
 mixin doublettesButton
   if articleReferences.count >= 1

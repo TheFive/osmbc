@@ -424,8 +424,9 @@ case.
   (R-LOCK).
 - **Steps:** edit icon (`fa-edit`) in a blog view, a title in the inbox /
   search / lists, or `#12345` in a comment (pasted OSMBC article URLs are
-  turned into `#12345`) → `/article/<id>`. The page shows **Blog Date**,
-  **Blog** (the label links to the blog), **Category** with its
+  turned into `#12345`) → `/article/<id>`. The page shows at the top the
+  bar with the blog name (link to the blog), the position and the dates of
+  the issue (ART-23), below **Blog**, **Category** with its
   description, **Predecessor**, vote buttons, a red **"N dupl."** button if
   the link was used before, the language badges with the legend ("green:
   Article is ready", "light blue: Article is empty", "grey: No
@@ -446,8 +447,12 @@ case.
   - `ART-01.E4` — **When:** denied account / not logged in. **Result:**
     R-GUEST.11.
   - `ART-01.E5` — **When:** the article is in a special blog (`Future`,
-    `TBC`, `Trash`, `Guest`). **Result:** no "Blog Date" row; nothing is
-    locked (R-LOCK.7). **Decided in:** view `article.pug`.
+    `TBC`, `Trash`, `Guest`) or in no blog. **Result:** no
+    bar and no dates; the label **Blog** links to the articles there
+    (`Future`, `Trash`, no blog: article list; `Guest`: review list; `TBC`:
+    its blog page), on phones also the title of the menu bar; nothing is
+    locked (R-LOCK.7). **Decided in:** view `article.pug`, `blogUrl` in
+    `routes/layout.js`.
   - `ART-01.E6` — **When:** a guest opens their waiting submission.
     **Result:** notice "Submitted, waiting for the editors" with the next
     step instead of the Blog row (R-GUEST.7). **Decided in:** view
@@ -1219,7 +1224,9 @@ case.
   articles count, also unpublished ones and those with `no translation`;
   the filters of the blog views don't apply.
 - **Steps:** open an article (ART-01) → at the top of the page **Next ›**
-  or **‹ Previous**; between them the position ("WN857: 3 of 12").
+  or **‹ Previous**; between them the position ("WN857: 3 of 12"). The
+  blog name there leads back to the blog; next to it (phones: below) the
+  dates of the issue.
 - **Refused / exceptions:**
   - `ART-23.E1` — **When:** the first / last article of the issue.
     **Result:** **‹ Previous** / **Next ›** is shown but inactive.
@@ -1232,7 +1239,8 @@ case.
     asks before leaving, as for every link on the page (not reliable on
     phones). **Decided in:** client `unloadWindowWarning`.
 - **Screens and controls:** `article_mixin.pug` `+articleNavigationBar`:
-  `#previousArticle`, `#articlePosition`, `#nextArticle`.
+  `#previousArticle`, `#articlePosition`, `#articleBlog`,
+  `#nextArticle`, `#articleBlogDate`.
 - **Mobile:** the same buttons at the top of the page.
 
 ---

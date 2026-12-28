@@ -298,7 +298,7 @@ Not possible any more: the Mattermost command that created TBC articles was remo
 - Shown languages follow your language pair / set (G-0-LANGPAIR). Phones: one language, **Show XX** opens the second.
 - "This article was collected by our guest user …" = a guest submission (chapter 11).
 - A wrong article number gives a bare text page ("Article ID … does not exist").
-- **‹ Previous** / **Next ›** at the top of the page go through the articles of the issue in the order of the blog overview; between them the position ("WN857: 3 of 12"). Full users only; not in Future, TBC, Trash and Guest. Save first: the buttons don't save.
+- **‹ Previous** / **Next ›** at the top of the page go through the articles of the issue in the order of the blog overview; between them the position ("WN857: 3 of 12"). Tap the blog name there to get back to the blog; the dates of the issue stand next to it (phones: below). Full users only; not in Future, TBC, Trash and Guest: there the label **Blog** is the link to the articles in the same place. Save first: the buttons don't save.
 
 ### G-3-WRITE — Write my text and save it
 **Goal:** "I want to write the news text in my language and have it stored."

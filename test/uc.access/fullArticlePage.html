@@ -103,14 +103,13 @@
     </nav>
     <div class="container-fluid">
       <p></p>
-      <nav class="d-flex flex-wrap align-items-center gap-2 mb-2" id="articleNavigation" aria-label="Articles of this issue"><a class="btn btn-outline-secondary" id="previousArticle" href="/article/2" title="WN251 Picture">‹ Previous</a><span id="articlePosition">WN251: 2 of 3</span><a class="btn btn-outline-secondary" id="nextArticle" href="/article/1" title="WN251 Upcoming Events">Next ›</a></nav><!-- FullAccessArticleView-->
+      <nav class="d-flex flex-wrap align-items-center gap-2 mb-2" id="articleNavigation" aria-label="Articles of this issue"><a class="btn btn-outline-secondary" id="previousArticle" href="/article/2" title="WN251 Picture">‹ Previous</a><span id="articlePosition"><a id="articleBlog" href="/blog/WN251">WN251</a>: 2 of 3</span><a class="btn btn-outline-secondary" id="nextArticle" href="/article/1" title="WN251 Upcoming Events">Next ›</a><span class="small text-muted" id="articleBlogDate">06/11/2015 - 12/11/2015</span></nav><!-- FullAccessArticleView-->
       <form class="d-none" id="textanalyseform" method="POST" action="https://wortliga.de/textanalyse/"><input class="form-control" name="text" id="textanalysefield"></form>
       <form class="d-none" id="noTranslationForm" action="/article/3/notranslation" method="post" hide=""><textarea type="text" name="language">["EN"]</textarea></form>
       <form name="input" id="input" action="/article/3/witholdvalues" method="post"><input type="hidden" name="addComment" id="addCommentOnSave">
         <div class="row"><!-- Block for Buttons in the upper right corner and on the top in mobile-->
           <div class="col-md-6">
-            <div class="form-group row"><label class="col-sm-2 col-form-label">Blog Date</label><label class="col-md-10">06/11/2015 - 12/11/2015</label></div>
-            <div class="form-group row"><a class="col-sm-2 col-form-label" href="/blog/WN251">Blog</a>
+            <div class="form-group row"><label class="col-sm-2 col-form-label" for="blog">Blog</label>
               <div class="col-md-10"><select class="form-control af" id="blog" name="blog">
                   <option value="WN251" selected="selected">WN251 </option>
                   <option value="Future">Future </option>

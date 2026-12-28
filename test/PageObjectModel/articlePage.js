@@ -19,7 +19,9 @@ class ArticlePage extends StandardPage {
   // Previous / Next through the articles of the issue; null if not shown
   async getArticlePosition() {
     const found = await this._driver.findElements(By.id("articlePosition"));
-    return (found.length === 0) ? null : found[0].getText();
+    if (found.length === 0) return null;
+    // the blog link is a flex box on phones: getText adds a line break
+    return (await found[0].getText()).replace(/\n/g, "");
   }
 
   async clickNextArticle() {
@@ -30,6 +32,22 @@ class ArticlePage extends StandardPage {
   async clickPreviousArticle() {
     await this.assertPage();
     await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("previousArticle")));
+  }
+
+  // the blog name between Previous and Next
+  async clickBlogLink() {
+    await this.assertPage();
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("articleBlog")));
+  }
+
+  // Previous, position and Next side by side, not wrapped
+  async isNavigationOnOneLine() {
+    return this._driver.executeScript(`
+      const middle = ["previousArticle", "articlePosition", "nextArticle"].map(function (id) {
+        const r = document.getElementById(id).getBoundingClientRect();
+        return r.top + r.height / 2;
+      });
+      return Math.max(...middle) - Math.min(...middle) < 5;`);
   }
 
   async isNextArticleActive() {

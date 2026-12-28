@@ -81,6 +81,11 @@ const testDevices = {
     deviceMetrics: { width: 390, height: 844, pixelRatio: 3, touch: true },
     userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36"
   },
+  // the narrowest phones in use
+  smallPhone: {
+    deviceMetrics: { width: 360, height: 740, pixelRatio: 3, touch: true },
+    userAgent: "Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36"
+  },
   // the "desktop view" of a phone browser: desktop user agent, ~980px wide,
   // just below Bootstrap's lg breakpoint, on a phone screen (412px)
   desktopView: {
