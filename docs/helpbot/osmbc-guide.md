@@ -387,6 +387,7 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 **Steps:** blog page → tab **Overview** → click an article text → inline editor → **Save** or **Cancel**. If the article has no text yet, the button is **Open Editor** (opens the article page).
 
 **Good to know:**
+- While you type, a red "unsaved" badge and a coloured field show the change, then "saving …" and "saved".
 - **Leaving the field also saves** (unlike the article page).
 - It edits only the first language of the view (phone: mobile language).
 - On a closed language the editor still opens, then says "not saved – please reload the page". A reload does not help: the language is closed (W-09).

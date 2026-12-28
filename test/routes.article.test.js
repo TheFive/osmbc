@@ -1042,7 +1042,7 @@ describe("router/article", function() {
       body = await client.post(url, { markdown: "no translation", oldMarkdown: "Mensch" }, xhr);
       should(body.data).eql({ markdown: "no translation", state: "noTranslation" });
     });
-    it("[BLOG-02] should answer inline editors with the text as stored, so the next save fits", async function () {
+    it("[BLOG-02] should answer inline editors with the text as stored, so the next save fits (#717)", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const xhr = { headers: { "X-Requested-With": "XMLHttpRequest" } };
