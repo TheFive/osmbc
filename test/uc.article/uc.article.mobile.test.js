@@ -137,6 +137,50 @@ describe("uc.article save bar", function() {
     // redrawn: still apart
     should(await articlePage.tapTargetsTooClose("#voteButtons button")).eql([]);
   });
+  describe("blog, category and predecessor as text", function() {
+    async function openArticle(data) {
+      const article = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Second", markdownDE: "Text DE", ...data });
+      driver = await testutil.getNewDriver("TheFive", { device: "phone" });
+      const articlePage = new ArticlePage(driver);
+      await articlePage.open(osmbcLink("/article/" + article.id));
+      return { article, articlePage };
+    }
+    it("[ART-05.E11] should show the fields after a tap on the pencil and store the change", async function() {
+      const { article, articlePage } = await openArticle({ predecessorId: articleId });
+      should(await articlePage.getPlacementText()).eql(["WN1 (Edit)", "Mapping", "Predecessor: Title"]);
+      should(await articlePage.arePlacementFieldsShown()).be.False();
+      should(await articlePage.isSaveBarShown()).be.False();
+
+      await articlePage.clickEditPlacement();
+      should(await articlePage.getPlacementText()).be.null();
+      await articlePage.selectCategory("Community");
+      await articlePage.clickSaveBar();
+      should((await articleModule.findById(article.id)).categoryEN).eql("Community");
+    });
+    it("[ART-05.E11] should keep the values when only the text is saved", async function() {
+      const { article, articlePage } = await openArticle({ predecessorId: articleId });
+      await articlePage.appendMarkdownInput("DE", " more");
+      await articlePage.clickSaveBar();
+      const saved = await articleModule.findById(article.id);
+      should(saved.markdownDE).eql("Text DE more");
+      should(saved.blog).eql("WN1");
+      should(saved.categoryEN).eql("Mapping");
+      should(saved.predecessorId).eql(articleId);
+    });
+    it("[ART-05.E12] should show the fields at once without a category", async function() {
+      const { articlePage } = await openArticle({ categoryEN: "-- no category yet --" });
+      should(await articlePage.getPlacementText()).be.null();
+      should(await articlePage.arePlacementFieldsShown()).be.True();
+      should(await articlePage.isCategoryMarkedMissing()).be.True();
+    });
+    it("[ART-01.E5] should link the articles of a special blog", async function() {
+      const { articlePage } = await openArticle({ blog: "Future" });
+      should(await articlePage.getPlacementText()).eql(["Future", "Mapping", "Predecessor: None"]);
+      should(await articlePage.tapTargetsTooClose(articlePage.getFormControlSelector())).eql([]);
+      await articlePage.clickPlacementBlog();
+      should(await driver.getCurrentUrl()).containEql("Future");
+    });
+  });
   describe("form rows", function() {
     let linkedId;
     beforeEach(async function() {
@@ -153,6 +197,9 @@ describe("uc.article save bar", function() {
         should(await articlePage.tapTargetsTooSmall(controls)).eql([]);
         should(await articlePage.tapTargetsTooClose(controls)).eql([]);
         should(await articlePage.isDuplicateButtonBesideVotes()).be.True();
+        await articlePage.clickEditPlacement();
+        should(await articlePage.tapTargetsTooSmall(controls)).eql([]);
+        should(await articlePage.tapTargetsTooClose(controls)).eql([]);
         // the hint is hidden on phones (X12) and leaves no gap
         should(await articlePage.getCategoryHintHeight()).eql(0);
         should(await articlePage.hasHorizontalScroll()).be.False();

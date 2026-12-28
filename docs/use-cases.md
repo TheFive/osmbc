@@ -315,7 +315,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | ART-02 | Write or fix the text in my language and save it | full (guest: GST-05) | per article × language (very high) | 12 |
 | ART-03 | Translate an article with a translation service | full | per article × language (very high) | 6 |
 | ART-04 | Turn a link into a markdown link | full, guest | per article (high) | 3 |
-| ART-05 | Move an article to another blog/category or set its position | full | per issue, several | 10 |
+| ART-05 | Move an article to another blog/category or set its position | full | per issue, several | 12 |
 | ART-06 | Unpublish an article with a reason | full | per issue, a few | 6 |
 | ART-07 | Mark the remaining languages as "no translation" | full | per issue, several | 7 |
 | ART-08 | Comment, mention someone or a team, solve a thread | full, guest | per issue, many | 8 |
@@ -451,7 +451,7 @@ case.
     `TBC`, `Trash`, `Guest`) or in no blog. **Result:** no
     bar and no dates; the label **Blog** links to the articles there
     (`Future`, `Trash`, no blog: article list; `Guest`: review list; `TBC`:
-    its blog page), on phones also the title of the menu bar; nothing is
+    its blog page; phones: the blog name itself), on phones also the title of the menu bar; nothing is
     locked (R-LOCK.7). **Decided in:** view `article.pug`, `blogUrl` in
     `routes/layout.js`.
   - `ART-01.E6` — **When:** a guest opens their waiting submission.
@@ -468,8 +468,8 @@ case.
   `+languageDisplay`, `#title`, `#collection`, `#linkArea`,
   `#linkCheckCard`, `article_all_column.pug`.
 - **Mobile:** only the mobile language is shown, with **Show XX** for the
-  second language of the desktop pair (ART-03). Hint: the header blocks
-  stack above the text field, so the text starts far down.
+  second language of the desktop pair (ART-03). Blog, category and
+  predecessor are text with a pencil (ART-05.E11).
 
 ### ART-02 — Write or fix the text of an article in my language and save it
 - **Goal:** "I want to write the news text in my language and have it
@@ -676,9 +676,21 @@ case.
     not "None" (empty), "First" (`0`) or another article of the same blog.
     **Result:** 400 "Unknown predecessor >id<.". **Decided in:** model
     (`checkPredecessor`).
+  - `ART-05.E11` — **When:** on a phone. **Result:** blog, category,
+    predecessor (and the reason of an unpublished article) stand there as
+    text; the pencil next to it brings back the fields until the page is
+    loaded again (**Save**, **last Version**). No pencil when the main
+    fields are locked. **Decided in:** `describePlacement` in
+    `routes/articlePlacement.js`, view `placementFields`.
+  - `ART-05.E12` — **When:** on a phone, and there is something to do in
+    these fields: `-- no category yet --` or a category the blog does not
+    have, no reason for unpublishing, predecessor not in the category any
+    more. **Result:** the fields are shown at once. **Decided in:**
+    `describePlacement`.
 - **Screens and controls:** `+blogSelector`, `#categoryEN`,
   `#predecessorId`; blog lists from `routes/layout.js`.
-- **Mobile:** native selects; Save in the save bar.
+- **Mobile:** text with a pencil first (E11, E12); then native selects,
+  Save in the save bar.
 
 ### ART-06 — Unpublish an article with a reason
 - **Goal:** "This news is a duplicate / too old / not relevant; it must

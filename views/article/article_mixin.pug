@@ -176,6 +176,37 @@ mixin articleNavigationBar
       +articleNavigationButton("nextArticle", articleNavigation.next, "Next ›")
       span.small.text-muted#articleBlogDate(class=layout.mobileView ? "w-100 text-center" : undefined)=`${layout.util.dateFormat(article._blog.startDate, "EN")} - ${layout.util.dateFormat(article._blog.endDate, "EN")}`
 
+//- Phones: blog, category and predecessor as text (routes/articlePlacement.js),
+//- so the text field moves up. The pencil brings back the fields until the page
+//- is loaded again (showPlacementFields in article_view.js); hidden they stay
+//- part of the form.
+mixin placementSummary
+  div.d-flex.align-items-start.gap-2.mb-2#placementSummary
+    div.flex-grow-1.text-break
+      div
+        if articleNavigation
+          span=placement.blog
+        else
+          //- no bar above, which links the blog
+          a.osmbc-text-link#placementBlog(href=layout.blogUrl(placement.blog))=placement.blog
+        if placement.blogStatus
+          =" (" + placement.blogStatus + ")"
+      div=placement.category
+      if placement.reason
+        div="Reason: " + placement.reason
+      div="Predecessor: " + placement.predecessor
+    if placement.changeable
+      button.btn.btn-outline-secondary.osmbc-tap-square#editPlacement(type="button" aria-label="Change blog, category, predecessor")
+        i.fa.fa-pencil
+
+mixin placementFields
+  if placement
+    +placementSummary
+    div.d-none#placementFields
+      block
+  else
+    block
+
 mixin doublettesButton
   if articleReferences.count >= 1
     a(href="#doublettes")

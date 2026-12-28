@@ -300,7 +300,7 @@ Not possible any more: the Mattermost command that created TBC articles was remo
 - Shown languages follow your language pair / set (G-0-LANGPAIR). Phones: one language, **Show XX** opens the second.
 - "This article was collected by our guest user …" = a guest submission (chapter 11).
 - A wrong article number gives a bare text page ("Article ID … does not exist").
-- **‹ Previous** / **Next ›** at the top of the page go through the articles of the issue in the order of the blog overview; between them the position ("WN857: 3 of 12"). Tap the blog name there to get back to the blog; the dates of the issue stand next to it (phones: below). Full users only; not in Future, TBC, Trash and Guest: there the label **Blog** is the link to the articles in the same place. Save first: the buttons don't save.
+- **‹ Previous** / **Next ›** at the top of the page go through the articles of the issue in the order of the blog overview; between them the position ("WN857: 3 of 12"). Tap the blog name there to get back to the blog; the dates of the issue stand next to it (phones: below). Full users only; not in Future, TBC, Trash and Guest: there the label **Blog** (phones: the blog name) is the link to the articles in the same place. Save first: the buttons don't save.
 
 ### G-3-WRITE — Write my text and save it
 **Goal:** "I want to write the news text in my language and have it stored."
@@ -408,7 +408,7 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 ### G-4-MOVE — Move an article, change category or position
 **Goal:** "This belongs into next week / another category / to the top."
 **Who:** full users.
-**Steps:** article page → **Blog**, **Category** (description shown below), **Predecessor** ("None", "First", or after another article of the category) → **Save**.
+**Steps:** article page → **Blog**, **Category** (description shown below), **Predecessor** ("None", "First", or after another article of the category) → **Save**. Phones: the three stand there as text; tap the pencil next to them to get the fields.
 
 **Good to know:**
 - The **Blog** list offers: open blogs; edit blogs where **your first language** is not closed (suffix "(Edit)" or "(Review XX)"); **Future**; **Trash** only after the article was saved as `--unpublished--`; the article's current blog. Closed blogs never appear (W-03).
@@ -420,7 +420,7 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 ### G-4-UNPUBLISH — Unpublish an article with a reason
 **Goal:** "Duplicate / too old / not relevant: it must not be published."
 **Who:** full users.
-**Steps:** **Category** `--unpublished--` → row **Reason** appears → choose `old`, `duplicate`, `not relevant`, `merged into` or `reported earlier`; optional reference (e.g. link to the other article) → **Save**. To move it to **Trash**: after that save, choose **Blog** → **Trash** → **Save** again.
+**Steps:** (phones: pencil next to blog and category first) **Category** `--unpublished--` → row **Reason** appears → choose `old`, `duplicate`, `not relevant`, `merged into` or `reported earlier`; optional reference (e.g. link to the other article) → **Save**. To move it to **Trash**: after that save, choose **Blog** → **Trash** → **Save** again.
 
 **Good to know:**
 - Without a reason, Save stops: "Choose a reason for unpublishing."

@@ -63,6 +63,7 @@ describe("uc.article unpublish reason", function() {
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const articlePage = new ArticlePage(driver);
     await driver.get(osmbcLink("/article/" + articleId));
+    await articlePage.clickEditPlacement();
     await unpublish(articlePage);
     should(await articlePage.hasHorizontalScroll()).be.False();
     await articlePage.clickSaveBar();
