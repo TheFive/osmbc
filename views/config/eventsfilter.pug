@@ -18,7 +18,7 @@ mixin countryRow(country)
       if li
         if li.excludeCountries && li.excludeCountries.toLowerCase().indexOf(country.toLowerCase())>=0
           td
-            i.fa.fa-mins-circle
+            i.fa.fa-minus-circle
         else if li.includeCountries && li.includeCountries.toLowerCase().indexOf(country.toLowerCase())>=0
           td
             i.fa.fa-plus-circle

@@ -228,10 +228,11 @@ mixin noTranslationButton
         button.btn.btn-secondary#noTranslationButton(type = "button" onclick =" window.setNoTranslation(); ") no translation to rest
 
 mixin markdownWithPreview(lang)
-  - labelClass = ""
+  - labelClass = "text-bg-secondary"
   - if (params.left_lang === lang) labelClass = "osmbc-label-lang";
-  - if (params.right_lang === lang) labelClass = "osmbc-label-lang2";
-  span.badge.text-bg-secondary(class=labelClass)="  " + lang + "  "
+  //- the second language, on phones the one opened below the first
+  - if (params.right_lang === lang || params.mobile_second_lang === lang) labelClass = "osmbc-label-lang2";
+  span.badge(class=labelClass)="  " + lang + "  "
   span.badge.text-bg-danger(style="display:none" id="markdown" + lang + "_unsaved" )="unsaved"
   //- First Draft: which model wrote the draft (filled by firstDraft() in article_view.js)
   span.badge.text-bg-info.ms-1.d-none(id="markdown" + lang + "_draftModel")
