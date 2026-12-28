@@ -40,8 +40,12 @@ block content
           if (usershown.OSMUser === layout.user.OSMUser)
             a.btn.btn-outline-secondary#logout(href=layout.htmlroot + "/logout") Log out
             if (layout.user.temporaryGuest)
-              a.btn.btn-outline-secondary(href=layout.htmlroot + "/usert/self?becomeFull=true") Switch back to full
+              //- own form: Enter in a field of the profile form must not press it
+              button.btn.btn-outline-secondary(type="submit" form="endGuestMode") Switch back to full
           input.btn.btn-primary#save(name="OK" type="submit" value="Save")
+
+      if (layout.user.temporaryGuest)
+        form#endGuestMode(method="post" action=layout.htmlroot + "/usert/self/endGuestMode")
 
       h2.h4.mt-4 Your activity
       //- wider than a phone: scrolls by itself, not the page

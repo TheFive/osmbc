@@ -778,26 +778,28 @@ describe("routes/blog", function() {
         expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
       }));
   });
-  describe("route GET /blog/create", function () {
+  describe("route POST /blog/create", function () {
     const url = baseLink + "/blog/create";
-    it("should create a new blog", async function () {
+    it("[BLOG-16] should create a new blog", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 5 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.get(url);
+      const body = await client.post(url);
       body.data.should.containEql("<td><a href=\"/blog/WN334\">WN334</a></td>");
     });
 
     it("should deny denied access user",
-      testutil.checkUrlWithUser({
+      testutil.checkPostUrlWithUser({
         url: url,
+        form: {},
         username: "TestUserDenied",
         password: "TestUserDenied",
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
     it("should deny non existing user",
-      testutil.checkUrlWithUser({
+      testutil.checkPostUrlWithUser({
         url: url,
+        form: {},
         username: "TestUserNonExisting",
         password: "TestUserNonExisting",
         expectedStatusCode: HttpStatus.FORBIDDEN,

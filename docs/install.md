@@ -159,7 +159,7 @@ at least these keys:
 | `url`, `htmlroot` | public base URL (`https://osmbc.example.org`) and path prefix (`""`, or e.g. `/beta`, see [section 9](#9-several-instances-on-one-server)) |
 | `postgres` | `server`, `port`, `database`, `username`, `password` |
 | `auth.openstreetmap_oauth20` | `clientID`, `clientSecret`, `callbackURL` of your OSM OAuth application |
-| `auth.htaccess.enabled` | `false` (basic auth is a test aid) |
+| `auth.htaccess.enabled` | `false` (login with local passwords is a test aid) |
 | `SessionSecret`, `SessionName` | a long random secret; a name unique per instance on the same host |
 | `limitValues.trustProxy` | `1` behind one proxy, see [section 6](#6-reverse-proxy) |
 | `maillog_directory`, `exportlog_directory` | absolute paths to the log directory |

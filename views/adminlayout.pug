@@ -37,7 +37,8 @@ block all
                     a.nav-link.dropdown-toggle.active#userLists(href='#', data-bs-toggle='dropdown', role='button',aria-haspopup="true",aria-expanded="false")
                       | UserLists
                     div.dropdown-menu(aria-labelledby="userLists")  
-                      a.dropdown-item#createUser(href=layout.htmlroot + "/usert/create") Create
+                      form(method="post" action=layout.htmlroot + "/usert/create")
+                        button.dropdown-item#createUser(type="submit") Create
                       a.dropdown-header User Lists
                       a.dropdown-item(href=layout.htmlroot + "/usert/list?access=full") List Active
                       a.dropdown-item(href=layout.htmlroot + "/usert/list?access=guest") List Guest

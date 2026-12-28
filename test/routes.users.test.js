@@ -229,12 +229,12 @@ describe("router/user", function() {
       should(response.status).eql(HttpStatus.BAD_REQUEST);
     });
   });
-  describe("routes GET /create", function() {
+  describe("routes POST /create", function() {
     const url = baseLink + "/usert/create";
-    it("should create a new user", async function () {
+    it("[ADM-03] should create a new user", async function () {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.get(url);
+      const body = await client.post(url);
       should(body.status).eql(302);
 
       // New user has id 4, as there are 3 in test data.
@@ -254,44 +254,18 @@ describe("router/user", function() {
       });
     });
     it("should deny denied access user",
-      testutil.checkUrlWithUser({
+      testutil.checkPostUrlWithUser({
         url: url,
+        form: {},
         username: "TestUserDenied",
         password: "TestUserDenied",
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserDenied< has no access rights"
       }));
     it("should deny non existing / guest user",
-      testutil.checkUrlWithUser({
+      testutil.checkPostUrlWithUser({
         url: url,
-        username: "TestUserNonExisting",
-        password: "TestUserNonExisting",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
-      }));
-  });
-  describe("routes GET /createApiKey", function() {
-    const url = baseLink + "/usert/createApiKey";
-    it("should create a new Api Key", async function () {
-      const client = testutil.getWrappedAxiosClient();
-      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-      const body = await client.get(url);
-      should(body.status).eql(302);
-      should(body.data).eql("Found. Redirecting to /osmbc");
-      const user = await userModule.findById(1);
-      should.exist(user.apiKey);
-    });
-    it("should deny denied access user",
-      testutil.checkUrlWithUser({
-        url: url,
-        username: "TestUserDenied",
-        password: "TestUserDenied",
-        expectedStatusCode: HttpStatus.FORBIDDEN,
-        expectedMessage: "OSM User >TestUserDenied< has no access rights"
-      }));
-    it("should deny non existing / guest user",
-      testutil.checkUrlWithUser({
-        url: url,
+        form: {},
         username: "TestUserNonExisting",
         password: "TestUserNonExisting",
         expectedStatusCode: HttpStatus.FORBIDDEN,

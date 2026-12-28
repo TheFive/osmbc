@@ -77,7 +77,7 @@ measured). The top 10 are the ones to fix first.
 | 14 | [ART-D23](#art-d23--add-or-change-a-comment-vote-mark-as-read-fails) | comment/vote/mark-read click does nothing (console only) | none |
 | 15 | [BLOG-D15](#blog-d15--translate-the-whole-blog-request-fails) / [BLOG-D16](#blog-d16--translate-the-whole-blog-with-a-service-that-is-not-active) | Translate Blog: "Not started: …" / "Stopped: …" with the reason | good |
 | 16 | [BLOG-D17](#blog-d17--translate-the-whole-blog-when-deepl-fails-for-some-articles) / [AUTO-D04](#auto-d04--auto-translate-when-deepl-fails-or-is-not-configured) | comment "Problem with translation" on every failed article, no reason, no retry | unclear |
-| 17 | [ART-D30](#art-d30--save-after-the-session-has-expired) | after login "Page Not Found /article/123/witholdvalues", typed text lost | misleading |
+| 17 | [ART-D30](#art-d30--save-after-the-session-has-expired) | after login the start page, typed text lost | misleading |
 | 18 | [USR-D11](#usr-d11--switch-language-language-set-or-a-view-option) | language / language set switch does nothing (console only) | none |
 | 19 | [AUTO-D01](#auto-d01--auto-close-did-not-close-my-language) | language not auto-closed, no message (too few reviews) | none |
 | 20 | [USR-D08](#usr-d08--save-my-profile-when-openstreetmaporg-does-not-answer) | profile save fails with "User X avatar could not be loaded (503)." | misleading |
@@ -478,15 +478,12 @@ Patterns behind most of them:
 
 #### ART-D30 — Save after the session has expired
 - **Action:** save an article after a long edit (ART-02)
-- **Condition:** `ensureAuthenticated` redirects to `/login` and stores the
-  POST URL as `returnTo` (`routes/auth.js:262-264`). *(not verified by
-  running)* After the login the browser GETs `/article/123/witholdvalues`,
-  which hits the vote route (`routes/article.js:1138`, `:360`) and ends in
-  "Page Not Found /article/123/witholdvalues" (`app.js:247-252`). The
-  typed text is lost. Session length: config `cookieMaxAge`
-  (`routes/auth.js:225-231`).
+- **Condition:** `ensureAuthenticated` (`routes/auth.js`) redirects to
+  `/login`; after the login the start page opens (a POST is not
+  remembered). The typed text is lost. Session length: config
+  `cookieMaxAge`.
 - **Kind:** technical
-- **User sees:** login page, then a 404.
+- **User sees:** login page, then the start page.
 - **Who can fix:** the user (browser back may still hold the text); an
   admin (longer `cookieMaxAge`).
 - **Message quality:** misleading.

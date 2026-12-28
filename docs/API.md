@@ -37,8 +37,8 @@ header" below). Either way it is checked in one of two ways (see
    endpoint's own section below) - give a key meant for that endpoint a
    name-shaped value rather than a free-text description.
 
-2. **Personal key** — a key stored on a `usert` record (`data->>'apiKey'`,
-   manageable per-user in the web UI). Requests authenticated this way carry
+2. **Personal key** — a key stored on a `usert` record (`data->>'apiKey'`).
+   Existing keys stay valid, new ones are not created any more. Requests authenticated this way carry
    the calling user's identity (`OSMUser`). The key is valid only while its
    owner has `full` access; with any other access level (`guest`, `denied`)
    it is answered like an unknown key. This also applies while a full user

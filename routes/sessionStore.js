@@ -6,7 +6,14 @@ import pgSessionCreator from "connect-pg-simple";
 
 
 
-export function createSessionStore(session) {
+/**
+ * Creates the session store in the table `session`.
+ * @param {Function} session the express-session module
+ * @param {number} [ttl] life time in seconds of a session whose cookie has
+ *   no end, default one day
+ * @returns {object} the store
+ */
+export function createSessionStore(session, ttl) {
   let sessionStore = null;
   let psi = 180;
   if (process.env.NODE_ENV === "test") {
@@ -18,7 +25,8 @@ export function createSessionStore(session) {
   assert(pool);
   sessionStore = new PgSession({
     pool: pool, // Use global pg-module
-    pruneSessionInterval: psi
+    pruneSessionInterval: psi,
+    ttl: ttl
   });
   return sessionStore;
 };

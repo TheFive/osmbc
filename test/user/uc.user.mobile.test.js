@@ -43,6 +43,22 @@ describe("uc/user on small screens", function() {
     await userPage.clickSave();
     await driver.wait(async () => (await userModule.findOne({ OSMUser: "TheFive" })).mdWeeklyAuthor === "Mobile Author", 5000, "not saved");
   });
+  it("[USR-03] should switch to the guest mode and back, not by Enter in a field", async function() {
+    const user = await userModule.findOne({ OSMUser: "TheFive" });
+    user.osmUserId = "1";
+    await user.save();
+    const stored = () => userModule.findOne({ OSMUser: "TheFive" });
+    driver = await testutil.getNewDriver("TheFive", { device: "phone" });
+    const userPage = new UserPage(driver);
+    await driver.get(osmbcLink("/usert/self"));
+    await userPage.startGuestMode();
+    should((await stored()).access).eql("guest");
+    await userPage.submitEMailWithEnter("new@example.org");
+    await driver.wait(async () => { const u = await stored(); return [u.email, u.emailInvalidation].includes("new@example.org") || u.emailValidationKey; }, 5000, "not saved");
+    should((await stored()).access).eql("guest");
+    await userPage.endGuestMode();
+    should((await stored()).access).eql("full");
+  });
   it("should search the user list with a tap-sized field and button", async function() {
     await userModule.createNewUser({ OSMUser: "FreshGuest", access: "guest" });
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });

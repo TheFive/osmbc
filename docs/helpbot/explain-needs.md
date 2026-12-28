@@ -295,7 +295,7 @@ the bot can answer them. Grouped; each names where the conflict shows.
     "full links, no shorteners". An English (or per-language) version is
     missing.
 20. **Collect integrations' current state:** bookmarklet (needs a personal
-    API key, `/usert/createApiKey` has no UI entry), mail forwarding to an
+    API key, new ones are not created any more), mail forwarding to an
     external address, Twitter favourites (Twitter era). Unknown whether any
     still work.
 21. **Inactivity / conflict-of-interest / external-submission rules**
@@ -472,7 +472,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P1 TERM] Markdown, live preview, red "unsaved" badge, **Save**, phone save bar, `^text^`.
 - [P1 ORDER] Nothing is stored until **Save**; the comment typed in the box is saved with the article (both or nothing).
 - [P1 TRAP] Leaving the page with unsaved text: the browser asks, but not reliably on phones.
-- [P1 TRAP] Long editing → session expired → after login a "Page Not Found" and the text is lost; copy long texts before saving (→ ART-D30).
+- [P1 TRAP] Long editing → session expired → after login the start page and the text is lost; copy long texts before saving (→ ART-D30).
 - [P1 HIDDEN] Warnings under the field ("Please shorten", "link not in collection", "used twice") do not block Save — but should be fixed.
 - [P1 HIDDEN] Field read-only = language closed or exported (R-LOCK, → ART-D01).
 - [P1 GOAL] Editorial: 2–3 sentences, full links (no shorteners), link on the verb (DE style), complete sentences that make sense without the link.

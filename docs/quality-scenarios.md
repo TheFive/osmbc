@@ -154,9 +154,44 @@ application for a user goal and name a use case, never `[tech]`.
 
 ## Q-SEC — Security
 
-Not written yet. Candidates: access checks in the model (today in
+More candidates: access checks in the model (today in
 `docs/use-cases.md` R-GUEST, R-LOCK), SSRF filter for outside pages,
 secrets never in logs.
+
+### Q-SEC-01 — How long a session lives
+
+- **Stimulus:** somebody (a bot, a monitor) asks for a protected page
+  without a login; a user logs in.
+- **Response / cases:**
+  - `Q-SEC-01.1` — **Stimulus:** no login. **Response:** the session (the
+    page to open after the login) ends after an hour in the database; the
+    cookie has no end, so a wrong clock in the browser does no harm.
+  - `Q-SEC-01.2` — **Stimulus:** login. **Response:** the session is
+    prolonged to the config `cookieMaxAge`.
+- **Decided in:** `app.js` (`LOGIN_TTL`), `routes/sessionStore.js`, `routes/auth.js`
+  (`ensureAuthenticated`).
+
+### Q-SEC-02 — Login with a local password in production
+
+- **Stimulus:** `auth.htaccess.enabled` is switched on.
+- **Response / cases:**
+  - `Q-SEC-02.1` — **Stimulus:** production without an own
+    `auth.htaccess.file`. **Response:** OSMBC does not start and says why;
+    the passwords of the test file are public.
+- **Decided in:** `routes/auth.js` (`htaccessFile`).
+
+### Q-SEC-03 — A link changes data
+
+- **Stimulus:** a logged-in user opens a link of a foreign page.
+- **Response / cases:**
+  - `Q-SEC-03.1` — **Stimulus:** the link leads to an address that creates a
+    blog or a user or switches the guest mode. **Response:** nothing
+    changes; these need a button (POST), which the browser does not send
+    from a foreign page with the login (cookie `sameSite: lax`).
+    **Exception:** the link of the confirmation mail (USR-08), it needs the
+    secret code and the login of the same user.
+- **Decided in:** the routes (`routes/blog.js`, `routes/users.js`), `app.js`
+  (session cookie).
 
 ## Q-PERF — Performance efficiency
 

@@ -1,6 +1,6 @@
 "use strict;";
 
-import { By } from "selenium-webdriver";
+import { By, Key } from "selenium-webdriver";
 import util from "../../util/util.js";
 
 import Page from "./page.js";
@@ -42,6 +42,28 @@ class UserPage extends Page {
   async assertPage() {
     await super.assertPage();
     await this._assertUrlStartsWith(osmbcLink("/usert"));
+  }
+
+  async startGuestMode() {
+    await this.assertPage();
+    const button = await this._driver.findElement(By.id("startGuestMode"));
+    await this.scrollIntoView(button);
+    await this._clickAndWaitForNavigation(button);
+  }
+
+  async endGuestMode() {
+    await this.assertPage();
+    const button = await this._driver.findElement(By.css('button[form="endGuestMode"]'));
+    await this.scrollIntoView(button);
+    await this._clickAndWaitForNavigation(button);
+  }
+
+  // Enter in the e-mail field submits the profile form
+  async submitEMailWithEnter(eMail) {
+    await this.assertPage();
+    const field = await this._driver.findElement(By.id("email"));
+    await field.clear();
+    await field.sendKeys(eMail, Key.ENTER);
   }
 
   async fillOSMUser(userName) {
