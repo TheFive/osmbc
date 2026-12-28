@@ -199,6 +199,16 @@ export default class SearchAndCollectPage extends StandardPage {
     await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("OK")));
   }
 
+  async selectCategory(category) {
+    await this.assertPage();
+    await this._driver.findElement(By.css(`select#categoryEN option[value='${category}']`)).click();
+  }
+
+  // the description of the picked category, as the editor reads it
+  async getCategoryHint() {
+    return this._driver.findElement(By.id("categoryDisplay")).getText();
+  }
+
   // texts of the category select, as the editor reads them
   async getCategoryOptionTexts() {
     await this.assertPage();

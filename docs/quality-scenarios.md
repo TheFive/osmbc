@@ -233,8 +233,15 @@ secrets never in logs.
   - `Q-SEC-05.5` — **Stimulus:** "Page content" of a linked page.
     **Response:** only links, pictures and formatting; no `id`, `class`,
     `name`, `style`, `data-*` or `aria-*`, no form fields.
+  - `Q-SEC-05.6` — **Stimulus:** a change of a view or a browser script
+    writes a text as HTML or into a script block. **Response:** a test fails
+    until the text is escaped or the place is listed with the reason why it
+    is safe.
+  - `Q-SEC-05.7` — **Stimulus:** in the description of a category
+    (`categorydescription`). **Response:** shown as text, tags included.
 - **Decided in:** `util/simpleHtml.js`, `getExternalText`
-  (`routes/article.js`), `public/javascripts/article_view.js`.
+  (`routes/article.js`), `public/javascripts/article_view.js`,
+  `views/collect.pug`, `test/views.htmlOutput.test.js` (the list).
 
 ## Q-PERF — Performance efficiency
 

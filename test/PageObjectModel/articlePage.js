@@ -465,6 +465,11 @@ class ArticlePage extends StandardPage {
       return box.top >= 0 && box.bottom <= innerHeight && !!top && !!top.closest("#doublettes");`), 5000, "list of duplicates not in view");
   }
 
+  // the description of the picked category, as the editor reads it
+  async getCategoryHint() {
+    return this._driver.findElement(By.id("categoryDisplay")).getText();
+  }
+
   // height of the row with the category description, margin included
   async getCategoryHintHeight() {
     return this._driver.executeScript(`

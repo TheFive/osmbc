@@ -348,6 +348,37 @@ another process. Code that writes these tables with its own SQL must call
 `reportTableWrite`. The cached blogs and articles are shared between
 requests: read only, never save them.
 
+## Writing text into a page or a query
+
+Every text a user, a configuration, another page or a translation service
+delivers may contain HTML, quotes or SQL. So it is escaped where it is
+written, not where it is entered:
+
+* **Views:** `= text` and `#{text}` escape. `!{…}`, `!= …` and `attr!=…` do
+  not; they are only for HTML made by a function whose result is safe for
+  every input: the renderers, `layout.md_renderInline`,
+  `change.htmlDiffText`, `simpleHtml` and `imageOrText`
+  (`util/simpleHtml.js`, for configured texts that may contain simple HTML).
+  Server code that builds HTML itself uses `escapeHtml`
+  (`util/escapeHtml.js`) for each value.
+* **Script blocks:** `var x = !{scriptJson(x)};`, no quotes around it.
+  Escaping for HTML does not help there.
+* **Browser scripts:** `.text()`, `textContent` or `$("<a>", { text, href })`.
+  `.html()`, `innerHTML` and HTML put together from pieces only for HTML the
+  server or markdown-it made.
+* **Addresses** from outside: allow `http(s)` (see `helpMenuHref`), never the
+  text as it is.
+* **SQL:** values are parameters (`$1`), also in `find({ sql, params })`. Only
+  names fixed in the code (table, field, index) may be part of the SQL text;
+  a language id is checked first (see above). A value a user typed is looked
+  up with `userModule.findExact` or an own query, because
+  `find({ field: value })` reads `<`, `!=`, `IN(…)` or `%` in it as operators.
+
+`test/views.htmlOutput.test.js` lists every place that writes HTML, with the
+reason why it is safe, and fails for a new one. Add a place only if it
+cannot be escaped. The test cannot see whether the reason is still true:
+whoever changes such a function checks the places that use it.
+
 ## Output: rendering and export
 
 `render/BlogRenderer.js` `createRenderer(type, blog)` returns the
