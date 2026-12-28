@@ -125,6 +125,11 @@ function init() {
 
     .trigger("change");
   initSecondLanguage();
+  $("#editPlacement").on("click", showPlacementFields);
+  // Back in the browser may restore a changed field: don't hide it
+  $(window).on("pageshow", function() {
+    if ($("#placementFields .af").toArray().some(isFieldChanged)) showPlacementFields();
+  });
   // First Draft: menu entries (desktop) and buttons at the text field
   // (small screens); mousedown keeps the focus in the text field, on touch
   // screens the tap was lost otherwise
@@ -827,6 +832,13 @@ function showFormState(changed) {
   } else {
     $(window).off("beforeunload", unloadWindowWarning);
   }
+}
+
+// Phones: the fields for blog, category and predecessor instead of the text
+// (placementSummary in article_mixin.pug), until the page is loaded again
+function showPlacementFields() {
+  $("#placementSummary").removeClass("d-flex").addClass("d-none");
+  $("#placementFields").removeClass("d-none");
 }
 
 function showHideUnpublishReason() {

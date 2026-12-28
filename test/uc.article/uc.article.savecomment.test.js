@@ -68,6 +68,7 @@ describe("uc.article save with a comment", function() {
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const articlePage = new ArticlePage(driver);
     await driver.get(osmbcLink("/article/" + articleId));
+    await articlePage.clickEditPlacement();
     await articlePage.selectCategory("--unpublished--");
     await articlePage.fillCommentInput("duplicate of the other one");
     await articlePage.clickSaveBarStaysOnPage();

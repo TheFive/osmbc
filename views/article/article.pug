@@ -39,87 +39,88 @@ block content
           div.row.mb-2
             label.col-sm-2.col-form-label="Blog Date"
             label.col-md-10=layout.util.dateFormat(article._blog.startDate,"EN") + " - " +layout.util.dateFormat(article._blog.endDate,"EN")
-        if (layout.user.access === "guest")
-          //- guests choose neither blog nor category: the editor who
-          //- accepts the submission does (Article.acceptGuestSubmission);
-          //- a waiting submission has the alert above instead
-          if (!article.isOpenGuestSubmission())
+        +placementFields
+          if (layout.user.access === "guest")
+            //- guests choose neither blog nor category: the editor who
+            //- accepts the submission does (Article.acceptGuestSubmission);
+            //- a waiting submission has the alert above instead
+            if (!article.isOpenGuestSubmission())
+              div.row.mb-2
+                label.col-sm-2.col-form-label="Blog"
+                label.col-md-10#guestBlog=article.blog
+          else
             div.row.mb-2
-              label.col-sm-2.col-form-label="Blog"
-              label.col-md-10#guestBlog=article.blog
-        else
-          div.row.mb-2
-            if articleNavigation
-              label.col-sm-2.col-form-label(for="blog")="Blog"
-            else
-              a.col-sm-2.col-form-label#articleBlog(href=layout.blogUrl(article.blog) class=layout.mobileView ? "osmbc-text-link" : undefined)="Blog"
-            div.col-md-10
-              +blogSelector(article,!article.isChangeAllowed("blog"))
-              textarea.d-none.form-control(id="old_blog" name="old_blog",rows=1,hide=true)=article.blog
-          div.row.mb-2
-            label.col-sm-2.col-form-label="Category"
-            div.col-md-10
-              textarea.d-none.form-control(id="old_categoryEN" name="old_categoryEN",rows=1,hide=true)=article.categoryEN
-              select(id="categoryEN",name="categoryEN" ).form-control.af
-                for category in categories
-                  - option = category[params.left_lang]
-                  - if (params.right_lang !== null) option += " / "+category[params.right_lang]
-                  if (category.EN == article.categoryEN)
-                    option(value=category.EN selected )=option
-                  else
-                    option(value=category.EN disabled=!article.isChangeAllowed("categoryEN"))=option
-        //- Unpublish reason right below the category (and the blog, for
-        //- Trash), shown by article_view.js showHideUnpublishReason (#1171)
-        div.row.mb-2.d-none#unpublishReasonRow
-          label.col-sm-2.col-form-label(for="unpublishReason")="Reason"
-          div.col-md-10
-            .row.g-2
-              .col-sm-5
-                textarea.d-none.form-control(id="old_unpublishReason",name="old_unpublishReason",rows=1,hide=true)=article.unpublishReason
-                //- readonly does nothing on a select: a locked reason offers only its value
-                select(id="unpublishReason",name="unpublishReason").form-control.af
-                  for reason in ["", ...unpublishReasons]
-                    if (reason == (article.unpublishReason || ""))
-                      option(value=reason selected )=reason
+              if articleNavigation
+                label.col-sm-2.col-form-label(for="blog")="Blog"
+              else
+                a.col-sm-2.col-form-label#articleBlog(href=layout.blogUrl(article.blog) class=layout.mobileView ? "osmbc-text-link" : undefined)="Blog"
+              div.col-md-10
+                +blogSelector(article,!article.isChangeAllowed("blog"))
+                textarea.d-none.form-control(id="old_blog" name="old_blog",rows=1,hide=true)=article.blog
+            div.row.mb-2
+              label.col-sm-2.col-form-label="Category"
+              div.col-md-10
+                textarea.d-none.form-control(id="old_categoryEN" name="old_categoryEN",rows=1,hide=true)=article.categoryEN
+                select(id="categoryEN",name="categoryEN" ).form-control.af
+                  for category in categories
+                    - option = category[params.left_lang]
+                    - if (params.right_lang !== null) option += " / "+category[params.right_lang]
+                    if (category.EN == article.categoryEN)
+                      option(value=category.EN selected )=option
                     else
-                      option(value=reason disabled=!article.isChangeAllowed("unpublishReason"))=reason
-                //- shown by article_view.js checkUnpublishReason
-                .invalid-feedback#unpublishReasonMissing="Choose a reason for unpublishing."
-              .col-sm-7
-                textarea.d-none.form-control(id="old_unpublishReference",name="old_unpublishReference",rows=1,hide=true)=article.unpublishReference
-                textarea.form-control.af(id="unpublishReference" name="unpublishReference" rows=1 placeholder="Reference, e.g. link to the other article" readonly=!article.isChangeAllowed("unpublishReference"))=article.unpublishReference
-        //- no space below on phones, the hint is hidden there
-        div.row(class=layout.mobileView ? undefined : "mb-2")
-          .col-md-2
-          .col-md-10
-            p.osmbc-help-text(id="categoryDisplay")
-        // Display Predecessor Row
-        if (layout.user.access === "full")
-          
-          div.row.mb-2
-            label.col-md-2.col-form-label="Predecessor"
+                      option(value=category.EN disabled=!article.isChangeAllowed("categoryEN"))=option
+          //- Unpublish reason right below the category (and the blog, for
+          //- Trash), shown by article_view.js showHideUnpublishReason (#1171)
+          div.row.mb-2.d-none#unpublishReasonRow
+            label.col-sm-2.col-form-label(for="unpublishReason")="Reason"
+            div.col-md-10
+              .row.g-2
+                .col-sm-5
+                  textarea.d-none.form-control(id="old_unpublishReason",name="old_unpublishReason",rows=1,hide=true)=article.unpublishReason
+                  //- readonly does nothing on a select: a locked reason offers only its value
+                  select(id="unpublishReason",name="unpublishReason").form-control.af
+                    for reason in ["", ...unpublishReasons]
+                      if (reason == (article.unpublishReason || ""))
+                        option(value=reason selected )=reason
+                      else
+                        option(value=reason disabled=!article.isChangeAllowed("unpublishReason"))=reason
+                  //- shown by article_view.js checkUnpublishReason
+                  .invalid-feedback#unpublishReasonMissing="Choose a reason for unpublishing."
+                .col-sm-7
+                  textarea.d-none.form-control(id="old_unpublishReference",name="old_unpublishReference",rows=1,hide=true)=article.unpublishReference
+                  textarea.form-control.af(id="unpublishReference" name="unpublishReference" rows=1 placeholder="Reference, e.g. link to the other article" readonly=!article.isChangeAllowed("unpublishReference"))=article.unpublishReference
+          //- no space below on phones, the hint is hidden there
+          div.row(class=layout.mobileView ? undefined : "mb-2")
+            .col-md-2
             .col-md-10
-              textarea.d-none.form-control(id="old_predecessorId",name="old_predecessorId",rows=1,hide=true)=article.predecessorId
-              select(id="predecessorId",name="predecessorId" ).form-control.af
-                if typeof(article.predecessorId)=="undefined" || article.predecessorId==""
-                  option(value="" selected) None
-                else
-                  option(value="" disabled= !article.isChangeAllowed("predecessorId")) None
-                if article.predecessorId === "0"
-                  option(value="0" selected) First
-                else
-                  option(value="0" disabled= !article.isChangeAllowed("predecessorId")) First
-                for a in articleCategories
-                  if (a.id == article.predecessorId)
-                    option(value=a.id selected )=a.title
+              p.osmbc-help-text(id="categoryDisplay")
+          // Display Predecessor Row
+          if (layout.user.access === "full")
+          
+            div.row.mb-2
+              label.col-md-2.col-form-label="Predecessor"
+              .col-md-10
+                textarea.d-none.form-control(id="old_predecessorId",name="old_predecessorId",rows=1,hide=true)=article.predecessorId
+                select(id="predecessorId",name="predecessorId" ).form-control.af
+                  if typeof(article.predecessorId)=="undefined" || article.predecessorId==""
+                    option(value="" selected) None
                   else
-                    - d= null;
-                    for b in articleCategories
-                      - if (b.predecessorId == a.predecessorId) {d=b;}
-                    if !article.isChangeAllowed("predecessorId")
-                      option(value=a.id disabled=true)=a.title+"("+d.title+")"
+                    option(value="" disabled= !article.isChangeAllowed("predecessorId")) None
+                  if article.predecessorId === "0"
+                    option(value="0" selected) First
+                  else
+                    option(value="0" disabled= !article.isChangeAllowed("predecessorId")) First
+                  for a in articleCategories
+                    if (a.id == article.predecessorId)
+                      option(value=a.id selected )=a.title
                     else
-                      option(value=a.id )=a.title
+                      - d= null;
+                      for b in articleCategories
+                        - if (b.predecessorId == a.predecessorId) {d=b;}
+                      if !article.isChangeAllowed("predecessorId")
+                        option(value=a.id disabled=true)=a.title+"("+d.title+")"
+                      else
+                        option(value=a.id )=a.title
       .col-md-6
         //- phones: votes and duplicates side by side (col-auto)
         div.row.mb-2

@@ -379,10 +379,36 @@ class ArticlePage extends StandardPage {
       return bar.height > 0 && Math.abs(bar.bottom - window.innerHeight) < 2;`);
   }
 
+  // phones: blog, category and predecessor as text, line by line;
+  // null when the page shows the fields instead
+  async getPlacementText() {
+    const summary = await this._driver.findElements(By.id("placementSummary"));
+    if (summary.length === 0 || !(await summary[0].isDisplayed())) return null;
+    return (await summary[0].getText()).split("\n");
+  }
+
+  async arePlacementFieldsShown() {
+    return this._driver.findElement(By.id("categoryEN")).isDisplayed();
+  }
+
+  async canEditPlacement() {
+    return (await this._driver.findElements(By.id("editPlacement"))).length > 0;
+  }
+
+  // the blog name in that text, a link in special blogs
+  async clickPlacementBlog() {
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("placementBlog")));
+  }
+
+  // the pencil next to the text
+  async clickEditPlacement() {
+    await this.tap(await this._driver.findElement(By.id("editPlacement")));
+  }
+
   // Everything to type in or tap from the blog down to the collection, for
   // tapTargetsTooSmall / tapTargetsTooClose
   getFormControlSelector() {
-    return "#blog, #categoryEN, #predecessorId, #voteButtons button, a[href='#doublettes'] .btn, #saveButton, #cancelButton, #title, #collection";
+    return "#editPlacement, #placementBlog, #blog, #categoryEN, #predecessorId, #voteButtons button, a[href='#doublettes'] .btn, #saveButton, #cancelButton, #title, #collection";
   }
 
   // "N dupl." stands beside the vote buttons, not below them

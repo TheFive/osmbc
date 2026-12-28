@@ -31,6 +31,7 @@ import auth from "../routes/auth.js";
 
 import linkModule from "../model/link.js";
 import { findArticleNavigation } from "../model/articleNavigation.js";
+import { describePlacement } from "./articlePlacement.js";
 import { searchForCollect } from "../model/collectSearch.js";
 import { ANCHOR_RE, checkAnchor } from "../util/anchorCheck.js";
 import featureImage from "../util/featureImage.js";
@@ -264,6 +265,10 @@ function renderArticleId(req, res, next) {
       votes: votes,
       articleCategories: result.articleForSort,
       articleNavigation: result.articleNavigation,
+      // phones: Blog, Category and Predecessor as text until the pencil is tapped
+      placement: (req.mobileView && req.user.access === "full")
+        ? describePlacement(article, { categories, articles: result.articleForSort, layout: res.rendervar.layout })
+        : null,
       blog: result.blog,
       changes: result.changes,
       originArticle: result.originArticle,
