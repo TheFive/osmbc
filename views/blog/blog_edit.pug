@@ -42,9 +42,9 @@ block content
             | Name
           .col-md-6
             input(type="text",class="form-control",name ="name",value=blog.name)
-          .col-md-4
+          .col-md-4.d-flex.flex-wrap.align-items-start.gap-2
+            a(href=`${layout.htmlroot}/blog/edit/${blog.name}?edit=false` class="btn btn-outline-secondary" role="button") Cancel
             input(type="submit", class="btn btn-primary",value="OK")
-            a(href=`${layout.htmlroot}/blog/edit/${blog.name}?edit=false` class="btn btn-secondary" role="button") Cancel
         .row
           .col-md-2
             | Period

@@ -545,7 +545,7 @@ case.
     nothing is saved and nothing cut. An older, longer text stays valid
     while it is not changed; the blog sync has no limit. **Decided in:**
     model `checkArticleLengths`.
-- **Screens and controls:** `+saveButton` / `+cancelButton` in
+- **Screens and controls:** `+cancelButton` / `+saveButton` in
   `.col-md-7.text-end.d-none.d-lg-block`, `.markdownEdit`,
   `.markdownMessage`, `#<field>_unsaved`, hidden `#addCommentOnSave`,
   `old_<field>` hidden fields; client `saveButton`, `saveWithComment`,
@@ -1715,8 +1715,8 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   - Blog field: R-BLOGFIELD (default: the first open blog).
 - **Steps:** menu **Collect** → paste link(s) or words → **Search** → check
   the hits (tap a row for the texts) → "Create Article": Blog, Category
-  (description shown), Title, Collection → **OK** → the new article opens
-  (ART-02).
+  (description shown), Title, Collection → at the end of the form **OK**
+  (left of it **Cancel**) → the new article opens (ART-02).
 - **Screens and controls:** `collect.pug`, `GET /article/searchandcreate`,
   `POST /article/create`. Tests: `test/collect/uc.collect*.test.js`.
 - **Mobile:** category names in the mobile language; Search next to the
@@ -1803,8 +1803,8 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   without (the draft is still in the history as `ClaudeAI`, removed).
 - **Steps:** COL-01 → "Draft XX" area: "<configured model> is writing a
   first draft …" → "Draft by <model that answered>" → edit the draft
-  (preview below) → **Save with draft** / **Save link
-  only** / **Cancel**.
+  (preview below) → below it **Cancel** / **Save link only** / **Save with
+  draft**.
 
 ---
 

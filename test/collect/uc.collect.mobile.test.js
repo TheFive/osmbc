@@ -39,15 +39,17 @@ describe("uc/collect on small screens", function() {
     testutil.stopServer();
   });
 
-  it("should search and show OK and Cancel as tap targets", async function() {
+  it("[COL-01] should search and show Cancel and OK as tap targets at the end of the form", async function() {
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const collectPage = new SearchAndCollectPage(driver);
     await driver.get(osmbcLink("/article/create"));
     should(await collectPage.isSearchButtonBesideField()).be.True();
     await collectPage.fillAndStartSearch("https://example.com/news");
     should(await collectPage.hasHorizontalScroll()).be.False();
-    should(await collectPage.tapTargetsTooSmall("#searchField, #searchButton, #OK, #OK + a.btn")).eql([]);
-    should(await collectPage.tapTargetsTooClose("#OK, #OK + a.btn")).eql([]);
+    should(await collectPage.tapTargetsTooSmall("#searchField, #searchButton, #collectActions .btn")).eql([]);
+    should(await collectPage.tapTargetsTooClose("#collectActions .btn")).eql([]);
+    should(await collectPage.getActionLabels()).eql(["Cancel", "OK"]);
+    should(await collectPage.areActionsBelowTheFields()).be.True();
   });
   it("[COL-01] should check several links on a phone", async function() {
     await articleModule.createNewArticle({ blog: "WN1", title: "Known", collection: "https://example.com/a-rather-long-link-that-does-not-fit-into-one-line-of-a-phone" });
