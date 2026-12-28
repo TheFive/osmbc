@@ -670,12 +670,13 @@ function postSetMarkdown(req, res, next) {
     if (err) return next(err);
     // inline editors in the blog views save in the background; they get the
     // new state of the text (e.g. no longer an automated translation) from
-    // the model instead of deciding it themselves
+    // the model instead of deciding it themselves, and the text as stored
+    // (trimmed): their next save has to send it as the old text
     if (req.xhr) {
       delete article._lastChange;
       return article.calculateDerivedFromChanges(function(err) {
         if (err) return next(err);
-        res.json({ markdown: markdown, state: article.translationState(lang) });
+        res.json({ markdown: article["markdown" + lang] || "", state: article.translationState(lang) });
       });
     }
     redirectBack(req, res);

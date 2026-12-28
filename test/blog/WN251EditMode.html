@@ -471,6 +471,7 @@ while layout.user["blogSetting"+v]
       // Leaving the text field saves (desktop habit), Save also closes the
       // editor, Cancel goes back to the last saved text.
       var inlineSaves = {};
+      var notSavedText = "not saved – please reload the page";
 
       function onLeaveText(id, column) {
         saveInlineEditor(id, column, false);
@@ -491,6 +492,24 @@ while layout.user["blogSetting"+v]
             if (status.textContent === text) status.className = "d-none";
           }, 4000);
         }
+      }
+
+      // the server trims a text before it stores it, so white space at the
+      // start or end is no change
+      function isTextSaved(id, column) {
+        return document.getElementById(column + "markdown" + id).value.trim() ===
+          document.getElementById(column + "oldMarkdown" + id).value.trim();
+      }
+
+      // while typing: "unsaved" label and coloured field, as on the article
+      // page. A failed save keeps its message, it says more than "unsaved".
+      function markUnsaved(id, column) {
+        var changed = !isTextSaved(id, column);
+        document.getElementById(column + "markdown" + id).classList.toggle("osmbc-field-modified", changed);
+        var status = document.getElementById(column + "saveStatus" + id);
+        if (status && status.textContent === notSavedText) return;
+        if (changed) inlineStatus(id, column, "unsaved", "text-bg-danger");
+        else if (status && status.textContent === "unsaved") inlineStatus(id, column, "", "d-none");
       }
 
       // how: "saved" or "cancelled" when closed by the buttons
@@ -560,7 +579,7 @@ while layout.user["blogSetting"+v]
         var form = document.getElementById(column + "EditArticle" + id);
         var oldField = document.getElementById(column + "oldMarkdown" + id);
         var field = document.getElementById(column + "markdown" + id);
-        if (oldField.value === field.value) {
+        if (isTextSaved(id, column)) {
           // "Open Editor": no text yet, nothing to save
           if (close && field.value === "") {
             window.location.href = "/article/" + id;
@@ -584,15 +603,17 @@ while layout.user["blogSetting"+v]
           if (!res.ok) throw new Error("HTTP " + res.status);
           return res.json();
         }).then(function(data) {
-          oldField.value = value;
+          oldField.value = data.markdown;
           savedPreview[column + "div" + id] = convert(value);
           updateMarker(id, column, data.state);
           updateSaveLabel(id, column);
           inlineStatus(id, column, "saved", "text-bg-success");
+          // the user may have typed on during the save
+          markUnsaved(id, column);
           if (close) closeInlineEditor(id, column, "saved");
         }).catch(function(err) {
           console.error(err);
-          inlineStatus(id, column, "not saved – please reload the page", "text-bg-danger");
+          inlineStatus(id, column, notSavedText, "text-bg-danger");
         }).finally(function() {
           delete inlineSaves[key];
         });
@@ -634,14 +655,17 @@ while layout.user["blogSetting"+v]
           onchangeMarkdown(id, column);
         }
         updateSaveLabel(id, column);
+        markUnsaved(id, column);
         closeInlineEditor(id, column, "cancelled");
       }
 
-      // preview and save label; input, not keyup: also for text that phone
+      // preview, save label and unsaved mark; input, not keyup: also for text that phone
       // keyboards change without a key (word suggestions, long press paste)
       $(document).on("input", "form[id*='EditArticle'] textarea[name='markdown']", function() {
         var m = this.form.id.match(/^(.*)EditArticle(\d+)$/);
-        if (m) onchangeMarkdown(m[2], m[1]);
+        if (!m) return;
+        onchangeMarkdown(m[2], m[1]);
+        markUnsaved(m[2], m[1]);
       });
 
       // "Open Editor" while there is no text, neither saved nor typed
