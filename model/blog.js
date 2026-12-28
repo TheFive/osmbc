@@ -33,6 +33,8 @@ import { ZipArchive } from "archiver";
 import blogRenderer from "../render/BlogRenderer.js";
 import { UNPUBLISHED } from "./specialCategories.js";
 import { isSpecialBlog, GUEST } from "./specialBlogs.js";
+import { checkBlogFields } from "./blogFields.js";
+import { mentionsUser } from "./mentions.js";
 import { checkCategoryList, checkRemovedCategories } from "./blogCategories.js";
 import { BLOG_STATUS, statusActionsFor, planStatusAction, checkReason, isStateField } from "./blogStatus.js";
 import { REVIEW_STARTED, REVIEW_RUNNING, checkReviewComment, checkOwnReviewComment, isEmptyReviewComment, frequentComments, FREQUENT_COMMENT_MONTHS } from "./blogReview.js";
@@ -262,6 +264,8 @@ class Blog {
       error.status = BAD_REQUEST;
       return callback(error);
     }
+    const fieldError = checkBlogFields(self, data);
+    if (fieldError) return callback(fieldError);
 
     if (data.old) {
       for (const key in data) {
@@ -296,6 +300,7 @@ class Blog {
     delete self.lock;
     assert.notEqual(typeof self.id, "undefined");
     series([
+      (cb) => checkNameIsFree(previousBlogState, data.name, cb),
       messageCenter.global.updateBlog.bind(messageCenter.global, user, previousBlogState, data),
       function copyDataToBlog(cb) {
         assert.notEqual(self.id, 0);
@@ -1632,7 +1637,8 @@ class Blog {
     if (this._timeToClose) return callback();
     const self = this;
     self._timeToClose = {};
-    logModule.find(" where data->>'blog' ='" + self.name + "' and data->>'property' like 'close%'", function (err, result) {
+    const query = { sql: "where data->>'blog' = $1 and data->>'property' like 'close%'", params: [self.name] };
+    logModule.find(query, function (err, result) {
       if (err) return callback(err);
       if (!result) return callback();
       const endDate = moment(self.endDate);
@@ -1862,11 +1868,23 @@ export function inboxLanguages(user) {
 function mentionKind(article, osmUser, languages) {
   if (!article.commentList || article.commentStatus === "solved") return null;
   const texts = article.commentList.map((entry) => entry.text);
-  if (texts.some((t) => util.mentions(t, osmUser))) return USER_MENTION;
+  if (texts.some((t) => mentionsUser(t, osmUser))) return USER_MENTION;
   const lang = languages.find((l) => texts.some((t) => util.mentions(t, l)));
   if (lang) return lang;
   if (texts.some((t) => util.mentions(t, ALL_MENTION))) return ALL_MENTION;
   return null;
+}
+
+// a new name must not belong to another blog or to a special blog (Trash, ...)
+function checkNameIsFree(blog, newName, callback) {
+  if (typeof newName === "undefined" || newName === blog.name) return callback();
+  const taken = Object.assign(new Error("A blog >" + newName + "< already exists"), { status: CONFLICT });
+  if (isSpecialBlog(newName)) return callback(taken);
+  const query = { sql: "where data->>'name' = $1", params: [newName] };
+  pgMap.find({ table: "blog", create: create }, query, function (err, blogs) {
+    if (err) return callback(err);
+    return callback(blogs.length > 0 ? taken : null);
+  });
 }
 
 function create (proto) {

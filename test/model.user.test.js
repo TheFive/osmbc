@@ -292,8 +292,8 @@ describe("model/user", function() {
       });
     });
     describe("access", function() {
-      async function guestUser() {
-        return new Promise((resolve, reject) => userModule.createNewUser({ OSMUser: "Guest", access: "guest" },
+      async function guestUser(fields) {
+        return new Promise((resolve, reject) => userModule.createNewUser({ OSMUser: "Guest", access: "guest", ...fields },
           (err, result) => (err) ? reject(err) : resolve(result)));
       }
       function setAndSave(target, user, data) {
@@ -305,11 +305,64 @@ describe("model/user", function() {
         should(err.status).eql(403);
         should((await userModule.findById(guest.id)).access).eql("guest");
       });
-      it("should let a full user give full access", async function () {
-        const guest = await guestUser();
+      it("[ADM-06] should let a full user give full access", async function () {
+        const guest = await guestUser({ osmUserId: "42" });
         const err = await setAndSave(guest, { OSMUser: "Editor", access: "full" }, { access: "full" });
         should.not.exist(err);
         should((await userModule.findById(guest.id)).access).eql("full");
+      });
+      it("[ADM-06.E1] should refuse full access while the OSM user id is unknown", async function () {
+        const guest = await guestUser({ lastAccess: "2026-01-01" });
+        const err = await setAndSave(guest, { OSMUser: "Editor", access: "full" }, { access: "full" });
+        should(err.status).eql(400);
+        should(err.message).containEql("has to log in to OSMBC again first");
+        should((await userModule.findById(guest.id)).access).eql("guest");
+      });
+      it("[ADM-06.E1] should still save other fields of a full user without OSM user id", async function () {
+        const old = await guestUser({ access: "full" });
+        const err = await setAndSave(old, { OSMUser: "Editor", access: "full" }, { OSMUser: "Guest", access: "full", color: "red" });
+        should.not.exist(err);
+        should((await userModule.findById(old.id)).color).eql("red");
+      });
+      function call(target, method) {
+        return new Promise((resolve) => target[method](resolve));
+      }
+      async function accessChanges(user) {
+        const changes = await new Promise((resolve, reject) => logModule.find({ table: "usert", oid: String(user.id), property: "access" }, { column: "id" },
+          (err, result) => err ? reject(err) : resolve(result)));
+        return changes.map((c) => c.user + ": " + c.from + " > " + c.to);
+      }
+      it("[USR-03] should log the switch to guest mode and back", async function () {
+        const user = await guestUser({ access: "full", osmUserId: "42" });
+        should.not.exist(await call(user, "startGuestMode"));
+        should((await userModule.findById(user.id)).access).eql("guest");
+        should.not.exist(await call(user, "endGuestMode"));
+        const stored = await userModule.findById(user.id);
+        should(stored.access).eql("full");
+        should.not.exist(stored.temporaryGuest);
+        should(await accessChanges(user)).eql(["Guest: full > guest", "Guest: guest > full"]);
+      });
+      it("[USR-03.E1] should end the guest mode when someone else sets the access, also to the shown value", async function () {
+        const editor = { OSMUser: "Editor", access: "full" };
+        for (const levels of [["guest"], ["denied", "guest"]]) {
+          const user = await guestUser({ OSMUser: "Guest" + levels.length, access: "full", osmUserId: "4" + levels.length });
+          await call(user, "startGuestMode");
+          for (const access of levels) should.not.exist(await setAndSave(user, editor, { OSMUser: user.OSMUser, access: access }));
+          const stored = await userModule.findById(user.id);
+          should((await call(stored, "endGuestMode")).status).eql(403);
+          should((await userModule.findById(user.id)).access).eql("guest");
+        }
+      });
+      it("[USR-03] should keep the way back when users save their own profile", async function () {
+        const user = await guestUser({ access: "full", osmUserId: "42" });
+        await call(user, "startGuestMode");
+        should.not.exist(await setAndSave(user, { OSMUser: "Guest", access: "guest" }, { OSMUser: "Guest", access: "guest", color: "red" }));
+        should.not.exist(await call(await userModule.findById(user.id), "endGuestMode"));
+      });
+      it("[USR-03.E2] should refuse the guest mode without OSM user id", async function () {
+        const user = await guestUser({ access: "full" });
+        should((await call(user, "startGuestMode")).status).eql(400);
+        should((await userModule.findById(user.id)).access).eql("full");
       });
       it("should refuse an unknown access level", async function () {
         const guest = await guestUser();

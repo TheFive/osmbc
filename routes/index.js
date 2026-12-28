@@ -86,7 +86,7 @@ function renderGuestHome(req, res, next) {
   assert(res.rendervar.layout);
   assert(req.user.access === "guest");
   // newest first: a new submission (blog "Guest") is on top
-  articleModule.find({ firstCollector: req.user.OSMUser }, { column: "id", desc: true }, function(err, articles) {
+  articleModule.findByFirstCollector(req.user.OSMUser, function(err, articles) {
     if (err) return next(err);
     res.set("content-type", "text/html");
     res.render("index_guest", {

@@ -4,7 +4,7 @@
 // reader which setting to change to stop such mails. One rule for both,
 // so the footer never names a setting that did not cause the mail.
 
-import util from "../util/util.js";
+import { mentionsName, mentionsUser } from "../model/mentions.js";
 import { escapeHtml } from "../util/escapeHtml.js";
 import { articleChangeWanted, userArticleSettings } from "./articleChangeFilter.js";
 
@@ -55,14 +55,14 @@ function threadText(article, comment) {
  * @returns {object|null} reason ({setting, label, detail, inProfile} or {guestMention}) or null
  */
 export function commentMailReason(user, article, comment) {
-  if (user.access === "guest") return util.mentions(comment, user.OSMUser) ? GUEST_MENTION : null;
+  if (user.access === "guest") return mentionsUser(comment, user.OSMUser) ? GUEST_MENTION : null;
   if (user.mailAllComment === "true") return reason("mailAllComment");
   const names = asList(user.mailComment);
-  const inComment = names.find((name) => util.mentions(comment, name));
+  const inComment = names.find((name) => mentionsName(comment, name));
   if (inComment) return reason("mailComment", "@" + inComment);
   if (user.mailCommentGeneral !== "true") return null;
   const thread = threadText(article, comment);
-  const inThread = names.find((name) => util.mentions(thread, name));
+  const inThread = names.find((name) => mentionsName(thread, name));
   return inThread ? reason("mailCommentGeneral", "@" + inThread) : null;
 }
 

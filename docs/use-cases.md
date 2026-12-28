@@ -233,7 +233,11 @@ model `applyGuestRules`.
 - **R-GUEST.1** — the guest collected the article (`firstCollector`).
   **Result:** may open it, comment, and change what R-GUEST.5 allows.
 - **R-GUEST.2** — a comment of the article mentions the guest (`@name`,
-  the exact name). **Result:** as R-GUEST.1.
+  the exact name; the longest known user name counts, so `@Foo-Bar` is no
+  mention of `Foo` if there is a user `Foo-Bar`; `@all` and languages
+  (`@DE`) never mean a user with that name). **Result:** as R-GUEST.1. The
+  same rule decides the Inbox, the shown comments and mails.
+  **Decided in:** model `mentionsUser`.
 - **R-GUEST.3** — any other article. **Result:** 403 "This article is not
   allowed for guests" for the page, the comment area, adding / editing
   comments, "mark as read", saving and First Draft.
@@ -1588,6 +1592,16 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   (next to **Edit**) opens the blog page (BLOG-01), e.g. after a reopen
   for a correction (BLOG-12); the button "List of all articles" is gone
   (2026-12-14).
+- **Refusals and exceptions** (only for changed values, old names and dates
+  stay valid; nothing is saved). **Decided in:** model `checkBlogFields`,
+  `checkNameIsFree`.
+  - `BLOG-13.E1` — **When:** the name has other characters than letters,
+    digits, spaces and `- _ . ( )`, starts with `IN` or has more than 100
+    characters. **Result:** 400.
+  - `BLOG-13.E2` — **When:** start or end is no date (`2026-01-31`,
+    `2026-01-31T00:00:00.000Z`). **Result:** 400.
+  - `BLOG-13.E3` — **When:** another blog or a special blog (Trash, Guest …)
+    has the name. **Result:** 409.
 
 ### BLOG-14 — Look at the blog statistics
 - **Goal:** "Who worked on this issue?"
@@ -1931,7 +1945,17 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
 - **Steps:** own profile → **Switch to guest mode temporarily** (badge "User is
   testing guest mode"; back with **[Switch back to full]** on the guest
   profile) / **logout user**.
-- **Preconditions/limits:** logout only on the own profile page.
+- **Preconditions/limits:** logout only on the own profile page. Both
+  switches are in the history of the user. **Decided in:** model
+  `User.startGuestMode` / `endGuestMode`.
+- **Refusals and exceptions:**
+  - `USR-03.E1` — **When:** someone else saved the user's profile (it always
+    sends **Access**) during the guest mode. **Result:** the guest mode is
+    over, the user stays what was saved; switching back answers 403, an
+    editor has to give full access again (ADM-06). **Decided in:** model
+    `User.setAndSave`.
+  - `USR-03.E2` — **When:** OSMBC does not know the user's OpenStreetMap
+    user id. **Result:** 400 as ADM-06.E1, nothing changes.
 
 ### USR-04 — Look at another editor's profile
 - **Goal:** "Who is this editor?"
@@ -2202,7 +2226,8 @@ Help, language, avatar). Any full user may use them (see "How to read").
   All / Who Is Online → 100 per page ("« Previous", "Page x of y (n
   users)", "Next »"), **Search OSM name, author name or Mattermost name**,
   sort by column → name opens the profile. **Create** makes an empty
-  user (name editable until first login).
+  user (name editable until first login; full access only after it,
+  ADM-06.E1).
 
 ### ADM-05 — Search the change history
 - **Goal:** "Who changed this, when?"
@@ -2232,6 +2257,13 @@ Help, language, avatar). Any full user may use them (see "How to read").
   duplicate names are refused.
 - **Steps:** ADM-03 → profile → **Access** `full` (or `denied`) →
   **Save**.
+- **Refusals and exceptions:**
+  - `ADM-06.E1` — **When:** OSMBC does not know the OpenStreetMap user id of
+    the user (never logged in, or not since the id is stored). **Result:**
+    the profile does not offer `full` and says that the user has to log in
+    (again) first; a hand-made request: 400, nothing saved. Users who
+    already are `full` keep it. **Decided in:** model `checkAccessChange`,
+    view `user.pug`.
 
 ### ADM-07 — Change the First Draft prompt (new)
 - **Goal:** "Claude's drafts should be shorter."

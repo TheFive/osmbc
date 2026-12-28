@@ -98,12 +98,19 @@ block content
                      langlist,
                      langlist,
                      "Main language: used for date formats, always offered in the language menus. Guests write their texts in it.")
+      - const fullPossible = usershown.access === "full" || usershown.hasOsmId()
       +labeledSelect("Access",
                      "access",
                      usershown.access,
-                     ["full","guest","denied"],
-                     ["full","guest","denied"],
+                     fullPossible ? ["full","guest","denied"] : ["guest","denied"],
+                     fullPossible ? ["full","guest","denied"] : ["guest","denied"],
                      "Define Users Access to OSMBC")
+      if !fullPossible
+        div.row.mb-3
+          div.col-12.col-md
+          p.col-12.col-md-5.mb-0#fullNeedsLogin
+            | Full access is not possible yet: this user has to log in to OSMBC (again) first, so that OSMBC knows the OpenStreetMap user id.
+          div.col-12.col-md
       //- article notifications (issue #1170); users saved before only have
       //- mailNewCollection, the route passes the derived values
       if mattermostNotify

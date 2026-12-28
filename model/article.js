@@ -22,6 +22,7 @@ import logModule from "../model/logModule.js";
 import configModule from "../model/config.js";
 import pgMap from "../model/pgMap.js";
 import translator from "../model/translator.js";
+import { mentionsUser } from "./mentions.js";
 import { NO_CATEGORY_YET, UNPUBLISHED, UNPUBLISH_REASONS, UNPUBLISH_REASON_TEXTS } from "./specialCategories.js";
 import { GUEST, TRASH, FUTURE, TBC, isSpecialBlog } from "./specialBlogs.js";
 
@@ -328,7 +329,7 @@ class Article {
       }
     }
     if (!comment) return null;
-    if (userName && util.mentions(comment, userName)) return "user";
+    if (userName && mentionsUser(comment, userName)) return "user";
 
     if (lang1 && util.mentions(comment, lang1)) return "language";
     if (lang2 && util.mentions(comment, lang2)) return "language";
@@ -364,7 +365,7 @@ class Article {
   isOpenForGuest(OSMUser) {
     if (this.firstCollector === OSMUser) return true;
     if (!Array.isArray(this.commentList)) return false;
-    return this.commentList.some((comment) => util.mentions(comment.text, OSMUser));
+    return this.commentList.some((comment) => mentionsUser(comment.text, OSMUser));
   }
 
   /**
@@ -1419,6 +1420,18 @@ function find(obj, order, callback) {
   });
 }
 
+/**
+ * Finds the articles a user collected first, newest first. The name is
+ * compared exactly, never read as a search operator (see #1188).
+ * @param {string} userName OSMBC user name
+ * @param {function(Error=, Article[]=)} callback called with the articles
+ */
+function findByFirstCollector(userName, callback) {
+  debug("findByFirstCollector");
+  const query = { sql: "where data->>'firstCollector' = $1", params: [userName] };
+  pgMap.find({ table: "article", create: create }, query, { column: "id", desc: true }, callback);
+}
+
 function findById(id, callback) {
   function _findById(id, callback) {
     debug("findById %s", id);
@@ -1600,6 +1613,7 @@ const articleModule = {
   findOne: findOne,
   fullTextSearch: fullTextSearch,
   findById: findById,
+  findByFirstCollector: findByFirstCollector,
   findUserEditFieldsArticles: findUserEditFieldsArticles,
   findEmptyUserCollectedArticles: findEmptyUserCollectedArticles,
   find: find,

@@ -31,6 +31,7 @@ import articleModule from "../model/article.js";
 import logModule from "../model/logModule.js";
 import userModule from "../model/user.js";
 import session from "../model/session.js";
+import { flushKnownUserNames } from "../model/mentions.js";
 import configModule from "../model/config.js";
 import linkModule from "../model/link.js";
 import translationRuns from "../model/translationRuns.js";
@@ -96,6 +97,7 @@ function clearDB(done) {
     should.exist(messageCenter.global);
 
     initialiseMailReceiver([]);
+    flushKnownUserNames();
 
     const pgOptions = { dropTables: true, createTables: true, dropIndex: true, createIndex: true, dropView: true, createView: true };
     async.series([

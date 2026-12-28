@@ -18,8 +18,10 @@ import sanitize from "sanitize-html";
 export function generateUserPage(osmUser, callback) {
   debug("generateUserPage");
 
-  userModule.findOne({ OSMUser: osmUser }, function(err, user) {
+  userModule.findExact("OSMUser", osmUser, function(err, users) {
     if (err) return callback(err);
+    const user = users[0];
+    if (!user) return callback();
 
     const filePath = config.getProfileDir();
     const fileName = path.join(filePath, osmUser + ".html");

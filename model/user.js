@@ -10,6 +10,7 @@ import { validate } from "email-validator";
 import config from "../config.js";
 import language from "./language.js";
 import { getAvatar, setAvatar, loadAvatars, avatarTest } from "./avatar.js";
+import { addKnownUserName } from "./mentions.js";
 import { CONFLICT, UNAUTHORIZED, FORBIDDEN, BAD_REQUEST, NOT_FOUND } from "http-status-codes";
 import _debug from "debug";
 const debug = _debug("OSMBC:model:user");
@@ -41,9 +42,15 @@ function checkMainLanguageChange(self, data) {
   return language.checkLanguage(data.language);
 }
 
+// Without the OSM user id the login goes by the name, and a name given up
+// on OSM can be taken by someone else, who would get the full access.
+function missingOsmId(user) {
+  return badRequest("Full access needs the OpenStreetMap user id of >" + user.OSMUser + "<: the user has to log in to OSMBC again first");
+}
+
 // Only full users may change the access of a user (guests saved their own
 // profile with access=full and became full users), and only to a known
-// level. The temporary guest switch (routes/users.js) does not come here.
+// level. The temporary guest switch (startGuestMode) does not come here.
 function checkAccessChange(user, self, data) {
   if (typeof data.access === "undefined" || data.access === self.access) return null;
   if (!accessLevels.includes(data.access)) {
@@ -52,6 +59,7 @@ function checkAccessChange(user, self, data) {
   if (user.access !== "full") {
     return Object.assign(new Error("Only full users can change the access of a user"), { status: FORBIDDEN });
   }
+  if (data.access === "full" && !self.hasOsmId()) return missingOsmId(self);
   return null;
 }
 
@@ -242,11 +250,15 @@ class User {
       }, function setAndSaveFinalCB(err) {
         debug("setAndSaveFinalCB");
         if (err) return callback(err);
+        // access set by someone else ends the guest mode, also "guest" for a
+        // user already shown as guest: no way back to full by themselves
+        if (user.OSMUser !== self.OSMUser && typeof data.access !== "undefined") delete self.temporaryGuest;
         self.save(function (err) {
           // Inform Mail Receiver Module, that there could be a change
           if (err) return callback(err);
           // tell mail receiver to update the information about the users
           _updateUser(self);
+          addKnownUserName(self.OSMUser);
           if (sendWelcomeEmail) {
             const m = new MailReceiver(self);
             // do not wait for mail to go out.
@@ -256,6 +268,57 @@ class User {
           return callback();
         });
       });
+    });
+  }
+
+  /**
+   * Whether OSMBC knows the OSM user id (stored at a login, see
+   * loginByOsmProfile). Needed for full access.
+   * @returns {boolean} true if the id is stored
+   */
+  hasOsmId() {
+    return Boolean(this.osmUserId);
+  }
+
+  /**
+   * A full user looks at OSMBC as a guest for a while. Logged like every
+   * change of the access.
+   * @param {function(Error=)} callback 403 if the user is not full, 400
+   *   without OSM id (there would be no way back)
+   */
+  startGuestMode(callback) {
+    debug("User.prototype.startGuestMode");
+    if (this.access !== "full") return callback(Object.assign(new Error("Only full users can switch to guest mode"), { status: FORBIDDEN }));
+    if (!this.hasOsmId()) return callback(missingOsmId(this));
+    this.temporaryGuest = true;
+    this._switchOwnAccess("guest", callback);
+  }
+
+  /**
+   * Back from the guest mode to full access.
+   * @param {function(Error=)} callback 403 if the user is not in guest
+   *   mode (an editor may have ended it), 400 without OSM id
+   */
+  endGuestMode(callback) {
+    debug("User.prototype.endGuestMode");
+    const inGuestMode = this.access === "guest" && Object.hasOwn(this, "temporaryGuest") && this.temporaryGuest === true;
+    if (!inGuestMode) return callback(Object.assign(new Error("You are not in guest mode"), { status: FORBIDDEN }));
+    if (!this.hasOsmId()) return callback(missingOsmId(this));
+    delete this.temporaryGuest;
+    this._switchOwnAccess("full", callback);
+  }
+
+  /**
+   * Stores and logs the user's own switch between full and guest.
+   * @param {string} access new access level
+   * @param {function(Error=)} callback called when saved and logged
+   */
+  _switchOwnAccess(access, callback) {
+    const change = { oid: this.id, user: this.OSMUser, table: "usert", property: "access", from: this.access, to: access, timestamp: new Date() };
+    this.access = access;
+    this.save(function (err) {
+      if (err) return callback(err);
+      messageCenter.global.sendInfo(change, callback);
     });
   }
 
@@ -678,6 +741,7 @@ function createNewUser (proto, callback) {
       user.save(function updateUser(err, result) {
         if (err) return callback(err, result);
         _updateUser(result);
+        addKnownUserName(result.OSMUser);
         return callback(null, result);
       });
     });
