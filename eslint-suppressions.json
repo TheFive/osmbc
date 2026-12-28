@@ -110,7 +110,7 @@
       "count": 1
     },
     "jsdoc/require-jsdoc": {
-      "count": 17
+      "count": 16
     },
     "max-lines-per-function": {
       "count": 1
@@ -238,11 +238,6 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "routes/sessionStore.js": {
-    "jsdoc/require-jsdoc": {
       "count": 1
     }
   },

@@ -120,6 +120,19 @@ function removeUserLanguageCount(callback) {
 }
 
 /**
+ * Removes the sessions nobody logged in with. Up to 4.15 every request
+ * without login to a protected page stored one for the full cookieMaxAge
+ * (up to a year). Who is logging in at this moment has to start again.
+ * @param {function(Error|null, number=)} callback number of removed sessions
+ */
+function removeAnonymousSessions(callback) {
+  db.query("delete from session where sess::jsonb->'passport'->>'user' is null", function (err, result) {
+    if (err) return callback(err);
+    return callback(null, result.rowCount);
+  });
+}
+
+/**
  * All migrations, oldest first. `version` is the release that brought the
  * migration: a database restored from a dump older than that release
  * needs it. Append new ones at the end; never reorder or reuse a name.
@@ -128,7 +141,8 @@ export const MIGRATIONS = [
   { version: "4.15.0", name: "unpublish reason doublette → duplicate", run: renameUnpublishReasonDuplicate },
   { version: "4.15.0", name: "user language fields → langArray", run: moveUserLanguageFields },
   { version: "4.15.0", name: "language sets → templates", run: languageSetsToTemplates },
-  { version: "4.16.0", name: "user field languageCount removed", run: removeUserLanguageCount }
+  { version: "4.16.0", name: "user field languageCount removed", run: removeUserLanguageCount },
+  { version: "4.16.0", name: "sessions without login removed", run: removeAnonymousSessions }
 ];
 
 /**

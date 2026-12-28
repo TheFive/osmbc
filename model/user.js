@@ -693,13 +693,6 @@ class User {
     return this.access === "guest";
   }
 
-  createApiKey(callback) {
-    debug("createApiKey");
-    const apiKey = generate({ length: 10 });
-    this.apiKey = apiKey;
-    this.save(callback);
-  }
-
   getTable() {
     return "usert";
   }

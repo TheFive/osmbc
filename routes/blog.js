@@ -648,7 +648,7 @@ router.post("/:blog_id/copy/:fromLang/:toLang", auth.checkRole(["full"]), requir
 router.post("/:blog_id/translate/:service/:fromLang/:toLang/", auth.checkRole(["full"]), requireBlog, startTranslation);
 
 
-router.get("/create", auth.checkRole(["full"]), createBlog);
+router.post("/create", auth.checkRole(["full"]), createBlog);
 router.get("/list", auth.checkRole(["full"]), renderBlogList);
 router.get("/:blog_id", auth.checkRole(["full"]), requireBlog, renderBlogTab);
 router.get("/:blog_id/translations", auth.checkRole(["full"]), requireBlog, sendTranslations);

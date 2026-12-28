@@ -7,7 +7,6 @@ import { series } from "async";
 import { Router } from "express";
 import auth from "../routes/auth.js";
 import util from "../util/util.js";
-import { redirectBack } from "./redirectBack.js";
 
 import config from "../config.js";
 import language from "../model/language.js";
@@ -131,10 +130,6 @@ function renderUserId(req, res, next) {
   const highlight = (req.query.highlight) ?? "nothing";
 
 
-  const backToProfile = (err) => err ? next(err) : res.redirect(htmlroot + "/usert/self");
-  if (req.query.becomeGuest === "true" && req.user.access === "full") return req.user.startGuestMode(backToProfile);
-  if (req.query.becomeFull === "true" && req.user.access === "guest") return req.user.endGuestMode(backToProfile);
-
   if (id === "self") return res.redirect(res.rendervar.layout.htmlroot + "/usert/" + req.user.id);
   assert(id);
   if (req.user.access === "guest") {
@@ -164,7 +159,7 @@ function renderUserId(req, res, next) {
         debug("findAndLoaduser_CB");
         if (err) return cb(err);
         if (result) user = result;
-        if (!user || typeof (user.id) === "undefined") return cb(new Error("User ID >" + id + "< Not Found"));
+        if (!user || typeof (user.id) === "undefined") return cb(Object.assign(new Error("User ID >" + id + "< Not Found"), { status: 404 }));
         if (req.query.validation) {
           user.validateEmail(req.user, req.query.validation, function (err) {
             if (err) return cb(err);
@@ -333,6 +328,14 @@ function inbox (req, res) {
   res.render("inbox", { layout: res.rendervar.layout, renderer: renderer });
 }
 
+function startGuestMode(req, res, next) {
+  req.user.startGuestMode((err) => err ? next(err) : res.redirect(htmlroot + "/usert/self"));
+}
+
+function endGuestMode(req, res, next) {
+  req.user.endGuestMode((err) => err ? next(err) : res.redirect(htmlroot + "/usert/self"));
+}
+
 function createUser(req, res, next) {
   debug("createUser");
   userModule.createNewUser(function(err, user) {
@@ -341,21 +344,12 @@ function createUser(req, res, next) {
   });
 }
 
-function createApiKey(req, res, next) {
-  debug("createApiKey");
-  req.user.createApiKey(function(err) {
-    if (err) return next(err);
-    redirectBack(req, res);
-  });
-}
-
-
-
 router.get("/inbox", auth.checkRole(["full", "guest"]), inbox);
 router.get("/list", auth.checkRole("full"), renderList);
-router.get("/create", auth.checkRole("full"), createUser);
-router.get("/createApiKey", auth.checkRole("full"), createApiKey);
 router.get("/:user_id", auth.checkRole(["full", "guest"]), renderUserId);
+router.post("/create", auth.checkRole("full"), createUser);
+router.post("/self/startGuestMode", auth.checkRole("full"), startGuestMode);
+router.post("/self/endGuestMode", auth.checkRole("guest"), endGuestMode);
 router.post("/:user_id/switchOsmName", auth.checkRole(["full", "guest"]), postSwitchOsmName);
 router.post("/:user_id", auth.checkRole(["full", "guest"]), postUserId);
 

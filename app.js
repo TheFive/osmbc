@@ -172,16 +172,16 @@ app.use(htmlRoot + "/api", publicApiRouter);
 
 
 
-// maxAge for not logged in user cookies is 10 minutes
+// Without a login a session lives an hour, enough to log in;
+// ensureAuthenticated (routes/auth.js) prolongs it to cookieMaxAge after the
+// login. The hour is only kept in the store, the cookie gets no end: with
+// an end so near, a browser with a wrong clock would drop it at once.
+const LOGIN_TTL = 60 * 60;
 const cookieMaxAge = config.getValue("cookieMaxAge") * 1000 * 60 * 60 * 24;
-
-
-
-
 
 config.logger.info("Set Max Age of cookies to " + ((!cookieMaxAge) ? "default" : (cookieMaxAge / (1000 * 60 * 60 * 24) + " days")));
 
-const sessionstore = createSessionStore(session);
+const sessionstore = createSessionStore(session, cookieMaxAge ? LOGIN_TTL : undefined);
 
 
 // secure: "auto" marks the cookie Secure whenever the request came in via
@@ -198,7 +198,7 @@ app.use(session(
     secret: config.getValue("SessionSecret", { mustExist: true }),
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: cookieMaxAge, secure: "auto", sameSite: "lax" }
+    cookie: { secure: "auto", sameSite: "lax" }
   }
 ));
 

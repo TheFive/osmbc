@@ -1,9 +1,10 @@
 
 import { FORBIDDEN } from "http-status-codes";
-import { join } from "path";
+import { join, resolve } from "path";
 
 import config from "../config.js";
 import layoutRouter from "../routes/layout.js";
+import { returnPath } from "../routes/redirectBack.js";
 
 import passport from "passport";
 
@@ -35,6 +36,25 @@ export function profileFromUserDetails(details) {
   const osmUser = details.osm.user[0];
   const img = osmUser.img && osmUser.img[0] && osmUser.img[0].$ && osmUser.img[0].$.href;
   return { displayName: osmUser.$.display_name, id: osmUser.$.id, avatarUrl: img || null };
+}
+
+const TEST_PASSWORD_FILE = join("test", "test_pwd");
+
+/**
+ * The password file for the login with a local password. The default is
+ * the file of the tests; its passwords are public, so production needs a
+ * file of its own.
+ * @param {object} htaccess the config auth.htaccess
+ * @param {string} env NODE_ENV
+ * @returns {string} absolute path
+ * @throws {Error} in production without an own file
+ */
+export function htaccessFile(htaccess, env) {
+  const file = resolve(config.getDirName(), htaccess.file ?? TEST_PASSWORD_FILE);
+  if (env === "production" && file === resolve(config.getDirName(), TEST_PASSWORD_FILE)) {
+    throw new Error("auth.htaccess.enabled needs an own password file in auth.htaccess.file, the passwords of " + TEST_PASSWORD_FILE + " are public");
+  }
+  return file;
 }
 
 function initialise(app) {
@@ -141,7 +161,7 @@ function initialise(app) {
 
   // Initialise all login mechisms based on config file
   if (authConfig.htaccess.enabled) {
-    const strategy = new LocalHtpasswdStrategy({ name: "htpasswd", file: join(config.getDirName(), "test", "test_pwd") });
+    const strategy = new LocalHtpasswdStrategy({ name: "htpasswd", file: htaccessFile(authConfig.htaccess, process.env.NODE_ENV) });
     passport.use(strategy);
   }
   if (authConfig.openstreetmap_oauth20.enabled) {
@@ -153,7 +173,9 @@ function initialise(app) {
       clientID: oauth2.clientID,
       clientSecret: oauth2.clientSecret,
       callbackURL: oauth2.callbackURL,
-      scope: oauth2.scope
+      scope: oauth2.scope,
+      // the answer must belong to a login this browser has started
+      state: true
     },
     function(accessToken, refreshToken, params, profile, cb) {
       debug("passport.access Token CB");
@@ -224,7 +246,7 @@ function checkRole(role, functions) {
       if (!functionsArray[accessIndex]) return next();
       return functionsArray[accessIndex](req, res, next);
     }
-    return res.status(FORBIDDEN).send("OSM User >" + req.user.OSMUser + "< has not enough access rights");
+    return res.status(FORBIDDEN).type("text/plain").send("OSM User >" + req.user.OSMUser + "< has not enough access rights");
   };
 }
 
@@ -272,13 +294,14 @@ function ensureAuthenticated (req, res, next) {
       return next();
     }
     if (req.user && req.user.access === "denied") {
-      return res.status(403).send("OSM User >" + req.user.OSMUser + "< has no access rights. Please contact weeklyOSM Team to enable your account.");
+      return res.status(403).type("text/plain").send("OSM User >" + req.user.OSMUser + "< has no access rights. Please contact weeklyOSM Team to enable your account.");
     }
-    return res.status(403).send("OSM User >" + req.user.OSMUser + "< is not an OSMBC user.");
+    return res.status(403).type("text/plain").send("OSM User >" + req.user.OSMUser + "< is not an OSMBC user.");
   }
   // is not authenticated
   debug("ensureAuthenticated: Not OK");
-  req.session.returnTo = req.originalUrl;
+  const path = returnPath(req);
+  if (path) req.session.returnTo = path;
   res.redirect(htmlRoot + "/login");
 }
 

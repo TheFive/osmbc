@@ -123,6 +123,18 @@ describe("model/dataMigration", function() {
     should((await runAllMigrations())[3].changed).eql(0);
   });
 
+  it("[tech] should remove the sessions nobody logged in with", async function() {
+    const insert = "insert into session (sid, sess, expire) values ($1, $2, now() + interval '300 days')";
+    await query(insert, ["user", { cookie: {}, passport: { user: "a" } }]);
+    await query(insert, ["anonymous", { cookie: {}, returnTo: "/" }]);
+    await query(insert, ["logged out", { cookie: {}, passport: {} }]);
+
+    const results = await runAllMigrations();
+
+    should(results[4]).eql({ version: "4.16.0", name: "sessions without login removed", changed: 2 });
+    should((await query("select sid from session")).rows).eql([{ sid: "user" }]);
+  });
+
   it("[tech] should list the migrations by release, oldest first, with unique names", function() {
     const versions = dataMigration.MIGRATIONS.map((m) => m.version);
     for (const v of versions) should(v).match(/^\d+\.\d+\.\d+$/);

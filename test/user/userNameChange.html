@@ -66,7 +66,8 @@
                 </div>
               </li>
               <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="userLists" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">UserLists</a>
-                <div class="dropdown-menu" aria-labelledby="userLists"><a class="dropdown-item" id="createUser" href="/usert/create">Create</a><a class="dropdown-header">User Lists</a><a class="dropdown-item" href="/usert/list?access=full">List Active</a><a class="dropdown-item" href="/usert/list?access=guest">List Guest</a><a class="dropdown-item" href="/usert/list?temporaryGuest=true">List Full Users in Guest Mode</a><a class="dropdown-item" href="/usert/list?access=denied">List Denied</a><a class="dropdown-item" href="/usert/list">List All</a><a class="dropdown-item" href="/usert/list?access=full&amp;sort=lastAccess&amp;desc=true&amp;lastAccess=!=never">Who Is Online</a>
+                <div class="dropdown-menu" aria-labelledby="userLists">
+                  <form method="post" action="/usert/create"><button class="dropdown-item" id="createUser" type="submit">Create</button></form><a class="dropdown-header">User Lists</a><a class="dropdown-item" href="/usert/list?access=full">List Active</a><a class="dropdown-item" href="/usert/list?access=guest">List Guest</a><a class="dropdown-item" href="/usert/list?temporaryGuest=true">List Full Users in Guest Mode</a><a class="dropdown-item" href="/usert/list?access=denied">List Denied</a><a class="dropdown-item" href="/usert/list">List All</a><a class="dropdown-item" href="/usert/list?access=full&amp;sort=lastAccess&amp;desc=true&amp;lastAccess=!=never">Who Is Online</a>
                   <div class="dropdown-divider"></div><a class="dropdown-item" id="createblog" href="/createblog">Create Blog</a>
                 </div>
               </li>

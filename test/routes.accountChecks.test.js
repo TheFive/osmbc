@@ -62,17 +62,17 @@ describe("router/account checks", function() {
   });
   it("[USR-03] should switch to guest mode and back", async function() {
     const client = await login("TestUser");
-    await client.get(baseLink + "/usert/self?becomeGuest=true");
+    await client.post(baseLink + "/usert/self/startGuestMode");
     should((await userByName("TestUser")).access).eql("guest");
-    await client.get(baseLink + "/usert/self?becomeFull=true");
+    await client.post(baseLink + "/usert/self/endGuestMode");
     should((await userByName("TestUser")).access).eql("full");
   });
   it("[USR-03.E1] should refuse the way back after an editor set the access", async function() {
     const client = await login("TestUser");
-    await client.get(baseLink + "/usert/self?becomeGuest=true");
+    await client.post(baseLink + "/usert/self/startGuestMode");
     const user = await userByName("TestUser");
     await new Promise((resolve, reject) => user.setAndSave({ OSMUser: "Editor", access: "full" }, { OSMUser: "TestUser", access: "guest" }, (err) => err ? reject(err) : resolve()));
-    const answer = await client.get(baseLink + "/usert/self?becomeFull=true");
+    const answer = await client.post(baseLink + "/usert/self/endGuestMode");
     should(answer.status).eql(403);
     should((await userByName("TestUser")).access).eql("guest");
   });

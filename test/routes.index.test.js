@@ -502,7 +502,7 @@ describe("routes/index", function() {
 
       const body = await client.get(url);
       body.data.should.containEql("<h2>Create Blog Page</h2>");
-      body.data.should.containEql(" onclick=\"location.href='/blog/create'\"");
+      body.data.should.containEql('<form method="post" action="/blog/create">');
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({

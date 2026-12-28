@@ -1651,7 +1651,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Goal:** "There is no blog to collect into."
 - **Role:** full.
 - **Frequency:** rare (Auto Edit creates the next blog, AUTO-01).
-- **Preconditions/limits:** the menus are on admin pages and on user pages (desktop only). The new blog is named after the newest `WN…` blog plus one, its period follows that blog's end date, status `open`, and it gets the empty articles of the config `newArticles`. Every click creates one more blog; with Auto Edit on this is rarely needed.
+- **Preconditions/limits:** the menus are on admin pages and on user pages (desktop only). The new blog is named after the newest `WN…` blog plus one, its period follows that blog's end date, status `open`, and it gets the empty articles of the config `newArticles`. Every click creates one more blog; with Auto Edit on this is rarely needed. Only the button creates a blog, a link to `/blog/create` does nothing (Q-SEC-03).
 - **Steps:** admin page menu **Tools → Create Blog**, or on a user page
   **UserLists → Create Blog** (desktop) → page "Create Blog Page" →
   **Create Blog** → blog list of open blogs. The page text still says a
@@ -1830,7 +1830,20 @@ New OSM logins become guests (`routes/auth.js`, author name
   OSM display name creates a **new guest account** (ADM-06). Instances
   may also offer "Login with local password" (test setups).
 - **Steps:** `/login` → **Login with OpenStreetMap OAuth 2.0** → OSM asks
-  for permission → back to the start page.
+  for permission → back to the page that was asked for, else the start
+  page.
+- **Refusals and exceptions:**
+  - `GST-01.E1` — **When:** the answer from OSM does not belong to a login
+    this browser has started (foreign link, a second login started
+    meanwhile, more than an hour passed). **Result:** login page, a login
+    that exists stays; just click again. **Decided in:** `routes/auth.js`
+    (`state` of the OAuth strategy).
+  - `GST-01.E2` — **When:** the address asked for before the login would
+    lead to another server. **Result:** start page. **Decided in:**
+    `returnPath` (`routes/redirectBack.js`).
+  - `GST-01.E3` — **When:** the login ended before a **Save**. **Result:**
+    login page, then the start page; nothing is saved. **Decided in:**
+    `returnPath`.
 
 ### GST-02 — Submit a news link as a guest
 - **Goal:** "I want to suggest a news item for the weekly."
@@ -2357,7 +2370,7 @@ R-MOBILE. Remaining hints for the UX review (not verdicts):
   everyone; the model does not check who changes `access`. A guest
   posting to their own profile might be able to set `access=full`.
   Needs a test before anyone relies on it.
-- **`Article.copyToBlog`** and **`/usert/createApiKey`** have no UI entry;
+- **`Article.copyToBlog`** has no UI entry;
   **tags** (`setTag`) have routes but no UI.
 - **Tools menu** in the normal layout holds two hard-coded external links
   (team chat, skills list) — instance data in the code.
