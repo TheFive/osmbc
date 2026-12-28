@@ -529,6 +529,13 @@ while layout.user["blogSetting"+v]
         }
       }
 
+      // the server trims a text before it stores it, so white space at the
+      // start or end is no change
+      function isTextSaved(id, column) {
+        return document.getElementById(column + "markdown" + id).value.trim() ===
+          document.getElementById(column + "oldMarkdown" + id).value.trim();
+      }
+
       // how: "saved" or "cancelled" when closed by the buttons
       function closeInlineEditor(id, column, how) {
         var editor = document.getElementById(column + "div" + id);
@@ -596,7 +603,7 @@ while layout.user["blogSetting"+v]
         var form = document.getElementById(column + "EditArticle" + id);
         var oldField = document.getElementById(column + "oldMarkdown" + id);
         var field = document.getElementById(column + "markdown" + id);
-        if (oldField.value === field.value) {
+        if (isTextSaved(id, column)) {
           // "Open Editor": no text yet, nothing to save
           if (close && field.value === "") {
             window.location.href = "/article/" + id;
@@ -620,7 +627,7 @@ while layout.user["blogSetting"+v]
           if (!res.ok) throw new Error("HTTP " + res.status);
           return res.json();
         }).then(function(data) {
-          oldField.value = value;
+          oldField.value = data.markdown;
           savedPreview[column + "div" + id] = convert(value);
           updateMarker(id, column, data.state);
           updateSaveLabel(id, column);

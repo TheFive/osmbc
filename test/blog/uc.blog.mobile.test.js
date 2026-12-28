@@ -313,6 +313,16 @@ describe("uc/blog mobile inline editor", function() {
       should(displays.length).be.above(0);
       should(new Set(displays)).eql(new Set(["table-cell"]));
     });
+    it("[BLOG-02] should save again after a text that ended with a space", async function() {
+      const blogPage = new BlogPage(driver);
+      await openEditor();
+      await blogPage.typeInlineText(articleId, " eins ", Key.TAB);
+      await waitForStatus("saved");
+      await blogPage.typeInlineText(articleId, "zwei");
+      await blogPage.tapInlineSave(articleId);
+      await waitForStatus("saved");
+      should(await storedMarkdown()).eql("Alter Text eins zwei");
+    });
     it("should still save when leaving the text field, without reloading", async function() {
       const field = await openEditor();
       await replaceText(field, "Text vom Desktop", Key.TAB);
