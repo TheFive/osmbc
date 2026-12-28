@@ -592,6 +592,7 @@ Article page → table **History** at the bottom (user, what, inserted/removed t
 3. Type what you checked/changed into "Please type your review here" → **Review**. Or **Stop review** to end without a comment.
 
 **Good to know:**
+- **Your frequent comments …** above the text field lists review comments you wrote at least twice in this language in the last 12 months. Choosing one puts it into the text field, where you can still change it; it is sent only with **Review**. No list = you have no such comments yet. Only your own texts are offered.
 - The card appears only after the review started (G-8-READY), and is gone after close.
 - **Review** stays grey until you type text. `startreview` and `reviewing...` are reserved words.
 - Several people may review the same language at the same time; each writes their own comment. Auto Close counts **different** reviewers.

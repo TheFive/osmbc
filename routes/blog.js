@@ -372,6 +372,16 @@ async function translationFrame(blog, user, layout) {
   };
 }
 
+// suggestions for the review comment, { <lang>: texts }: only for languages
+// where the user is reviewing right now (the others show no text field)
+function collectFrequentReviewComments(blog, user, langs, callback) {
+  const reviewing = langs.filter((lang) => lang && blog.isPersonalReviewRunning(lang, user));
+  async.map(reviewing, (lang, cb) => blogModule.findFrequentReviewComments(user, lang, cb), function(err, lists) {
+    if (err) return callback(err);
+    return callback(null, Object.fromEntries(reviewing.map((lang, i) => [lang, lists[i]])));
+  });
+}
+
 function renderBlogTab(req, res, next) {
   debug("renderBlogTab");
 
@@ -432,6 +442,9 @@ function renderBlogTab(req, res, next) {
     closeInfo: function (callback) {
       collectCloseInfo(blog, req.user, callback);
     },
+    frequentReviewComments: function (callback) {
+      collectFrequentReviewComments(blog, req.user, [leftLang, rightLang], callback);
+    },
     // link check results already known for the links of the shown articles
     knownLinks: ["dataCollect", function (result, callback) {
       const shown = [];
@@ -479,6 +492,7 @@ function renderBlogTab(req, res, next) {
       categories: blog.getCategories(),
       apiAuthors: apiAuthors,
       closeInfo: result.closeInfo,
+      frequentReviewComments: result.frequentReviewComments,
       knownLinks: result.knownLinks,
       translation: result.translation
     });

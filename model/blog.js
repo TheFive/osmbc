@@ -26,6 +26,7 @@ import { parseCommentIndex } from "../util/commentIndex.js";
 import { checkAnchor, findAnchors } from "../util/anchorCheck.js";
 
 import pgMap from "./pgMap.js";
+import db from "./db.js";
 import _debug from "debug";
 import _markdownIt from "markdown-it";
 import { ZipArchive } from "archiver";
@@ -34,7 +35,7 @@ import { UNPUBLISHED } from "./specialCategories.js";
 import { isSpecialBlog, GUEST } from "./specialBlogs.js";
 import { checkCategoryList, checkRemovedCategories } from "./blogCategories.js";
 import { BLOG_STATUS, statusActionsFor, planStatusAction, checkReason, isStateField } from "./blogStatus.js";
-import { REVIEW_STARTED, REVIEW_RUNNING, checkReviewComment, checkOwnReviewComment, isEmptyReviewComment } from "./blogReview.js";
+import { REVIEW_STARTED, REVIEW_RUNNING, checkReviewComment, checkOwnReviewComment, isEmptyReviewComment, frequentComments, FREQUENT_COMMENT_MONTHS } from "./blogReview.js";
 import { articlesToTranslate, checkBlogTranslation } from "./blogTranslate.js";
 import { openCorrectionOf, languagesInCorrection, correctionsForLanguage, openCorrection, addReason, closeCorrection } from "./blogCorrection.js";
 const markdown = _markdownIt();
@@ -407,6 +408,16 @@ class Blog {
    */
   static _personalReviewIndex(reviews, user) {
     return (reviews || []).findIndex((r) => r.text === REVIEW_RUNNING && r.user === user.OSMUser);
+  }
+
+  /**
+   * @param {string} lang language id
+   * @param {object} user user (OSMUser)
+   * @returns {boolean} true while the personal review of `user` is running
+   *   and can still be ended with a comment (language not closed)
+   */
+  isPersonalReviewRunning(lang, user) {
+    return !this["close" + lang] && Blog._personalReviewIndex(this["reviewComment" + lang], user) >= 0;
   }
 
   /**
@@ -2028,6 +2039,29 @@ export function findClosedInCorrection(callback) {
 }
 
 /**
+ * The review comments `user` wrote repeatedly for a language in the last
+ * 12 months, over all blogs (suggestions of the review card).
+ * @param {object} user reviewing user (OSMUser)
+ * @param {string} lang configured language id, else error 400
+ * @param {function(Error|null, string[]=)} callback texts, see
+ *   frequentComments (model/blogReview.js)
+ */
+export function findFrequentReviewComments(user, lang, callback) {
+  debug("findFrequentReviewComments");
+  const error = language.checkLanguage(lang);
+  if (error) return callback(error);
+  const since = moment().subtract(FREQUENT_COMMENT_MONTHS, "months").toISOString();
+  // ::jsonb: tables created by OSMBC use json, older databases jsonb
+  const sql = "select review->>'text' as text from blog, " +
+    "jsonb_array_elements(case when jsonb_typeof((data->$1::text)::jsonb) = 'array' then (data->$1::text)::jsonb else '[]'::jsonb end) review " +
+    "where review->>'user' = $2 and review->>'timestamp' >= $3 and review->>'text' is not null order by review->>'timestamp'";
+  db.query(sql, ["reviewComment" + lang, user.OSMUser, since], function(err, result) {
+    if (err) return callback(err);
+    return callback(null, frequentComments(result.rows.map((row) => row.text)));
+  });
+}
+
+/**
  * Corrections for the start page: every open one, and the ones closed
  * since `since`. Open ones first (newest first), then closed ones
  * (last closed first).
@@ -2811,6 +2845,7 @@ const blogModule = {
   findBlogByRouteIdForUser: findBlogByRouteIdForUser,
   findCurrentEditBlog: findCurrentEditBlog,
   findPreviousBlogs: findPreviousBlogs,
+  findFrequentReviewComments: findFrequentReviewComments,
   findBlogsForOutstandingExport: findBlogsForOutstandingExport,
   buildOutstandingExportZip: buildOutstandingExportZip,
   getOutstandingLangsForBlog: getOutstandingLangsForBlog,

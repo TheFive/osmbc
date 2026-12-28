@@ -10,6 +10,11 @@ import { parseCommentIndex } from "../util/commentIndex.js";
 export const REVIEW_STARTED = "startreview";
 export const REVIEW_RUNNING = "reviewing...";
 
+/** how far back the own review comments are counted for the suggestions */
+export const FREQUENT_COMMENT_MONTHS = 12;
+const FREQUENT_COMMENT_MIN_USES = 2;
+const FREQUENT_COMMENT_MAX_ENTRIES = 10;
+
 function errorWithStatus(status, message) {
   return Object.assign(new Error(message), { status: status });
 }
@@ -69,4 +74,36 @@ export function checkOwnReviewComment(reviews, user, index, oldText) {
     return errorWithStatus(CONFLICT, "The review comments were changed in the meantime. Please reload the page.");
   }
   return null;
+}
+
+// "Done.", "done" and " Done! " are the same comment
+function comparableText(text) {
+  const lower = text.replace(/\r\n/g, "\n").trim().toLowerCase();
+  let end = lower.length;
+  while (end > 0 && ".! \n".includes(lower[end - 1])) end--;
+  return end > 0 ? lower.slice(0, end) : lower;
+}
+
+/**
+ * The texts somebody writes again and again, as suggestions for the next
+ * review comment. Upper/lower case and a final "." or "!" make no
+ * difference; the spelling used last is the one returned.
+ * @param {string[]} texts review comments of one user, oldest first; markers
+ *   and empty texts are skipped
+ * @returns {string[]} texts used at least twice, most frequent first (the
+ *   one used last first, if equal), at most 10
+ */
+export function frequentComments(texts) {
+  const uses = new Map();
+  texts.forEach((text, position) => {
+    if (isMarker(text) || isEmptyReviewComment(text)) return;
+    const key = comparableText(text);
+    const count = (uses.get(key)?.count ?? 0) + 1;
+    uses.set(key, { text: text.trim(), count: count, last: position });
+  });
+  return [...uses.values()]
+    .filter((use) => use.count >= FREQUENT_COMMENT_MIN_USES)
+    .sort((a, b) => b.count - a.count || b.last - a.last)
+    .slice(0, FREQUENT_COMMENT_MAX_ENTRIES)
+    .map((use) => use.text);
 }

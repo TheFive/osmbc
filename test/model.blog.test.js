@@ -1,6 +1,7 @@
 
 
 import async from "async";
+import { promisify } from "util";
 import should from "should";
 import nock from "nock";
 import sinon from "sinon";
@@ -806,6 +807,48 @@ describe("model/blog", function() {
           should(await logged(blog)).eql([]);
         });
       }
+    });
+    describe("frequent review comments", function() {
+      const user = { OSMUser: "user" };
+      const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+      const find = promisify(blogModule.findFrequentReviewComments);
+      const comment = (text, days, name = "user") => ({ user: name, text: text, timestamp: daysAgo(days) });
+      async function createBlog(name, values) {
+        await blogModule.createNewBlog({ OSMUser: "test" }, Object.assign({ name: name, status: "edit" }, values));
+      }
+
+      it("[BLOG-06.1] should offer texts used at least twice over all blogs, most frequent first", async function() {
+        await createBlog("WN1", { reviewCommentDE: [comment("fix links", 30), comment("once", 29), comment("ok", 28)] });
+        await createBlog("WN2", { reviewCommentDE: [comment("ok", 20), comment("fix links", 19), comment("ok", 18)] });
+        should(await find(user, "DE")).eql(["ok", "fix links"]);
+      });
+      it("[BLOG-06.1] should count spellings of a text together and offer the last one", async function() {
+        await createBlog("WN1", { reviewCommentDE: [comment("Done.", 5), comment("DONE", 40), comment(" done! ", 20)] });
+        should(await find(user, "DE")).eql(["Done."]);
+      });
+      it("[BLOG-06.1] should not count other users, other languages, old comments and markers", async function() {
+        await createBlog("WN1", {
+          reviewCommentDE: [
+            comment("shared", 3), comment("shared", 2, "other"),
+            comment("language", 3), comment("old", 3), comment("old", 400),
+            comment("startreview", 3), comment("startreview", 2),
+            comment("reviewing...", 3), comment("reviewing...", 2)
+          ],
+          reviewCommentEN: [comment("language", 3)]
+        });
+        should(await find(user, "DE")).eql([]);
+      });
+      it("[BLOG-06.1] should offer at most 10 texts, the last used first", async function() {
+        const reviews = [];
+        for (let i = 0; i < 12; i++) reviews.push(comment("text " + i, 100 - i), comment("text " + i, 50 - i));
+        await createBlog("WN1", { reviewCommentDE: reviews });
+        const texts = await find(user, "DE");
+        should(texts.length).eql(10);
+        should(texts[0]).eql("text 11");
+      });
+      it("[BLOG-06.1] should refuse an unknown language", async function() {
+        await should(find(user, "XX")).be.rejectedWith({ status: 400 });
+      });
     });
     it("should reset a review process", function (bddone) {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "Title", status: "EDIT" }, function(err, newBlog) {
