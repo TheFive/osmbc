@@ -1,7 +1,6 @@
 
 
 /* exported highlightWrongLinks */
-/* exported setUserConfig */
 /* exported addSpinnerAndSubmit */
 /* exported fitToContentIn, fitToContent, showCommentTimes */
 
@@ -335,6 +334,25 @@ jQuery(document).on("click", "[data-langset-action]", function (event) {
     // refusals (no name, unknown set) come as plain text
     alert(err.responseText || ("Problem with language set " + set));
   });
+});
+
+// Attributes any view can use instead of an inline handler (the CSP allows
+// none), docs/ui-guidelines.md:
+// data-keep-focus: a tap on the button keeps the focus in the text field
+jQuery(document).on("mousedown", "[data-keep-focus]", function (event) { event.preventDefault(); });
+// data-toggle-hidden: shows or hides the elements of this selector
+jQuery(document).on("click", "[data-toggle-hidden]", function () {
+  jQuery(this.dataset.toggleHidden).toggleClass("d-none");
+});
+// data-user-config: stores an option of the user for a view (data-view, data-value)
+jQuery(document).on("click", "[data-user-config]", function () {
+  setUserConfig({ view: this.dataset.view, option: this.dataset.userConfig, value: this.dataset.value });
+});
+// data-send-email: resend or delete a mail address that waits for its
+// confirmation (user page)
+jQuery(document).on("click", "[data-send-email]", function () {
+  document.getElementById("email").value = this.dataset.sendEmail;
+  this.form.submit();
 });
 
 function setUserConfig(options) {

@@ -414,6 +414,20 @@ class BlogPage extends StandardPage {
     return (await this._driver.findElements(By.id("dropdownExportLanguages"))).length > 0;
   }
 
+  // a tap on the text beside the checkbox of an option
+  async clickOptionLabel(view, option) {
+    await this.assertPage();
+    await this.tap(await this._driver.findElement(By.css(`label[for="option_${view}_${option}"]`)));
+    await this.waitForPageReload();
+  }
+
+  // closing the yellow hint of a filter switches the filter off
+  async closeFilterHint(option) {
+    await this.assertPage();
+    await this.tap(await this._driver.findElement(By.css(`.alert [data-user-config="${option}"]`)));
+    await this.waitForPageReload();
+  }
+
   async clickShowNumbersCheckbox() {
     await this.assertPage();
     await this.#clickACheckbox('div[name="choose_showNumbers"]');

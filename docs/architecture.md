@@ -374,6 +374,10 @@ written, not where it is entered:
   up with `userModule.findExact` or an own query, because
   `find({ field: value })` reads `<`, `!=`, `IN(…)` or `%` in it as operators.
 
+As a second line the Content Security Policy (`app.js`) lets the browser run
+only OSMBC's script files and script blocks with the nonce of the answer
+(`script(nonce=cspNonce).`), no handlers in attributes.
+
 `test/views.htmlOutput.test.js` lists every place that writes HTML, with the
 reason why it is safe, and fails for a new one. Add a place only if it
 cannot be escaped. The test cannot see whether the reason is still true:

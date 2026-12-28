@@ -12,9 +12,9 @@ html
     if (error && error.stack)
       pre=error.stack
 
-    button(type="button" onclick=`location.href='${layout.htmlroot}/osmbc.html'`) OSMBC Home
-    button#goBack(type="button" onclick="goBack()")="Go Back"
-    button(type="button" onclick=`location.href='${layout.htmlroot}/logout'`) logout
+    button(type="button" data-href=layout.htmlroot + "/osmbc.html") OSMBC Home
+    button#goBack(type="button")="Go Back"
+    button(type="button" data-href=layout.htmlroot + "/logout") logout
 
   if (error && error.message == "Version Number Differs")
     h2
@@ -51,6 +51,7 @@ html
 
 
 script(nonce=cspNonce).
-  function goBack() {
-    window.history.back();
-  }
+  document.getElementById("goBack").addEventListener("click", function () { window.history.back(); });
+  document.querySelectorAll("[data-href]").forEach(function (button) {
+    button.addEventListener("click", function () { location.href = button.dataset.href; });
+  });

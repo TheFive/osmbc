@@ -61,15 +61,15 @@ mixin blogReviewButtons(lang)
         button.btn.btn-lg.btn-primary(id="readyreview" data-lang-status="startreview" data-lang=lang) Set #{blog.name}(#{lang}) ready for review
 
 
-//- Save and Cancel for the inline editors. onmousedown keeps the focus in
+//- Save and Cancel for the inline editors. data-keep-focus keeps the focus in
 //- the text field, so Cancel does not trigger the save on leaving it.
 //- Cancel at the start, Save at the end (under the thumb).
 //- empty: the article has no text yet. As long as the field stays empty,
 //- Save is "Open Editor" and opens the article (updateSaveLabel).
 mixin inlineEditorButtons(id, column, empty)
   div.d-flex.gap-2.my-2
-    button.btn.btn-outline-secondary(type="button" id=column + "inlineCancel" + id onmousedown="event.preventDefault();" onclick=`cancelInlineEditor(${id},'${column}');`) Cancel
-    button.btn.btn-primary.ms-auto(type="button" id=column + "inlineSave" + id onmousedown="event.preventDefault();" onclick=`saveInlineEditor(${id},'${column}',true);`)=empty ? "Open Editor" : "Save"
+    button.btn.btn-outline-secondary(type="button" id=column + "inlineCancel" + id data-keep-focus data-inline-cancel=id data-column=column) Cancel
+    button.btn.btn-primary.ms-auto(type="button" id=column + "inlineSave" + id data-keep-focus data-inline-save=id data-column=column)=empty ? "Open Editor" : "Save"
 
 block append scripts_to_load
   script(src=layout.htmlroot + "/javascripts/markdown-it.min.js?osmbc_v=" + layout.osmbc_version)
@@ -155,9 +155,15 @@ block append scripts_to_execute
     var inlineSaves = {};
     var notSavedText = "not saved – please reload the page";
 
-    function onLeaveText(id,column) {
-      saveInlineEditor(id, column, false);
-    }
+    $(document).on("change", "[data-save-on-leave]", function () {
+      saveInlineEditor(this.dataset.saveOnLeave, this.dataset.column, false);
+    });
+    $(document).on("click", "[data-inline-save]", function () {
+      saveInlineEditor(this.dataset.inlineSave, this.dataset.column, true);
+    });
+    $(document).on("click", "[data-inline-cancel]", function () {
+      cancelInlineEditor(this.dataset.inlineCancel, this.dataset.column);
+    });
 
     function inlineStatus(id, column, text, cls) {
       var editor = document.getElementById(column + "div" + id);

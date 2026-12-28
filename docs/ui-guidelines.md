@@ -54,10 +54,14 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
    Mobile tests assert `scrollWidth <= innerWidth`.
 7. **Menus and overlays don't cover what the user needs** and close after
    the action.
-8. **No new inline event handlers** (`onclick=`, `onchange=` …) in views.
-   Use `data-*` attributes and listeners in `public/javascripts/`
-   (delegated when the area is redrawn). This prepares a CSP without
-   `'unsafe-inline'`.
+8. **No inline event handlers** (`onclick=`, `onchange=` …) in views: the
+   Content Security Policy blocks them, the control would do nothing. Use
+   `data-*` attributes and listeners in `public/javascripts/` (delegated
+   when the area is redrawn), a link (`href`) if it only leads to another
+   page. For every page (`osmbc_staff.js`): `data-keep-focus`,
+   `data-toggle-hidden`, `data-user-config`. A script block in a view needs
+   `nonce=cspNonce`. `test/views.htmlOutput.test.js` checks the views, and
+   each UI test fails if the browser blocked something on its pages.
 9. **Remove dead code** in the area you touch (unused templates, page
    variables, handlers). It misleads people and agents.
 10. **Hint texts look different from labels:** `osmbc-help-text` (grey,
@@ -91,9 +95,6 @@ G desktop-view trap · H invisible behaviour (implicit save, no feedback).
 
 - **Selenium `clear()` fires `change`.** In tests select all and type
   instead, or the blur/change handler saves an empty field.
-- **`onclick="translate(...)"`** resolves to `HTMLElement.prototype.translate`
-  (an attribute), not to the global function. Another reason for rule 8;
-  inline it would need `window.translate(...)`.
 - **jQuery `toggleClass(cls, state)`** with a non-boolean state (e.g. `""`)
   toggles instead of setting. Pass a real boolean.
 - **Bootstrap sets `scroll-behavior: smooth`.** In tests scroll with

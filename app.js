@@ -89,7 +89,7 @@ app.use(limiter);
 // Initialise Helmet with Nonce for dynamic generated scripts
 app.use((req, res, next) => {
   res.locals.cspNonce = randomBytes(16).toString("hex");
-  if (app.get("env") === "test") res.locals.cspNonce = "Fixed Nonce for Test";
+  if (app.get("env") === "test") res.locals.cspNonce = "FixedNonceForTest";
 
   const cspMiddleware = contentSecurityPolicy({
     directives: {
@@ -98,8 +98,9 @@ app.use((req, res, next) => {
       imgSrc: ["*", "data:"],
       styleSrc: ["'self' 'unsafe-inline'"],
       upgradeInsecureRequests: [],
-      scriptSrc: ["'self'", "'unsafe-inline'"], //, `'nonce-${res.locals.cspNonce}'`
-      scriptSrcAttr: ["'self'", "'unsafe-inline'"] //, `'nonce-${res.locals.cspNonce}'`
+      // script blocks of the views carry the nonce; no inline handlers
+      scriptSrc: ["'self'", `'nonce-${res.locals.cspNonce}'`],
+      scriptSrcAttr: ["'none'"]
     }
   });
   cspMiddleware(req, res, next);
@@ -269,7 +270,7 @@ app.use(function(err, req, res, next) {
         message: err.message ?? "no err message",
         detail: err.detail ?? null,
         error: (app.get("env") !== "production") ? err : prodErr,
-        nonce: res.locals.cspNonce,
+        cspNonce: res.locals.cspNonce,
         layout: layoutRouter.layoutConst,
         getReasonPhrase: _getReasonPhrase
 

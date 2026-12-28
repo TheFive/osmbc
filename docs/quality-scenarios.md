@@ -243,6 +243,21 @@ secrets never in logs.
   (`routes/article.js`), `public/javascripts/article_view.js`,
   `views/collect.pug`, `test/views.htmlOutput.test.js` (the list).
 
+### Q-SEC-06 — A script gets into a page all the same
+
+- **Stimulus:** a text with a script or an event handler reaches a page
+  unescaped (a gap in Q-SEC-05).
+- **Response / cases:**
+  - `Q-SEC-06.1` — **Stimulus:** any page. **Response:** the browser runs only
+    script files of OSMBC and script blocks with the nonce of this answer; no
+    event handlers in attributes, no scripts of other sites (Content Security
+    Policy).
+  - `Q-SEC-06.2` — **Stimulus:** a change of a view adds an inline handler or
+    a script block without the nonce. **Response:** a test fails; the control
+    would do nothing in the browser.
+- **Limit:** styles in attributes stay allowed.
+- **Decided in:** `app.js` (`contentSecurityPolicy`).
+
 ## Q-PERF — Performance efficiency
 
 Not written yet. Candidates: response times of the main pages

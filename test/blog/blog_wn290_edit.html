@@ -475,9 +475,15 @@
       var inlineSaves = {};
       var notSavedText = "not saved – please reload the page";
 
-      function onLeaveText(id, column) {
-        saveInlineEditor(id, column, false);
-      }
+      $(document).on("change", "[data-save-on-leave]", function() {
+        saveInlineEditor(this.dataset.saveOnLeave, this.dataset.column, false);
+      });
+      $(document).on("click", "[data-inline-save]", function() {
+        saveInlineEditor(this.dataset.inlineSave, this.dataset.column, true);
+      });
+      $(document).on("click", "[data-inline-cancel]", function() {
+        cancelInlineEditor(this.dataset.inlineCancel, this.dataset.column);
+      });
 
       function inlineStatus(id, column, text, cls) {
         var editor = document.getElementById(column + "div" + id);

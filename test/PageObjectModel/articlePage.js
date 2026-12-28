@@ -286,6 +286,49 @@ class ArticlePage extends StandardPage {
     await this._clickAndWaitForNavigation(saveButton);
   }
 
+  // "last Version": back to the article as it is stored
+  async clickLastVersion() {
+    await this.assertPage();
+    await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("cancelButton")));
+  }
+
+  async clickGenerateCalendar(lang) {
+    await this.tap(await this._driver.findElement(By.css(`[data-calendar-lang="${lang}"]`)));
+  }
+
+  // clicks "WORTLIGA Analyse" and returns the text it would send to the
+  // other site; the form is not sent
+  async clickTextAnalysis() {
+    await this._driver.executeScript(`
+      document.getElementById("textanalyseform").submit = function() {
+        window.sentToAnalysis = document.getElementById("textanalysefield").value;
+      };`);
+    await this.tap(await this._driver.findElement(By.css("[data-text-analysis]")));
+    return this._driver.executeScript("return window.sentToAnalysis;");
+  }
+
+  // a click on a flag copies it; returns the message
+  async clickFlag(id) {
+    await this.tap(await this._driver.findElement(By.css(`#languageFlags img[id="${id}"]`)));
+    const alert = await this._driver.wait(until.alertIsPresent(), 5000);
+    const text = await alert.getText();
+    await alert.accept();
+    return text;
+  }
+
+  // the text a flag carries when it is dragged
+  async getDraggedFlagText(id) {
+    return this._driver.executeScript(`
+      const transfer = new DataTransfer();
+      document.getElementById(arguments[0]).dispatchEvent(new DragEvent("dragstart", { dataTransfer: transfer, bubbles: true }));
+      return transfer.getData("text");`, id);
+  }
+
+  async getTranslationServicesLink() {
+    const link = await this._driver.findElement(By.xpath("//a[text()='Configure your Translation services']"));
+    return link.getAttribute("href");
+  }
+
   async clickNoTranslationButton() {
     await this.assertPage();
     const noTranslationButton = await this._driver.findElement(By.css("button#noTranslationButton"));

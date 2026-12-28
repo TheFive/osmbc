@@ -30,6 +30,10 @@ class ErrorPage extends Page {
     await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("goBack")));
   }
 
+  async clickHome() {
+    await this._clickAndWaitForNavigation(await this._driver.findElement(By.css("[data-href$='/osmbc.html']")));
+  }
+
   async getErrorTitle() {
     const header = await this._driver.findElement(By.css("#errorTitle"));
     return await header.getText();

@@ -379,16 +379,32 @@ async function getNewDriver(username, options = {}) {
  * Quit a browser of getNewDriver/startBrowser in an afterEach/after hook.
  * A failing quit() ends the browser by its marker (see quitBrowser)
  * and is not raised, so the hook goes on with its other clean-up.
+ * Raised after quitting: something on a visited page was blocked by the
+ * Content Security Policy, e.g. an inline handler, so a control is dead.
  * @param {WebDriver} [driver] may be undefined (start failed or timed out)
  * @returns {Promise<void>}
  */
 async function safeQuit(driver) {
   if (!driver) return;
+  const blocked = await blockedByCsp(driver);
   try {
     await driver.quit();
   } catch (err) {
     const quitMessage = (err && err.message) ? err.message : String(err);
     debug(`safeQuit ignored quit error: ${quitMessage}`);
+  }
+  if (blocked.length > 0) throw new Error("Blocked by the Content Security Policy:\n" + blocked.join("\n"));
+}
+
+// Messages of the browser console since the start of the browser about
+// scripts, handlers or other parts the Content Security Policy blocked.
+async function blockedByCsp(driver) {
+  try {
+    const entries = await driver.manage().logs().get("browser");
+    return entries.map((entry) => entry.message).filter((message) => /Content Security Policy/i.test(message));
+  } catch (err) {
+    debug(`no browser log: ${err.message}`);
+    return [];
   }
 }
 
