@@ -338,7 +338,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | BLOG-03 | Read and edit the full text, two languages side by side | full | per issue | – (not converted) |
 | BLOG-04 | Change what the blog views show / filter articles | full | weekly | – (not converted) |
 | BLOG-05 | Set my language ready for review | full | per issue × language | – (not converted) |
-| BLOG-06 | Do my personal review and write the review comment | full | per issue × reviewer | 4 |
+| BLOG-06 | Do my personal review and write the review comment | full | per issue × reviewer | 5 |
 | BLOG-07 | Change or delete my review comment | full | per issue, some | 7 |
 | BLOG-08 | Correct texts in the Review tab / confirm a machine translation | full | per issue, many | – (not converted) |
 | BLOG-09 | Close my language (or confirm it was exported) | full | per issue × language | – (not converted) |
@@ -1350,6 +1350,17 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   review** (ends without a comment). Links **[changes]** in the card show
   the language's text changes since the review start (per reviewer: their
   changes).
+- **Variants:**
+  - `BLOG-06.1` — **When:** I wrote the same review comment at least twice
+    in this language in the last 12 months (all blogs; upper/lower case and
+    a final "." or "!" make no difference). **Result:** the list "Your
+    frequent comments …" above the text field offers it, most frequent
+    first, at most 10. Choosing one puts it into the field (on a new line
+    after text already there) and enables **Review**; nothing is sent yet.
+    Nobody sees texts of others there; without such texts there is no
+    list. **Decided in:** `Blog.isPersonalReviewRunning`,
+    `findFrequentReviewComments` (`model/blog.js`), `frequentComments`
+    (`model/blogReview.js`).
 - **Refusals and exceptions:**
   - `BLOG-06.E1` — **When:** the comment is `startreview` or `reviewing...`.
     **Result:** 400 "Review comment >…< is reserved", nothing saved.

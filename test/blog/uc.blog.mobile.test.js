@@ -90,6 +90,28 @@ describe("uc/blog mobile inline editor", function() {
       const texts = (await blogModule.findOne({ name: "WN2" })).reviewCommentDE.map(c => c.text);
       should(texts).not.containEql("reviewing...");
     });
+    it("[BLOG-06.1] should fill the review comment from the own frequent comments", async function() {
+      const day = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+      const own = (text, n) => ({ user: "TheFive", text: text, timestamp: day(n) });
+      await blogModule.createNewBlog({ OSMUser: "test" }, {
+        name: "WN2", status: "edit",
+        reviewCommentDE: [own("fix links", 9), own("fix links", 8), own("fix links", 7), own("typos", 6), own("typos", 5), own("reviewing...", 0)]
+      });
+      const blogPage = new BlogPage(driver);
+      await driver.get(osmbcLink("/blog/WN2/overview"));
+      should(await blogPage.getFrequentReviewComments("DE")).eql(["fix links", "typos"]);
+      should(await blogPage.isReviewButtonEnabled("DE")).be.False();
+      should(await blogPage.hasHorizontalScroll()).be.False();
+      const controls = "[data-review-suggestions], #reviewButtonDE, #reviewButtonCancelDE";
+      should(await blogPage.tapTargetsTooSmall(controls)).eql([]);
+      should(await blogPage.tapTargetsTooClose(controls)).eql([]);
+      should(await blogPage.chooseFrequentReviewComment("DE", "fix links")).eql("fix links");
+      should(await blogPage.isReviewButtonEnabled("DE")).be.True();
+      should(await blogPage.chooseFrequentReviewComment("DE", "typos")).eql("fix links\ntypos");
+      await blogPage.clickStoreReviewText("DE");
+      const texts = (await blogModule.findOne({ name: "WN2" })).reviewCommentDE.map(c => c.text.replace(/\r\n/g, "\n"));
+      should(texts.at(-1)).eql("fix links\ntypos");
+    });
     it("[BLOG-07] [BLOG-07.1] should change an own review comment, then delete it", async function() {
       await blogModule.createNewBlog({ OSMUser: "test" }, {
         name: "WN2", status: "edit",
@@ -306,6 +328,24 @@ describe("uc/blog mobile inline editor", function() {
   describe("on a desktop", function() {
     beforeEach(async function() {
       driver = await testutil.getNewDriver("TheFive");
+    });
+    it("[BLOG-06.1] should fill the review comment from the own frequent comments", async function() {
+      const day = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+      const own = (text, n) => ({ user: "TheFive", text: text, timestamp: day(n) });
+      await blogModule.createNewBlog({ OSMUser: "test" }, {
+        name: "WN2", status: "edit",
+        reviewCommentDE: [own("fix links", 9), own("fix links", 8), own("fix links", 7), own("typos", 6), own("typos", 5), own("reviewing...", 0)]
+      });
+      const blogPage = new BlogPage(driver);
+      await driver.get(osmbcLink("/blog/WN2/overview"));
+      should(await blogPage.getFrequentReviewComments("DE")).eql(["fix links", "typos"]);
+      should(await blogPage.isReviewButtonEnabled("DE")).be.False();
+      should(await blogPage.chooseFrequentReviewComment("DE", "fix links")).eql("fix links");
+      should(await blogPage.isReviewButtonEnabled("DE")).be.True();
+      should(await blogPage.chooseFrequentReviewComment("DE", "typos")).eql("fix links\ntypos");
+      await blogPage.clickStoreReviewText("DE");
+      const texts = (await blogModule.findOne({ name: "WN2" })).reviewCommentDE.map(c => c.text.replace(/\r\n/g, "\n"));
+      should(texts.at(-1)).eql("fix links\ntypos");
     });
     it("should show the optional overview columns as table cells", async function() {
       await driver.get(osmbcLink("/blog/WN1/overview"));

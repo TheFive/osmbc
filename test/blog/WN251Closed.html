@@ -736,6 +736,18 @@ while layout.user["blogSetting"+v]
       $(document).on("input", "[data-review-text]", function() {
         document.getElementById("reviewButton" + this.dataset.reviewText).disabled = (this.value === "");
       });
+      // a frequent comment goes into the text field (on a new line after what
+      // is already there), the "input" event enables Review and fits the field
+      $(document).on("change", "[data-review-suggestions]", function() {
+        if (this.value === "") return;
+        const field = document.getElementById("reviewComment" + this.dataset.reviewSuggestions);
+        const typed = field.value.trimEnd();
+        field.value = typed === "" ? this.value : typed + "\n" + this.value;
+        this.value = "";
+        field.dispatchEvent(new Event("input", {
+          bubbles: true
+        }));
+      });
 
       // status buttons of a language (blogReviewButtons); Close and Did Export
       // ask first
