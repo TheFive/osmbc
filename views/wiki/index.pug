@@ -19,7 +19,7 @@ block content
             input.form-control#wikiNewName(type="text" name="name" placeholder="page_name or new_folder/page_name" required)
           div.col-md-3.d-grid
             button.btn.btn-primary#wikiNewSubmit(type="submit") New page
-        div.form-text a-z, 0-9, _ and -. For a new folder write it in front of the name: new_folder/page_name.
+        span.d-block.osmbc-help-text a-z, 0-9, _ and -. For a new folder write it in front of the name: new_folder/page_name.
     +wikiSearch(wikiBase, "")
     //- the help bot line is always shown, so editors learn that pages can be
     //- marked for the bot; with no marked page the count leads to the help

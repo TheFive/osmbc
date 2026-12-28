@@ -55,7 +55,7 @@ mixin labeledInput(label,name,value,explanation)
     div.col-12.col-md-5
       input.form-control(name=name,id=name,value = value)
     div.col-12.col-md
-      label.d-none.d-md-block.form-text=explanation
+      label.d-none.d-md-block.osmbc-help-text=explanation
 
 mixin labeledTextarea(label,name,value,explanation)
   - if (!value) value =""
@@ -65,7 +65,7 @@ mixin labeledTextarea(label,name,value,explanation)
     div.col-12.col-md-5
       textarea.form-control(name=name,id=name)=value
     div.col-12.col-md
-      label.d-none.d-md-block.form-text=explanation
+      label.d-none.d-md-block.osmbc-help-text=explanation
 
 mixin labeledSelect(label,name,value,values,displayValues,explanation)
   - if (!value) value =""
@@ -79,7 +79,7 @@ mixin labeledSelect(label,name,value,values,displayValues,explanation)
             else
                 option(value=v )=displayValues[i]
                     
-    label.col-12.col-md.d-none.d-md-block.form-text=explanation
+    label.col-12.col-md.d-none.d-md-block.osmbc-help-text=explanation
 
 mixin labeledMultiSelect(label,name,value,values,displayValues,explanation)
   - if (!value) value =""
@@ -93,7 +93,7 @@ mixin labeledMultiSelect(label,name,value,values,displayValues,explanation)
               option(selected id = name + "_" + v value = v)=displayValues[i]
           else 
               option(id = name + "_" + v value = v)=displayValues[i]
-    label.col-12.col-md.d-none.d-md-block.form-text=explanation
+    label.col-12.col-md.d-none.d-md-block.osmbc-help-text=explanation
 
 
 mixin labeledText(label,name,value,explanation)
@@ -104,7 +104,7 @@ mixin labeledText(label,name,value,explanation)
       div.col-12.col-md-5
         input.form-control(name=name,id=name,value = value readonly)
       div.col-12.col-md
-        label.col-sm-4.d-none.d-md-block.form-text=explanation
+        label.col-sm-4.d-none.d-md-block.osmbc-help-text=explanation
 
 
 
@@ -208,7 +208,7 @@ mixin authorNumbers(a, lang)
 mixin predecessorIcon(a, predecessorId)
   if a.predecessorId
     if a.predecessorId === predecessorId
-      span.d-none.d-sm-inline.fa.fa-thumbtack.small-margin
+      span.d-none.d-sm-inline.fa.fa-thumb-tack.small-margin
     else
       span.fa.fa-stop.small-margin.text-warning
 
@@ -250,7 +250,7 @@ mixin articleIconLegend(view)
       i.fa.fa-edit.small-margin
     span=" open the article in a new tab"
   p
-    i.fa.fa-thumbtack.small-margin
+    i.fa.fa-thumb-tack.small-margin
     span=" this article is successfully linked to predecessor"
   p
     i.fa.fa-stop.small-margin.text-warning

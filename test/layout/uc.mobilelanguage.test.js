@@ -7,6 +7,7 @@ import userModule from "../../model/user.js";
 import articleModule from "../../model/article.js";
 import blogModule from "../../model/blog.js";
 import util from "../../util/util.js";
+import StandardPage from "../PageObjectModel/standardPage.js";
 
 const osmbcLink = util.osmbcLink;
 
@@ -26,18 +27,9 @@ describe("uc/mobile language", function() {
     return userModule.findOne({ OSMUser: "TheFive" });
   }
   async function chooseMobileLanguage(lang) {
-    await driver.findElement(By.id("mobileLangMenu")).click();
-    const entry = await driver.findElement(By.id("mobileLang_" + lang));
-    await entry.click();
-    // the page reloads: the menu found may be gone before getText
-    await driver.wait(async () => {
-      try {
-        return (await driver.findElement(By.id("mobileLangMenu")).getText()) === lang;
-      } catch (err) {
-        if (err.name === "StaleElementReferenceError") return false;
-        throw err;
-      }
-    }, 5000, "language not switched");
+    const page = new StandardPage(driver);
+    await page.choosePhoneLanguage(lang);
+    should(await driver.findElement(By.id("mobileLangMenu")).getText()).eql(lang);
   }
 
   beforeEach(async function() {

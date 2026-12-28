@@ -30,30 +30,30 @@ block blogcontent
 
 
   if disableOwnCollection
-    div.alert.alert-warning
+    div.alert.alert-warning.alert-dismissible
       button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'full',option:'disableOwnCollection',value:'false'});`)
       i.fa.fa-filter
       span=" Articles collected by " + layout.user.OSMUser + " are hidden"
 
   if disableOtherCollection
-    div.alert.alert-warning
+    div.alert.alert-warning.alert-dismissible
       button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'full',option:'disableOtherCollection',value:'false'});`)
       i.fa.fa-filter
       span=" Articles collected by others are hidden"
   if disableWritten
-    div.alert.alert-warning
+    div.alert.alert-warning.alert-dismissible
       button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'full',option:'disableWritten',value:'false'});`)
       i.fa.fa-filter
       span=" Articles with a written text are hidden"
 
   if disableNewerMarkdown
-    div.alert.alert-warning
+    div.alert.alert-warning.alert-dismissible
       button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'full',option:'disableNewerMarkdown',value:'false'});`)
       i.fa.fa-filter
       span=" Articles whose left text is newer than the right one are hidden"
 
   if disableSolvedComments
-    div.alert.alert-warning
+    div.alert.alert-warning.alert-dismissible
       button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'full',option:'disableSolvedComments',value:'false'});`)
       i.fa.fa-filter
       span=" Articles without open comments are hidden"
@@ -125,7 +125,7 @@ block blogcontent
                       if a.isTranslatedAutomated(left_lang)
                           textarea.d-none.form-control(name="markdown" id="reviewMarkdown"+a.id+left_lang)=a["markdown"+left_lang]
                           button.btn.btn-sm.btn-success(id="reviewTranslation"+a.id+left_lang type="submit")
-                            div.fa.fa-ok
+                            i.fa.fa-check
                             span=" Mark Auto Translation OK"
 
                       if a.getCollectors().length > 0
@@ -155,7 +155,7 @@ block blogcontent
                         if a.isTranslatedAutomated(right_lang)
                             textarea.d-none.form-control(name="markdown" id="reviewMarkdown"+a.id+right_lang)=a["markdown"+right_lang]
                             button.btn.btn-sm.btn-success(id="reviewTranslation"+a.id+right_lang type="submit")
-                              div.fa.fa-ok
+                              i.fa.fa-check
                               span=" Mark Auto Translation OK"
                         if a.getCollectors().length > 0
                           span="Collected: "
