@@ -38,6 +38,7 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
 3. **Primary action on the right** (Save, OK, Review, Update), Cancel / the
    secondary action on the left, as `btn-outline-secondary`, both the same
    height (`btn-lg` beside `btn-lg`) and `gap-2` apart; on desktop and phone.
+   A form to fill in from top to bottom has them at its end, right-aligned.
    The colour tells the role: blue (`btn-primary`) is the next step of the
    workflow, also Close and Did Export; grey outline is everything else;
    red (`btn-danger`) only deletes stored data, with a confirmation.

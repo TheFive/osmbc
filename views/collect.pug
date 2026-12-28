@@ -168,20 +168,7 @@ block content
      
 
             .col-md-6
-              .row
-                .col-md-7
-                  p.osmbc-help-text(id="categoryDisplay")
-                if firstDraftLang
-                  //- with a First Draft: cancel at the start, saving with the
-                  //- draft at the end (under the thumb)
-                  .col-md-5.d-flex.flex-wrap.align-items-center.gap-2
-                    a(href=layout.htmlroot+`/article/create` class="btn btn-lg btn-outline-secondary" role="button") Cancel
-                    button.btn.btn-lg.btn-outline-primary(id="OK")="Save link only"
-                    button.btn.btn-lg.btn-primary(id="OKWithDraft" type="button" disabled)="Save with draft"
-                else
-                  .col-md-5.d-flex.align-items-center.gap-2
-                    a(href=layout.htmlroot+`/article/create` class="btn btn-lg btn-outline-secondary" role="button") Cancel
-                    button.btn.btn-lg.btn-primary(id="OK")=(layout.user.access === "guest") ? "Submit" : "OK"
+              p.osmbc-help-text(id="categoryDisplay")
 
           //- with duplicates found, no autofocus: on phones the browser
           //- would scroll the found articles out of sight (issue #987)
@@ -222,6 +209,16 @@ block content
                 textarea.form-control.d-none#firstDraftMarkdown(name="markdown" + firstDraftLang rows=3 lang=firstDraftLang spellcheck="true" data-fit-content disabled)
                 small.text-body-secondary.d-none#firstDraftModel
                 div.card.card-body.my-2.d-none#firstDraftPreview
+
+          //- at the end of the form, where filling it in ends; with a First
+          //- Draft below the draft, so it is read before it is saved
+          div.d-flex.flex-wrap.justify-content-end.gap-2.my-3#collectActions
+            a(href=layout.htmlroot+`/article/create` class="btn btn-lg btn-outline-secondary" role="button") Cancel
+            if firstDraftLang
+              button.btn.btn-lg.btn-outline-primary(id="OK")="Save link only"
+              button.btn.btn-lg.btn-primary(id="OKWithDraft" type="button" disabled)="Save with draft"
+            else
+              button.btn.btn-lg.btn-primary(id="OK")=(layout.user.access === "guest") ? "Submit" : "OK"
 
 block append scripts_to_load                
   script(src=layout.htmlroot + "/javascripts/markdown-it.min.js?osmbc_v=" + layout.osmbc_version)

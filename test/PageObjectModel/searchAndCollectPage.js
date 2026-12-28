@@ -115,6 +115,24 @@ export default class SearchAndCollectPage extends StandardPage {
     await this._insertTextLikePhoneKeyboard(await this._driver.findElement(By.id("title")), text);
   }
 
+  // labels of the buttons at the end of the form, from left to right
+  // (wrapped on phones: row by row)
+  async getActionLabels() {
+    await this.assertPage();
+    const buttons = await this._driver.findElements(By.css("#collectActions .btn"));
+    return Promise.all(buttons.map((b) => b.getText()));
+  }
+
+  // the buttons stand below every visible field of the form
+  async areActionsBelowTheFields() {
+    await this.assertPage();
+    return this._driver.executeScript(`
+      const top = document.getElementById("collectActions").getBoundingClientRect().top;
+      return [...document.querySelectorAll("form#input input, form#input select, form#input textarea, #firstDraftArea")]
+        .filter((e) => e.offsetParent !== null)
+        .every((e) => e.getBoundingClientRect().bottom <= top);`);
+  }
+
   async isOKEnabled() {
     return this._driver.findElement(By.css("button#OK")).isEnabled();
   }

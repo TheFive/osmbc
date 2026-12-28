@@ -69,8 +69,11 @@ describe("uc/collect with First Draft", function() {
     should(await collectPage.getDraftPreview()).eql("Die Bonner Gruppe hat alle Bänke im Stadtpark kartiert.");
     should(await collectPage.getDraftModel()).eql("Draft by Claude Haiku 5.5");
     should(await collectPage.hasHorizontalScroll()).be.False();
-    should(await collectPage.tapTargetsTooSmall("#OK, #OKWithDraft")).eql([]);
-    should(await collectPage.tapTargetsTooClose("#OK, #OKWithDraft")).eql([]);
+    should(await collectPage.tapTargetsTooSmall("#collectActions .btn")).eql([]);
+    should(await collectPage.tapTargetsTooClose("#collectActions .btn")).eql([]);
+
+    should(await collectPage.getActionLabels()).eql(["Cancel", "Save link only", "Save with draft"]);
+    should(await collectPage.areActionsBelowTheFields()).be.True();
 
     await collectPage.editDraft("Angepasster Entwurf.");
     await collectPage.clickSaveWithDraft();
