@@ -379,6 +379,27 @@ class ArticlePage extends StandardPage {
       return bar.height > 0 && Math.abs(bar.bottom - window.innerHeight) < 2;`);
   }
 
+  // Everything to type in or tap from the blog down to the collection, for
+  // tapTargetsTooSmall / tapTargetsTooClose
+  getFormControlSelector() {
+    return "#blog, #categoryEN, #predecessorId, #voteButtons button, a[href='#doublettes'] .btn, #saveButton, #cancelButton, #title, #collection";
+  }
+
+  // "N dupl." stands beside the vote buttons, not below them
+  async isDuplicateButtonBesideVotes() {
+    return this._driver.executeScript(`
+      const votes = document.querySelector("#voteButtons button").getBoundingClientRect();
+      const duplicates = document.querySelector("a[href='#doublettes'] .btn").getBoundingClientRect();
+      return duplicates.left >= votes.right && duplicates.top < votes.bottom && duplicates.bottom > votes.top;`);
+  }
+
+  // height of the row with the category description, margin included
+  async getCategoryHintHeight() {
+    return this._driver.executeScript(`
+      const row = document.getElementById("categoryDisplay").closest(".row");
+      return row.getBoundingClientRect().height + parseFloat(getComputedStyle(row).marginBottom);`);
+  }
+
   // the Save button at the top of the form (desktop)
   async isTopSaveShown() {
     return this._driver.findElement(By.id("saveButton")).isDisplayed();

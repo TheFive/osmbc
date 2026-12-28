@@ -137,6 +137,35 @@ describe("uc.article save bar", function() {
     // redrawn: still apart
     should(await articlePage.tapTargetsTooClose("#voteButtons button")).eql([]);
   });
+  describe("form rows", function() {
+    let linkedId;
+    beforeEach(async function() {
+      const collection = "https://example.com/news";
+      await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Other", collection });
+      linkedId = (await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Title", markdownDE: "Text DE", collection })).id;
+    });
+    for (const device of ["phone", "smallPhone"]) {
+      it("[tech] should keep fields, votes and duplicates tap-sized and apart on " + device, async function() {
+        driver = await testutil.getNewDriver("TheFive", { device });
+        const articlePage = new ArticlePage(driver);
+        await articlePage.open(osmbcLink("/article/" + linkedId));
+        const controls = articlePage.getFormControlSelector();
+        should(await articlePage.tapTargetsTooSmall(controls)).eql([]);
+        should(await articlePage.tapTargetsTooClose(controls)).eql([]);
+        should(await articlePage.isDuplicateButtonBesideVotes()).be.True();
+        // the hint is hidden on phones (X12) and leaves no gap
+        should(await articlePage.getCategoryHintHeight()).eql(0);
+        should(await articlePage.hasHorizontalScroll()).be.False();
+      });
+    }
+    it("[tech] should keep the fields apart, and Save from last Version, on the desktop", async function() {
+      driver = await testutil.getNewDriver("TheFive");
+      const articlePage = new ArticlePage(driver);
+      await articlePage.open(osmbcLink("/article/" + linkedId));
+      should(await articlePage.isTopSaveShown()).be.True();
+      should(await articlePage.tapTargetsTooClose(articlePage.getFormControlSelector())).eql([]);
+    });
+  });
   it("should keep the comment actions tap-sized and apart (X10)", async function() {
     const now = new Date().toISOString();
     // the first comment is read (commentRead 0), the second is not

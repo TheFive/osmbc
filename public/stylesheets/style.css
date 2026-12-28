@@ -461,6 +461,7 @@ table {
   --bs-btn-padding-y: .5625rem;
 }
 .osmbc-mobile .form-control:not(textarea),
+.osmbc-mobile textarea#title,
 .osmbc-mobile .form-select {
   min-height: 44px;
 }
@@ -544,11 +545,6 @@ table {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-}
-
-/* article: room between the predecessor select and the vote buttons */
-.osmbc-mobile #voteButtons {
-  margin-top: .5rem;
 }
 
 /* start page: the blog status table only as wide as its content. The

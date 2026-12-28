@@ -36,7 +36,7 @@ block content
       .col-md-6
         //- with the bar above, it shows the date and links the blog
         if (article._blog && !articleNavigation)
-          div.form-group.row
+          div.row.mb-2
             label.col-sm-2.col-form-label="Blog Date"
             label.col-md-10=layout.util.dateFormat(article._blog.startDate,"EN") + " - " +layout.util.dateFormat(article._blog.endDate,"EN")
         if (layout.user.access === "guest")
@@ -44,11 +44,11 @@ block content
           //- accepts the submission does (Article.acceptGuestSubmission);
           //- a waiting submission has the alert above instead
           if (!article.isOpenGuestSubmission())
-            div.form-group.row
+            div.row.mb-2
               label.col-sm-2.col-form-label="Blog"
               label.col-md-10#guestBlog=article.blog
         else
-          div.form-group.row
+          div.row.mb-2
             if articleNavigation
               label.col-sm-2.col-form-label(for="blog")="Blog"
             else
@@ -56,7 +56,7 @@ block content
             div.col-md-10
               +blogSelector(article,!article.isChangeAllowed("blog"))
               textarea.d-none.form-control(id="old_blog" name="old_blog",rows=1,hide=true)=article.blog
-          div.form-group.row
+          div.row.mb-2
             label.col-sm-2.col-form-label="Category"
             div.col-md-10
               textarea.d-none.form-control(id="old_categoryEN" name="old_categoryEN",rows=1,hide=true)=article.categoryEN
@@ -70,7 +70,7 @@ block content
                     option(value=category.EN disabled=!article.isChangeAllowed("categoryEN"))=option
         //- Unpublish reason right below the category (and the blog, for
         //- Trash), shown by article_view.js showHideUnpublishReason (#1171)
-        div.form-group.row.d-none#unpublishReasonRow
+        div.row.mb-2.d-none#unpublishReasonRow
           label.col-sm-2.col-form-label(for="unpublishReason")="Reason"
           div.col-md-10
             .row.g-2
@@ -88,14 +88,15 @@ block content
               .col-sm-7
                 textarea.d-none.form-control(id="old_unpublishReference",name="old_unpublishReference",rows=1,hide=true)=article.unpublishReference
                 textarea.form-control.af(id="unpublishReference" name="unpublishReference" rows=1 placeholder="Reference, e.g. link to the other article" readonly=!article.isChangeAllowed("unpublishReference"))=article.unpublishReference
-        div.form-group.row
+        //- no space below on phones, the hint is hidden there
+        div.row(class=layout.mobileView ? undefined : "mb-2")
           .col-md-2
           .col-md-10
             p.osmbc-help-text(id="categoryDisplay")
         // Display Predecessor Row
         if (layout.user.access === "full")
           
-          div.form-group.row
+          div.row.mb-2
             label.col-md-2.col-form-label="Predecessor"
             .col-md-10
               textarea.d-none.form-control(id="old_predecessorId",name="old_predecessorId",rows=1,hide=true)=article.predecessorId
@@ -120,14 +121,14 @@ block content
                     else
                       option(value=a.id )=a.title
       .col-md-6
-        div.form-group.row
-          .col-md-4#voteButtons
+        //- phones: votes and duplicates side by side (col-auto)
+        div.row.mb-2
+          .col-md-4#voteButtons(class=layout.user.access === "full" ? "col-auto" : undefined)
             if (layout.user.access === "full")
               include ../voteButtons
-          .col-md-4
+          .col-auto.col-md-4
             +doublettesButton
-          .col-md-4
-        div.form-group.row
+        div.row.mb-2
           .col-md-4
 
             +languageDisplay(article)
@@ -139,7 +140,7 @@ block content
               +noTranslationButton
           .col-md-1
           //- below lg the save bar at the bottom takes over (one Save only)
-          .col-md-7.text-end.d-none.d-lg-block
+          .col-md-7.d-none.d-lg-flex.flex-wrap.justify-content-end.align-items-start.gap-2
             +saveButton
             +cancelButton
 
@@ -154,8 +155,8 @@ block content
 
 
     // Display Title Row
-    div.form-group.row
-      label.col-md-1="Title"
+    div.row.mb-2
+      label.col-md-1.col-form-label="Title"
       .col-md-10
         div.badge.text-bg-danger#title_unsaved(style="display:none")="unsaved"
         textarea.d-none.form-control(id="old_title" name="old_title",rows=1,hide=true)=article.title
@@ -163,24 +164,25 @@ block content
 
 
     // Display Collection Row
-    div.form-group.row#CollectionRow
+    - const showGuestIndicator = collectedByGuest && layout.user.access !== "guest";
+    div.row#CollectionRow(class=showGuestIndicator ? "mb-2" : undefined)
       .col-md-1
       .col-md-11
-        if (collectedByGuest && layout.user.access !== "guest")
+        if showGuestIndicator
           div.badge.osmbc-label-guest-indicator="This article was collected by our guest user " + article.firstCollector + "."
 
-    div.form-group.row
+    div.row.mb-2
       if (layout && layout.user && layout.user.access === "guest")
-        label.col-md-1="Submission"
+        label.col-md-1.col-form-label="Submission"
       else
-        label.col-md-1="Collection"
+        label.col-md-1.col-form-label="Collection"
       .col-md-10
         div.badge.text-bg-danger#collection_unsaved(style="display:none")="unsaved"
         textarea.form-control.af(id="collection" name="collection" rows=2 readonly=!article.isChangeAllowed("collection"))=article.collection
         textarea.d-none.form-control(id="old_collection" name="old_collection",rows=1,hide=true)=article.collection
         if (layout.user.access === "guest")
           p.osmbc-help-text#guestCollectionHelp The links your submission is about. Your text for the news goes in the text field below.
-    div.form-group.row#LinkArea
+    div.row.mb-2#LinkArea
       .col-md-1
       .col-md-6
         .div(id="linkArea")
