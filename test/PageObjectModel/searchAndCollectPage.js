@@ -19,12 +19,72 @@ export default class SearchAndCollectPage extends StandardPage {
     await this._assertUrlStartsWith([osmbcLink("/article/create"), osmbcLink("/article/search")]);
   }
 
-  async fillAndStartSearch(text) {
+  // lines are separated with Shift+Enter, as Enter starts the search
+  async fillSearch(text) {
     await this.assertPage();
-    const ele =  await this._driver.findElement(By.css("input#searchField"));
-    await (ele).sendKeys(await this.getCtrlA());
-    await (ele).sendKeys(text);
+    const ele = await this._driver.findElement(By.id("searchField"));
+    await ele.sendKeys(await this.getCtrlA());
+    for (const [index, line] of text.split("\n").entries()) {
+      if (index > 0) await ele.sendKeys(Key.chord(Key.SHIFT, Key.ENTER));
+      await ele.sendKeys(line);
+    }
+  }
+
+  async fillAndStartSearch(text) {
+    await this.fillSearch(text);
     await this._clickAndWaitForNavigation(await this._driver.findElement(By.css("button[name='SearchNow']")));
+  }
+
+  async startSearchWithEnter() {
+    await this.assertPage();
+    const ele = await this._driver.findElement(By.id("searchField"));
+    await ele.sendKeys(Key.ENTER);
+    await this._waitUntilStale(ele, "Enter did not start the search within 10s");
+    await this._waitForNewPage();
+  }
+
+  async getSearchText() {
+    return this._driver.findElement(By.id("searchField")).getAttribute("value");
+  }
+
+  // the whole text of the search field is visible, nothing to scroll
+  async isSearchTextFullyVisible() {
+    return this._driver.executeScript(`
+      const f = document.getElementById("searchField");
+      return f.scrollHeight <= f.clientHeight;`);
+  }
+
+  // result per link after a search for several links, as
+  // { link, state, articles: [titles] }
+  async getSearchedLinks() {
+    await this.assertPage();
+    return this._driver.executeScript(`
+      return [...document.querySelectorAll("#searchedLinks > li")].map((li) => ({
+        link: li.querySelector(".osmbc-searched-link").textContent,
+        state: li.querySelector(".badge").textContent,
+        articles: [...li.querySelectorAll(":scope > ul > li > :first-child")].map((a) => a.textContent)
+      }));`);
+  }
+
+  // titles in the table of found articles
+  async getFoundArticleTitles() {
+    await this.assertPage();
+    return this._driver.executeScript(`
+      return [...document.querySelectorAll("tbody td:nth-child(2) > a[href*='/article/']")]
+        .filter((a) => !a.closest(".osmbc-found-detail")).map((a) => a.textContent);`);
+  }
+
+  async getDuplicateHint() {
+    const hints = await this._driver.findElements(By.id("duplicateHint"));
+    return (hints.length === 0) ? null : (await hints[0].getText()).trim();
+  }
+
+  async getTitle() {
+    return this._driver.findElement(By.id("title")).getAttribute("value");
+  }
+
+  async getCollection() {
+    return this._driver.findElement(By.css("textarea[name='collection']")).getAttribute("value");
   }
 
   async fillTitleInput(text) {

@@ -31,6 +31,7 @@ import auth from "../routes/auth.js";
 
 import linkModule from "../model/link.js";
 import { findArticleNavigation } from "../model/articleNavigation.js";
+import { searchForCollect } from "../model/collectSearch.js";
 import { ANCHOR_RE, checkAnchor } from "../util/anchorCheck.js";
 import featureImage from "../util/featureImage.js";
 import { UNPUBLISHED, NO_CATEGORY_YET, UNPUBLISH_REASONS } from "../model/specialCategories.js";
@@ -381,58 +382,46 @@ function renderArticleIdVotesBlog(req, res, next) {
 
 
 
-function searchAndCreate(req, res, next) {
+// Title of the linked page for the collect form. A page that can't be read
+// leaves a note in the collection, for the collector to look at the link.
+async function readPageTitle(url) {
+  if (!url) return { title: undefined, note: "" };
+  try {
+    return { title: await htmlTitle.getTitle(url), note: "" };
+  } catch (err) {
+    return { title: "Something is wrong with url", note: "\nPlease Review URL: " + err.message };
+  }
+}
+
+async function searchAndCreate(req, res) {
   debug("searchAndCreate");
   // a draft from an earlier collect page must not end up in this article
   if (req.session) delete req.session.firstDraft;
-  let search = req.query.search;
-  let show = req.query.show;
-  if (!show) show = "15";
-  if (!search || typeof (search) === "undefined") search = "";
-  const placeholder = configModule.getPlaceholder();
+  const search = req.query.search || "";
+  const found = await searchForCollect(search);
+  const page = await readPageTitle(found.url);
 
-  let title;
-  let collection = search;
-  series([
-    function generateTitle(cb) {
-      if (util.isURL(search)) {
-        htmlTitle.getTitle(search).then(function (titleCalc) {
-          title = titleCalc;
-          return cb();
-        }).catch((err) => {
-          title = "Something is wrong with url";
-          collection = collection + "\nPlease Review URL: " + err.message;
-          return cb();
-        });
-      } else return cb();
-    }
-  ], function (err) {
-    if (err) return next(err);
-    articleModule.fullTextSearch(search, { column: "blog", desc: true }, function (err, result) {
-      debug("searchAndCreate->fullTextSearch");
-      if (err) return next(err);
-      const renderer = blogRenderer.createRenderer("HTML", null, { target: "editor" });
-      assert(res.rendervar);
-      res.set("content-type", "text/html");
-      res.render("collect", {
-        layout: res.rendervar.layout,
-        search: search,
-        placeholder: placeholder,
-        renderer: renderer,
-        showCollect: true,
-        show: show,
-        title: title,
-        collection: collection,
-        categories: blogModule.getCategories(),
-        foundArticles: result,
-        // First Draft while collecting: the collector knows the page and can
-        // judge the draft right away; in the language the user writes in
-        firstDraftLang: (firstDraft.isVisibleFor(req.user) && firstDraft.active() && util.isURL(search))
-          ? req.user.getWorkingLanguages(req.mobileView)[0]
-          : null,
-        firstDraftModelName: firstDraft.settings().name
-      });
-    });
+  assert(res.rendervar);
+  res.set("content-type", "text/html");
+  res.render("collect", {
+    layout: res.rendervar.layout,
+    search: search,
+    placeholder: configModule.getPlaceholder(),
+    renderer: blogRenderer.createRenderer("HTML", null, { target: "editor" }),
+    showCollect: true,
+    show: req.query.show || "15",
+    title: page.title,
+    collection: search + page.note,
+    categories: blogModule.getCategories(),
+    foundArticles: found.articles,
+    searchedLinks: found.links,
+    // First Draft while collecting: the collector knows the page and can
+    // judge the draft right away; in the language the user writes in
+    firstDraftLang: (firstDraft.isVisibleFor(req.user) && firstDraft.active() && found.url)
+      ? req.user.getWorkingLanguages(req.mobileView)[0]
+      : null,
+    firstDraftUrl: found.url,
+    firstDraftModelName: firstDraft.settings().name
   });
 }
 
@@ -845,46 +834,24 @@ function createArticle(req, res, next) {
 }
 
 
-function searchArticles(req, res, next) {
+async function searchArticles(req, res) {
   debug("search");
+  const search = req.query.search || "";
+  // the menu entry opens the page without a search
+  const found = (search === "") ? { articles: null, links: [] } : await searchForCollect(search);
 
-  let search = req.query.search;
-  let show = req.query.show;
-  if (!show) show = "15";
-
-  if (!search || typeof (search) === "undefined") search = "";
-  let result = null;
-
-  series([
-    function doSearch(cb) {
-      debug("search->doSearch");
-      if (search !== "") {
-        articleModule.fullTextSearch(search, { column: "blog", desc: true }, function(err, r) {
-          debug("search->doSearch->fullTextSearch");
-          if (err) return cb(err);
-          result = r;
-          cb();
-        });
-      } else return cb();
-    }
-  ],
-  function finalFunction(err) {
-    debug("search->finalFunction");
-    if (err) return next(err);
-    assert(res.rendervar);
-    const renderer = blogRenderer.createRenderer("HTML", null, { target: "editor" });
-    res.render("collect", {
-      layout: res.rendervar.layout,
-      search: search,
-      show: show,
-      foundArticles: result,
-      renderer: renderer,
-      placeholder: { categories: {} },
-      showCollect: false,
-      categories: blogModule.getCategories()
-    });
-  }
-  );
+  assert(res.rendervar);
+  res.render("collect", {
+    layout: res.rendervar.layout,
+    search: search,
+    show: req.query.show || "15",
+    foundArticles: found.articles,
+    searchedLinks: found.links,
+    renderer: blogRenderer.createRenderer("HTML", null, { target: "editor" }),
+    placeholder: { categories: {} },
+    showCollect: false,
+    categories: blogModule.getCategories()
+  });
 }
 
 

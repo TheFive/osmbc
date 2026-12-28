@@ -49,6 +49,18 @@ describe("uc/collect on small screens", function() {
     should(await collectPage.tapTargetsTooSmall("#searchField, #searchButton, #OK, #OK + a.btn")).eql([]);
     should(await collectPage.tapTargetsTooClose("#OK, #OK + a.btn")).eql([]);
   });
+  it("[COL-01] should check several links on a phone", async function() {
+    await articleModule.createNewArticle({ blog: "WN1", title: "Known", collection: "https://example.com/a-rather-long-link-that-does-not-fit-into-one-line-of-a-phone" });
+    driver = await testutil.getNewDriver("TheFive", { device: "phone" });
+    const collectPage = new SearchAndCollectPage(driver);
+    await driver.get(osmbcLink("/article/create"));
+    await collectPage.fillAndStartSearch("https://example.com/news\nhttps://example.com/a-rather-long-link-that-does-not-fit-into-one-line-of-a-phone\nhttps://www.openstreetmap.org");
+    should((await collectPage.getSearchedLinks()).map((l) => l.state)).eql(["new", "1 article", "not checked"]);
+    should(await collectPage.isSearchTextFullyVisible()).be.True();
+    should(await collectPage.isSearchButtonBesideField()).be.True();
+    should(await collectPage.hasHorizontalScroll()).be.False();
+    should(await collectPage.tapTargetsTooSmall("#searchField, #searchButton")).eql([]);
+  });
   it("should enable OK for a title from the phone keyboard without key events", async function() {
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const collectPage = new SearchAndCollectPage(driver);

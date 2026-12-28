@@ -259,6 +259,19 @@ list:
 
 ## `ignoreforsearch` — Not a Duplicate Link
 
-Links that are not checked for duplicates when collecting (e.g. the
-OpenStreetMap start page), one per line as a YAML list.
+General links that say nothing about a duplicate (e.g. the OpenStreetMap
+start page), one per line, with or without `- ` in front.
+
+- **Collect page and article search:** when several links are searched at
+  once, a link of this list is not searched and shown as "not checked". It
+  stays in the collection. The whole link must match; `http`/`https` and a
+  slash at the end make no difference. So `https://github.com` has to be in
+  the list itself, `https://github.com/some/project` is not enough. Without
+  the entry, a bare address like this finds every article with a link to
+  that site. A search for a single link does not use the list.
+- **Article page:** links of this list are not counted in "N dupl." and not
+  listed in "Links used in other Post".
+
+Don't add project pages (`https://example.org` of the project a news item is
+about): they show that the project was reported before.
 
