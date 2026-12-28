@@ -80,7 +80,7 @@
       <form name="input" id="input" action="/article/4/witholdvalues" method="post"><input type="hidden" name="addComment" id="addCommentOnSave">
         <div class="row"><!-- Block for Buttons in the upper right corner and on the top in mobile-->
           <div class="col-md-6">
-            <div class="form-group row d-none" id="unpublishReasonRow"><label class="col-sm-2 col-form-label" for="unpublishReason">Reason</label>
+            <div class="row mb-2 d-none" id="unpublishReasonRow"><label class="col-sm-2 col-form-label" for="unpublishReason">Reason</label>
               <div class="col-md-10">
                 <div class="row g-2">
                   <div class="col-sm-5"><textarea class="d-none form-control" id="old_unpublishReason" name="old_unpublishReason" rows="1" hide=""></textarea><select class="form-control af" id="unpublishReason" name="unpublishReason">
@@ -97,7 +97,7 @@
                 </div>
               </div>
             </div>
-            <div class="form-group row">
+            <div class="row mb-2">
               <div class="col-md-2"></div>
               <div class="col-md-10">
                 <p class="osmbc-help-text" id="categoryDisplay"></p>
@@ -105,12 +105,11 @@
             </div><!-- Display Predecessor Row-->
           </div>
           <div class="col-md-6">
-            <div class="form-group row">
+            <div class="row mb-2">
               <div class="col-md-4" id="voteButtons"></div>
-              <div class="col-md-4"></div>
-              <div class="col-md-4"></div>
+              <div class="col-auto col-md-4"></div>
             </div>
-            <div class="form-group row">
+            <div class="row mb-2">
               <div class="col-md-4">
                 <div class="d-flex flex-wrap gap-1"><span class="badge osmbc-label-markdown">EN</span></div>
                 <p class="osmbc-help-text">green: Article is ready</p>
@@ -119,26 +118,26 @@
                 <p class="osmbc-help-text">black font: language closed</p>
               </div>
               <div class="col-md-1"></div>
-              <div class="col-md-7 text-end d-none d-lg-block"><button class="btn btn-lg btn-primary" id="saveButton" type="button" onclick="window.saveButton()" disabled="">Save</button><button class="btn btn-lg btn-secondary" id="cancelButton" type="button" onclick="disableUnchanged(); location.href='/article/4?edit=false';" disabled="">last Version</button></div>
+              <div class="col-md-7 d-none d-lg-flex flex-wrap justify-content-end align-items-start gap-2"><button class="btn btn-lg btn-primary" id="saveButton" type="button" onclick="window.saveButton()" disabled="">Save</button><button class="btn btn-lg btn-secondary" id="cancelButton" type="button" onclick="disableUnchanged(); location.href='/article/4?edit=false';" disabled="">last Version</button></div>
             </div>
           </div>
         </div><!-- Display Title Row-->
-        <div class="form-group row"><label class="col-md-1">Title</label>
+        <div class="row mb-2"><label class="col-md-1 col-form-label">Title</label>
           <div class="col-md-10">
             <div class="badge text-bg-danger" id="title_unsaved" style="display:none">unsaved</div><textarea class="d-none form-control" id="old_title" name="old_title" rows="1" hide="">This is a title of a guest collected article</textarea><textarea class="form-control af" id="title" name="title" rows="1">This is a title of a guest collected article</textarea>
           </div>
         </div><!-- Display Collection Row-->
-        <div class="form-group row" id="CollectionRow">
+        <div class="row" id="CollectionRow">
           <div class="col-md-1"></div>
           <div class="col-md-11"></div>
         </div>
-        <div class="form-group row"><label class="col-md-1">Submission</label>
+        <div class="row mb-2"><label class="col-md-1 col-form-label">Submission</label>
           <div class="col-md-10">
             <div class="badge text-bg-danger" id="collection_unsaved" style="display:none">unsaved</div><textarea class="form-control af" id="collection" name="collection" rows="2">This is the collection text (guest collector)</textarea><textarea class="d-none form-control" id="old_collection" name="old_collection" rows="1" hide="">This is the collection text (guest collector)</textarea>
             <p class="osmbc-help-text" id="guestCollectionHelp">The links your submission is about. Your text for the news goes in the text field below.</p>
           </div>
         </div>
-        <div class="form-group row" id="LinkArea">
+        <div class="row mb-2" id="LinkArea">
           <div class="col-md-1"></div>
           <div class="col-md-6">
             <div class="div" id="linkArea">

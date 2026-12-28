@@ -109,13 +109,13 @@
       <form name="input" id="input" action="/article/3/witholdvalues" method="post"><input type="hidden" name="addComment" id="addCommentOnSave">
         <div class="row"><!-- Block for Buttons in the upper right corner and on the top in mobile-->
           <div class="col-md-6">
-            <div class="form-group row"><label class="col-sm-2 col-form-label" for="blog">Blog</label>
+            <div class="row mb-2"><label class="col-sm-2 col-form-label" for="blog">Blog</label>
               <div class="col-md-10"><select class="form-control af" id="blog" name="blog">
                   <option value="WN251" selected="selected">WN251 </option>
                   <option value="Future">Future </option>
                 </select><textarea class="d-none form-control" id="old_blog" name="old_blog" rows="1" hide="">WN251</textarea></div>
             </div>
-            <div class="form-group row"><label class="col-sm-2 col-form-label">Category</label>
+            <div class="row mb-2"><label class="col-sm-2 col-form-label">Category</label>
               <div class="col-md-10"><textarea class="d-none form-control" id="old_categoryEN" name="old_categoryEN" rows="1" hide="">Mapping</textarea><select class="form-control af" id="categoryEN" name="categoryEN">
                   <option value="-- no category yet --">-- no category yet --</option>
                   <option value="Picture">Picture</option>
@@ -141,7 +141,7 @@
                   <option value="--unpublished--">--unpublished--</option>
                 </select></div>
             </div>
-            <div class="form-group row d-none" id="unpublishReasonRow"><label class="col-sm-2 col-form-label" for="unpublishReason">Reason</label>
+            <div class="row mb-2 d-none" id="unpublishReasonRow"><label class="col-sm-2 col-form-label" for="unpublishReason">Reason</label>
               <div class="col-md-10">
                 <div class="row g-2">
                   <div class="col-sm-5"><textarea class="d-none form-control" id="old_unpublishReason" name="old_unpublishReason" rows="1" hide=""></textarea><select class="form-control af" id="unpublishReason" name="unpublishReason">
@@ -158,13 +158,13 @@
                 </div>
               </div>
             </div>
-            <div class="form-group row">
+            <div class="row mb-2">
               <div class="col-md-2"></div>
               <div class="col-md-10">
                 <p class="osmbc-help-text" id="categoryDisplay">Quality assurance, editors, maps for mapper, tools for mapping, tagging</p>
               </div>
             </div><!-- Display Predecessor Row-->
-            <div class="form-group row"><label class="col-md-2 col-form-label">Predecessor</label>
+            <div class="row mb-2"><label class="col-md-2 col-form-label">Predecessor</label>
               <div class="col-md-10"><textarea class="d-none form-control" id="old_predecessorId" name="old_predecessorId" rows="1" hide=""></textarea><select class="form-control af" id="predecessorId" name="predecessorId">
                   <option value="" selected="">None</option>
                   <option value="0">First</option>
@@ -173,14 +173,13 @@
             </div>
           </div>
           <div class="col-md-6">
-            <div class="form-group row">
-              <div class="col-md-4" id="voteButtons">
+            <div class="row mb-2">
+              <div class="col-md-4 col-auto" id="voteButtons">
                 <div class="d-flex flex-wrap gap-2"><button class="btn osmbc-btn-not-voted" type="button" data-call="/article/3/setVote.pro" data-redraw="/article/3/votes"><i class="fa-lg fa fa-thumbs-up"></i><span>  0</span></button><button class="btn osmbc-btn-not-voted" type="button" data-call="/article/3/setVote.unpublish" data-redraw="/article/3/votes"><i class="fa-lg fa fa-thumbs-down"></i><span>  0</span></button></div>
               </div>
-              <div class="col-md-4"></div>
-              <div class="col-md-4"></div>
+              <div class="col-auto col-md-4"></div>
             </div>
-            <div class="form-group row">
+            <div class="row mb-2">
               <div class="col-md-4">
                 <div class="d-flex flex-wrap gap-1"><span class="badge osmbc-label-markdown">EN</span></div>
                 <p class="osmbc-help-text">green: Article is ready</p>
@@ -190,25 +189,25 @@
                 <div id="notranslationArea"></div>
               </div>
               <div class="col-md-1"></div>
-              <div class="col-md-7 text-end d-none d-lg-block"><button class="btn btn-lg btn-primary" id="saveButton" type="button" onclick="window.saveButton()" disabled="">Save</button><button class="btn btn-lg btn-secondary" id="cancelButton" type="button" onclick="disableUnchanged(); location.href='/article/3?edit=false';" disabled="">last Version</button></div>
+              <div class="col-md-7 d-none d-lg-flex flex-wrap justify-content-end align-items-start gap-2"><button class="btn btn-lg btn-primary" id="saveButton" type="button" onclick="window.saveButton()" disabled="">Save</button><button class="btn btn-lg btn-secondary" id="cancelButton" type="button" onclick="disableUnchanged(); location.href='/article/3?edit=false';" disabled="">last Version</button></div>
             </div>
           </div>
         </div><!-- Display Title Row-->
-        <div class="form-group row"><label class="col-md-1">Title</label>
+        <div class="row mb-2"><label class="col-md-1 col-form-label">Title</label>
           <div class="col-md-10">
             <div class="badge text-bg-danger" id="title_unsaved" style="display:none">unsaved</div><textarea class="d-none form-control" id="old_title" name="old_title" rows="1" hide="">This is a title of a full collected article</textarea><textarea class="form-control af" id="title" name="title" rows="1">This is a title of a full collected article</textarea>
           </div>
         </div><!-- Display Collection Row-->
-        <div class="form-group row" id="CollectionRow">
+        <div class="row" id="CollectionRow">
           <div class="col-md-1"></div>
           <div class="col-md-11"></div>
         </div>
-        <div class="form-group row"><label class="col-md-1">Collection</label>
+        <div class="row mb-2"><label class="col-md-1 col-form-label">Collection</label>
           <div class="col-md-10">
             <div class="badge text-bg-danger" id="collection_unsaved" style="display:none">unsaved</div><textarea class="form-control af" id="collection" name="collection" rows="2">This is the collection text</textarea><textarea class="d-none form-control" id="old_collection" name="old_collection" rows="1" hide="">This is the collection text</textarea>
           </div>
         </div>
-        <div class="form-group row" id="LinkArea">
+        <div class="row mb-2" id="LinkArea">
           <div class="col-md-1"></div>
           <div class="col-md-6">
             <div class="div" id="linkArea">
