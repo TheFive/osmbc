@@ -6,6 +6,50 @@ block additionalMenuRight
 
 
 
+//- guests: titles only (no other people's texts, no editor pages), a link
+//- only to articles they may open
+mixin guestFoundArticle(article)
+  if article.isOpenForGuest(layout.user.OSMUser)
+    a(href=layout.htmlroot + "/article/" + article.id)=article.displayTitle()
+  else
+    span=article.displayTitle()
+  span.ms-2.osmbc-help-text
+    if article.isOpenGuestSubmission()
+      | waiting for the editors
+    else if article.isUnpublished()
+      | not taken
+    else
+      =article.blog
+
+//- several links were searched: the result of each one
+mixin searchedLinkList(links, showAllUrl)
+  - const isGuest = layout.user.access === "guest";
+  ul.list-group.mt-2.mb-3#searchedLinks
+    each entry in links
+      - const hits = entry.articles;
+      - const shown = (showAllUrl) ? hits.slice(0, 5) : hits;
+      li.list-group-item.m-0
+        div.d-flex.flex-wrap.align-items-center.gap-2
+          span.osmbc-searched-link=entry.link
+          if !entry.checked
+            span.badge.text-bg-secondary(title="General link, see the admin configuration Not a Duplicate Link") not checked
+          else if hits.length === 0
+            span.badge.text-bg-success new
+          else
+            span.badge.text-bg-danger #{hits.length} #{hits.length === 1 ? "article" : "articles"}
+        if hits.length > 0
+          ul.mb-0
+            each article in shown
+              li
+                if isGuest
+                  +guestFoundArticle(article)
+                else
+                  a(href=layout.htmlroot + "/article/" + article.id)=article.displayTitle(60)
+                  span.ms-2.osmbc-help-text=article.blog
+            if shown.length < hits.length
+              li
+                a(href=showAllUrl) #{hits.length - shown.length} more
+
 block content
   //- phones work in the one phone language (kept apart from the desktop
   //- pair), larger screens in the desktop pair
@@ -19,47 +63,44 @@ block content
         div.row
           div.d-none.d-md-block.col-md-3
           div.col.col-md-6
-            input#searchField(type="text",class="form-control",name ="search",value=search)
+            //- one line that grows; Enter searches, Shift+Enter makes a new line
+            textarea#searchField.form-control(name="search" rows=1 data-fit-content enterkeyhint="search")=search
             if showCollect
               if (layout && layout.user && layout.user.access === "guest")
                 p.osmbc-help-text(align="center") Search for your link first: maybe it was already submitted.
               else
                 p.osmbc-help-text(align="center") Please check your link for duplicates before you submit it.
+            p.osmbc-help-text#searchFieldHelp(align="center") Several links at once: each one is checked. Shift+Enter makes a new line.
           div.col-auto.col-md
             button#searchButton.btn.btn-lg.btn-primary(name="SearchNow" type="submit" disabled) Search
 
 
   .row
     if (foundArticles)
+      - const showAllUrl = (show === "all") ? null : action + "?search=" + encodeURIComponent(search) + "&show=all";
       - if (show === "all") show = foundArticles.length;
       - show = parseInt(show);
 
+      if searchedLinks.length > 0
+        div.col-12
+          +searchedLinkList(searchedLinks, showAllUrl)
+
       if (foundArticles.length > 0 && layout.user.access === "guest")
-        //- guests: titles only (no other people's texts, no editor pages),
-        //- a link only to articles they may open
-        div#guestFound
-          p Already submitted or in the news:
-          ul.list-group
-            each article, count in foundArticles
-              if (count < show)
-                li.list-group-item
-                  if article.isOpenForGuest(layout.user.OSMUser)
-                    a(href=layout.htmlroot + "/article/" + article.id)=article.displayTitle()
-                  else
-                    span=article.displayTitle()
-                  span.ms-2.osmbc-help-text
-                    if article.isOpenGuestSubmission()
-                      | waiting for the editors
-                    else if article.isUnpublished()
-                      | not taken
-                    else
-                      =article.blog
+        //- after a search for several links the list above has them all
+        if searchedLinks.length === 0
+          div#guestFound
+            p Already submitted or in the news:
+            ul.list-group
+              each article, count in foundArticles
+                if (count < show)
+                  li.list-group-item
+                    +guestFoundArticle(article)
       else if (foundArticles.length>0)
         p#articleCounter
           a(style={color:'Gray'}) 
             | Displaying #{(show>foundArticles.length)?foundArticles.length:show} of #{foundArticles.length} results.
           if (show < foundArticles.length)
-            a(href=action + "?search=" + search + "&show=all&edit=showCollect")   Show all
+            a(href=showAllUrl)   Show all
         table.table.table-striped.table-sm.table-responsive
           thead
             tr 
@@ -90,7 +131,7 @@ block content
                       |!{layout.md_renderInline(article["markdown"+l])}
 
            
-      else
+      else if searchedLinks.length === 0
         p(style={color:'Gray'}) 
             | No Articles found for search '#{search}'
         br
@@ -168,7 +209,7 @@ block content
           if firstDraftLang
             //- the draft is made in the browser after loading (collect_draft.js),
             //- right away if the link is new, on request if it was found above
-            .row#firstDraftArea(data-lang=firstDraftLang data-url=search.trim() data-auto=(foundArticles.length === 0) ? "true" : "false")
+            .row#firstDraftArea(data-lang=firstDraftLang data-url=firstDraftUrl data-auto=(foundArticles.length === 0) ? "true" : "false")
               .col-md-1
                 | Draft #{firstDraftLang}
               .col-md-11
@@ -211,6 +252,7 @@ block append scripts_to_execute
       if (title) title.oninput = onchangeTitle;
       if (searchField) searchField.onchange = onchangeSearch;
       if (searchField) searchField.oninput = onchangeSearch;
+      if (searchField) searchField.onkeydown = searchOnEnter;
       onchangeTitle();
       onchangeCategory();
       // no focus with duplicates found, see the hint above the title
@@ -236,6 +278,12 @@ block append scripts_to_execute
       // First Draft (collect_draft.js): saving with the draft needs a title
       // and a draft
       if (window.updateDraftSaveButton) window.updateDraftSaveButton();
+    }
+    function searchOnEnter(event) {
+      // Enter while composing (e.g. Japanese input) only confirms the word
+      if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+      event.preventDefault();
+      if (!searchButton.disabled) searchField.form.requestSubmit(searchButton);
     }
     function onchangeSearch() {
       if (!searchField) return;

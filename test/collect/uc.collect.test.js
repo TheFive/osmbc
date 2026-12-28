@@ -12,6 +12,7 @@ import blogModule from "../../model/blog.js";
 
 
 import util from "../../util/util.js";
+import SearchAndCollectPage from "../PageObjectModel/searchAndCollectPage.js";
 
 import { By, until } from "selenium-webdriver";
 const osmbcLink = util.osmbcLink;
@@ -79,6 +80,30 @@ describe("uc/collect", function() {
       await driver.wait(until.elementIsVisible(deMarkdownEdit));
 
       await testutil.expectHtml(driver, "collect", "editPageAfterCollect");
+    });
+    it("[COL-01] should check several pasted links and collect all of them", async function() {
+      const pasted = "https://news.example.org/diary\nWebsite: http://www.test.dä/holla\nMap: https://www.openstreetmap.org";
+      nock("https://news.example.org").get("/diary").reply(200, "<html><head><title>Diary entry</title></head></html>");
+      const collectPage = new SearchAndCollectPage(driver);
+      await driver.get(osmbcLink("/article/create"));
+      await collectPage.fillSearch(pasted);
+      should(await collectPage.getSearchText()).eql(pasted);
+      should(await collectPage.isSearchTextFullyVisible()).be.True();
+      await collectPage.startSearchWithEnter();
+
+      should(await collectPage.getSearchedLinks()).eql([
+        { link: "https://news.example.org/diary", state: "new", articles: [] },
+        { link: "http://www.test.dä/holla", state: "2 articles", articles: ["http://www.test.dä/holla", "Link1: http://www.test.dä/holla and other"] },
+        { link: "https://www.openstreetmap.org", state: "not checked", articles: [] }
+      ]);
+      should((await collectPage.getFoundArticleTitles()).length).eql(2);
+      should(await collectPage.getDuplicateHint()).startWith("The search found 2 articles above.");
+      should(await collectPage.getTitle()).eql("Diary entry");
+      should(await collectPage.getCollection()).eql(pasted);
+
+      await collectPage.clickOK();
+      const article = await articleModule.find({ title: "Diary entry" });
+      should(article.map((a) => a.collection.replace(/\r\n/g, "\n"))).eql([pasted]);
     });
     it("should search and find existing article", async function() {
       await driver.get(osmbcLink("/article/create"));

@@ -269,7 +269,8 @@ model `applyGuestRules`.
   "Not allowed for guests."
 - **R-GUEST.10** — a guest searches on the collect page. **Result:** only
   titles, a link only for articles of R-GUEST.1/.2, and a state ("waiting
-  for the editors", "not taken", or the blog name). **Decided in:** view
+  for the editors", "not taken", or the blog name); the same per link after
+  a search for several links. **Decided in:** view
   `collect.pug`.
 - **R-GUEST.11** — a `denied` account, or not logged in. **Result:**
   denied: 403 "OSM User >name< has no access rights. Please contact …
@@ -1643,7 +1644,20 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Role:** full (guest: GST-02).
 - **Frequency:** weekly, many per editor.
 - **Preconditions/limits:**
-  - **Search** is enabled from 2 characters.
+  - **Search** is enabled from 2 characters. **Enter** searches,
+    **Shift+Enter** makes a new line.
+  - **Several links** (or one link with notes in further lines) are searched
+    link by link, each different link once. A list shows per link: "new",
+    "N article(s)" with the titles (the first 5, "N more" shows all), or
+    "not checked". Below it the found articles as usual, one that several
+    links find only once; it also counts once in the hint.
+  - "not checked" = the link is in the admin configuration "Not a Duplicate
+    Link" (`ignoreforsearch`), compared without http/https and a slash at
+    the end; it stays in the collection. A search for one link or for words
+    does not look at that configuration.
+    **Decided in:** `searchForCollect` (`model/collectSearch.js`).
+  - The collection starts with the pasted text, unchanged. With several
+    links the title (and a First Draft, COL-07) is made from the first one.
   - For a URL OSMBC fetches the page title as title; if that fails the
     title is "Something is wrong with url" and the collection gets
     "Please Review URL: …".
@@ -1652,7 +1666,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
     not a duplicate." and the title is then **not** focused.
   - **OK** is enabled from 6 characters of title.
   - Blog field: R-BLOGFIELD (default: the first open blog).
-- **Steps:** menu **Collect** → paste link or words → **Search** → check
+- **Steps:** menu **Collect** → paste link(s) or words → **Search** → check
   the hits (tap a row for the texts) → "Create Article": Blog, Category
   (description shown), Title, Collection → **OK** → the new article opens
   (ART-02).
@@ -1665,7 +1679,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Goal:** "Did we have this before? Where is that article?"
 - **Role:** full.
 - **Frequency:** weekly.
-- **Preconditions/limits:** full users only (guests search only through Submit Link, GST-02). Full-text search over the articles (all blogs, newest blog first); no create form here.
+- **Preconditions/limits:** full users only (guests search only through Submit Link, GST-02). Full-text search over the articles (all blogs, newest blog first); no create form here. Several links are searched one by one as in COL-01.
 - **Steps:** **Search → Search** → same page without the create form.
 
 ### COL-03 — Work through my inbox
@@ -1776,7 +1790,9 @@ New OSM logins become guests (`routes/auth.js`, author name
 - **Role:** guest.
 - **Frequency:** occasional.
 - **Preconditions/limits:** blog field: open blogs and Future only.
-  Hint: "Please check your link for duplicates before submit it."
+  Hint: "Search for your link first: maybe it was already submitted."
+  Several links are checked one by one as in COL-01; the guest sees the
+  found articles per link, as in R-GUEST.10 (no table with texts).
 - **Steps:** menu **Submit Link** → as COL-01 ("Submission" instead of
   "Collection") → **OK**.
 

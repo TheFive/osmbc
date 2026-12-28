@@ -580,7 +580,7 @@ describe("router/article", function() {
       const body = await client.get(url);
 
       body.data.should.containEql('<p class="osmbc-help-text" align="center">Please check your link for duplicates before you submit it.</p>');
-      body.data.should.containEql('<input class="form-control" id="searchField" type="text" name="search" value="hallo">');
+      body.data.should.containEql('<textarea class="form-control" id="searchField" name="search" rows="1" data-fit-content enterkeyhint="search">hallo</textarea>');
       // nothing found: the title gets the focus, no duplicate hint
       body.data.should.match(/<textarea[^>]*id="title"[^>]*autofocus/);
       body.data.should.not.containEql('id="duplicateHint"');
@@ -595,6 +595,78 @@ describe("router/article", function() {
       const titleTag = body.data.match(/<textarea[^>]*id="title"[^>]*>/)[0];
       titleTag.should.not.containEql("autofocus");
       titleTag.should.containEql('data-duplicates="3"');
+    });
+    describe("with several links", function() {
+      const first = "https://news.example.org/first";
+      const pasted = first + "\r\nApp: https://app.example.org\r\nGeneral: https://www.openstreetmap.org";
+      const linksUrl = baseLink + "/article/searchandcreate?search=" + encodeURIComponent(pasted);
+      let titleRequest;
+
+      async function login(name) {
+        const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+        await client.post(baseLink + "/login", { username: name, password: name });
+        return client;
+      }
+      const createArticle = (data) => articleModule.createNewArticle({ blog: "BLOG", categoryEN: "Mapping", ...data });
+
+      beforeEach(function() {
+        titleRequest = nock("https://news.example.org").get("/first").reply(200, "<html><head><title>First page</title></head></html>");
+      });
+      afterEach(function() {
+        nock.removeInterceptor(titleRequest);
+        nock.cleanAll();
+      });
+
+      it("[COL-01] should show a result per link and keep the pasted text for the collection", async function() {
+        await createArticle({ title: "Known app", collection: "https://app.example.org" });
+        const body = await (await login("TestUser")).get(linksUrl);
+        should(body.status).eql(HttpStatus.OK);
+        const list = body.data.match(/<ul[^>]*id="searchedLinks">[\s\S]*?<div class="row">/)[0];
+        const states = [...list.matchAll(/<span class="osmbc-searched-link">([^<]*)<\/span><span[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
+        should(states).eql([[first, "new"], ["https://app.example.org", "1 article"], ["https://www.openstreetmap.org", "not checked"]]);
+        body.data.should.match(/<textarea[^>]*id="title"[^>]*>First page<\/textarea>/);
+        should(body.data.match(/<textarea[^>]*name="collection"[^>]*>([^<]*)</)[1]).eql(pasted);
+      });
+      it("[COL-01] should count an article found by two links once and link to all hits", async function() {
+        for (let i = 0; i < 16; i++) await createArticle({ title: "Both " + i, collection: first + " https://app.example.org" });
+        const client = await login("TestUser");
+        const body = await client.get(linksUrl);
+        body.data.should.containEql("The search found 16 articles above.");
+        body.data.should.containEql("Displaying 15 of 16 results.");
+        body.data.should.containEql("11 more");
+        // the link to all hits carries the whole text, also "#" and "&"
+        const showAll = body.data.match(/<a href="([^"]*)">\s*Show all/)[1].replaceAll("&amp;", "&");
+        should(new URL(showAll, baseLink).searchParams.get("search")).eql(pasted);
+        const all = await client.get(new URL(showAll, baseLink).href);
+        all.data.should.containEql("Displaying 16 of 16 results.");
+        all.data.should.not.containEql("11 more");
+      });
+      it("should keep special characters of a link in Show all", async function() {
+        const link = "https://special.example.org/?a=1&b=2#part";
+        nock("https://special.example.org").get(/.*/).times(9).reply(200, "<title>Special</title>");
+        for (let i = 0; i < 16; i++) await createArticle({ title: "Special " + i, collection: link });
+        const body = await (await login("TestUser")).get(baseLink + "/article/searchandcreate?search=" + encodeURIComponent(link));
+        const showAll = body.data.match(/<a href="([^"]*)">\s*Show all/)[1].replaceAll("&amp;", "&");
+        should(new URL(showAll, baseLink).searchParams.get("search")).eql(link);
+      });
+      it("[GST-02] [R-GUEST.10] should show a guest titles and states, links only to open articles", async function() {
+        await createArticle({ title: "Foreign article", collection: first, markdownEN: "Secret text" });
+        await createArticle({ title: "Own article", collection: "https://app.example.org", firstCollector: "TestUserNonExisting" });
+        await createArticle({ blog: "Guest", title: "Foreign submission", collection: first + " internal note" });
+        const body = await (await login("TestUserNonExisting")).get(linksUrl);
+        should(body.status).eql(HttpStatus.OK);
+        const list = body.data.match(/<ul[^>]*id="searchedLinks">[\s\S]*?<div class="row">/)[0];
+        list.should.containEql("<span>Foreign article</span>");
+        list.should.containEql("<span>Foreign submission</span>");
+        list.should.containEql("waiting for the editors");
+        list.should.match(/<a href="\/article\/\d+">Own article<\/a>/);
+        should(list.match(/href=/g).length).eql(1);
+        for (const hidden of ["Secret text", "internal note", 'id="articleCounter"', "/blog/BLOG"]) body.data.should.not.containEql(hidden);
+      });
+      it("should refuse a search that is no text", async function() {
+        const body = await (await login("TestUser")).get(baseLink + "/article/searchandcreate?search=a&search=b");
+        should(body.status).eql(HttpStatus.BAD_REQUEST);
+      });
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({
@@ -615,12 +687,22 @@ describe("router/article", function() {
   });
   describe("route GET /search", function() {
     const url = baseLink + "/article/search?search=hallo";
+    it("[COL-02] should search several links one by one, without a create form", async function() {
+      await articleModule.createNewArticle({ blog: "BLOG", title: "Known app", collection: "https://app.example.org" });
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(baseLink + "/article/search?search=" + encodeURIComponent("https://app.example.org\nhttps://new.example.org"));
+      should(body.status).eql(HttpStatus.OK);
+      body.data.should.containEql('id="searchedLinks"');
+      body.data.should.containEql("Displaying 1 of 1 results.");
+      body.data.should.not.containEql('id="title"');
+    });
     it("should run with full access user", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
 
-      body.data.should.containEql('<input class="form-control" id="searchField" type="text" name="search" value="hallo">');
+      body.data.should.containEql('<textarea class="form-control" id="searchField" name="search" rows="1" data-fit-content enterkeyhint="search">hallo</textarea>');
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({
