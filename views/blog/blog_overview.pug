@@ -60,7 +60,7 @@ mixin displayOverviewRow(a)
             ul.preview(id="preview" + a.id)
           div.card-body
             form(name="EditArticle",id="EditArticle" + a.id, action=`${layout.htmlroot}/article/${a.id}/setMarkdown/${lang}`, method="post")
-              textarea.form-control(name="markdown" id="markdown" + a.id rows=7 data-fit-content onchange=`onLeaveText(${a.id});` spellcheck = "true" lang=lang)=a["markdown" + lang]
+              textarea.form-control(name="markdown" id="markdown" + a.id rows=7 data-fit-content data-save-on-leave=a.id spellcheck = "true" lang=lang)=a["markdown" + lang]
               textarea.d-none.form-control(name="oldMarkdown"  id="oldMarkdown" + a.id rows=7 )=a["markdown" + lang]
               +inlineEditorButtons(a.id, "", !a["markdown" + lang])
             p
@@ -96,28 +96,28 @@ block blogcontent
 
   if disableOwnCollection
     div.alert.alert-warning.alert-dismissible
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableOwnCollection',value:'false'});`)
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableOwnCollection" data-view="overview" data-value="false")
       i.fa.fa-filter
       span=" Articles collected by "+layout.user.OSMUser+" are hidden"
 
   if disableOtherCollection
     div.alert.alert-warning.alert-dismissible
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableOtherCollection',value:'false'});`)
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableOtherCollection" data-view="overview" data-value="false")
       i.fa.fa-filter
       span=" Articles collected by others are hidden"
   if disableWritten
     div.alert.alert-warning.alert-dismissible
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableWritten',value:'false'});`)
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableWritten" data-view="overview" data-value="false")
       i.fa.fa-filter
       span=" Articles with a written text are hidden"
   if disableNewerMarkdown
     div.alert.alert-warning.alert-dismissible
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableNewerMarkdown',value:  'false'});`)
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableNewerMarkdown" data-view="overview" data-value="false")
       i.fa.fa-filter
       span=" Articles whose left text is newer than the right one are hidden"
   if disableSolvedComments
     div.alert.alert-warning.alert-dismissible
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableSolvedComments',value:'false'});`)
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableSolvedComments" data-view="overview" data-value="false")
       i.fa.fa-filter
       span=" Articles without open comments are hidden"
 

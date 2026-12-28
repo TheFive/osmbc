@@ -1,5 +1,5 @@
 import should from "should";
-import { findHtmlOutput, htmlSinksInScript, isSafeCall, unescapedInView } from "./htmlOutput/findHtmlOutput.js";
+import { blockedInView, findBlockedScripts, findHtmlOutput, htmlSinksInScript, isSafeCall, unescapedInView } from "./htmlOutput/findHtmlOutput.js";
 
 // Every place that writes a text as HTML or into a script block, with the
 // reason why nobody can bring in a script there. A new place: escape it
@@ -63,7 +63,15 @@ describe("views/htmlOutput", function() {
     should(Object.keys(ALLOWED).filter((place) => !places.includes(place))).eql([]);
   });
 
+  it("[Q-SEC-06.2] should have no inline handler and no script without the nonce", function() {
+    should(findBlockedScripts()).eql([], "use a data-* attribute and a listener (docs/ui-guidelines.md rule 8)");
+  });
+
   describe("the search itself", function() {
+    it("[tech] should find what the Content Security Policy blocks", function() {
+      should(blockedInView("p(onclick=\"a()\")\np(onDragStart=b)\na(href=\"javascript:a()\")\nscript.\n  a();")).eql(["onclick", "onDragStart", "href", "script"]);
+      should(blockedInView("p(data-a=1)\na(href=\"/one\")\nscript(src=a)\nscript(nonce=n).\n  a();")).eql([]);
+    });
     it("[tech] should find unescaped output of a view", function() {
       should(unescapedInView("p !{a}\np!= b\np(title!=c)\n| !{d}")).eql(["a", "b", "c", "d"]);
     });

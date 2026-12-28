@@ -42,7 +42,7 @@ mixin articleMarkdown(lang,disabled)
   textarea.markdownEdit.form-control.af(id="markdown" +lang placeholder = p spellcheck = "true" lang=lang name = "markdown" +lang rows = 6 readonly = d)=article["markdown" + lang]
   p.osmbc-help-text="'no translation' or '-' to specify no translation wanted."
   if (!d && article.categoryEN === "Upcoming Events")
-    div.btn.btn-info(onclick=`window.getEventTable("${lang}",${"markdown" + lang},this);`) (Re)Generate Calendar
+    div.btn.btn-info(data-calendar-lang=lang) (Re)Generate Calendar
   
   div.alert.markdownMessage.alert-danger(id="text"+lang lang=lang style="display:none" )="Default Error Message"
 
@@ -55,7 +55,7 @@ mixin articlePreview(lang)
 
 mixin articleTextanalyse(lang)
   if (lang === "DE") && (article["markdown" + lang])
-    a(href="#" class=layout.mobileView ? "osmbc-text-link" : undefined onClick ="taform = document.getElementById('textanalyseform');taf = document.getElementById('textanalysefield');taf.value = document.getElementById('previewDE').innerText; taf.parentElement.submit();") WORTLIGA Analyse (Aufruf einer externen Seite)
+    a(href="#" class=layout.mobileView ? "osmbc-text-link" : undefined data-text-analysis) WORTLIGA Analyse (Aufruf einer externen Seite)
 
 //- Label of a control that starts a translation (data-translate-from, handled
 //- by startTranslation in article_view.js): the text, or while it runs a
@@ -68,7 +68,7 @@ mixin translateLabel(label)
 
 
 mixin saveButton
-  button.btn.btn-lg.btn-primary#saveButton(type = "button" onclick ="window.saveButton()") Save
+  button.btn.btn-lg.btn-primary#saveButton(type="button") Save
 
 //- Small screens (one language): if that language is still empty, offer a
 //- translation from every language that already has text, EN first (most
@@ -85,7 +85,7 @@ mixin mobileTranslateButtons(lang)
           a.osmbc-help-text(href=layout.htmlroot + "/usert/" + layout.user.id)="Configure a translation service to translate from " + sources.join(", ")
         each source in sources
           each service in services
-            button.btn.btn-outline-primary(type="button" class="translate" + source + lang data-translate-from=source data-translate-to=lang data-service=service onmousedown="event.preventDefault();")
+            button.btn.btn-outline-primary(type="button" class="translate" + source + lang data-translate-from=source data-translate-to=lang data-service=service data-keep-focus)
               +translateLabel("Translate from " + source + ((services.length > 1) ? " (" + service + ")" : ""))
           each service in services
             span.badge.text-bg-success.d-none(class="translateDone" + source + lang + " " + service)="translated from " + source
@@ -117,11 +117,11 @@ mixin mobileSecondLanguage(lang, second)
   - const services = layout.user.getTranslations().filter((service) => layout.user.useOneTranslation(service))
   - const canTranslate = services.length > 0 && article.isChangeAllowed("markdown" + second)
   div.d-flex.flex-wrap.gap-2.my-2.w-100
-    //- onmousedown keeps the focus in the text field: losing it resizes the
+    //- data-keep-focus keeps the focus in the text field: losing it resizes the
     //- field (FitToContent) and moves the button away before the tap ends
-    button.btn.btn-outline-secondary#toggleSecondLang(type="button" data-lang=second onmousedown="event.preventDefault();")="Show " + second
+    button.btn.btn-outline-secondary#toggleSecondLang(type="button" data-lang=second data-keep-focus)="Show " + second
     if canTranslate
-      button.btn.btn-outline-primary.d-none#translateToSecondLang(type="button" class="translate" + lang + second data-translate-from=lang data-translate-to=second data-service=services[0] onmousedown="event.preventDefault();")
+      button.btn.btn-outline-primary.d-none#translateToSecondLang(type="button" class="translate" + lang + second data-translate-from=lang data-translate-to=second data-service=services[0] data-keep-focus)
         +translateLabel("Translate → " + second)
   div.col-12.d-none#secondLanguage
     div.osmbc-language-column
@@ -212,7 +212,7 @@ mixin duplicateWarning
 
 
 mixin cancelButton
-  button.btn.btn-lg.btn-outline-secondary#cancelButton(type = "button" onclick =`disableUnchanged(); location.href='${layout.htmlroot}/article/${article.id}?edit=false';`) last Version
+  button.btn.btn-lg.btn-outline-secondary#cancelButton(type="button" data-href=layout.htmlroot + "/article/" + article.id + "?edit=false") last Version
 
 
 mixin noTranslationButton
@@ -225,7 +225,7 @@ mixin noTranslationButton
     //- without any text the article would vanish from every language (ART-07.E8)
     if open && article.hasWrittenText()
       p.mt-2
-        button.btn.btn-secondary#noTranslationButton(type = "button" onclick =" window.setNoTranslation(); ") no translation to rest
+        button.btn.btn-secondary#noTranslationButton(type="button") no translation to rest
 
 mixin markdownWithPreview(lang)
   - labelClass = "text-bg-secondary"
@@ -286,9 +286,7 @@ mixin translationMenu
 
 
         .dropdown-divider
-        a.dropdown-item(
-          onclick="location.href='" + layout.htmlroot + "/usert/" + layout.user.id + "';"
-        )="Configure your Translation services"
+        a.dropdown-item(href=layout.htmlroot + "/usert/" + layout.user.id)="Configure your Translation services"
         
 
 

@@ -114,7 +114,7 @@ block content
           tbody
             each  article,count in foundArticles
               if (count < show)
-                tr(onclick=`$('.class_${article.id}').toggleClass('d-none');`)
+                tr(data-toggle-hidden=".class_" + article.id)
                   td
                     i.fa.fa-caret-right(class="class_" + article.id)
                     i.fa.fa-caret-down.d-none(class="class_" + article.id)

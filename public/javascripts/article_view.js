@@ -2,9 +2,6 @@
 
 /* global highlightWrongLinks, urlWoErrorWhileEdit, fitToContentIn, showCommentTimes */
 
-/* exported myclick, ondragstartflag */
-/* exported callAndRedraw, setNoTranslation */
-
 
 // Init This Window with jQuery ready Callback
 $(document).ready(init);
@@ -66,9 +63,9 @@ function init() {
   // text field, on touch screens the tap was lost otherwise
   $(".osmbc-save-bar button")
     .on("mousedown", function(event) { event.preventDefault(); });
-  $("#saveButtonBar")
-    .on("click", function() { saveButton(); });
-  $("#cancelButtonBar")
+  $("#saveButton, #saveButtonBar")
+    .on("click", saveButton);
+  $("#cancelButton, #cancelButtonBar")
     .on("click", function() {
       disableUnchanged();
       location.href = $(this).data("href");
@@ -139,8 +136,23 @@ function init() {
     .on("click", ".firstDraftItem", firstDraft)
     .on("mousedown", "button.firstDraftItem", function(event) { event.preventDefault(); });
   // $('[data-bs-toggle="tooltip"]').tooltip();
-  window.saveButton = saveButton;
-  window.getEventTable = getEventTable;
+  $("#noTranslationButton").on("click", setNoTranslation);
+  $("[data-calendar-lang]").on("click", function() {
+    const lang = this.dataset.calendarLang;
+    getEventTable(lang, document.getElementById("markdown" + lang), this);
+  });
+  $("[data-text-analysis]").on("click", sendToTextAnalysis);
+  $("#languageFlags img.flag")
+    .on("click", copyFlag)
+    .on("dragstart", dragFlag);
+}
+
+// Sends the text of the preview to the external text analysis (form in
+// article.pug).
+function sendToTextAnalysis(event) {
+  event.preventDefault();
+  document.getElementById("textanalysefield").value = document.getElementById("previewDE").innerText;
+  document.getElementById("textanalyseform").submit();
 }
 
 // Picture articles: the server rejects a save with a broken feature image,
@@ -732,15 +744,10 @@ function onchangeCollection() {
 }
 
 
-// click on a flag Event
-// Copy the flag related information to the clipboard as markdown link
-function myclick(id) {
-  let src = $("#" + id).attr("src");
-
-
-  src = "![(" + id + ")](" + src + ")";
-  clip(src);
-  alert(id + " flag is copied to clipboard");
+// A click on a flag copies it to the clipboard as a Markdown image.
+function copyFlag() {
+  clip("![(" + this.id + ")](" + $(this).attr("src") + ")");
+  alert(this.id + " flag is copied to clipboard");
 }
 
 function clickAndLoadLinktext(object, field, link) {
@@ -764,12 +771,9 @@ function clickAndLoadLinktext(object, field, link) {
   });
 }
 
-// dragStart Event
-function ondragstartflag (event, id) {
-  const image = document.getElementById(id);
-  let src = image.src;
-  src = "![(" + id + ")](" + src + ")";
-  event.dataTransfer.setData("TEXT", src);
+// Dragging a flag into a text field inserts it as a Markdown image.
+function dragFlag(event) {
+  event.originalEvent.dataTransfer.setData("TEXT", "![(" + this.id + ")](" + this.src + ")");
 }
 
 

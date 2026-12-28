@@ -111,24 +111,22 @@ mixin labeledText(label,name,value,explanation)
 mixin languageDisplay(article,options)
   div.d-flex.flex-wrap.gap-1
     - langList = layout.activeLanguages
-    - onClick = ""
     - if (options && options.short) {
     -  langList = layout.mobileView ? layout.workingLanguages : layout.user.getLanguages()
     - }
     each lang in langList
-      - if (options && options.func) onClick = options.func+"('"+lang+"')"
       - var style = ""
       - if (!article.isChangeAllowed("markdown"+lang)) style="color:black"
       if (article && article["markdown" + lang])
           if (article["markdown" + lang] !== "no translation")
-              span.badge.osmbc-label-markdown(onclick=(onClick || undefined) style=style)=lang
+              span.badge.osmbc-label-markdown(style=style)=lang
           else
-              span.badge.osmbc-label-no-translation(onclick=(onClick || undefined) style=style)=lang
+              span.badge.osmbc-label-no-translation(style=style)=lang
       else
         if (article && article.collection)
-          span.badge.osmbc-label-collect(onclick=(onClick || undefined) style=style)=lang
+          span.badge.osmbc-label-collect(style=style)=lang
         else
-          span.badge.osmbc-not-formulated(onclick=(onClick || undefined) style=style)=lang
+          span.badge.osmbc-not-formulated(style=style)=lang
 
 mixin voteDisplay(article,options)
   div.d-flex.flex-nowrap
@@ -278,15 +276,16 @@ mixin articleIconLegend(view)
 
 
 mixin userConfigOption(view,option,variable,userdesc)
+  - const checkboxId = "option_" + view + "_" + option
   span(style="white-space: nowrap")
     if variable
-      div.form-group.form-check(name="choose_"+option,onclick=`window.setUserConfig({view:'${view}',option:'${option}',value:'false'});`)
-        input.form-check-input#exampleCheck1(type="checkbox" checked)
-        label.form-check-label(for="exampleCheck1")=userdesc
+      div.form-group.form-check(name="choose_"+option,data-user-config=option,data-view=view,data-value="false")
+        input.form-check-input(id=checkboxId type="checkbox" checked)
+        label.form-check-label(for=checkboxId)=userdesc
     else
-      div.form-group.form-check(name="choose_"+option,onclick=`window.setUserConfig({view:'${view}',option:'${option}',value:'true'});`)
-        input.form-check-input#exampleCheck1(type="checkbox" )
-        label.form-check-label(for="exampleCheck1")=userdesc
+      div.form-group.form-check(name="choose_"+option,data-user-config=option,data-view=view,data-value="true")
+        input.form-check-input(id=checkboxId type="checkbox")
+        label.form-check-label(for=checkboxId)=userdesc
     
 
 

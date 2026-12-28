@@ -48,6 +48,19 @@ describe("routes: HTML in texts is shown as text", function () {
     return answer.data;
   }
 
+  for (const [name, path, status] of [["a page", "/blog/BLOG/overview", HttpStatus.OK], ["the error page", "/nowhere", HttpStatus.NOT_FOUND]]) {
+    it("[Q-SEC-06.1] should allow only own script files and script blocks with the nonce on " + name, async function () {
+      const answer = await client.get(baseLink + path, { validateStatus: () => true });
+      should(answer.status).eql(status);
+      const policy = Object.fromEntries(answer.headers["content-security-policy"].split(";").map((d) => [d.split(" ")[0], d.split(" ").slice(1)]));
+      const nonces = [...answer.data.matchAll(/<script nonce="([^"]*)"/g)].map((match) => match[1]);
+      should(nonces.length).be.above(0);
+      should(policy["script-src"]).eql(["'self'", "'nonce-" + nonces[0] + "'"]);
+      should([...new Set(nonces)]).have.length(1);
+      should(policy["script-src-attr"]).eql(["'none'"]);
+    });
+  }
+
   for (const tab of ["overview", "full", "review"]) {
     it("[BLOG-04] should show title and category as text in the blog view " + tab, async function () {
       const html = await page("/blog/BLOG/" + tab);

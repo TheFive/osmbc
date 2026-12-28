@@ -74,9 +74,12 @@ describe("util/requestGuard", function() {
     should((await get("/ok")).status).eql(200);
   });
   it("[Q-REL-04.3] should let an error pass when there is no request", async function() {
+    this.timeout(15000);
     should(runGuarded(() => { throw new Error("no request"); })).throw("no request");
-    // on a connection that a request has opened: idle ones end after 1 s
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    // on a connection that a request has opened: wait until the idle ones
+    // (1 s) are closed, on a busy machine this takes longer
+    const giveUp = Date.now() + 10000;
+    while (db.getPool().totalCount > 0 && Date.now() < giveUp) await new Promise((resolve) => setTimeout(resolve, 50));
     should(db.getPool().totalCount).eql(0);
     await get("/ok");
     const guarded = await new Promise((resolve) => db.query("select 1", () => resolve(runGuarded(() => { throw new Error("no request"); }))));
