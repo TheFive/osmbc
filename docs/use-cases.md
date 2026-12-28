@@ -531,7 +531,7 @@ case.
     a text for a language that is not configured. **Result:** 400
     "Unknown language >XX<", nothing saved or logged. **Decided in:** model
     `Article.setAndSave`, `reviewChanges` (`checkMarkdownLanguages`).
-- **Screens and controls:** `+saveButton` / `+cancelButton` in
+- **Screens and controls:** `+cancelButton` / `+saveButton` in
   `.col-md-7.text-end.d-none.d-lg-block`, `.markdownEdit`,
   `.markdownMessage`, `#<field>_unsaved`, hidden `#addCommentOnSave`,
   `old_<field>` hidden fields; client `saveButton`, `saveWithComment`,

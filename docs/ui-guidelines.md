@@ -35,8 +35,9 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
    input/button groups). Normal `btn`; the mobile height comes from the
    global rule in `style.css`. `btn-lg` only for the one primary action of
    a block.
-3. **Primary action on the right** (Save, Review, Update), Cancel / the
-   secondary action on the left, as `btn-outline-secondary`.
+3. **Primary action on the right** (Save, OK, Review, Update), Cancel / the
+   secondary action on the left, as `btn-outline-secondary`, both the same
+   height (`btn-lg` beside `btn-lg`) and `gap-2` apart; on desktop and phone.
    The colour tells the role: blue (`btn-primary`) is the next step of the
    workflow, also Close and Did Export; grey outline is everything else;
    red (`btn-danger`) only deletes stored data, with a confirmation.

@@ -175,13 +175,13 @@ block content
                   //- with a First Draft: cancel at the start, saving with the
                   //- draft at the end (under the thumb)
                   .col-md-5.d-flex.flex-wrap.align-items-center.gap-2
-                    a(href=layout.htmlroot+`/article/create` class="btn btn-outline-secondary" role="button") Cancel
+                    a(href=layout.htmlroot+`/article/create` class="btn btn-lg btn-outline-secondary" role="button") Cancel
                     button.btn.btn-lg.btn-outline-primary(id="OK")="Save link only"
                     button.btn.btn-lg.btn-primary(id="OKWithDraft" type="button" disabled)="Save with draft"
                 else
                   .col-md-5.d-flex.align-items-center.gap-2
+                    a(href=layout.htmlroot+`/article/create` class="btn btn-lg btn-outline-secondary" role="button") Cancel
                     button.btn.btn-lg.btn-primary(id="OK")=(layout.user.access === "guest") ? "Submit" : "OK"
-                    a(href=layout.htmlroot+`/article/create` class="btn btn-outline-secondary" role="button") Cancel
 
           //- with duplicates found, no autofocus: on phones the browser
           //- would scroll the found articles out of sight (issue #987)
