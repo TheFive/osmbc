@@ -269,8 +269,9 @@ start page), one per line, with or without `- ` in front.
   the list itself, `https://github.com/some/project` is not enough. Without
   the entry, a bare address like this finds every article with a link to
   that site. A search for a single link does not use the list.
-- **Article page:** links of this list are not counted in "N dupl." and not
-  listed in "Links used in other Post".
+- **Article page:** links of this list are not counted in the hint "Links of
+  this article are already used in N other articles" and not listed in
+  "Links used in other Post".
 
 Don't add project pages (`https://example.org` of the project a news item is
 about): they show that the project was reported before.

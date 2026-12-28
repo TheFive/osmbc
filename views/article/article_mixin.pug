@@ -207,10 +207,12 @@ mixin placementFields
   else
     block
 
-mixin doublettesButton
+//- A hint, no button: the list of the articles is at the end of the page
+mixin duplicateWarning
   if articleReferences.count >= 1
-    a(href="#doublettes")
-      div.button.btn.btn-lg.btn-danger=articleReferences.count + " dupl."
+    .alert.alert-warning.py-2.mb-2#duplicateWarning
+      i.fa.fa-exclamation-triangle.me-1(aria-hidden="true")
+      | Links of this article are already used in #[a.alert-link(href="#doublettes" class=layout.mobileView ? "osmbc-text-link" : undefined)= articleReferences.count === 1 ? "1 other article" : articleReferences.count + " other articles"]
 
 
 

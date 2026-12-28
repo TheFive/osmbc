@@ -248,7 +248,7 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-2-DUPLICATE — Was the link used before?
 **Goal:** "I don't want to report the same news twice."
 **Who:** full users.
-**Steps:** on the article page a red **"N dupl."** button → jumps to "Links used in other Post" (link, article, category, blog). Used links are highlighted in the preview. Guests see of other people's articles only the title and the state; the link to them is refused.
+**Steps:** a yellow hint at the top of the article page says "Links of this article are already used in **N other articles**" → the link jumps to the list "Links used in other Post" at the end of the page (link, article, category, blog). Used links are highlighted in the preview. Guests see of other people's articles only the title and the state; the link to them is refused.
 
 **Good to know:** admins can exclude general links. How to write "we reported earlier": team rule, see the wiki.
 
@@ -937,7 +937,7 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **`-- no category yet --`**: placeholder category; counts as not written.
 - **`--unpublished--`**: category for articles that must not be published; needs a reason.
 - **Unpublish reason**: `old`, `duplicate`, `not relevant`, `merged into`, `reported earlier` (+ optional reference).
-- **"N dupl."**: duplicate: the link is used in N other articles.
+- **"Links of this article are already used in N other articles"**: possible duplicate; the hint jumps to the list of these articles.
 - **Predecessor**: position of an article in its category ("First" or after another article).
 - **Picture (lead picture)**: the article holding the issue's lead image and caption; checked on Save.
 - **Feature image**: the image in the Picture article; a relative path starting with `/`.
