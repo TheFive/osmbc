@@ -8,10 +8,6 @@ li {
   margin: 2px;
 }
 
-a {
-  color: #00B7FF;
-}
-
 /* OSMBC Link warning for tested and not found links in article texts. */
 a.osmbc-nonexist {
   color: white ;

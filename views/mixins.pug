@@ -49,7 +49,7 @@ mixin voteLabel(vote,article)
 //- on, below md the label above the field
 mixin labeledInput(label,name,value,explanation)
   - if (!value) value =""
-  div.row.mb-3
+  div.row.mb-2
     div.col-12.col-md
       label.col-form-label(for=name)=label
     div.col-12.col-md-5
@@ -59,7 +59,7 @@ mixin labeledInput(label,name,value,explanation)
 
 mixin labeledTextarea(label,name,value,explanation)
   - if (!value) value =""
-  div.row.mb-3
+  div.row.mb-2
     div.col-12.col-md
       label.col-form-label(for=name)=label
     div.col-12.col-md-5
@@ -69,7 +69,7 @@ mixin labeledTextarea(label,name,value,explanation)
 
 mixin labeledSelect(label,name,value,values,displayValues,explanation)
   - if (!value) value =""
-  div.row.mb-3
+  div.row.mb-2
     label.col-12.col-md.col-form-label(for=name)=label
     div.col-12.col-md-5
       select(id=name,name=name).form-control
@@ -83,7 +83,7 @@ mixin labeledSelect(label,name,value,values,displayValues,explanation)
 
 mixin labeledMultiSelect(label,name,value,values,displayValues,explanation)
   - if (!value) value =""
-  div.row.mb-3
+  div.row.mb-2
     label.col-12.col-md.col-form-label(for=name)=label
     div.col-12.col-md-5
       //- phones: as wide as the column (bootstrap-select's default is 220px)
@@ -98,13 +98,13 @@ mixin labeledMultiSelect(label,name,value,values,displayValues,explanation)
 
 mixin labeledText(label,name,value,explanation)
     - if (!value) value =""
-    div.row.mb-3
+    div.row.mb-2
       div.col-12.col-md
-        label.col-sm-4.col-form-label( for=name)=label
+        label.col-form-label( for=name)=label
       div.col-12.col-md-5
         input.form-control(name=name,id=name,value = value readonly)
       div.col-12.col-md
-        label.col-sm-4.d-none.d-md-block.osmbc-help-text=explanation
+        label.d-none.d-md-block.osmbc-help-text=explanation
 
 
 

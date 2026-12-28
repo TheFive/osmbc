@@ -13,7 +13,7 @@ block content
           span.badge.text-bg-secondary You are testing guest feature
       form(name="input", action=`${layout.htmlroot}/usert/${usershown.id}`, method="post")
         input(type="hidden" name="OSMUser" value=usershown.OSMUser)
-        div.row.mb-3
+        div.row.mb-2
           div.col-12.col-md
             span.col-form-label OpenStreetMap name
           div.col-12.col-md-5
@@ -21,7 +21,7 @@ block content
           div.col-12.col-md
         +labeledInput("EMail","email",usershown.email,"For mails about your submissions. To delete the email just submit a space for this field.")
         if (usershown.emailInvalidation)
-          div.row.mb-3
+          div.row.mb-2
             div.col-12
               p
                 | Waiting for validation of EMail
