@@ -67,6 +67,9 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
     later versions show nothing. `test/views.icons.test.js` checks them.
 12. **A Bootstrap colour class (`text-bg-…`) wins over ours** (`!important`):
     never put one beside `osmbc-label-…` or `osmbc-badge-…`.
+13. **One link blue:** Bootstrap's own (`--bs-link-color`, readable on
+    white); no other colour for a normal link.
+14. **Form rows are `mb-2` apart** (8 px), on every page.
 
 ## Tests
 
