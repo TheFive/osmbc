@@ -8,6 +8,7 @@
 //   is atomic, so it also acts as the lock between parallel runs)
 // - passes OSMBC_TEST_PORT / OSMBC_TEST_DB / OSMBC_TEST_TMPDIR /
 //   OSMBC_SYNC_STATE_FILE to the command (read by config.js and syncState.js)
+// - runs Chrome without windows; TEST_HEADLESS=FALSE shows them
 // - drops the database and temp directory afterwards, also on Ctrl-C
 //   (--keep leaves both for debugging)
 // - ends the test browsers of the run first (marked with the temp
@@ -116,6 +117,7 @@ const child = spawn(args[0], args.slice(1), {
   stdio: "inherit",
   env: {
     ...process.env,
+    TEST_HEADLESS: process.env.TEST_HEADLESS || "TRUE",
     OSMBC_TEST_PORT: String(port),
     OSMBC_TEST_DB: dbName,
     OSMBC_TEST_TMPDIR: tmpDir,

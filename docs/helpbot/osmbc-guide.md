@@ -451,13 +451,13 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 **Steps:**
 1. Once: profile → **Translation Services Used (One to One)** → tick e.g. "Deepl Translator API" → **Save**.
 2. Article page → menu **Translate** → "Translate XX->YY". Phones: **Translate from XX** above your empty field.
-3. "Please Wait", then a check mark (or a cross on error). The text appears in YY, **unsaved**.
+3. The entry or button shows "Translating …", then the text appears in YY, **unsaved**.
 4. Check it → **Save**.
 
 **Good to know:**
 - An entry exists only if the source has text, the target is **empty** and not locked, and the target is shown on the page. To translate again: empty the target, **Save**, use the menu on the reloaded page.
 - Services: "Deepl Translator API" translates inside OSMBC. "DeeplTranslator Online" only opens deepl.com in a new tab; you copy the result back yourself (OSMBC writes nothing, even if it says done). "Simple Text Copy" copies the source unchanged.
-- **Known problem:** when DeepL fails (no key, credit used up, DeepL down) the **error text lands in the text field** with a "done" mark, e.g. "No license for DeepLPro configured" or "Request failed with status code 456". Don't save it. Tell an admin.
+- **"Translation from XX failed: …"** in red above the field: the reason follows, e.g. "No license for DeepLPro configured" or "Request failed with status code 456" (credit used up). The field is unchanged and you can try again at once. If it fails again, tell an admin.
 - **Translate into many** ("Translate XX->YY,ZZ"): profile **(One to Many)**; needs two empty targets; admins may switch it off.
 - Phones: **Translate → XX** below the field translates into the second desktop language in one tap.
 - Which language to translate from (often EN as the hub): team rule, see the wiki.

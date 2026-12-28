@@ -57,18 +57,14 @@ mixin articleTextanalyse(lang)
   if (lang === "DE") && (article["markdown" + lang])
     a(href="#" class=layout.mobileView ? "osmbc-text-link" : undefined onClick ="taform = document.getElementById('textanalyseform');taf = document.getElementById('textanalysefield');taf.value = document.getElementById('previewDE').innerText; taf.parentElement.submit();") WORTLIGA Analyse (Aufruf einer externen Seite)
 
-mixin articleTranslateButton(langFrom,langTo)
-  if (article["markdown" + langFrom] && !article["markdown" + langTo] && article.isChangeAllowed("markdown" + langTo))
-    button.btn.btn-primary(
-         class="translate"+langFrom+langTo name = "translate"+langFrom+langTo
-         onClick =`window.translate('${langFrom}','${langTo}',window.mainTranslationService);return false;`
-       ) Translate #{langFrom} -> #{langTo}
-    button.btn.btn-warning.d-none(class="translateWait"+langFrom+langTo)
-      i.fa.fa-sync
-      span=" Please Wait"
-    button.btn.btn-danger.d-none(class="translateError"+langFrom+langTo)
-      span="Error occurred"
-
+//- Label of a control that starts a translation (data-translate-from, handled
+//- by startTranslation in article_view.js): the text, or while it runs a
+//- spinner in the same place.
+mixin translateLabel(label)
+  span.translateLabel=label
+  span.translateWait.d-none
+    i.fa.fa-spinner.fa-spin.me-1(aria-hidden="true")
+    | Translating …
 
 
 mixin saveButton
@@ -89,10 +85,8 @@ mixin mobileTranslateButtons(lang)
           a.osmbc-help-text(href=layout.htmlroot + "/usert/" + layout.user.id)="Configure a translation service to translate from " + sources.join(", ")
         each source in sources
           each service in services
-            button.btn.btn-outline-primary(type="button" class="translate" + source + lang onmousedown="event.preventDefault();" onclick=`window.translate('${source}','${lang}','${service}');`)
-              ="Translate from " + source + ((services.length > 1) ? " (" + service + ")" : "")
-          span.badge.text-bg-warning.d-none(class="translateWait" + source + lang)="please wait …"
-          span.badge.text-bg-danger.d-none(class="translateError" + source + lang)="translation from " + source + " failed"
+            button.btn.btn-outline-primary(type="button" class="translate" + source + lang data-translate-from=source data-translate-to=lang data-service=service onmousedown="event.preventDefault();")
+              +translateLabel("Translate from " + source + ((services.length > 1) ? " (" + service + ")" : ""))
           each service in services
             span.badge.text-bg-success.d-none(class="translateDone" + source + lang + " " + service)="translated from " + source
 
@@ -127,7 +121,8 @@ mixin mobileSecondLanguage(lang, second)
     //- field (FitToContent) and moves the button away before the tap ends
     button.btn.btn-outline-secondary#toggleSecondLang(type="button" data-lang=second onmousedown="event.preventDefault();")="Show " + second
     if canTranslate
-      button.btn.btn-outline-primary.d-none#translateToSecondLang(type="button" data-from=lang data-to=second data-service=services[0] onmousedown="event.preventDefault();")="Translate → " + second
+      button.btn.btn-outline-primary.d-none#translateToSecondLang(type="button" class="translate" + lang + second data-translate-from=lang data-translate-to=second data-service=services[0] onmousedown="event.preventDefault();")
+        +translateLabel("Translate → " + second)
   div.col-12.d-none#secondLanguage
     div.osmbc-language-column
       +mobileFirstDraftButtons(second)
@@ -242,6 +237,8 @@ mixin markdownWithPreview(lang)
   span.badge.text-bg-info.ms-1.d-none(id="markdown" + lang + "_draftModel")
 
 
+  //- why a translation into this language failed (showTranslationError)
+  p.text-danger.small.mb-1.text-break.d-none(id="translateError" + lang role="alert")
   textarea.d-none.form-control(id="old_markdown" + lang, name="old_markdown" + lang,rows=1,hide=true)=article["markdown" + lang]
   +articleMarkdown(lang,!article.isChangeAllowed("markdown" + lang))
   +articlePreview(lang)
@@ -251,11 +248,9 @@ mixin articleTranslateMenu(langFrom,langTo,service)
   if (article["markdown" + langFrom] && !article["markdown" + langTo] && article.isChangeAllowed("markdown" + langTo))
     a.dropdown-item(
         class="translate" + langFrom + langTo name = "translate" + langFrom + langTo
-        onClick =`window.translate('${langFrom}',${JSON.stringify(langTo)},'${service}');return false;`
-        )="Translate " + langFrom +  "->" + langTo
-    a.dropdown-item.bg-warning.d-none(class="translateWait" + langFrom + langTo)=" Please Wait"
-    a.dropdown-item.bg-danger.d-none(class="translateError" + langFrom + langTo)="Translate " + langFrom+  "->" +langTo +" "
-        i.fa.fa-times
+        href="#" data-translate-from=langFrom data-translate-to=String(langTo) data-service=service
+        )
+      +translateLabel("Translate " + langFrom +  "->" + langTo)
     a.dropdown-item.d-none(class="translateDone" + langFrom + langTo+" "+service)="Translate " + langFrom+  "->" +langTo +" "
        i.fa.fa-check
 
@@ -348,7 +343,6 @@ block append scripts_to_execute
     blogStartDate = !{scriptJson((blog) ? blog.startDate : new Date().toISOString())};
     translationServices = !{scriptJson(translationServices)};
     urlWoErrorWhileEdit = !{scriptJson(urlWoErrorWhileEdit)};
-    mainTranslationService = !{scriptJson(mainTranslationService)};
     placeholder = !{scriptJson(placeholder.categories)}
     var catArray = !{scriptJson(categories)};
     var articleReferences = !{scriptJson(articleReferences)};

@@ -220,8 +220,9 @@ must not run in parallel.
 
 ### Environment variables
 
-* `TEST_HEADLESS=TRUE` runs Chrome without a window (set by all `npm`
-  scripts). Without it you can watch the UI tests.
+* `TEST_HEADLESS=TRUE` runs Chrome without a window, the default of
+  `tools/run-tests.mjs` and all `npm` scripts. To watch the UI tests call
+  the wrapper with `TEST_HEADLESS=FALSE`, or `mocha` directly.
 * `TEST_LOG=TRUE` shows the application log during tests.
 * `TEST_HTML_PRETTY=TRUE` reformats expected HTML files that are not
   pretty-printed.

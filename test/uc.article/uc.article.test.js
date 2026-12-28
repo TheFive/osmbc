@@ -369,6 +369,45 @@ describe("uc.article", function() {
   });
   describe("Translate", function() {
     this.timeout(maxTimer);
+    async function openWithDeepl() {
+      const user = await userModule.findOne({ OSMUser: "TheFive" });
+      user.translationServices = ["deeplPro"];
+      await user.save();
+      const article = await articleModule.createNewArticle({ blog: "blog", markdownDE: "Text DE" });
+      const articlePage = osmbcApp.getArticlePage();
+      await articlePage.open(osmbcLink("/article/" + article.id));
+      return articlePage;
+    }
+    it("[ART-03] should show that the translation runs", async function() {
+      nock("https://api.deepl.com").post("/v2/translate").delay(1500)
+        .reply(200, { translations: [{ text: "<p>Text EN</p>" }] });
+      const articlePage = await openWithDeepl();
+      should(await articlePage.getTranslateControl("DE", "EN")).eql({ label: "Translate DE->EN", active: true });
+      await articlePage.translateWithMenu("DE", "EN", "deeplPro");
+      should(await articlePage.getTranslateControl("DE", "EN")).eql({ label: "Translating …", active: false });
+      await articlePage.waitMarkdownInputToBe("EN", "Text EN");
+    });
+    it("[ART-03.E4] should say at the text field why DeepL failed, and translate on the next try", async function() {
+      nock("https://api.deepl.com").post("/v2/translate").reply(456, { message: "Quota exceeded" });
+      const articlePage = await openWithDeepl();
+      await articlePage.translateWithMenu("DE", "EN", "deeplPro");
+      should(await articlePage.waitForTranslationError("EN"))
+        .eql("Translation from DE failed: Request failed with status code 456 Quota exceeded");
+      should(await articlePage.getMarkdownInput("EN")).eql("");
+      should(await articlePage.getTranslateControl("DE", "EN")).eql({ label: "Translate DE->EN", active: true });
+
+      nock("https://api.deepl.com").post("/v2/translate").reply(200, { translations: [{ text: "<p>Text EN</p>" }] });
+      await articlePage.translateWithMenu("DE", "EN", "deeplPro");
+      await articlePage.waitMarkdownInputToBe("EN", "Text EN");
+      should(await articlePage.isTranslationErrorShown("EN")).be.False();
+    });
+    it("[ART-03.E5] should not take the login page for a translation", async function() {
+      const articlePage = await openWithDeepl();
+      await driver.manage().deleteAllCookies();
+      await articlePage.translateWithMenu("DE", "EN", "deeplPro");
+      should(await articlePage.waitForTranslationError("EN")).startWith("Translation from DE failed: ");
+      should(await articlePage.getMarkdownInput("EN")).eql("");
+    });
     it("should call and translate an article", async function() {
       // The Translate menu lists only the user's configured services.
       // The server runs in this process, so nock catches its call to DeepL

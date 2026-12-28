@@ -907,3 +907,8 @@ a.osmbc-wiki-missing {
 .osmbc-translate-row > .d-flex {
   min-height: 2.75rem;
 }
+
+/* jump from the hint above the article form: not below the menu bar */
+#doublettes {
+  scroll-margin-top: var(--osmbc-navbar-height, 4rem);
+}
