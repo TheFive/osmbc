@@ -62,6 +62,37 @@ describe("uc.article second language on a phone", function() {
     should(saved.markdownEN).eql("Text DE EN");
     should(saved.markdownDE).eql("Text DE");
   });
+  describe("when the translation fails", function() {
+    let article;
+    beforeEach(async function() {
+      const user = await userModule.findOne({ OSMUser: "TheFive" });
+      user.translationServices = ["deeplPro"];
+      await user.save();
+      article = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Title", markdownEN: "Text EN" });
+      nock("https://api.deepl.com").post("/v2/translate").reply(456, { message: "Quota exceeded" });
+      nock("https://api.deepl.com").post("/v2/translate").reply(200, { translations: [{ text: "<p>Text</p>" }] });
+    });
+    it("[ART-03.E4] should keep the button above the empty field for the next try", async function() {
+      await articlePage.open(osmbcLink("/article/" + article.id));
+      await articlePage.clickTranslateFrom("EN", "DE");
+      should(await articlePage.waitForTranslationError("DE")).endWith("Quota exceeded");
+      should(await articlePage.getMarkdownInput("DE")).eql("");
+      should(await articlePage.hasHorizontalScroll()).be.False();
+      await articlePage.clickTranslateFrom("EN", "DE");
+      await articlePage.waitMarkdownInputToBe("DE", "Text");
+      should(await articlePage.isTranslationErrorShown("DE")).be.False();
+    });
+    it("[ART-03.E4] should keep the button for the second language too", async function() {
+      const german = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Title", markdownDE: "Text DE" });
+      await articlePage.open(osmbcLink("/article/" + german.id));
+      await articlePage.clickTranslateToSecondLanguage();
+      should(await articlePage.waitForTranslationError("EN")).endWith("Quota exceeded");
+      should(await articlePage.isTranslateToSecondLanguageShown()).be.True();
+      await articlePage.clickTranslateToSecondLanguage();
+      await articlePage.waitMarkdownInputToBe("EN", "Text");
+      should(await articlePage.isTranslateToSecondLanguageShown()).be.False();
+    });
+  });
   it("should show and hide the second language, and remember it", async function() {
     const article = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Title", markdownDE: "Text DE", markdownEN: "Text EN" });
     await driver.get(osmbcLink("/article/" + article.id));

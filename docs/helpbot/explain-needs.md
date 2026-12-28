@@ -555,7 +555,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P1 TERM] deeplPro ("Deepl Translator API") vs "DeeplTranslator Online" vs "Simple Text Copy"; "Translate into many".
 - [P1 HIDDEN] An entry exists only if the target is **empty**, unlocked and shown; to translate again: empty the field, Save, reload (→ ART-D11).
 - [P1 ORDER] Translated text is **unsaved** — check it, then Save.
-- [P1 TRAP] On DeepL errors (no key, quota) the **error text lands in the field** with a "done" mark; saving stores it (→ ART-D13, ART-D14).
+- [P1] On DeepL errors (no key, quota) the reason is shown in red above the field, the field stays unchanged (→ ART-D13, ART-D14).
 - [P2 TRAP] "DeeplTranslator Online" only opens deepl.com; OSMBC writes nothing (→ ART-D16).
 - [P1 GOAL] EN is the hub: write your language, translate to EN, others translate from EN (Q&A "Should I write my language only?").
 - [P2 HIDDEN] Phones: buttons "Translate from XX" above the empty field instead of the menu.

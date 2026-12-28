@@ -3,7 +3,7 @@
 /* global highlightWrongLinks, urlWoErrorWhileEdit, fitToContentIn, showCommentTimes */
 
 /* exported myclick, ondragstartflag */
-/* exported callAndRedraw, setNoTranslation, translate */
+/* exported callAndRedraw, setNoTranslation */
 
 
 // Init This Window with jQuery ready Callback
@@ -126,6 +126,7 @@ function init() {
     .trigger("change");
   initSecondLanguage();
   $("#editPlacement").on("click", showPlacementFields);
+  $("[data-translate-from]").on("click", startTranslation);
   // Back in the browser may restore a changed field: don't hide it
   $(window).on("pageshow", function() {
     if ($("#placementFields .af").toArray().some(isFieldChanged)) showPlacementFields();
@@ -607,7 +608,7 @@ function initSecondLanguage() {
     try { window.localStorage.setItem("osmbcShowSecondLang", shown ? "yes" : "no"); } catch (e) {}
   }
   function updateTranslateButton() {
-    const from = ($("#markdown" + translateButton.data("from")).val() || "").trim();
+    const from = ($("#markdown" + translateButton.data("translate-from")).val() || "").trim();
     const to = ($("#markdown" + second).val() || "").trim();
     // toggleClass needs a real boolean: anything else (e.g. "") toggles
     translateButton.toggleClass("d-none", from === "" || to !== "");
@@ -619,12 +620,10 @@ function initSecondLanguage() {
   if (translateButton.length === 0) return;
   // input, not keyup: it fires for every change of the text, also for
   // pasting, dropping, autocorrect and the keyboard's word suggestions
-  $("#markdown" + translateButton.data("from") + ", #markdown" + second).on("input change", updateTranslateButton);
+  $("#markdown" + translateButton.data("translate-from") + ", #markdown" + second).on("input change", updateTranslateButton);
   updateTranslateButton();
-  translateButton.on("click", function() {
-    show(true);
-    window.translate(translateButton.data("from"), second, translateButton.data("service"));
-  });
+  // the translation itself: startTranslation
+  translateButton.on("click", function() { show(true); });
 }
 
 // Buttons below lg: insert the link, or its google translate link in the
@@ -908,33 +907,72 @@ function setNoTranslation() {
 
 
 
-function translate(langFrom, langToParam, service) {
-  if (!Array.isArray(langToParam)) langToParam = [langToParam];
-  langToParam.forEach(function(langTo) {
-    $(".translate" + langFrom + langTo).addClass("d-none");
-    $(".translateWait" + langFrom + langTo).removeClass("d-none");
-    const from =  langFrom.toLowerCase();
-    const to = langTo.toLowerCase();
-    let originalText = document.getElementById("preview" + langFrom).innerText;
-    if (service === "deeplPro" || service === "copy") {
-      originalText = document.getElementById("markdown" + langFrom).value;
-    }
-    if (service !== "deepl") {
-      jQuery.post(window.htmlroot + "/article/translate/" + service + "/" + from + "/" + to, { text: originalText }, function (data) {
-        // data = data.replace(/] \(/g, "](");
-        $(".translateWait" + langFrom + langTo).addClass("d-none");
-        $(".translateDone" + langFrom + langTo + "." + service).removeClass("d-none");
-        $("#markdown" + langTo).val(data).trigger("change");
-      }).fail(function () {
-        $(".translateWait" + langFrom + langTo).addClass("d-none");
-        $(".translateError" + langFrom + langTo).removeClass("d-none");
-      });
-    } else {
-      // service is deepl unpaid, just open the window
-      window.open("https://www.deepl.com/translator#" + langFrom + "/" + langTo + "/" + originalText, "_blank");
-      $(".translateWait" + langFrom + langTo).addClass("d-none");
-      $(".translateDone" + langFrom + langTo + "." + service).removeClass("d-none");
-    }
+// Shows on every control of this language pair whether a translation runs:
+// all are inactive then, the ones of the running service show the spinner.
+function markTranslationRunning(langFrom, langTo, service, running) {
+  $(".translate" + langFrom + langTo).each(function() {
+    const control = $(this);
+    const spinning = running && control.data("service") === service;
+    control.toggleClass("disabled", running).attr("aria-disabled", running ? "true" : null);
+    control.find(".translateLabel").toggleClass("d-none", spinning);
+    control.find(".translateWait").toggleClass("d-none", !spinning);
+  });
+}
+
+function markTranslationDone(langFrom, langTo, service) {
+  $(".translate" + langFrom + langTo).addClass("d-none");
+  $(".translateDone" + langFrom + langTo + "." + service).removeClass("d-none");
+}
+
+// At the text field, not in the menu: the menu closes with the click.
+// An empty text removes the message.
+function showTranslationError(langTo, text) {
+  $("#translateError" + langTo).text(text).toggleClass("d-none", text === "");
+}
+
+// The server's own reason is plain text; anything else (error page of a
+// proxy, login page after the session has expired) is not for the reader.
+function isPlainText(jqXHR) {
+  return (jqXHR.getResponseHeader("Content-Type") || "").startsWith("text/plain");
+}
+
+function requestTranslation(langFrom, langTo, service) {
+  function failed(reason) {
+    showTranslationError(langTo, "Translation from " + langFrom + " failed: " + reason);
+  }
+  showTranslationError(langTo, "");
+  markTranslationRunning(langFrom, langTo, service, true);
+  const target = window.htmlroot + "/article/translate/" + service + "/" + langFrom.toLowerCase() + "/" + langTo.toLowerCase();
+  $.post(target, { text: document.getElementById("markdown" + langFrom).value }, null, "text")
+    .always(function() { markTranslationRunning(langFrom, langTo, service, false); })
+    .done(function (translation, status, jqXHR) {
+      if (!isPlainText(jqXHR)) return failed("please reload the page, you may have to log in again.");
+      markTranslationDone(langFrom, langTo, service);
+      $("#markdown" + langTo).val(translation).trigger("change");
+    })
+    .fail(function (jqXHR) {
+      failed((isPlainText(jqXHR) && jqXHR.responseText) || "the server refused or did not answer, please try again later.");
+    });
+}
+
+// DeepL without API key: only opens their page, the result is copied by hand
+function openDeeplPage(langFrom, langTo) {
+  const text = document.getElementById("preview" + langFrom).innerText;
+  window.open("https://www.deepl.com/translator#" + langFrom + "/" + langTo + "/" + text, "_blank");
+  markTranslationDone(langFrom, langTo, "deepl");
+}
+
+// Click on a control with data-translate-from, -to (one language, or several
+// separated by comma) and data-service.
+function startTranslation(event) {
+  event.preventDefault();
+  const control = $(this);
+  if (control.hasClass("disabled")) return;
+  const langFrom = control.data("translate-from");
+  const service = control.data("service");
+  control.data("translate-to").split(",").forEach(function(langTo) {
+    if (service === "deepl") openDeeplPage(langFrom, langTo);
+    else requestTranslation(langFrom, langTo, service);
   });
 }
 

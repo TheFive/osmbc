@@ -558,7 +558,8 @@ case.
   variant takes the preview text.
 - **Steps:** menu **Translate** (`#articleTranslateMenu`, only on the
   article page) → under "Use <service>:" choose "Translate XX->YY" → the
-  entry shows "Please Wait", then a check mark → the text appears in the
+  entry is inactive and shows a spinner with "Translating …", then a check
+  mark → the text appears in the
   YY field, **unsaved** → check → **Save** (ART-02).
 - **Refused / exceptions:**
   - `ART-03.E1` — **When:** XX has no text, YY is not empty, or YY is
@@ -574,20 +575,20 @@ case.
     Many)", or fewer than two target languages are empty. **Result:** no
     such entry. **Decided in:** view `translationMenu`.
   - `ART-03.E4` — **When:** DeepL API is chosen but the server has no
-    DeepL key, or DeepL answers with an error. **Result:** the entry shows
-    the check mark and the field receives the error text as if it were the
-    translation ("No license for … configured", DeepL's message, or
-    "Something went wrong with translation in this article."); it is
-    unsaved, so **last Version** removes it. **Decided in:** route
-    `translateWithPlugin` (answers errors with status 200),
+    DeepL key, or DeepL answers with an error. **Result:** red text above
+    the YY field "Translation from XX failed: …" with the reason ("No
+    license for … configured", DeepL's message, or "DeepL sent no
+    translation"); the field stays as it was, the entry can be clicked
+    again at once. **Decided in:** route `translateWithPlugin` (503/502),
     `model/translator.js`.
-  - `ART-03.E5` — **When:** the request fails (network, 403). **Result:**
-    the entry shows a cross; the field stays as it was. **Decided in:**
-    client `translate`.
+  - `ART-03.E5` — **When:** the request fails (network, 403) or the session
+    has expired. **Result:** as in E4, with "the server refused or did not
+    answer, please try again later." or "please reload the page, you may
+    have to log in again." **Decided in:** client `requestTranslation`.
   - `ART-03.E6` — **When:** a guest. **Result:** no menu, no buttons
     (R-GUEST.7); the translate routes answer 403 (R-GUEST.4).
 - **Screens and controls:** `article_mixin.pug` `translationMenu`,
-  `articleTranslateMenu`; `article_view.js` `translate()`.
+  `articleTranslateMenu`; `article_view.js` `startTranslation()`.
 - **Mobile:** no menu; above the empty field of the mobile language one
   button **Translate from XX** per language with text (EN first), per
   service if several. Below the field **Show XX** / **Hide XX** opens the

@@ -13,6 +13,7 @@ import initialiseModules from "../util/initialise.js";
 
 import articleModule from "../model/article.js";
 import logModule from "../model/logModule.js";
+import translator from "../model/translator.js";
 
 import articleRouter from "../routes/article.js";
 
@@ -1454,6 +1455,30 @@ describe("router/article", function() {
 
 
       should(body.data).equal("This is an english text.");
+      should(body.headers["content-type"]).startWith("text/plain");
+    });
+    it("[ART-03.E4] should answer an error of DeepL with an error status", async function () {
+      nock.cleanAll();
+      nock("https://api.deepl.com").post("/v2/translate").reply(456, { message: "Quota exceeded" });
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.post(url, form);
+
+      should(body.status).eql(HttpStatus.BAD_GATEWAY);
+      should(body.data).eql("Request failed with status code 456\nQuota exceeded");
+    });
+    it("[ART-03.E4] should answer a missing DeepL key with an error status", async function () {
+      const active = sinon.stub(translator.deeplPro, "active").returns(false);
+      try {
+        const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+        await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+        const body = await client.post(url, form);
+
+        should(body.status).eql(HttpStatus.SERVICE_UNAVAILABLE);
+        should(body.data).eql("No license for DeepLPro configured");
+      } finally {
+        active.restore();
+      }
     });
     it("should deny denied access user",
       testutil.checkPostUrlWithUser({

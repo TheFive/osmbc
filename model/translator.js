@@ -109,8 +109,8 @@ function translateDeeplPro(options, callback) {
 
   deeplTranslate(deeplConfig.url, deeplParams)
     .then(result => {
-      if (result && result.message) return callback(null, result.message);
-      if (!result || !result.translations) return callback(null, "Something went wrong with translation in this article.");
+      if (result && result.message) return callback(new Error(result.message));
+      if (!result || !result.translations) return callback(new Error("DeepL sent no translation"));
       const htmlresult = result.translations[0].text;
       const td = turndownService();
       let mdresult = td.turndown(htmlresult);
