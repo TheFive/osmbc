@@ -175,12 +175,12 @@ block content
                   //- reopening a closed language is a correction: reason required
                   .d-flex.gap-1
                     input.form-control.form-control-sm(type="text" id="reopenReason" + lang required maxlength=300 placeholder="Reason for the correction" aria-label="Reason for reopening " + lang)
-                    button.btn.btn-warning(id="closebutton" data-lang-status="editlang" data-lang=lang data-reason-input="reopenReason" + lang) Reopen
+                    button.btn.btn-outline-secondary(id="closebutton" data-lang-status="editlang" data-lang=lang data-reason-input="reopenReason" + lang) Reopen
                 else if (blog["reviewComment" + lang])
-                  button.btn.btn-warning(id="deletereviewbutton" data-lang-status="deleteallreviews" data-lang=lang data-confirm=`Delete all reviews of ${blog.name} (${lang})?`) Delete Review
+                  button.btn.btn-danger(id="deletereviewbutton" data-lang-status="deleteallreviews" data-lang=lang data-confirm=`Delete all reviews of ${blog.name} (${lang})?`) Delete Review
                 else if (copyLanguageFromAnother[lang])
                   form(id="copyArticle" name="copyArticle", action=layout.htmlroot + "/blog/" + blog.name + "/copy/"+copyLanguageFromAnother[lang]+"/"+lang, method="post")
-                    button.btn.btn-warning(id="copyArticlebutton" type = "submit" )=(copyLanguageFromAnother[lang] === "no_translation") ? "Set empty articles to no translation" :" Copy From " + copyLanguageFromAnother[lang]
+                    button.btn.btn-outline-secondary(id="copyArticlebutton" type = "submit" )=(copyLanguageFromAnother[lang] === "no_translation") ? "Set empty articles to no translation" :" Copy From " + copyLanguageFromAnother[lang]
 
 
 

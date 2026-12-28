@@ -13,6 +13,7 @@ import initialiseModules from "../util/initialise.js";
 
 import articleModule from "../model/article.js";
 import logModule from "../model/logModule.js";
+import translator from "../model/translator.js";
 
 import articleRouter from "../routes/article.js";
 
@@ -249,7 +250,7 @@ describe("router/article", function() {
       const html = await articlePage("TestUser");
 
       html.should.not.match(/othertext|othercollection|othercomment/);
-      html.should.containEql("3 dupl.");
+      html.should.containEql("3 other articles</a>");
       html.should.containEql('<a href="/article/2">Closed title</a>');
       const references = clientReferences(html);
       should(references.count).eql(3);
@@ -258,11 +259,39 @@ describe("router/article", function() {
         { id: 3, blog: "BLOG", categoryEN: "Mapping" },
         { id: 4, blog: "Guest", categoryEN: "Mapping" }]);
     });
+    it("[ART-11] should count an article sharing two links once", async function () {
+      const secondLink = "https://example.com/second-link";
+      await testutil.importData({
+        blog: [{ name: "BLOG", status: "edit" }],
+        user: [{ OSMUser: "TestUser", access: "full" }],
+        article: [
+          { blog: "BLOG", title: "Own", collection: link + " " + secondLink, categoryEN: "Mapping" },
+          { blog: "BLOG", title: "Other", collection: link + " " + secondLink, categoryEN: "Mapping" }],
+        clear: true
+      });
+      const html = await articlePage("TestUser");
+
+      html.should.containEql("1 other article</a>");
+      const references = clientReferences(html);
+      should(references.count).eql(1);
+      should(references[link].length).eql(1);
+      should(references[secondLink].length).eql(1);
+    });
+    it("[ART-11] should show no hint for a link used nowhere else", async function () {
+      await articleModule.findById(1).then((article) => {
+        article.collection = "https://example.com/new-link";
+        return article.save();
+      });
+      const html = await articlePage("TestUser");
+
+      html.should.not.containEql("duplicateWarning");
+      html.should.not.containEql("Links used in other Post");
+    });
     it("[ART-11.E6] [R-GUEST.12] should show a guest only title and state of articles not open to them", async function () {
       const html = await articlePage("TestUserNonExisting");
 
       html.should.not.match(/othertext|othercollection|othercomment/);
-      html.should.containEql("3 dupl.");
+      html.should.containEql("3 other articles</a>");
       html.should.containEql("Closed title");
       const references = clientReferences(html);
       references[link].sort((a, b) => a.id - b.id).map((r) => ({ ...r, id: Number(r.id) })).should.eql([
@@ -1426,6 +1455,30 @@ describe("router/article", function() {
 
 
       should(body.data).equal("This is an english text.");
+      should(body.headers["content-type"]).startWith("text/plain");
+    });
+    it("[ART-03.E4] should answer an error of DeepL with an error status", async function () {
+      nock.cleanAll();
+      nock("https://api.deepl.com").post("/v2/translate").reply(456, { message: "Quota exceeded" });
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.post(url, form);
+
+      should(body.status).eql(HttpStatus.BAD_GATEWAY);
+      should(body.data).eql("Request failed with status code 456\nQuota exceeded");
+    });
+    it("[ART-03.E4] should answer a missing DeepL key with an error status", async function () {
+      const active = sinon.stub(translator.deeplPro, "active").returns(false);
+      try {
+        const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+        await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+        const body = await client.post(url, form);
+
+        should(body.status).eql(HttpStatus.SERVICE_UNAVAILABLE);
+        should(body.data).eql("No license for DeepLPro configured");
+      } finally {
+        active.restore();
+      }
     });
     it("should deny denied access user",
       testutil.checkPostUrlWithUser({

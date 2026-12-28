@@ -230,13 +230,38 @@ class ArticlePage extends StandardPage {
   }
 
   // State of the menu entry "Translate <from>-><to>" of `service` after a
-  // click: the entry is replaced by a done mark (or an error mark).
+  // click: the entry is replaced by a done mark.
   async getTranslateMenuState(fromLang, toLang, service) {
     const shown = async (kind) => {
       const entry = await this._translateMenuEntry(fromLang, toLang, service, kind);
       return !(await entry.getAttribute("class")).split(" ").includes("d-none");
     };
     return { entryShown: await shown("translate"), doneShown: await shown("translateDone") };
+  }
+
+  // A control of this language pair (menu entry, phone button): its label,
+  // and whether it can be clicked
+  async getTranslateControl(fromLang, toLang) {
+    return this._driver.executeScript(`
+      const control = document.querySelector(".translate" + arguments[0] + arguments[1]);
+      const label = [...control.children].find((part) => !part.classList.contains("d-none"));
+      return { label: label.textContent.trim(), active: !control.classList.contains("disabled") };`, fromLang, toLang);
+  }
+
+  // phones: "Translate from XX" above the empty text field
+  async clickTranslateFrom(fromLang, toLang) {
+    await this.tap(await this._driver.findElement(By.css(`button.translate${fromLang}${toLang}`)));
+  }
+
+  // the reason shown at the text field of `lang`
+  async waitForTranslationError(lang) {
+    const message = await this._driver.findElement(By.id("translateError" + lang));
+    await this._driver.wait(until.elementIsVisible(message), 5000);
+    return (await message.getText()).replace(/\s+/g, " ");
+  }
+
+  async isTranslationErrorShown(lang) {
+    return this._driver.findElement(By.id("translateError" + lang)).isDisplayed();
   }
 
   // Runs the page script's own URL test (isURL in article_view.js).
@@ -408,15 +433,26 @@ class ArticlePage extends StandardPage {
   // Everything to type in or tap from the blog down to the collection, for
   // tapTargetsTooSmall / tapTargetsTooClose
   getFormControlSelector() {
-    return "#editPlacement, #placementBlog, #blog, #categoryEN, #predecessorId, #voteButtons button, a[href='#doublettes'] .btn, #saveButton, #cancelButton, #title, #collection";
+    return "#editPlacement, #placementBlog, #blog, #categoryEN, #predecessorId, #voteButtons button, #duplicateWarning a, #saveButton, #cancelButton, #title, #collection";
   }
 
-  // "N dupl." stands beside the vote buttons, not below them
-  async isDuplicateButtonBesideVotes() {
-    return this._driver.executeScript(`
-      const votes = document.querySelector("#voteButtons button").getBoundingClientRect();
-      const duplicates = document.querySelector("a[href='#doublettes'] .btn").getBoundingClientRect();
-      return duplicates.left >= votes.right && duplicates.top < votes.bottom && duplicates.bottom > votes.top;`);
+  // the hint above the form, null without it
+  async getDuplicateWarning() {
+    const warning = await this._driver.findElements(By.id("duplicateWarning"));
+    return warning.length === 0 ? null : (await warning[0].getText()).replace(/\s+/g, " ").trim();
+  }
+
+  // the link in that hint, jumps to the list at the end of the page
+  async clickDuplicateWarning() {
+    await this.tap(await this._driver.findElement(By.css("#duplicateWarning a")));
+  }
+
+  // the heading of the list is on the screen, not covered by the menu bar
+  async waitForDuplicateListInView() {
+    await this._driver.wait(() => this._driver.executeScript(`
+      const box = document.querySelector("#doublettes h3").getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + 5, box.top + 2);
+      return box.top >= 0 && box.bottom <= innerHeight && !!top && !!top.closest("#doublettes");`), 5000, "list of duplicates not in view");
   }
 
   // height of the row with the category description, margin included

@@ -3,7 +3,7 @@
 import { Router } from "express";
 import { auto, series, parallel, each } from "async";
 import { strict as assert } from "assert";
-import { NOT_FOUND, FORBIDDEN, BAD_GATEWAY, BAD_REQUEST, CONFLICT } from "http-status-codes";
+import { NOT_FOUND, FORBIDDEN, BAD_GATEWAY, BAD_REQUEST, CONFLICT, SERVICE_UNAVAILABLE } from "http-status-codes";
 
 
 
@@ -143,10 +143,8 @@ function renderArticleId(req, res, next) {
     params.mobile_second_lang = req.user.getWorkingLanguages(false).find((l) => l !== params.left_lang) ?? null;
   }
   params.editComment = null;
-  let mainTranslationService = "deepl";
   const translationServices = ["deepl", "copy"];
   if (translator.deeplPro.active()) {
-    mainTranslationService = "deeplPro";
     translationServices.push("deeplPro");
   }
 
@@ -283,7 +281,6 @@ function renderArticleId(req, res, next) {
       util: util,
       collectedByGuest: collectedByGuest,
       unpublishReasons: UNPUBLISH_REASONS,
-      mainTranslationService: mainTranslationService,
       translationServices: translationServices,
       firstDraftUrls: (firstDraft.isVisibleFor(req.user) && firstDraft.active() && typeof article.collection === "string")
         ? [...new Set(util.getAllURL(article.collection))]
@@ -1002,13 +999,14 @@ function fixMarkdownLinks(string) {
 }
 
 
+// Answers the translated markdown as plain text. A failure has an error
+// status, so the page never takes the message for a translation.
 function translateWithPlugin(translatePlugin) {
   return function(req, res) {
     debug("translateWithPlugin %s", translatePlugin);
 
     if (!translator[translatePlugin].active()) {
-      res.end("No license for " + translator[translatePlugin].name + " configured");
-      return;
+      return res.status(SERVICE_UNAVAILABLE).type("text/plain").send("No license for " + translator[translatePlugin].name + " configured");
     }
 
     const options = {
@@ -1017,10 +1015,8 @@ function translateWithPlugin(translatePlugin) {
       text: req.body.text
     };
     translator[translatePlugin].translate(options, function(err, result) {
-      if (err) {
-        return res.end(err.message);
-      }
-      return res.end(result);
+      if (err) return res.status(BAD_GATEWAY).type("text/plain").send(err.message);
+      return res.type("text/plain").send(result);
     });
   };
 }

@@ -48,8 +48,8 @@ only and need a test before the bot relies on them.
 | **Total** | **70** | **25** | **31** | **126** |
 
 Counted by the first kind and the first rating of each entry (several
-entries have two, e.g. "config / domain"). Message quality: good 37,
-unclear 27, misleading 13, none 48 (many of the "none" are a missing
+entries have two, e.g. "config / domain"). Message quality: good 40,
+unclear 26, misleading 11, none 48 (many of the "none" are a missing
 control that is fine by design, e.g. votes for guests); ADM-D01 only
 refers to GST-D01.
 
@@ -64,7 +64,7 @@ measured). The top 10 are the ones to fix first.
 | 1 | [ART-D02](#art-d02--change-title-blog-category-position-or-collection-of-an-article-in-a-locked-issue) | category/blog/position greyed out, title read-only, no hint which language locked it | unclear |
 | 2 | [ART-D01](#art-d01--change-the-text-of-a-closed-or-exported-language) | text field read-only, only legend "black font: language closed" | unclear |
 | 3 | [BLOG-D13](#blog-d13--quick-fix-a-text-in-the-blog-views-inline-editor) | inline editor opens on a locked language, then "not saved – please reload the page" | misleading |
-| 4 | [ART-D14](#art-d14--translate-with-deepl-when-deepl-fails) | DeepL error text ("undefined\nQuota exceeded", "Request failed with status code 456") inserted into the text field, badge "done" | misleading |
+| 4 | [ART-D14](#art-d14--translate-with-deepl-when-deepl-fails) | "Translation from DE failed: …" with the reason above the text field | good |
 | 5 | [ART-D08](#art-d08--move-an-article-to-a-blog-that-is-not-in-the-list) | the wanted blog is just not in the Blog list | none |
 | 6 | [GST-D01](#gst-d01--open-a-blog-a-list-search-history-or-the-admin-page-as-a-guest) | bare text page "OSM User >x< has not enough access rights" | unclear |
 | 7 | [ART-D11](#art-d11--translate-menu-entry-or-button-is-missing) | Translate entry missing, no reason | unclear |
@@ -72,7 +72,7 @@ measured). The top 10 are the ones to fix first.
 | 9 | [ADM-D09](#adm-d09--too-many-requests-rate-limit) | "Too many requests, please try again later." or, for page scripts, nothing | unclear / none |
 | 10 | [ART-D03](#art-d03--save-is-refused-with--can-not-be-edited-blog-is-already-exported) | error page "markdownDE can not be edited. Blog is already exported." (500), also when the language is only closed | misleading |
 | 11 | [BLOG-D04](#blog-d04--set-ready-for-review-hangs) | "Set … ready for review" stays at "wait ...", nothing else (osmcal down) | none |
-| 12 | [ART-D13](#art-d13--translate-with-deepl-when-no-deepl-key-is-configured) | "No license for DeepLPro configured" inserted into the text field as translation | misleading |
+| 12 | [ART-D13](#art-d13--translate-with-deepl-when-no-deepl-key-is-configured) | "Translation from DE failed: No license for DeepLPro configured" above the text field | good |
 | 13 | [COL-D03](#col-d03--collect-a-link-whose-page-cannot-be-loaded) | title "Something is wrong with url", collection gets "Please Review URL: Problem with url" | unclear |
 | 14 | [ART-D23](#art-d23--add-or-change-a-comment-vote-mark-as-read-fails) | comment/vote/mark-read click does nothing (console only) | none |
 | 15 | [BLOG-D15](#blog-d15--translate-the-whole-blog-request-fails) / [BLOG-D16](#blog-d16--translate-the-whole-blog-with-a-service-that-is-not-active) | Translate Blog: "Not started: …" / "Stopped: …" with the reason | good |
@@ -107,8 +107,6 @@ Patterns behind most of them:
   Differs", "Empty Comment Added" carry no `status`, so the error page
   says "500 Internal Server Error" for a domain refusal
   (against `docs/architecture.md` "Checking input: in the model").
-- **Translation answers 200 with the error text** (`routes/article.js:1024`),
-  so every translation failure looks like a translation.
 - **Locks are shown, never explained.** R-LOCK is the most frequent
   "why can't I" and the UI only greys things out.
 - **Plain-text 403/404 pages** (`res.status(…).send("…")`) have no menu,
@@ -285,46 +283,42 @@ Patterns behind most of them:
 #### ART-D13 — Translate with DeepL when no DeepL key is configured
 - **Action:** Translate with `deeplPro` (ART-03)
 - **Condition:** `translator.deeplPro.active()` false
-  (`model/translator.js:124-126`); route answers **200** with
-  "No license for DeepLPro configured" (`routes/article.js:1028-1031`).
+  (`model/translator.js`); route answers 503 with
+  "No license for DeepLPro configured" (`translateWithPlugin`).
   The profile offers `deeplPro` regardless (`views/user.pug:146`).
 - **Kind:** config
-- **User sees:** that sentence inserted into the target text field, badge
-  "Translate DE->EN ✓" (`article_view.js:929-933`).
+- **User sees:** "Translation from DE failed: No license for DeepLPro
+  configured" above the target text field, which stays unchanged.
 - **Who can fix:** an admin (`DeeplProConfig.authKey`), or the user picks
   another service.
-- **Message quality:** misleading — looks like a successful translation;
-  saving stores the sentence as the text.
+- **Message quality:** good.
 
 #### ART-D14 — Translate with DeepL when DeepL fails
 - **Action:** Translate (ART-03)
 - **Condition:** any DeepL error — wrong key (403), quota/credit used up
   (456), rate limit (429), DeepL down. The message is
   the axios text "Request failed with status code 456" and, if there is one,
-  DeepL's own message; the route answers 200
-  with it (`routes/article.js:1038-1043`). A DeepL answer with only a
-  `message` is returned as the translation (`translator.js:110`), an empty
-  one as "Something went wrong with translation in this article."
-  (`:111`). The key-masking `message.replaceAll(...)` result is thrown
-  away (`:34`).
+  DeepL's own message; the route answers 502 with it. A DeepL answer with
+  only a `message` counts as an error too, an empty one as "DeepL sent no
+  translation" (`model/translator.js`).
 - **Kind:** technical
-- **User sees:** the error text in the text field, badge "done".
+- **User sees:** "Translation from DE failed: …" with that message above
+  the text field, which stays unchanged; the entry can be clicked again.
 - **Who can fix:** an admin (key, DeepL plan); the user can only use
   another service or translate by hand.
-- **Message quality:** misleading.
+- **Message quality:** good (the status code of DeepL is technical).
 
 #### ART-D15 — Translate request fails on the HTTP level
 - **Action:** Translate (ART-03)
 - **Condition:** the POST fails (403 role, 429 rate limit, 500).
-  *(not verified by running)* With an expired session the POST is
-  redirected to the login page (`routes/auth.js:262-264`), jQuery follows
-  the redirect and gets the login page as 200 — its HTML would land in the
-  text field.
+  With an expired session the POST is redirected to the login page; the
+  page script takes only plain text for a translation.
 - **Kind:** technical
-- **User sees:** red "Translate DE->EN ✗" / "Error occurred" / "translation
-  from DE failed" (`views/article/article_mixin.pug:199`, `:70`, `:93`).
+- **User sees:** "Translation from DE failed: …" above the text field, with
+  "please reload the page, you may have to log in again." or "the server
+  refused or did not answer, please try again later."
 - **Who can fix:** the user (reload, log in again).
-- **Message quality:** unclear — no reason.
+- **Message quality:** good.
 
 #### ART-D16 — Free DeepL ("deepl") does not translate in OSMBC
 - **Action:** Translate with service `deepl` (ART-03)

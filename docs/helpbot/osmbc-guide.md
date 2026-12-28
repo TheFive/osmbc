@@ -248,7 +248,7 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-2-DUPLICATE — Was the link used before?
 **Goal:** "I don't want to report the same news twice."
 **Who:** full users.
-**Steps:** on the article page a red **"N dupl."** button → jumps to "Links used in other Post" (link, article, category, blog). Used links are highlighted in the preview. Guests see of other people's articles only the title and the state; the link to them is refused.
+**Steps:** a yellow hint at the top of the article page says "Links of this article are already used in **N other articles**" → the link jumps to the list "Links used in other Post" at the end of the page (link, article, category, blog). Used links are highlighted in the preview. Guests see of other people's articles only the title and the state; the link to them is refused.
 
 **Good to know:** admins can exclude general links. How to write "we reported earlier": team rule, see the wiki.
 
@@ -451,13 +451,13 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 **Steps:**
 1. Once: profile → **Translation Services Used (One to One)** → tick e.g. "Deepl Translator API" → **Save**.
 2. Article page → menu **Translate** → "Translate XX->YY". Phones: **Translate from XX** above your empty field.
-3. "Please Wait", then a check mark (or a cross on error). The text appears in YY, **unsaved**.
+3. The entry or button shows "Translating …", then the text appears in YY, **unsaved**.
 4. Check it → **Save**.
 
 **Good to know:**
 - An entry exists only if the source has text, the target is **empty** and not locked, and the target is shown on the page. To translate again: empty the target, **Save**, use the menu on the reloaded page.
 - Services: "Deepl Translator API" translates inside OSMBC. "DeeplTranslator Online" only opens deepl.com in a new tab; you copy the result back yourself (OSMBC writes nothing, even if it says done). "Simple Text Copy" copies the source unchanged.
-- **Known problem:** when DeepL fails (no key, credit used up, DeepL down) the **error text lands in the text field** with a "done" mark, e.g. "No license for DeepLPro configured" or "Request failed with status code 456". Don't save it. Tell an admin.
+- **"Translation from XX failed: …"** in red above the field: the reason follows, e.g. "No license for DeepLPro configured" or "Request failed with status code 456" (credit used up). The field is unchanged and you can try again at once. If it fails again, tell an admin.
 - **Translate into many** ("Translate XX->YY,ZZ"): profile **(One to Many)**; needs two empty targets; admins may switch it off.
 - Phones: **Translate → XX** below the field translates into the second desktop language in one tap.
 - Which language to translate from (often EN as the hub): team rule, see the wiki.
@@ -941,7 +941,7 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **`-- no category yet --`**: placeholder category; counts as not written.
 - **`--unpublished--`**: category for articles that must not be published; needs a reason.
 - **Unpublish reason**: `old`, `duplicate`, `not relevant`, `merged into`, `reported earlier` (+ optional reference).
-- **"N dupl."**: duplicate: the link is used in N other articles.
+- **"Links of this article are already used in N other articles"**: possible duplicate; the hint jumps to the list of these articles.
 - **Predecessor**: position of an article in its category ("First" or after another article).
 - **Picture (lead picture)**: the article holding the issue's lead image and caption; checked on Save.
 - **Feature image**: the image in the Picture article; a relative path starting with `/`.

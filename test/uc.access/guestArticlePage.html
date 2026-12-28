@@ -106,10 +106,6 @@
           </div>
           <div class="col-md-6">
             <div class="row mb-2">
-              <div class="col-md-4" id="voteButtons"></div>
-              <div class="col-auto col-md-4"></div>
-            </div>
-            <div class="row mb-2">
               <div class="col-md-4">
                 <div class="d-flex flex-wrap gap-1"><span class="badge osmbc-label-markdown">EN</span></div>
                 <p class="osmbc-help-text">green: Article is ready</p>
@@ -167,7 +163,8 @@
         </div><!-- display Markdown Blog--><!-- Markdown Area All Column-->
         <div class="row">
           <div class="col">
-            <div class="osmbc-language-column"><span class="badge text-bg-secondary osmbc-label-lang">  EN  </span><span class="badge text-bg-danger" style="display:none" id="markdownEN_unsaved">unsaved</span><span class="badge text-bg-info ms-1 d-none" id="markdownEN_draftModel"></span><textarea class="d-none form-control" id="old_markdownEN" name="old_markdownEN" rows="1" hide="hide">This is the written text.</textarea><textarea class="markdownEdit form-control af" id="markdownEN" placeholder="1. Formulate not passive, but active.
+            <div class="osmbc-language-column"><span class="badge text-bg-secondary osmbc-label-lang">  EN  </span><span class="badge text-bg-danger" style="display:none" id="markdownEN_unsaved">unsaved</span><span class="badge text-bg-info ms-1 d-none" id="markdownEN_draftModel"></span>
+              <p class="text-danger small mb-1 text-break d-none" id="translateErrorEN" role="alert"></p><textarea class="d-none form-control" id="old_markdownEN" name="old_markdownEN" rows="1" hide="hide">This is the written text.</textarea><textarea class="markdownEdit form-control af" id="markdownEN" placeholder="1. Formulate not passive, but active.
 Sample: OpenCage data published an interview with David Overton, the doer behind the tissue map producing company Splashmaps. (via Twitter)
 2. People &amp; companies are information! So start an article with a person or a company!
 3. Decomplify your sentences.
@@ -287,7 +284,6 @@ Use @OSMUser to address any special editor."></textarea>
       blogStartDate = "2015-11-05T00:00:00.000Z";
       translationServices = ["deepl", "copy", "deeplPro"];
       urlWoErrorWhileEdit = [];
-      mainTranslationService = "deeplPro";
       placeholder = {
         "-- no category yet --": "If you do not have any idea, which category to use.",
         "[Actual Category]": "This category does not have to exist in every blog. Use this category for actual events like SOTM",

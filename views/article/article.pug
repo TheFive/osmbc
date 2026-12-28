@@ -20,6 +20,7 @@ block content
       div Next step: an editor checks your submission and adds it to an issue and category.
       div.small You can still improve title and text here. Your start page lists all your submissions.
   +articleNavigationBar
+  +duplicateWarning
   // FullAccessArticleView
   form.d-none#textanalyseform( method="POST",action="https://wortliga.de/textanalyse/" )
     input.form-control(name = "text" id ="textanalysefield")
@@ -122,13 +123,10 @@ block content
                       else
                         option(value=a.id )=a.title
       .col-md-6
-        //- phones: votes and duplicates side by side (col-auto)
-        div.row.mb-2
-          .col-md-4#voteButtons(class=layout.user.access === "full" ? "col-auto" : undefined)
-            if (layout.user.access === "full")
+        if (layout.user.access === "full")
+          div.row.mb-2
+            .col-md-4#voteButtons
               include ../voteButtons
-          .col-auto.col-md-4
-            +doublettesButton
         div.row.mb-2
           .col-md-4
 

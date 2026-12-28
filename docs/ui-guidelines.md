@@ -37,6 +37,11 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
    a block.
 3. **Primary action on the right** (Save, Review, Update), Cancel / the
    secondary action on the left, as `btn-outline-secondary`.
+   The colour tells the role: blue (`btn-primary`) is the next step of the
+   workflow, also Close and Did Export; grey outline is everything else;
+   red (`btn-danger`) only deletes stored data, with a confirmation.
+   Yellow is no button colour, it means "note this". Information is no
+   button: a hint is an `alert`, with a link if it leads somewhere.
 4. **Saving is explicit and visible.** Save is always reachable (on phones
    the save bar at the bottom), and the user sees the result (saving … /
    saved / not saved). No silent save without feedback.
