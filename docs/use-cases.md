@@ -233,7 +233,11 @@ model `applyGuestRules`.
 - **R-GUEST.1** — the guest collected the article (`firstCollector`).
   **Result:** may open it, comment, and change what R-GUEST.5 allows.
 - **R-GUEST.2** — a comment of the article mentions the guest (`@name`,
-  the exact name). **Result:** as R-GUEST.1.
+  the exact name; the longest known user name counts, so `@Foo-Bar` is no
+  mention of `Foo` if there is a user `Foo-Bar`; `@all` and languages
+  (`@DE`) never mean a user with that name). **Result:** as R-GUEST.1. The
+  same rule decides the Inbox, the shown comments and mails.
+  **Decided in:** model `mentionsUser`.
 - **R-GUEST.3** — any other article. **Result:** 403 "This article is not
   allowed for guests" for the page, the comment area, adding / editing
   comments, "mark as read", saving and First Draft.
@@ -312,13 +316,13 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | ID | Goal (in the user's words) | Role | Frequency | Refusal cases |
 |----|----------------------------|------|-----------|---------------|
 | ART-01 | Open an article and see where it stands | full, guest | per article (very high) | 7 |
-| ART-02 | Write or fix the text in my language and save it | full (guest: GST-05) | per article × language (very high) | 12 |
+| ART-02 | Write or fix the text in my language and save it | full (guest: GST-05) | per article × language (very high) | 14 |
 | ART-03 | Translate an article with a translation service | full | per article × language (very high) | 6 |
 | ART-04 | Turn a link into a markdown link | full, guest | per article (high) | 3 |
 | ART-05 | Move an article to another blog/category or set its position | full | per issue, several | 12 |
 | ART-06 | Unpublish an article with a reason | full | per issue, a few | 6 |
 | ART-07 | Mark the remaining languages as "no translation" | full | per issue, several | 7 |
-| ART-08 | Comment, mention someone or a team, solve a thread | full, guest | per issue, many | 8 |
+| ART-08 | Comment, mention someone or a team, solve a thread | full, guest | per issue, many | 9 |
 | ART-09 | Edit my own comment / mark comments as read | full, guest | weekly | 6 |
 | ART-10 | Vote on an article | full | per issue, several | 5 |
 | ART-11 | Check whether the link was already used | full, guest | per article | 6 |
@@ -531,6 +535,16 @@ case.
     a text for a language that is not configured. **Result:** 400
     "Unknown language >XX<", nothing saved or logged. **Decided in:** model
     `Article.setAndSave`, `reviewChanges` (`checkMarkdownLanguages`).
+  - `ART-02.E13` — **When:** a hand-made save (also blog sync) sends a value
+    that is no text (list, number, object). **Result:** 400 "The value of
+    `<field>` must be a text", nothing saved. **Decided in:** model
+    `checkArticleTypes`.
+  - `ART-02.E14` — **When:** a changed text is longer than allowed: title
+    500 characters, collection 10,000, text per language 100,000.
+    **Result:** 400 "The `<field>` is too long: …" with both numbers,
+    nothing is saved and nothing cut. An older, longer text stays valid
+    while it is not changed; the blog sync has no limit. **Decided in:**
+    model `checkArticleLengths`.
 - **Screens and controls:** `+saveButton` / `+cancelButton` in
   `.col-md-7.text-end.d-none.d-lg-block`, `.markdownEdit`,
   `.markdownMessage`, `#<field>_unsaved`, hidden `#addCommentOnSave`,
@@ -819,6 +833,11 @@ case.
     text stores no comment, **Add Comment** stores it as a comment.
     **Decided in:** view `commentArea.pug` (`data-prefill`), client
     `saveWithComment`.
+  - `ART-08.E9` — **When:** the comment has more than 20,000 characters, or
+    a hand-made request sends none or a list. **Result:** 400, nothing
+    stored (shown as in ART-08.E2; with **Save** as an error page). The
+    same when a comment is edited. **Decided in:** model
+    `checkCommentText`.
 - **Screens and controls:** `commentArea.pug` `form#AddComment`,
   `data-submit`, `data-redraw`.
 - **Mobile:** growing comment field, tap-sized buttons.
@@ -1591,6 +1610,19 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   (next to **Edit**) opens the blog page (BLOG-01), e.g. after a reopen
   for a correction (BLOG-12); the button "List of all articles" is gone
   (2026-12-14).
+- **Refusals and exceptions** (only for changed values, old names and dates
+  stay valid; nothing is saved). **Decided in:** model `checkBlogFields`,
+  `checkNameIsFree`.
+  - `BLOG-13.E1` — **When:** the name has other characters than letters,
+    digits, spaces and `- _ . ( )`, starts with `IN` or has more than 100
+    characters. **Result:** 400.
+  - `BLOG-13.E2` — **When:** start or end is no date (`2026-01-31`,
+    `2026-01-31T00:00:00.000Z`). **Result:** 400.
+  - `BLOG-13.E3` — **When:** another blog or a special blog (Trash, Guest …)
+    has the name. **Result:** 409.
+  - `BLOG-13.E4` — **When:** a hand-made request sends a team line or the
+    picture text as something else than a text. **Result:** 400, nothing
+    saved. **Decided in:** model `checkBlogFields`.
 
 ### BLOG-14 — Look at the blog statistics
 - **Goal:** "Who worked on this issue?"
@@ -1925,6 +1957,11 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
     that is not configured. **Result:** 400, nothing saved; an old value
     stays and does not block saving other fields. **Decided in:** model
     `User.setAndSave`.
+  - `USR-02.E2` — **When:** a profile that does not exist is saved.
+    **Result:** 404. **Decided in:** route `postUserId`.
+  - `USR-02.E3` — **When:** a hand-made request sends a value of a wrong
+    type (a field twice, a text instead of a list). **Result:** 400, nothing
+    saved. **Decided in:** model `User.setAndSave`.
 - **Mobile:** explanations next to fields are hidden below md.
 
 ### USR-03 — Try the guest view / log out
@@ -1934,7 +1971,17 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
 - **Steps:** own profile → **Switch to guest mode temporarily** (badge "User is
   testing guest mode"; back with **[Switch back to full]** on the guest
   profile) / **logout user**.
-- **Preconditions/limits:** logout only on the own profile page.
+- **Preconditions/limits:** logout only on the own profile page. Both
+  switches are in the history of the user. **Decided in:** model
+  `User.startGuestMode` / `endGuestMode`.
+- **Refusals and exceptions:**
+  - `USR-03.E1` — **When:** someone else saved the user's profile (it always
+    sends **Access**) during the guest mode. **Result:** the guest mode is
+    over, the user stays what was saved; switching back answers 403, an
+    editor has to give full access again (ADM-06). **Decided in:** model
+    `User.setAndSave`.
+  - `USR-03.E2` — **When:** OSMBC does not know the user's OpenStreetMap
+    user id. **Result:** 400 as ADM-06.E1, nothing changes.
 
 ### USR-04 — Look at another editor's profile
 - **Goal:** "Who is this editor?"
@@ -2006,6 +2053,10 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
   old address until confirmed.
 - **Steps:** profile → EMail → **Save** → link in the mail; profile
   buttons **resend** / **delete email**.
+- **Refusals and exceptions:**
+  - `USR-08.E1` — **When:** a hand-made request with a code that is no text
+    (sent twice). **Result:** 400, the address stays unconfirmed.
+    **Decided in:** model `User.validateEmail`.
 
 ---
 
@@ -2194,6 +2245,10 @@ Help, language, avatar). Any full user may use them (see "How to read").
   configured local media folders (`"media folder".local`) as pictures, not
   as bare paths (#1197). Another path starting with `/` stays text and gives
   a warning.
+- **Refusals and exceptions:**
+  - `ADM-02.E1` — **When:** a hand-made request changes the name of a
+    configuration. **Result:** the page ignores the name; in the model 400.
+    **Decided in:** route `postConfigId`, model `checkConfigChange`.
 
 ### ADM-03 — Find users in the user lists
 - **Goal:** "Find the account of a new editor."
@@ -2205,7 +2260,8 @@ Help, language, avatar). Any full user may use them (see "How to read").
   All / Who Is Online → 100 per page ("« Previous", "Page x of y (n
   users)", "Next »"), **Search OSM name, author name or Mattermost name**,
   sort by column → name opens the profile. **Create** makes an empty
-  user (name editable until first login).
+  user (name editable until first login; full access only after it,
+  ADM-06.E1).
 
 ### ADM-05 — Search the change history
 - **Goal:** "Who changed this, when?"
@@ -2235,6 +2291,13 @@ Help, language, avatar). Any full user may use them (see "How to read").
   duplicate names are refused.
 - **Steps:** ADM-03 → profile → **Access** `full` (or `denied`) →
   **Save**.
+- **Refusals and exceptions:**
+  - `ADM-06.E1` — **When:** OSMBC does not know the OpenStreetMap user id of
+    the user (never logged in, or not since the id is stored). **Result:**
+    the profile does not offer `full` and says that the user has to log in
+    (again) first; a hand-made request: 400, nothing saved. Users who
+    already are `full` keep it. **Decided in:** model `checkAccessChange`,
+    view `user.pug`.
 
 ### ADM-07 — Change the First Draft prompt (new)
 - **Goal:** "Claude's drafts should be shorter."

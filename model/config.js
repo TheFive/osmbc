@@ -9,6 +9,7 @@ import { resolve } from "path";
 import pgMap from "../model/pgMap.js";
 import language from "..//model/language.js";
 import { translationRulesProblem } from "../model/translationRules.js";
+import { checkTexts } from "./fieldTypes.js";
 import util from "../util/util.js";
 import sanitize from "sanitize-html";
 import config from "../config.js";
@@ -81,6 +82,14 @@ function freshupEmoji(json) {
   return json;
 }
 
+// the name decides how a config is read, it never changes
+function checkConfigChange(self, data) {
+  const typeError = checkTexts(data, (field) => ["name", "type", "yaml", "text"].includes(field));
+  if (typeError) return typeError;
+  if (data.name === undefined || data.name === self.name) return null;
+  return Object.assign(new Error("The name of a configuration can not be changed"), { status: 400 });
+}
+
 class Config {
   constructor(proto) {
     debug("Config");
@@ -122,6 +131,8 @@ class Config {
     function _configSetAndSave(user, data, callback) {
       debug("setAndSave");
       util.requireTypes([user, data, callback], ["object", "object", "function"]);
+      const changeError = checkConfigChange(self, data);
+      if (changeError) return callback(changeError);
       // try to convert YAML if necessary
       delete self.json;
       const before = { yaml: self.yaml, text: self.text };

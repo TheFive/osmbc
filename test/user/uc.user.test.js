@@ -86,7 +86,7 @@ describe("views/user", function() {
     await userPage.assertPage();
     await userPage.fillOSMUser("test");
     await userPage.selectPrimaryLanguage("DE");
-    await userPage.selectAccess("full");
+    await userPage.selectAccess("guest");
     await userPage.clickSave();
 
 
@@ -100,7 +100,7 @@ describe("views/user", function() {
     await userPage.assertPage();
     await userPage.fillOSMUser("test");
     await userPage.selectPrimaryLanguage("DE");
-    await userPage.selectAccess("full");
+    await userPage.selectAccess("guest");
     await userPage.clickSave();
 
     // test on error message missing
@@ -127,12 +127,17 @@ describe("views/user", function() {
     await userPage.assertPage();
     await userPage.fillOSMUser("TestUser");
     await userPage.selectPrimaryLanguage("DE");
-    await userPage.selectAccess("full");
+    await userPage.selectAccess("guest");
     await userPage.clickSave();
 
     // looking at user test shows, that username can be changed
     await osmbcApp.openUserPage(2);
     await testutil.expectHtml(driver, errors, "user", "userNameChange");
+
+    // the user gets full access (possible after a login, see ADM-06.E1)
+    const testUser = await userModule.findById(2);
+    testUser.osmUserId = "42";
+    await new Promise((resolve, reject) => testUser.setAndSave({ OSMUser: "TheFive", access: "full" }, { OSMUser: "TestUser", access: "full", publicProfile: testUser.publicProfile }, (err) => err ? reject(err) : resolve()));
 
     // Testuser logs in and looks at homepage
     const testDriver = await testutil.getNewDriver("TestUser");
@@ -154,7 +159,7 @@ describe("views/user", function() {
     await userPage.fillEMail("");
     await userPage.fillMdWeeklyAuthor("mdWeeklyAuthor");
     await userPage.selectPrimaryLanguage("DE");
-    await userPage.selectAccess("full");
+    await userPage.selectAccess("guest");
     await userPage.clickSave();
 
 
@@ -182,7 +187,7 @@ describe("views/user", function() {
     await userPage.fillMdWeeklyAuthor("mdWeeklyAuthor");
     await userPage.toggleBlogLanguageStatusChange("DE");
     await userPage.selectPrimaryLanguage("DE");
-    await userPage.selectAccess("full");
+    await userPage.selectAccess("guest");
     await userPage.clickSave();
 
 
@@ -206,7 +211,7 @@ describe("views/user", function() {
     await userPage.toggleBlogLanguageStatusChange("DE");
     await userPage.toggleBlogLanguageStatusChange("EN");
     await userPage.selectPrimaryLanguage("DE");
-    await userPage.selectAccess("full");
+    await userPage.selectAccess("guest");
     await userPage.clickSave();
 
     const result = await userModule.findById(2);

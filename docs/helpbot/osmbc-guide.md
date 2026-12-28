@@ -528,7 +528,7 @@ Blog page → tab **Full** → left the first, right the second language → cli
 **Steps:** comment box below the texts → `@name` (a user), `@DE` (a language team), `@all` (everybody), `#12345` (link to article 12345) → **Add Comment**. **Mark as solved** adds `#solved` and solves the thread.
 
 **Good to know:**
-- Mentions must match **exactly**: `@DEx` is not `@DE`.
+- Mentions must match **exactly**: `@DEx` is not `@DE`. If two user names fit, the longer one counts: `@Foo-Bar` reaches Foo-Bar, not Foo.
 - **Every new comment reopens a solved thread** unless it contains `#solved`. `#open` reopens on purpose.
 - A comment typed before **Save** of the article is stored with the article, and lost with it on a conflict.
 - An empty comment does nothing. If a click does nothing at all, reload the page.
@@ -774,7 +774,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-39 — Why can't I log in, or why am I logged out?** A failed OSM login returns silently to the login page (retry, delete cookies). "has no access rights. Please contact …" = account blocked (ask a full user). "User … does not exist" = guest creation is off (admin). A login loop can be a duplicate account (admin). Long idle time ends the session. Domain / config / technical.
 
-**W-40 — Why is my access still guest?** Nobody set you to `full` yet, or an admin setting overrides the stored access. Reload after the change. Fix: any full user; an admin for the override. Domain / config.
+**W-40 — Why is my access still guest?** Nobody set you to `full` yet (it is only possible after you logged in once; if you have not logged in for a long time, log out and in again first), or an admin setting overrides the stored access. Reload after the change. Fix: any full user; an admin for the override. Domain / config.
 
 **W-41 — Why can't I change my OSM name, or another user's e-mail or public profile?** The OSM name is fixed after the first login. E-mail and Public Profile can only be changed by that user. By design.
 
@@ -808,6 +808,10 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-56 — Why do I see a grey figure instead of a profile picture?** The person has no picture on OpenStreetMap, has not logged in since OSMBC started taking pictures from the login, or is a service user (`OSMCAL`, `ClaudeAI`, DeepL). A changed picture appears after the person's next login. Fix: nobody. Technical.
 
+**W-57 — Why does Save say "The title is too long" (or collection, markdownXX, comment)?** The longest possible: title 500 characters, collection 10,000, a text 100,000, a comment 20,000. Nothing was saved and nothing cut. Fix: you (go back in the browser, shorten the text or spread it over two articles, save again). An older article with a longer text can still be saved as long as that text is not changed. Built into the software.
+
+**W-58 — Why do I see "Unexpected error, the server log has the details"?** A bug in OSMBC hit your request; other users are not affected. Part of what you did may be saved: reload the page and check. Fix: tell an admin what you clicked and when. Technical.
+
 ---
 
 ## 11. Guests and submissions
@@ -840,7 +844,7 @@ Inbox or mail link → article → comment box → **Add Comment**. Guests see o
 As G-3-WRITE → **Save**. Guests can't translate, vote, see history or change the blog. Editors can be notified ("Text Changes by Guests", G-0-NOTIFY).
 
 ### G-11-GUESTVIEW — Try the guest view / log out (full users)
-Own profile → **Switch to guest mode temporarily** (badge "User is testing guest mode"); back with **Switch back to full** on the guest profile. **logout user** is only on your own profile (as a guest: **Log out**).
+Own profile → **Switch to guest mode temporarily** (badge "User is testing guest mode"); back with **Switch back to full** on the guest profile. If another editor saves your profile meanwhile, you stay guest and need full access again (G-13-GIVEACCESS). **logout user** is only on your own profile (as a guest: **Log out**).
 
 ---
 
@@ -867,7 +871,7 @@ Page → **More** → **Move / rename** or **Delete** → confirm. Links to the 
 ## 13. Occasional and admin tasks
 
 ### G-13-BLOGDETAIL — Edit the blog details
-**[Manage WNxxx]** shows the status with one button per possible step: **Start edit** (open → edit), **Back to collecting** (edit → open), **Close blog** (edit → closed), **Reopen blog** (closed → edit, needs a reason), **Move to trash**, **Restore from trash** (back to the status before). Close, back to collecting and trash ask first. The categories show as a table (order = heading order). **Edit** → Name, period, **Team (XX)** (overrides the automatic team line) → **OK**. Categories rarely change: open **Change categories (advanced, rarely needed)** below the table and edit the YAML. A category used by articles of the blog can't be removed or renamed (EN is the name the articles store); `-- no category yet --` and `--unpublished--` stay. Closing locks everything; **Reopen blog** undoes it. **View WNxxx** (next to **Edit**) goes back to the blog page, e.g. after reopening a language to correct an article.
+**[Manage WNxxx]** shows the status with one button per possible step: **Start edit** (open → edit), **Back to collecting** (edit → open), **Close blog** (edit → closed), **Reopen blog** (closed → edit, needs a reason), **Move to trash**, **Restore from trash** (back to the status before). Close, back to collecting and trash ask first. The categories show as a table (order = heading order). **Edit** → Name, period, **Team (XX)** (overrides the automatic team line) → **OK**. A new name may contain letters, digits, spaces and `- _ . ( )`, must not start with `IN` and must not be used yet; start and end must be dates. Categories rarely change: open **Change categories (advanced, rarely needed)** below the table and edit the YAML. A category used by articles of the blog can't be removed or renamed (EN is the name the articles store); `-- no category yet --` and `--unpublished--` stay. Closing locks everything; **Reopen blog** undoes it. **View WNxxx** (next to **Edit**) goes back to the blog page, e.g. after reopening a language to correct an article.
 
 ### G-13-STAT — Blog statistics
 **[Statistic]** → counts per user and field; a number opens those articles. A user appears for a language only with enough activity (3 collection changes, 2 text changes or 1 review).
@@ -891,7 +895,7 @@ Admin page → config link → edit (YAML or text; help on the page) → **OK**;
 **[changes]** links (blog page, article on small screens) → filters user, blog, table, Object Id, property, date → **Filter**. Date `2026-11` = that month; other text = prefix, `%` as wildcard (e.g. `WN29%`); `>…` / `GE:…` compare. Example: user + table `article` + property `markdownBR` = all BR texts of one person.
 
 ### G-13-GIVEACCESS — Give someone full access (or block)
-The person logs in once → **UserLists** → **List Guest** (or search) → profile → **Access** `full` (or `denied` to block) → **Save**. A renamed OSM user is a new account. Don't use the name `autocreate`; duplicate names are refused. The team's onboarding steps (chat invite, channels): see the wiki.
+The person logs in once → **UserLists** → **List Guest** (or search) → profile → **Access** `full` (or `denied` to block) → **Save**. If `full` is not offered ("Full access is not possible yet"), OSMBC does not know the OpenStreetMap user id yet: ask the person to log out and log in again, then set it. A renamed OSM user is a new account. Don't use the name `autocreate`; duplicate names are refused. The team's onboarding steps (chat invite, channels): see the wiki.
 
 ### G-13-PROMPT — Change the First Draft prompt
 Admin page → **First Draft Prompt (Claude)** → edit → **OK**. Only for users enabled for First Draft. The page names the model and effort in use; they are set by the server admin in the configuration file.

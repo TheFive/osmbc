@@ -16,12 +16,8 @@ const sqldebug  = _debug("OSMBC:model:sql");
 function parseOperator(value) {
   if (typeof (value) !== "string") return { op: "=", value: value };
   if (value.substring(0, 2) === "!=") return { op: "!=", value: value.substring(2, 9999) };
-  if (value.substring(0, 2) === "IN") {
-    const len = value.length;
-    assert(value.substring(2, 3) === "(");
-    assert(value.substring(len - 1, len) === ")");
-    return { op: "in", value: value.substring(3, len - 1).split(",") };
-  }
+  // without the brackets it is a plain value, e.g. a name like "INfoo"
+  if (value.startsWith("IN(") && value.endsWith(")")) return { op: "in", value: value.slice(3, -1).split(",") };
   if (value.substring(0, 2) === "<=") return { op: "<=", value: value.substring(2) };
   if (value.substring(0, 2) === ">=") return { op: ">=", value: value.substring(2) };
   if (value.substring(0, 3) === "GE:") return { op: ">=", value: value.substring(3, 999999) };

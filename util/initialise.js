@@ -10,6 +10,7 @@ import userModule from "../model/user.js";
 import messageCenter from "../notification/messageCenter.js";
 import { initialiseMailReceiver } from "../notification/mailReceiver.js";
 import { initialiseSlackReceiver } from "../notification/slackReceiver.js";
+import { loadKnownUserNames } from "../model/mentions.js";
 import async from "async";
 const debug = _debug("OSMBC:util:initialize");
 
@@ -31,6 +32,20 @@ function startMailReceiver(callback) {
   });
 }
 
+/**
+ * Loads the names of all users for mentions in comments, also of denied
+ * ones. Needed at every start, see model/mentions.js.
+ * @param {function(Error=)} callback called when the names are loaded
+ */
+export function startKnownUserNames(callback) {
+  debug("startKnownUserNames");
+  userModule.find({}, function (err, users) {
+    if (err) return callback(err);
+    loadKnownUserNames(users);
+    return callback();
+  });
+}
+
 function startSlackReceiver(param, callback) {
   debug("startSlackReceiver");
 
@@ -44,6 +59,7 @@ function initialiseModules(callback) {
     async.auto({
       configModule: configModule.initialise,
       messageCenter: ["configModule", function(param, callback) { messageCenter.initialise(callback); }],
+      startKnownUserNames: startKnownUserNames,
       startMailReceiver: startMailReceiver,
       startSlackReceiver: ["configModule", startSlackReceiver]
     }, callback);

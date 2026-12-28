@@ -125,6 +125,10 @@ function osmbcLink(link) {
   return baseLink + link;
 };
 
+// the charset stands at the start of a page; searching all of a long page
+// for it can block the server for seconds
+const CHARSET_SEARCH_BYTES = 16 * 1024;
+
 function charsetDecoder(response) {
   let fromcharset = response.headers["content-encoding"];
   if (!fromcharset) {
@@ -135,7 +139,7 @@ function charsetDecoder(response) {
     }
   }
   if (!fromcharset) {
-    const r = response.data.toString("utf-8").match((/<meta.*?charset=([^"']+)/i));
+    const r = response.data.toString("utf-8", 0, CHARSET_SEARCH_BYTES).match((/<meta.*?charset=([^"']+)/i));
     if (r) fromcharset = r[1];
   }
 
@@ -200,17 +204,34 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 }
 
+// regex source of a mention: the name, not followed by more of a word
+function mentionSource(name) {
+  return "@" + escapeRegExp(name) + "(?![\\p{L}\\p{N}_])";
+}
+
 /**
  * Tells whether a comment mentions `@name` (user, language or "all").
  * The name is matched literally and must end there: `@derFred` is no
  * mention of the language `DE`, `@aXb` none of the user `a.b` (#986).
+ * For users take mentionsUser (model/mentions.js): there the longest known
+ * user name wins.
  * @param {string} comment comment text
  * @param {string} name user name or language id
  * @returns {boolean} true if the comment mentions the name
  */
 function mentions(comment, name) {
   if (typeof comment !== "string" || typeof name !== "string" || name === "") return false;
-  return new RegExp("@" + escapeRegExp(name) + "(?![\\p{L}\\p{N}_])", "iu").test(comment);
+  return new RegExp(mentionSource(name), "iu").test(comment);
+}
+
+/**
+ * Like mentions, but the text must start with the mention.
+ * @param {string} text text that starts with an "@"
+ * @param {string} name user name or language id
+ * @returns {boolean} true if the text starts with `@name`
+ */
+function startsWithMention(text, name) {
+  return new RegExp("^" + mentionSource(name), "iu").test(text);
 }
 
 // JSON.stringify with the keys of every object sorted (arrays keep their order)
@@ -248,6 +269,7 @@ const util = {
   osmbcLink: osmbcLink,
   replaceTemplateVariables: replaceTemplateVariables,
   escapeRegExp: escapeRegExp,
+  startsWithMention: startsWithMention,
   mentions: mentions,
   sameJson: sameJson
 };

@@ -91,7 +91,7 @@ function renderConfigName(req, res, next) {
 function postConfigId(req, res, next) {
   debug("postUserId");
   const name = req.params.name;
-  const changes = { yaml: req.body.yaml, type: req.body.type, name: req.body.name, text: req.body.text };
+  const changes = { yaml: req.body.yaml, type: req.body.type, text: req.body.text };
   let configData;
   async.series([
     function findUser(cb) {

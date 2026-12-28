@@ -8,6 +8,7 @@ import language from "../model/language.js";
 import { osmbcMarkdown } from "../util/md_util.js";
 import configModule from "../model/config.js";
 import firstDraft from "../model/firstDraft.js";
+import { mentionsUser } from "../model/mentions.js";
 import { TBC, GUEST, isSpecialBlog } from "../model/specialBlogs.js";
 
 import { getNavbarBlogs } from "../model/navbarBlogs.js";
@@ -198,7 +199,7 @@ function prepareRenderLayout(req, res, next) {
       wikiReadable: wikiReadable,
       user_locale: language.momentLocale(req.user.getMainLanguage() ?? req.user.getFirstLang()),
       md_renderInline: (text) => markdown.renderInline(text ?? ""),
-      mentions: util.mentions,
+      mentions: mentionsUser,
       getAvatar: _getAvatar,
       manyTranslationEnabled: manyTranslationEnabled,
       blogTranslationVisibleFor: blogTranslationVisibleFor,

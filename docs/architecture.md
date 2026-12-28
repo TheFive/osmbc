@@ -234,6 +234,15 @@ can be stopped for every caller, even where today's UI never sends it.
 * **`assert` is for programming errors only** (a wrong type from our own
   code). A value that can come from a request is not one: an `assert`
   there becomes a 500 and hides the real cause.
+* **Never trust the type.** A JSON body can hold any type and a form field
+  sent twice arrives as a list. `model/fieldTypes.js` has the checks for
+  texts, lists of texts and lengths; `model/articleFields.js` names the
+  article fields and their highest lengths. A new text field belongs into
+  the list of its model (`TEXT_FIELDS`).
+* **Safety net:** an error thrown in a database callback would end the
+  process. `util/requestGuard.js` ends only the request (500) and logs
+  `UNEXPECTED ERROR`. Each such line is a bug to repair, not a check that
+  may be left out.
 * **Not in the model:** access rights and the form of the answer stay in
   the route.
 * Older code does not follow this everywhere. Add the check when you

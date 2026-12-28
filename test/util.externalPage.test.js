@@ -49,4 +49,18 @@ describe("util/externalPage", function() {
     should(json.data).eql({ translations: [{ text: "Hallo" }] });
     should(await page).eql("<html><body>page</body></html>");
   });
+
+  it("[Q-REL-05.2] should refuse a page over 5 MB and accept one below", async function() {
+    nock("https://large.example.org").get("/over").reply(200, Buffer.alloc(5 * 1024 * 1024 + 1, "x"), { "Content-Type": "text/html; charset=utf-8" });
+    nock("https://large.example.org").get("/below").reply(200, Buffer.alloc(5 * 1024 * 1024, "x"), { "Content-Type": "text/html; charset=utf-8" });
+    await should(fetchExternalPage("https://large.example.org/over")).be.rejectedWith(/maxContentLength/);
+    should((await fetchExternalPage("https://large.example.org/below")).length).eql(5 * 1024 * 1024);
+  });
+  it("[Q-REL-05.3] should look for the charset at the start of the page only", async function() {
+    // searching all of this page took seconds
+    nock("https://meta.example.org").get("/").reply(200, "<meta".repeat(200000), { "Content-Type": "text/html" });
+    const start = performance.now();
+    await fetchExternalPage("https://meta.example.org/");
+    should(performance.now() - start).be.below(1000);
+  });
 });

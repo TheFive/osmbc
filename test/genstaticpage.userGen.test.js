@@ -58,7 +58,7 @@ describe("genstaticpage/user_gen", function() {
   });
 
   it("[tech] should pass a database error to the caller", async function () {
-    const stub = sinon.stub(userModule, "findOne").callsFake(function (query, cb) {
+    const stub = sinon.stub(userModule, "findExact").callsFake(function (field, value, cb) {
       cb(new Error("db down"));
     });
     try {

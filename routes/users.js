@@ -131,28 +131,9 @@ function renderUserId(req, res, next) {
   const highlight = (req.query.highlight) ?? "nothing";
 
 
-  if (req.query.becomeGuest === "true" && req.user.access === "full") {
-    config.logger.info("Switch user " + req.user.OSMUser + " to guest");
-    req.user.access = "guest";
-    req.user.temporaryGuest = true;
-    req.user.save({ noVersionIncrease: true }, function(err) {
-      if (err) return next(err);
-      res.redirect(htmlroot + "/usert/self");
-    });
-    return;
-  }
-  if (req.query.becomeFull === "true" && req.user.access === "guest" &&
-    Object.hasOwn(req.user, "temporaryGuest") && req.user.temporaryGuest === true) {
-    req.user.access = "full";
-    delete req.user.temporaryGuest;
-    req.user.save({ noVersionIncrease: true }, function(err) {
-      if (err) return next(err);
-      res.redirect(htmlroot + "/usert/self");
-    });
-    return;
-  }
-
-
+  const backToProfile = (err) => err ? next(err) : res.redirect(htmlroot + "/usert/self");
+  if (req.query.becomeGuest === "true" && req.user.access === "full") return req.user.startGuestMode(backToProfile);
+  if (req.query.becomeFull === "true" && req.user.access === "guest") return req.user.endGuestMode(backToProfile);
 
   if (id === "self") return res.redirect(res.rendervar.layout.htmlroot + "/usert/" + req.user.id);
   assert(id);
@@ -314,6 +295,7 @@ function postUserId(req, res, next) {
       debug("findUser");
       userModule.findById(id, function(err, result) {
         if (err) return cb(err);
+        if (!result) return cb(Object.assign(new Error("User ID >" + id + "< Not Found"), { status: 404 }));
         user = result;
         if (req.user.access === "guest") {
           if (user.OSMUser !== req.user.OSMUser) {
@@ -321,8 +303,6 @@ function postUserId(req, res, next) {
             return cb(new Error("Not Allowed"));
           }
         }
-        debug("findById");
-        if (typeof (user.id) === "undefined") return cb(new Error("User ID >" + id + "< Not Found"));
         return cb();
       });
     },

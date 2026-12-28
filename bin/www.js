@@ -27,6 +27,7 @@ import osmcalLoader from "../model/osmcalLoader.js";
 import messageCenter from "../notification/messageCenter.js";
 import { initialiseMailReceiver } from "../notification/mailReceiver.js";
 import { initialiseSlackReceiver } from "../notification/slackReceiver.js";
+import { startKnownUserNames } from "../util/initialise.js";
 import _debug from "debug";
 const debug = _debug("OSMBC:server");
 
@@ -95,6 +96,7 @@ function initialiseServer() {
     translationRuns: translationRuns.ensureTable,
     blogModule: ["configModule", "translationRuns", startBlogTimer],
     messageCenter: messageCenter.initialise,
+    startKnownUserNames: startKnownUserNames,
     startMailReceiver: startMailReceiver,
     startSlackReceiver: ["configModule", startSlackReceiver]
   },

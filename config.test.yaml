@@ -6,8 +6,6 @@
 #   They may still be consumed indirectly. Verify before removing.
 
 serverport: 35043
-serverkey: /Users/TheFive.osm/.localhost-ssl/localhost.key
-servercert: /Users/TheFive.osm/.localhost-ssl/localhost.crt
 
 # DB connection options for test runtime.
 postgres:

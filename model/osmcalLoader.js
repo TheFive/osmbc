@@ -17,7 +17,7 @@ async function loadEvents() {
   const url = "https://osmcal.org/api/v2/events/";
   let json;
   try {
-    const request = await axios.get(url, { timeout: 20000 });
+    const request = await axios.get(url, { timeout: 20000, maxContentLength: 20 * 1024 * 1024 });
     json = request.data;
   } catch (err) {
     // ignore error

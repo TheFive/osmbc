@@ -51,6 +51,14 @@ HTTP 401
 Not Authorised
 ```
 
+### Size of the request
+
+A request body may have up to 1 MB, for the `blogSync` endpoints 10 MB;
+a larger one is answered with `413`. New articles are also checked for
+length (title 500 characters, collection 10,000, text per language
+100,000): `400` with the field and the limit. `blogSync` copies texts of
+any length.
+
 ### Key in the request header (`blogSync` only)
 
 Each `blogSync` endpoint has a second variant without the `:apiKey`

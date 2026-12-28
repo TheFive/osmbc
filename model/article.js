@@ -22,6 +22,8 @@ import logModule from "../model/logModule.js";
 import configModule from "../model/config.js";
 import pgMap from "../model/pgMap.js";
 import translator from "../model/translator.js";
+import { checkArticleTypes, checkArticleLengths, checkCommentText } from "./articleFields.js";
+import { mentionsUser } from "./mentions.js";
 import { NO_CATEGORY_YET, UNPUBLISHED, UNPUBLISH_REASONS, UNPUBLISH_REASON_TEXTS } from "./specialCategories.js";
 import { GUEST, TRASH, FUTURE, TBC, isSpecialBlog } from "./specialBlogs.js";
 
@@ -328,7 +330,7 @@ class Article {
       }
     }
     if (!comment) return null;
-    if (userName && util.mentions(comment, userName)) return "user";
+    if (userName && mentionsUser(comment, userName)) return "user";
 
     if (lang1 && util.mentions(comment, lang1)) return "language";
     if (lang2 && util.mentions(comment, lang2)) return "language";
@@ -364,7 +366,7 @@ class Article {
   isOpenForGuest(OSMUser) {
     if (this.firstCollector === OSMUser) return true;
     if (!Array.isArray(this.commentList)) return false;
-    return this.commentList.some((comment) => util.mentions(comment.text, OSMUser));
+    return this.commentList.some((comment) => mentionsUser(comment.text, OSMUser));
   }
 
   /**
@@ -552,6 +554,9 @@ class Article {
     debug("setAndSave");
     util.requireTypes([user, data, callback], ["object", "object", "function"]);
 
+    const typeError = checkArticleTypes(data);
+    if (typeError) return callback(typeError);
+
     const self = this;
     const isGuestSubmission = user.access === "guest" && !self.blog;
 
@@ -561,6 +566,9 @@ class Article {
     const comments = [];
     if (typeof data.addComment === "string" && data.addComment.trim() !== "") comments.push(data.addComment);
     delete data.addComment;
+    // the sync copies old texts of another instance, whatever their length
+    const lengthError = checkOfferedChoices && (checkArticleLengths(self, data) || (comments.length > 0 && checkCommentText(comments[0])));
+    if (lengthError) return callback(lengthError);
 
     debug("Version of Article %s", self.version);
     debug("Version of dataset %s", data.version);
@@ -962,9 +970,9 @@ class Article {
    */
   addCommentFunction(user, text, callback) {
     debug("Article.prototype.addCommentFunction");
-    assert.equal(typeof (user), "object");
-    assert.equal(typeof (text), "string");
-    assert.equal(typeof (callback), "function");
+    util.requireTypes([user, callback], ["object", "function"]);
+    const textError = checkCommentText(text);
+    if (textError) return callback(textError);
 
     // check on empty comment
     if (text.trim() === "") return callback(httpError(BAD_REQUEST, "Empty Comment Added"));
@@ -997,9 +1005,9 @@ class Article {
 
   editComment(user, index, text, callback) {
     debug("Article.prototype.editComment");
-    assert.equal(typeof (user), "object");
-    assert.equal(typeof (text), "string");
-    assert.equal(typeof (callback), "function");
+    util.requireTypes([user, callback], ["object", "function"]);
+    const textError = checkCommentText(text);
+    if (textError) return callback(textError);
     if (text.trim() === "") return callback(httpError(BAD_REQUEST, "Empty Comment Added"));
     text = normaliseArticleNumber(text);
     const self = this;
@@ -1421,6 +1429,18 @@ function find(obj, order, callback) {
   });
 }
 
+/**
+ * Finds the articles a user collected first, newest first. The name is
+ * compared exactly, never read as a search operator (see #1188).
+ * @param {string} userName OSMBC user name
+ * @param {function(Error=, Article[]=)} callback called with the articles
+ */
+function findByFirstCollector(userName, callback) {
+  debug("findByFirstCollector");
+  const query = { sql: "where data->>'firstCollector' = $1", params: [userName] };
+  pgMap.find({ table: "article", create: create }, query, { column: "id", desc: true }, callback);
+}
+
 function findById(id, callback) {
   function _findById(id, callback) {
     debug("findById %s", id);
@@ -1528,11 +1548,7 @@ const pg = pgObject;
 
 
 function normaliseArticleNumber(comment) {
-  let result = comment;
-  while (result.indexOf(url + htmlRoot + "/article/") >= 0) {
-    result = result.replace(url + htmlRoot + "/article/", "#");
-  }
-  return result;
+  return comment.replaceAll(url + htmlRoot + "/article/", "#");
 }
 
 
@@ -1602,6 +1618,7 @@ const articleModule = {
   findOne: findOne,
   fullTextSearch: fullTextSearch,
   findById: findById,
+  findByFirstCollector: findByFirstCollector,
   findUserEditFieldsArticles: findUserEditFieldsArticles,
   findEmptyUserCollectedArticles: findEmptyUserCollectedArticles,
   find: find,

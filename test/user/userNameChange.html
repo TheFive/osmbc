@@ -123,10 +123,14 @@
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="access">Access</label>
           <div class="col-12 col-md-5"><select class="form-control" id="access" name="access">
-              <option value="full" selected="selected">full</option>
-              <option value="guest">guest</option>
+              <option value="guest" selected="selected">guest</option>
               <option value="denied">denied</option>
             </select></div><label class="col-12 col-md d-none d-md-block form-text">Define Users Access to OSMBC</label>
+        </div>
+        <div class="row mb-3">
+          <div class="col-12 col-md"></div>
+          <p class="col-12 col-md-5 mb-0" id="fullNeedsLogin">Full access is not possible yet: this user has to log in to OSMBC (again) first, so that OSMBC knows the OpenStreetMap user id.</p>
+          <div class="col-12 col-md"></div>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="notifyNewCollection">New Submissions</label>
           <div class="col-12 col-md-5"><select class="form-control" id="notifyNewCollection" name="notifyNewCollection">
@@ -809,7 +813,7 @@
               <td>TheFive</td>
               <td>access</td>
               <td></td>
-              <td>full</td>
+              <td>guest</td>
               <td>a few seconds ago</td>
             </tr>
             <tr>

@@ -33,6 +33,7 @@ import rateLimit from "express-rate-limit";
 import _debug from "debug";
 import { mountMediaProxy } from "./routes/mediaProxy.js";
 import { createSessionStore } from "./routes/sessionStore.js";
+import { rememberRequest } from "./util/requestGuard.js";
 import { scriptJson } from "./util/escapeHtml.js";
 const debug = _debug("OSMBC:app");
 
@@ -148,15 +149,19 @@ app.use(htmlRoot + "/profile", express.static(config.getProfileDir()));
 app.use(htmlRoot, express.static(join(config.getDirName(), "public")));
 
 
+// from here on an unexpected error in a database callback ends only the
+// request (util/requestGuard.js)
+app.use(rememberRequest);
+
 // Default express.json() limit is 100kb - too small for the Blog-Sync-
 // Merger's apply endpoint (routes/api.js), whose body carries every
 // tracked field of every article being created/patched for a blog (real
 // example: WN302, 76 articles across ~19 languages, comfortably over
-// 100kb). This is an authenticated-only surface (session or apiKey on
-// every route), so a generous but still-bounded ceiling is a reasonable
-// trade-off over raising it to effectively unlimited.
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: false }));
+// 100kb). The body is read before the access check, so only this endpoint
+// gets the generous limit; a body read here is not read again below.
+app.use(htmlRoot + "/api/blogSync", express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: false, limit: "1mb" }));
 
 
 app.use(htmlRoot + "/api", publicApiRouter);

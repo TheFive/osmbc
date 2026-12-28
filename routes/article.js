@@ -207,7 +207,8 @@ function renderArticleId(req, res, next) {
     function (callback) {
       debug("renderArticleId->changes");
 
-      logModule.find(" where data->>'oid' ='" + article.id + "' and data->>'table' = 'article' and data->>'property' not like 'comment%' ", { column: "id", desc: true }, function(err, result) {
+      const query = { sql: "where data->>'oid' = $1 and data->>'table' = 'article' and data->>'property' not like 'comment%'", params: [String(article.id)] };
+      logModule.find(query, { column: "id", desc: true }, function(err, result) {
         debug("renderArticleId->findLog");
 
         callback(err, result);
