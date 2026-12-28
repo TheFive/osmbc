@@ -161,6 +161,26 @@ The database password is a Podman secret, used by `osmbc-db` (to set it),
 openssl rand -base64 24 | tr -d '\n' | podman secret create osmbc-db-password -
 ```
 
+The other secrets (`SessionSecret`, API keys, webhook addresses, …) can be
+Podman secrets too. Podman puts each one as a file into `/run/secrets`, the
+config names them with `!secret`
+([config.md](config.md#secrets-in-files-of-their-own)):
+
+```sh
+openssl rand -base64 48 | tr -d '\n' | podman secret create osmbc_session_secret -
+```
+
+```ini
+# osmbc.container, section [Container]
+Secret=osmbc_session_secret
+```
+
+```yaml
+# config.production.yaml
+secrets_directory: /run/secrets
+SessionSecret: !secret osmbc_session_secret
+```
+
 `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER` and `POSTGRES_PASSWORD`
 override the matching `postgres` keys; `OSMBC_HOSTNAME` and `PORT`
 override `serverhostname` and `serverport`.

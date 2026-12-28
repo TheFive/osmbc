@@ -38,6 +38,19 @@ export PGHOST="$(yaml_pg server)"
 export PGPORT="$(yaml_pg port)"
 export PGUSER="$(yaml_pg username)"
 export PGPASSWORD="$(yaml_pg password)"
+# "password: !secret name": the password is in a file of secrets_directory
+case "$PGPASSWORD" in
+  '!secret '*)
+    SECRETS_DIR="$(sed -n 's/^secrets_directory: *//p' "$CONFIG" | sed 's/ *#.*//' | tr -d "\"'" | head -1)"
+    SECRET="$(printf '%s' "$PGPASSWORD" | sed 's/^!secret *//; s/ *#.*//; s/ *$//')"
+    case "$SECRETS_DIR" in
+      '~'|'~/'*) SECRETS_DIR="$HOME${SECRETS_DIR#\~}" ;;
+      /*) ;;
+      *) SECRETS_DIR="$(dirname "$CONFIG")/$SECRETS_DIR" ;;
+    esac
+    PGPASSWORD="$(cat "$SECRETS_DIR/$SECRET")"
+    ;;
+esac
 DB="$(yaml_pg database)"
 PSQL=(psql -d "$DB")
 

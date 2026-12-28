@@ -5,9 +5,11 @@ import fs from "fs";
 import { strict as assert } from "assert";
 import winston from "winston";
 import _debug from "debug";
-import { load as yamlLoad } from "js-yaml";
 import packageJson from "./package.json" with { type: "json" };
 import { mergeConfigs } from "./util/configSplit.js";
+import {
+  parseConfig, resolveSecrets, resolveSecretsDirectory, readSecret, findSecretReferences, plainSecretsWarning
+} from "./util/configSecrets.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,13 +60,9 @@ const configurationBaseName = "config." + env;
 const configurationDir = process.env.OSMBC_CONFIG_DIR ? path.resolve(process.env.OSMBC_CONFIG_DIR) : __dirname;
 let configuration;
 
-function parseConfigFile(fileName, fileContent) {
-  if (fileName.endsWith(".json")) return JSON.parse(fileContent);
-  if (fileName.endsWith(".yaml") || fileName.endsWith(".yml")) {
-    const parsed = yamlLoad(fileContent);
-    return parsed || {};
-  }
-  throw new Error("Unsupported config file type: " + fileName);
+function stopWithError(message) {
+  logger.error(message);
+  process.exit(1);
 }
 
 function readConfigByBaseName(baseName, dirName = __dirname) {
@@ -75,20 +73,52 @@ function readConfigByBaseName(baseName, dirName = __dirname) {
   ];
   for (const fileName of candidates) {
     if (!fs.existsSync(fileName)) continue;
-    const fileContent = fs.readFileSync(fileName, "UTF8");
-    return {
-      fileName,
-      data: parseConfigFile(fileName, fileContent)
-    };
+    try {
+      return { fileName, data: parseConfig(fileName, fs.readFileSync(fileName, "UTF8")) };
+    } catch (err) {
+      stopWithError("Could not read config " + fileName + ": " + err.message);
+    }
   }
   return null;
 }
 
 
+// Settings written as `!secret <name>` get the content of their file, see
+// util/configSecrets.js. Without all of them OSMBC does not start.
+function resolveSecretFiles(technical) {
+  const directory = technical.secrets_directory;
+  const read = (name) => {
+    if (typeof directory !== "string" || directory === "") throw new Error(`secret ${name}: secrets_directory is not set`);
+    return readSecret(resolveSecretsDirectory(directory, configurationDir), name);
+  };
+  const { settings, problems } = resolveSecrets(technical, read);
+  if (problems.length > 0) stopWithError("Secrets of the config not usable: " + problems.join("; "));
+  const warning = plainSecretsWarning(technical);
+  if (warning) logger.warn(warning);
+  return settings;
+}
 
-
-
-
+// Optional second file with the editorial settings, see util/configSplit.js
+function addEditorialConfig(technical) {
+  const editorialFile = path.resolve(configurationDir, technical.editorial_config);
+  let editorial;
+  try {
+    editorial = parseConfig(editorialFile, fs.readFileSync(editorialFile, "UTF8"));
+  } catch (err) {
+    stopWithError("Could not read editorial config (editorial_config) " + editorialFile + ": " + err.message);
+  }
+  logger.info("Reading editorial Config from: " + editorialFile);
+  const misplaced = findSecretReferences(editorial);
+  if ("secrets_directory" in editorial) misplaced.push("secrets_directory");
+  if (misplaced.length > 0) stopWithError("!secret and secrets_directory are only possible in the technical config, found in the editorial one: " + misplaced.join(", "));
+  const merged = mergeConfigs(technical, editorial);
+  if (merged.conflicts.length > 0) {
+    // an entry of apiKeys can be named by the key itself
+    const names = merged.conflicts.map((name) => name.replace(/^apiKeys\..*/, "apiKeys"));
+    stopWithError("Values set in both config files, remove them from one: " + names.join(", "));
+  }
+  return merged.config;
+}
 
 
 function initialise(callback) {
@@ -103,26 +133,8 @@ function initialise(callback) {
     process.exit(1);
   }
   logger.info("Reading Config from: " + baseConfig.fileName);
-  configuration = baseConfig.data;
-
-  // optional second file with the editorial settings, see util/configSplit.js
-  if (configuration.editorial_config) {
-    const editorialFile = path.resolve(configurationDir, configuration.editorial_config);
-    let editorial;
-    try {
-      editorial = parseConfigFile(editorialFile, fs.readFileSync(editorialFile, "UTF8"));
-    } catch (err) {
-      logger.error("Could not read editorial config (editorial_config) " + editorialFile + ": " + err.message);
-      process.exit(1);
-    }
-    logger.info("Reading editorial Config from: " + editorialFile);
-    const merged = mergeConfigs(configuration, editorial);
-    if (merged.conflicts.length > 0) {
-      logger.error("Values set in both config files, remove them from one: " + merged.conflicts.join(", "));
-      process.exit(1);
-    }
-    configuration = merged.config;
-  }
+  configuration = resolveSecretFiles(baseConfig.data);
+  if (configuration.editorial_config) configuration = addEditorialConfig(configuration);
 
   // per test run overrides, set by tools/run-tests.mjs so that several
   // test runs (worktrees) can run in parallel without sharing port, DB or files
@@ -195,7 +207,8 @@ function getValue(key, subkey, options) {
   if (options && options.deprecated && typeof result !== "undefined") {
     logger.error("Unnecessary Value in config.*.(yaml|yml|json). Name: '" + key + "'");
   }
-  debug("getValue %s %s", key, result);
+  // the value can be a secret: only its type
+  debug("getValue %s: %s", key, typeof result);
   return result;
 };
 

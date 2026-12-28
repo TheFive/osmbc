@@ -42,6 +42,63 @@ it). `util/configSplit.js` also defines which keys are editorial;
 [install.md](install.md#technical-and-editorial-settings-in-two-files-optional).
 The test config stays one file.
 
+### Secrets in files of their own
+
+Passwords, API keys and webhook addresses don't have to stand in the config
+file. In a YAML file a setting can name a secret instead:
+
+```yaml
+secrets_directory: ~/.osmbc-secrets/production
+postgres:
+  password: !secret postgres_password   # no quotes
+```
+
+At the start OSMBC reads the file `postgres_password` in
+`secrets_directory` and uses its content (without line ends at the end) as
+the value. `secrets_directory` is an absolute path, starts with `~/` (home
+directory of the user OSMBC runs as) or is relative to the config
+directory; in a container it is `/run/secrets`, see
+[container.md](container.md#5-configuration). One file per secret, readable
+only for that user (directory `700`, files `600`). It works for every
+setting, and the names of the files are free (letters, digits, `_`, `-`,
+`.`).
+
+Which value counts:
+
+1. `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`,
+   `OSMBC_HOSTNAME` and `PORT` in the environment, as before.
+2. What the config file says: the value itself, or with `!secret` the
+   content of the file. A file without a `!secret` that names it is ignored.
+
+There is no fallback. OSMBC does not start and names the setting and the
+secret, never a value, if a file is missing or empty, if `!secret` stands in
+quotes (then it is only text, e.g. in a file written by a template), or if it
+is in the editorial config. A known secret in clear text still works; the
+start log then has the warning "Secrets in clear text in the config file: …"
+with the names of the settings.
+
+API keys are secrets too. With `key` the name of an entry is only a label:
+
+```yaml
+apiKeys:
+  hugo: { key: !secret api_key_hugo, name: hugoPipeline, allow: [export] }
+```
+
+To move the secrets of an existing file:
+
+```sh
+node tools/move-secrets.mjs --dry-run config.production.yaml ~/.osmbc-secrets/production
+node tools/move-secrets.mjs config.production.yaml ~/.osmbc-secrets/production
+```
+
+Run it as the user OSMBC runs as. It changes only the places of the secrets,
+comments stay, and it shows names, never values. It lists the numbers of
+lines where a secret may still stand, e.g. in a comment. It writes nothing if a secret file
+exists with another content, or if the new config would not give the same
+values. Keep a copy of the secrets directory: a backup of the config file no
+longer holds them. An OSMBC version without `!secret` does not start with
+such a file, so update first and move the secrets afterwards.
+
 ### `NODE_ENV=test`: fixed values, overridden per test run
 
 `config.test.yaml` names a fixed port and database, and the test
@@ -106,8 +163,9 @@ a map of *where to look*, not a restatement of every field.
 | `SMTP`, `EmailSender`, `AllowedMailAddresses` | Outbound mail transport and sender/recipient allowlist. |
 | `maillog_*` | Where `MailReceiver` logs what it *would* send, independent of SMTP. |
 | `editorial_config` | Optional. Path of the second file with the editorial settings, see [above](#optional-second-file-for-the-editorial-settings). |
+| `secrets_directory` | Optional. Directory with the files `!secret` refers to, see [above](#secrets-in-files-of-their-own). |
 | `cache_directory`, `profile_directory` | Optional. Where OSMBC writes its caches (default `cache`) and the public user profiles (default `public/profile`, served under `<htmlroot>/profile/`). Relative paths are resolved against the app directory. |
-| `apiKeys` | Shared API keys: `<key>: { name, allow }`, `allow` a list of `monitor`, `export`, `sync`, checked per route (`util/apiKeys.js`, `routes/api.js`). The old form `<key>: <name>` allows everything and gives a warning in the start log. The name is usually just a free-text description — **except** for bulk corrections ([docs/API.md](API.md#bulk-corrections-through-the-api-data-admin)): the blogSync write endpoint (`POST /api/blogSync/:apiKey/:blog_id/apply`) attributes its writes using this name as the OSMUser (`getBlogSyncUser`), and `notification/migrationFilter.js` suppresses mail/Slack for every name in this map. A key meant for that endpoint should get a name-shaped one (e.g. `dataAdmin-Alice`) instead of a description. See [docs/API.md](API.md#authentication) and [docs/API.md](API.md#post-apiblogsyncapikeyblog_idapply). |
+| `apiKeys` | Shared API keys: `<label>: { key, name, allow }` (`key` can be a [`!secret`](#secrets-in-files-of-their-own); without `name` the label is the name) or `<key>: { name, allow }`, `allow` a list of `monitor`, `export`, `sync`, checked per route (`util/apiKeys.js`, `routes/api.js`). The old form `<key>: <name>` allows everything and gives a warning in the start log. The name is usually just a free-text description — **except** for bulk corrections ([docs/API.md](API.md#bulk-corrections-through-the-api-data-admin)): the blogSync write endpoint (`POST /api/blogSync/:apiKey/:blog_id/apply`) attributes its writes using this name as the OSMUser (`getBlogSyncUser`), and `notification/migrationFilter.js` suppresses mail/Slack for every name in this map. A key meant for that endpoint should get a name-shaped one (e.g. `dataAdmin-Alice`) instead of a description. See [docs/API.md](API.md#authentication) and [docs/API.md](API.md#post-apiblogsyncapikeyblog_idapply). |
 | `blogSyncReplaceMaxBlogNumber` | Optional (default `271`) — the WN-number ceiling above which the Blog-Sync-Merger's `mode: "replace"` is refused server-side, regardless of what the client asks for. See `model/blogSync/blogSyncMerger.js` `planReplace`. Migration only, to be removed after the final WordPress reconciliation. |
 | `languages` | The list of active UI/translation languages (`lid`, plus optional `momentLocale`/`deeplPro*`/`displayLong`/`displayShort`/`isoCode` per entry) — drives every `markdown<LANG>`/`close<LANG>`/`exported<LANG>` field name in the data model. `isoCode` is the language's ISO code (e.g. `cs` for `CZ`, `ja` for `JP`, `pt-PT`); missing = the `lid` in lower case, and OSMBC warns at start if that is no known language code. The DeepL codes are derived from it (`deeplProSource` = code without region, `deeplProTarget` = code, both upper case); set `deeplProSource`/`deeplProTarget` only where DeepL differs, e.g. `EN-GB`/`EN-US` as target for English, or a region DeepL doesn't know (`es-ES` → target `ES`). Without `isoCode` DeepL gets the `lid` as before. The event calendar uses the ISO code to pick the town name from OSM (`name:<isoCode>`). |
 | `CalendarPlaceCache` | Optional, technical. Town names and country codes of the OSMCal event places are looked up with Nominatim and cached per place (`<cache_directory>/calendarplaces.cache`, 60 days). A job fills the cache for new places at night, at most 4 lookups per minute (Nominatim usage policy for regular jobs), so the calendar comes from the cache when it is generated. `enabled` (default `true`), `scheduleCron` (default `"30 3 * * *"`), `runOnStart` (default `true`: one run a minute after the start). Places not cached yet are looked up while generating the calendar (one per second); after a 429/403/509 answer Nominatim is not asked for an hour and those places stay empty (see the log). |

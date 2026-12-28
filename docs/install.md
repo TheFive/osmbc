@@ -172,7 +172,9 @@ Secrets in the file: `postgres.password`, `SessionSecret`,
 `auth.openstreetmap_oauth20.clientSecret`, `apiKeys`, `SMTP`,
 `DeeplProConfig.authKey`, the webhook URLs under `slack`/`slacktool`, and
 the API keys of optional integrations. Make the file readable for the
-service user only (`chmod 600`).
+service user only (`chmod 600`), or keep the secrets out of it: `!secret` takes
+a value from a file of its own, `tools/move-secrets.mjs` moves them there. See
+[config.md](config.md#secrets-in-files-of-their-own).
 
 A release can rename or remove config keys; these changes are marked
 **BREAKING** in [CHANGELOG.md](../CHANGELOG.md).
@@ -208,7 +210,7 @@ node tools/split-config.mjs config.production.yaml \
 The script never overwrites a file, sets `editorial_config` in the
 technical file, makes the technical file readable for its owner only and
 checks that both files merge back into the original. YAML comments are
-not kept. Keys it doesn't know go into the technical file (they may hold
+not kept, `!secret` references are. Keys it doesn't know go into the technical file (they may hold
 secrets) and are listed — check them, they may be misspelt or no longer
 used. Which keys are editorial is listed in
 [`util/configSplit.js`](../util/configSplit.js): mainly `languages`,

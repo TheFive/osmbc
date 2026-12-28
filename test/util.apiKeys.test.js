@@ -35,6 +35,35 @@ describe("util/apiKeys", function() {
     should(problems[0]).startWith("apiKeys entry 1 (typo) has an unknown right in allow: exprot");
     should(problems.join()).not.match(/secret\d/);
   });
+  it("[Q-SEC-04.5] should take the key from the field key, the name of the entry is then only a label", function () {
+    const { keys, problems } = readApiKeys({
+      hugo: { key: "secret1", name: "hugoPipeline", allow: ["export"] },
+      monitor: { key: "secret2", allow: ["monitor"] }
+    });
+    should([...keys]).eql([
+      ["secret1", { name: "hugoPipeline", allow: ["export"] }],
+      ["secret2", { name: "monitor", allow: ["monitor"] }]
+    ]);
+    should(problems).eql([]);
+  });
+  it("[Q-SEC-04.5] should not accept an entry with an empty or wrong key, nor its label", function () {
+    const { keys, problems } = readApiKeys({
+      empty: { key: "", name: "a", allow: ["sync"] },
+      number: { key: 12345, name: "b", allow: ["sync"] },
+      nothing: { key: null, name: "c", allow: ["sync"] }
+    });
+    should([...keys]).eql([]);
+    should(problems).have.length(3);
+    should(problems.join()).not.containEql("12345");
+  });
+  it("[Q-SEC-04.5] should give a key that is there twice only the rights of the first entry", function () {
+    const { keys, problems } = readApiKeys({
+      first: { key: "secret1", allow: ["monitor"] },
+      second: { key: "secret1", allow: ["sync"] }
+    });
+    should(keys.get("secret1")).eql({ name: "first", allow: ["monitor"] });
+    should(problems).eql(["apiKeys entry 2 (second) has the key of another entry, only the first one counts"]);
+  });
   it("should not find a key by an inherited property name", function () {
     should(findApiKey("constructor")).be.undefined();
     should(findApiKey("testapikey.export")).eql({ name: "hugoPipeline", allow: ["export"] });

@@ -211,6 +211,10 @@ secrets never in logs.
   - `Q-SEC-04.4` — **Stimulus:** an address below `/api` that does not exist,
     e.g. the removed collect addresses. **Response:** 404 as text, no
     redirect to the login page.
+  - `Q-SEC-04.5` — **Stimulus:** an entry with its key in the field `key`.
+    **Response:** the name of the entry is only a label and no key. With an
+    empty or wrong `key` the entry is not accepted; a key that is there twice
+    has only the rights of the first entry. Both are a warning in the log.
 - **Decided in:** `util/apiKeys.js`, `routes/api.js` (`verifyApiKey`,
   `createRouter`).
 
@@ -257,6 +261,35 @@ secrets never in logs.
     would do nothing in the browser.
 - **Limit:** styles in attributes stay allowed.
 - **Decided in:** `app.js` (`contentSecurityPolicy`).
+
+### Q-SEC-07 — Passwords and keys of the configuration
+
+- **Stimulus:** somebody reads the config file or the log.
+- **Response / cases:**
+  - `Q-SEC-07.1` — **Stimulus:** a setting is `!secret <name>`. **Response:**
+    its value is the content of that file in `secrets_directory`, without the
+    line ends at the end.
+  - `Q-SEC-07.2` — **Stimulus:** the file is missing or empty, its name leads
+    out of the directory, or `secrets_directory` is not set. **Response:**
+    OSMBC does not start and names every such setting; no other value is used
+    instead.
+  - `Q-SEC-07.3` — **Stimulus:** `!secret` stands in quotes or in the
+    editorial config. **Response:** OSMBC does not start and names the setting.
+  - `Q-SEC-07.4` — **Stimulus:** a known secret stands in the config file
+    itself. **Response:** it is used, also if a file of that name exists; one
+    warning at the start names the settings.
+  - `Q-SEC-07.5` — **Stimulus:** the config has an error, or debug output is
+    on. **Response:** neither shows a value; API keys are counted, not named.
+  - `Q-SEC-07.6` — **Stimulus:** a message to Mattermost fails. **Response:**
+    the log has the server of the webhook, not its address.
+  - `Q-SEC-07.7` — **Stimulus:** the admin runs `tools/move-secrets.mjs`.
+    **Response:** the secrets are in files only the owner can read, the rest
+    of the config with its comments is unchanged, the output shows no secret.
+    If anything does not fit, nothing is changed.
+- **Limit:** whoever can run programs as the user of OSMBC can read the
+  secrets.
+- **Decided in:** `util/configSecrets.js`, `config.js`,
+  `notification/SlackAPI.js`, `tools/move-secrets.mjs`.
 
 ## Q-PERF — Performance efficiency
 
