@@ -225,13 +225,15 @@ The five steps (each one only if your installation switched it on; times and num
 **Goal:** "I found news; I want it in the next issue."
 **Who:** full users (guests: G-11-SUBMIT).
 **Steps:**
-1. Menu **Collect** → paste the link (or words) → **Search** (needs 2 characters).
+1. Menu **Collect** → paste the link, several links or words → **Search** or Enter (needs 2 characters). Shift+Enter makes a new line.
 2. Check the hits: is it a duplicate? Tap/click a row to see its texts. "Show all" for more than 15 hits. With hits, OSMBC says "The search found N article(s) above. Please check that this is not a duplicate."
 3. "Create Article": **Blog** (default: the first open blog), **Category** (its description is shown), **Title**, **Collection**.
 4. **OK** (needs a title of at least 6 characters) → the new article opens.
 
 **Good to know:**
 - **Search first.** It is the duplicate check.
+- **Several links that belong together:** paste them all at once, with or without text around them. OSMBC checks each link and shows "new", "N article(s)" with the titles, or "not checked". The whole text goes into the **Collection**, the title comes from the first link.
+- **"not checked"** = a general link (e.g. the OpenStreetMap start page) that admins put on the list "Not a Duplicate Link". It stays in the collection.
 - OSMBC fills the title from the page. If that fails, the title is "Something is wrong with url" and the collection gets "Please Review URL: …". **Fix both** before OK, else the line stays in the article.
 - The **Title** is internal (not published). The **Collection** holds links and notes for the writers (not published). Only the language texts are published. Team rule (often: title and collection in English): see the wiki.
 - Pick a category if you can: `-- no category yet --` counts as "not written" and blocks review start and close later.
@@ -241,7 +243,7 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-2-SEARCH — Search existing articles
 **Goal:** "Did we have this before? Where is that article?"
 **Who:** full users.
-**Steps:** menu **Search** → **Search** → type → **Search**. Searches all blogs, newest first.
+**Steps:** menu **Search** → **Search** → type → **Search**. Searches all blogs, newest first. Several links are searched one by one (G-2-COLLECT).
 
 ### G-2-DUPLICATE — Was the link used before?
 **Goal:** "I don't want to report the same news twice."
@@ -387,6 +389,7 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 **Steps:** blog page → tab **Overview** → click an article text → inline editor → **Save** or **Cancel**. If the article has no text yet, the button is **Open Editor** (opens the article page).
 
 **Good to know:**
+- While you type, a red "unsaved" badge and a coloured field show the change, then "saving …" and "saved".
 - **Leaving the field also saves** (unlike the article page).
 - It edits only the first language of the view (phone: mobile language).
 - On a closed language the editor still opens, then says "not saved – please reload the page". A reload does not help: the language is closed (W-09).
@@ -591,6 +594,7 @@ Article page → table **History** at the bottom (user, what, inserted/removed t
 3. Type what you checked/changed into "Please type your review here" → **Review**. Or **Stop review** to end without a comment.
 
 **Good to know:**
+- **Your frequent comments …** above the text field lists review comments you wrote at least twice in this language in the last 12 months. Choosing one puts it into the text field, where you can still change it; it is sent only with **Review**. No list = you have no such comments yet. Only your own texts are offered.
 - The card appears only after the review started (G-8-READY), and is gone after close.
 - **Review** stays grey until you type text. `startreview` and `reviewing...` are reserved words.
 - Several people may review the same language at the same time; each writes their own comment. Auto Close counts **different** reviewers.
@@ -811,7 +815,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 ### G-11-SUBMIT — Submit a news link as a guest
 **Goal:** "I want to suggest a news item."
 **Who:** guests.
-**Steps:** menu **Submit a link** (or the button on the start page) → paste the link → **Search** ("Search for your link first: maybe it was already submitted.") → **Submission** (your text/notes), **Title** → **Submit**.
+**Steps:** menu **Submit a link** (or the button on the start page) → paste the link (or several links that belong together, each one is checked) → **Search** ("Search for your link first: maybe it was already submitted.") → **Submission** (your text/notes), **Title** → **Submit**.
 
 **Good to know:** a guest doesn't choose the issue or category: every submission waits until an editor takes it into an issue or declines it with a comment. The search lists what was already submitted with its state; only own submissions (and those mentioning the guest) are links. What the team accepts: see the wiki.
 

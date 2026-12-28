@@ -74,8 +74,9 @@
         <form name="search" action="/article/searchandcreate" method="get">
           <div class="row">
             <div class="d-none d-md-block col-md-3"></div>
-            <div class="col col-md-6"><input class="form-control" id="searchField" type="text" name="search" value="new Info">
+            <div class="col col-md-6"><textarea class="form-control" id="searchField" name="search" rows="1" data-fit-content="" enterkeyhint="search">new Info</textarea>
               <p class="osmbc-help-text" align="center">Search for your link first: maybe it was already submitted.</p>
+              <p class="osmbc-help-text" id="searchFieldHelp" align="center">Several links at once: each one is checked. Shift+Enter makes a new line.</p>
             </div>
             <div class="col-auto col-md"><button class="btn btn-lg btn-primary" id="searchButton" name="SearchNow" type="submit" disabled="">Search</button></div>
           </div>
@@ -435,6 +436,7 @@
         if (title) title.oninput = onchangeTitle;
         if (searchField) searchField.onchange = onchangeSearch;
         if (searchField) searchField.oninput = onchangeSearch;
+        if (searchField) searchField.onkeydown = searchOnEnter;
         onchangeTitle();
         onchangeCategory();
         // no focus with duplicates found, see the hint above the title
@@ -460,6 +462,13 @@
         // First Draft (collect_draft.js): saving with the draft needs a title
         // and a draft
         if (window.updateDraftSaveButton) window.updateDraftSaveButton();
+      }
+
+      function searchOnEnter(event) {
+        // Enter while composing (e.g. Japanese input) only confirms the word
+        if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+        event.preventDefault();
+        if (!searchButton.disabled) searchField.form.requestSubmit(searchButton);
       }
 
       function onchangeSearch() {

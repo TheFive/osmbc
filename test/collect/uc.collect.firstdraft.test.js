@@ -82,6 +82,18 @@ describe("uc/collect with First Draft", function() {
     // and Claude's category the "no category yet"
     should(article.categoryEN).eql("Mapping");
   });
+  it("[COL-07] should write the draft for the first of several links", async function() {
+    driver = await testutil.getNewDriver("TestUser");
+    const collectPage = new SearchAndCollectPage(driver);
+    await driver.get(osmbcLink("/article/create"));
+    await collectPage.fillAndStartSearch(link + "\nhttps://app.example.org");
+    should(await collectPage.waitForDraft()).eql(draft);
+    should(create.callCount).eql(1);
+    await collectPage.clickSaveWithDraft();
+    const articles = await articleModule.find({ title: "Bänke im Bonner Stadtpark" });
+    should(articles.map((a) => a.markdownDE)).eql([draft]);
+    should(articles[0].collection).containEql("https://app.example.org");
+  });
   it("should save the link only", async function() {
     driver = await testutil.getNewDriver("TestUser");
     const collectPage = new SearchAndCollectPage(driver);

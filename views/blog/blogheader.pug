@@ -29,7 +29,8 @@ mixin previewDiv(article, lang)
 //- Mixin to display the reviewBlog left and right
     It allows Editing a review comment, adding new ones, and is asking for
     at last non empty comments.
-mixin reviewBlog(reviewComments,lang)
+    suggestions: own frequent review comments (texts), may be missing
+mixin reviewBlog(reviewComments,lang,suggestions)
   if reviewComments
     .card
       .card-header
@@ -86,6 +87,12 @@ mixin reviewBlog(reviewComments,lang)
             if personalReviewStarted
               form(id="review"+lang name="review"+lang, action=layout.htmlroot+"/blog/" + blog.name +"/setReviewComment", method="post")
 
+                  //- without name: only fills the text field, is not sent
+                  if suggestions && suggestions.length > 0
+                    select.form-select.mb-2(data-review-suggestions=lang aria-label="Your frequent comments" autocomplete="off")
+                      option(value="") Your frequent comments …
+                      each suggestion in suggestions
+                        option(value=suggestion)=suggestion
                   textarea(rows=5,
                         class="form-control",
                         name ="text",
@@ -198,9 +205,9 @@ block content
 
   .row
     div(class=columnLeftSize)
-      +reviewBlog(blog["reviewComment"+left_lang],left_lang)
+      +reviewBlog(blog["reviewComment"+left_lang],left_lang,frequentReviewComments[left_lang])
     div(class=columnRightDesktop)
-      +reviewBlog(blog["reviewComment"+right_lang],right_lang)
+      +reviewBlog(blog["reviewComment"+right_lang],right_lang,frequentReviewComments[right_lang])
 
 
 

@@ -90,6 +90,28 @@ describe("uc/blog mobile inline editor", function() {
       const texts = (await blogModule.findOne({ name: "WN2" })).reviewCommentDE.map(c => c.text);
       should(texts).not.containEql("reviewing...");
     });
+    it("[BLOG-06.1] should fill the review comment from the own frequent comments", async function() {
+      const day = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+      const own = (text, n) => ({ user: "TheFive", text: text, timestamp: day(n) });
+      await blogModule.createNewBlog({ OSMUser: "test" }, {
+        name: "WN2", status: "edit",
+        reviewCommentDE: [own("fix links", 9), own("fix links", 8), own("fix links", 7), own("typos", 6), own("typos", 5), own("reviewing...", 0)]
+      });
+      const blogPage = new BlogPage(driver);
+      await driver.get(osmbcLink("/blog/WN2/overview"));
+      should(await blogPage.getFrequentReviewComments("DE")).eql(["fix links", "typos"]);
+      should(await blogPage.isReviewButtonEnabled("DE")).be.False();
+      should(await blogPage.hasHorizontalScroll()).be.False();
+      const controls = "[data-review-suggestions], #reviewButtonDE, #reviewButtonCancelDE";
+      should(await blogPage.tapTargetsTooSmall(controls)).eql([]);
+      should(await blogPage.tapTargetsTooClose(controls)).eql([]);
+      should(await blogPage.chooseFrequentReviewComment("DE", "fix links")).eql("fix links");
+      should(await blogPage.isReviewButtonEnabled("DE")).be.True();
+      should(await blogPage.chooseFrequentReviewComment("DE", "typos")).eql("fix links\ntypos");
+      await blogPage.clickStoreReviewText("DE");
+      const texts = (await blogModule.findOne({ name: "WN2" })).reviewCommentDE.map(c => c.text.replace(/\r\n/g, "\n"));
+      should(texts.at(-1)).eql("fix links\ntypos");
+    });
     it("[BLOG-07] [BLOG-07.1] should change an own review comment, then delete it", async function() {
       await blogModule.createNewBlog({ OSMUser: "test" }, {
         name: "WN2", status: "edit",
@@ -186,6 +208,42 @@ describe("uc/blog mobile inline editor", function() {
       should(await field.isDisplayed()).be.False();
       should(await driver.executeScript("return window.noReloadMarker === true;")).be.True();
       should(await storedMarkdown()).eql("Neuer Text");
+    });
+    it("[BLOG-02] should mark the text as unsaved while typing, until it is saved (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      await openEditor();
+      should(await blogPage.getInlineState(articleId)).eql({ badge: null, coloured: false });
+      await blogPage.typeInlineText(articleId, "!");
+      should(await blogPage.getInlineState(articleId)).eql({ badge: "unsaved", coloured: true });
+      should(await storedMarkdown()).eql("Alter Text");
+
+      await blogPage.tapInlineSave(articleId);
+      await waitForStatus("saved");
+      should(await blogPage.getInlineState(articleId)).eql({ badge: "saved", coloured: false });
+    });
+    it("[BLOG-02] should drop the unsaved mark when the change is undone or cancelled (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      await openEditor();
+      await blogPage.typeInlineText(articleId, "!");
+      await blogPage.typeInlineText(articleId, Key.BACK_SPACE);
+      should(await blogPage.getInlineState(articleId)).eql({ badge: null, coloured: false });
+
+      await blogPage.typeInlineText(articleId, "!");
+      await blogPage.tapInlineCancel(articleId);
+      should(await blogPage.getInlineState(articleId)).eql({ badge: null, coloured: false });
+    });
+    it("[BLOG-02] should keep the message of a failed save while typing on (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      const failed = { badge: "not saved – please reload the page", coloured: true };
+      await openEditor();
+      const blog = await blogModule.findOne({ name: "WN1" });
+      blog.closeDE = true;
+      await blog.save();
+      await blogPage.typeInlineText(articleId, "!");
+      await blogPage.tapInlineSave(articleId);
+      await waitForStatus(failed.badge);
+      await blogPage.typeInlineText(articleId, "!");
+      should(await blogPage.getInlineState(articleId)).eql(failed);
     });
     it("should drop the auto translation marker after saving the text (#1175)", async function() {
       const article = await articleModule.findById(articleId);
@@ -307,11 +365,71 @@ describe("uc/blog mobile inline editor", function() {
     beforeEach(async function() {
       driver = await testutil.getNewDriver("TheFive");
     });
+    it("[BLOG-06.1] should fill the review comment from the own frequent comments", async function() {
+      const day = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+      const own = (text, n) => ({ user: "TheFive", text: text, timestamp: day(n) });
+      await blogModule.createNewBlog({ OSMUser: "test" }, {
+        name: "WN2", status: "edit",
+        reviewCommentDE: [own("fix links", 9), own("fix links", 8), own("fix links", 7), own("typos", 6), own("typos", 5), own("reviewing...", 0)]
+      });
+      const blogPage = new BlogPage(driver);
+      await driver.get(osmbcLink("/blog/WN2/overview"));
+      should(await blogPage.getFrequentReviewComments("DE")).eql(["fix links", "typos"]);
+      should(await blogPage.isReviewButtonEnabled("DE")).be.False();
+      should(await blogPage.chooseFrequentReviewComment("DE", "fix links")).eql("fix links");
+      should(await blogPage.isReviewButtonEnabled("DE")).be.True();
+      should(await blogPage.chooseFrequentReviewComment("DE", "typos")).eql("fix links\ntypos");
+      await blogPage.clickStoreReviewText("DE");
+      const texts = (await blogModule.findOne({ name: "WN2" })).reviewCommentDE.map(c => c.text.replace(/\r\n/g, "\n"));
+      should(texts.at(-1)).eql("fix links\ntypos");
+    });
     it("should show the optional overview columns as table cells", async function() {
       await driver.get(osmbcLink("/blog/WN1/overview"));
       const displays = await overviewCellDisplays();
       should(displays.length).be.above(0);
       should(new Set(displays)).eql(new Set(["table-cell"]));
+    });
+    it("[BLOG-02] should save again after typing on (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      await openEditor();
+      await blogPage.typeInlineText(articleId, " eins", Key.TAB);
+      await waitForStatus("saved");
+      await blogPage.typeInlineText(articleId, " zwei");
+      should(await blogPage.getInlineState(articleId)).eql({ badge: "unsaved", coloured: true });
+      await blogPage.tapInlineSave(articleId);
+      await waitForStatus("saved");
+      should(await storedMarkdown()).eql("Alter Text eins zwei");
+    });
+    it("[BLOG-02] should save the first text of an article and go on typing (#717)", async function() {
+      const empty = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Ohne Text" });
+      const blogPage = new BlogPage(driver);
+      await driver.get(osmbcLink("/blog/WN1/overview"));
+      await blogPage.openInlineEditor(empty.id);
+      await blogPage.typeInlineText(empty.id, "asdf", Key.TAB);
+      await waitForStatus("saved", empty.id);
+      await blogPage.typeInlineText(empty.id, " sdfa");
+      await blogPage.tapInlineSave(empty.id);
+      await waitForStatus("saved", empty.id);
+      should((await articleModule.findById(empty.id)).markdownDE).eql("asdf sdfa");
+    });
+    it("[BLOG-02] should save again after a text that ended with a space (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      await openEditor();
+      await blogPage.typeInlineText(articleId, " eins ", Key.TAB);
+      await waitForStatus("saved");
+      should(await blogPage.getInlineState(articleId)).eql({ badge: "saved", coloured: false });
+      await blogPage.typeInlineText(articleId, "zwei");
+      await blogPage.tapInlineSave(articleId);
+      await waitForStatus("saved");
+      should(await storedMarkdown()).eql("Alter Text eins zwei");
+    });
+    it("[BLOG-03] should mark only the changed language as unsaved in the full view (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      await driver.get(osmbcLink("/blog/WN1/full"));
+      await blogPage.openInlineEditor(articleId, "r");
+      await blogPage.typeInlineTextInColumn(articleId, "r", "New text");
+      should(await blogPage.getInlineState(articleId, "r")).eql({ badge: "unsaved", coloured: true });
+      should(await blogPage.getInlineState(articleId, "l")).eql({ badge: null, coloured: false });
     });
     it("should still save when leaving the text field, without reloading", async function() {
       const field = await openEditor();

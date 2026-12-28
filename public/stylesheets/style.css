@@ -37,8 +37,8 @@ a.osmbc-nonexist {
   background-color: #FFF8C6;  /* Salmon Chiffon */
 }
 
-/* Article editor: a field changed but not saved yet (article_view.js
-   markField). Two classes, so it also wins over .form-control:focus while
+/* Article editor and inline editor of the blog views: a field changed but
+   not saved yet (article_view.js markField, blog_mixin.pug markUnsaved). Two classes, so it also wins over .form-control:focus while
    the editor types. */
 .form-control.osmbc-field-modified {
   background-color: #ffffcc;
@@ -453,6 +453,11 @@ table {
   top: calc(-1 * var(--osmbc-navbar-height, 5rem));
 }
 
+/* collect page: a pasted link can be longer than the screen is wide */
+.osmbc-searched-link {
+  overflow-wrap: anywhere;
+}
+
 /* Mobile mode (class osmbc-mobile on <html>, layout.pug): tap targets at
    least 44 x 44 px (X10). Padding instead of min-height keeps the label in
    the middle: 24px line + 2 x 9px padding + 2px border. Buttons styled as
@@ -462,6 +467,7 @@ table {
 }
 .osmbc-mobile .form-control:not(textarea),
 .osmbc-mobile textarea#title,
+.osmbc-mobile textarea#searchField,
 .osmbc-mobile .form-select {
   min-height: 44px;
 }

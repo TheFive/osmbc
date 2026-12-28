@@ -1,6 +1,6 @@
 "use strict;";
 
-import { By, until, error as webdriverError } from "selenium-webdriver";
+import { By, Select, until, error as webdriverError } from "selenium-webdriver";
 import util from "../../util/util.js";
 import StandardPage from "./standardPage.js";
 import should from "should";
@@ -180,6 +180,27 @@ class BlogPage extends StandardPage {
     await textarea.sendKeys(text);
   }
 
+  // texts of the list "Your frequent comments" (without its first entry)
+  async getFrequentReviewComments(lang) {
+    await this.assertPage();
+    const options = await this._driver.findElements(By.css(`[data-review-suggestions='${lang}'] option:not([value=''])`));
+    return Promise.all(options.map((option) => option.getText()));
+  }
+
+  // chooses a text of that list; returns the review text field afterwards
+  async chooseFrequentReviewComment(lang, text) {
+    await this.assertPage();
+    const list = await this._driver.findElement(By.css(`[data-review-suggestions='${lang}']`));
+    await this.scrollIntoView(list);
+    await new Select(list).selectByVisibleText(text);
+    return (await this._driver.findElement(By.id("reviewComment" + lang))).getAttribute("value");
+  }
+
+  async isReviewButtonEnabled(lang) {
+    await this.assertPage();
+    return (await this._driver.findElement(By.id("reviewButton" + lang))).isEnabled();
+  }
+
   async #clickACheckbox(checkboxName) {
     await this.assertPage();
 
@@ -218,7 +239,7 @@ class BlogPage extends StandardPage {
     // flaky. Wait for staleness of the button instead, the same pattern
     // already used for every other form-submit action in this file.
     const submitButton = await this.#findVisibleElement(buttonSelector);
-    await this._clickAndWaitForNavigation(submitButton);
+    await this._tapAndWaitForNavigation(submitButton);
     await this.assertPage();
   }
 
@@ -234,13 +255,18 @@ class BlogPage extends StandardPage {
   // Small screens (mobile mode)
 
   // tap the article text: opens its inline editor
-  async openInlineEditor(articleId) {
+  // column: "" (overview, review), "l" or "r" (full view)
+  async openInlineEditor(articleId, column = "") {
     await this.assertPage();
-    await this.tap(await this._driver.findElement(By.css(`[data-inline-editor='div${articleId}']`)));
+    await this.tap(await this._driver.findElement(By.css(`[data-inline-editor='${column}div${articleId}']`)));
   }
 
   async typeInlineText(articleId, ...keys) {
-    await (await this._driver.findElement(By.id("markdown" + articleId))).sendKeys(...keys);
+    await this.typeInlineTextInColumn(articleId, "", ...keys);
+  }
+
+  async typeInlineTextInColumn(articleId, column, ...keys) {
+    await (await this._driver.findElement(By.id(column + "markdown" + articleId))).sendKeys(...keys);
   }
 
   async tapInlineCancel(articleId) {
@@ -249,6 +275,17 @@ class BlogPage extends StandardPage {
 
   async tapInlineSave(articleId) {
     await this.tap(await this._driver.findElement(By.id("inlineSave" + articleId)));
+  }
+
+  // how the inline editor shows its state: text of the badge (null = none
+  // shown), and whether the field is coloured as changed.
+  // column: "" (overview, review), "l" or "r" (full view)
+  async getInlineState(articleId, column = "") {
+    const badges = await this._driver.findElements(By.id(column + "saveStatus" + articleId));
+    const badge = badges.length > 0 && await badges[0].isDisplayed() ? await badges[0].getText() : null;
+    const field = await this._driver.findElement(By.id(column + "markdown" + articleId));
+    const classes = (await field.getAttribute("class")).split(" ");
+    return { badge, coloured: classes.includes("osmbc-field-modified") };
   }
 
   // distance of the article text from the navbar's lower edge, and its flash

@@ -319,6 +319,28 @@ describe("routes/blog", function() {
       should(blog.reviewCommentEN.map(c => c.text)).eql(["first review", "deleteallreviews", "markexported"]);
       should(blog.exportedEN).be.undefined();
     });
+    it("[BLOG-06.1] should offer frequent own comments only while the own review is running", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const page = async () => (await client.get(baseLink + "/blog/WN333/overview?left_lang=EN")).data;
+      const list = "data-review-suggestions=\"EN\"";
+      await userModule.findOne({ OSMUser: "TestUser" }).then((user) => {
+        user.langArray = ["EN"];
+        return user.save();
+      });
+
+      await client.post(url, { lang: "EN", text: "fix <links>" });
+      await client.post(url, { lang: "EN", action: "startpersonalreview" });
+      should(await page()).not.containEql(list);
+
+      await client.post(url, { lang: "EN", action: "comment", text: "fix <links>" });
+      should(await page()).not.containEql(list);
+
+      await client.post(url, { lang: "EN", action: "startpersonalreview" });
+      const body = await page();
+      should(body).containEql(list);
+      should(body).containEql("<option value=\"fix &lt;links&gt;\">fix &lt;links&gt;</option>");
+    });
     it("[BLOG-06.E1] should refuse a marker text as comment", async function () {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
