@@ -43,6 +43,17 @@ function isUnescaped(token, inScript) {
   return token.type === "attribute" && token.mustEscape === false && typeof token.val === "string" && !/^(["'])[^"']*\1$/.test(token.val);
 }
 
+function tokensOf(source) {
+  let result = [];
+  function collect(tokens) {
+    result = tokens;
+    // nothing to compile: no included view is read, the search stays fast
+    return tokens.slice(-1);
+  }
+  pug.compileClient(source, { plugins: [{ postLex: collect }] });
+  return result;
+}
+
 /**
  * The expressions a view writes without escaping: `!{…}`, `!= …`, `attr!=…`
  * and everything written into a script block (HTML escaping does not help
@@ -52,19 +63,33 @@ function isUnescaped(token, inScript) {
  */
 export function unescapedInView(source) {
   const found = [];
-  function collect(tokens) {
-    let tag = "";
-    let inText = false;
-    for (const token of tokens) {
-      if (token.type === "tag") tag = token.val;
-      if (token.type === "start-pipeless-text") inText = true;
-      if (token.type === "end-pipeless-text") inText = false;
-      if (isUnescaped(token, inText && tag === "script")) found.push(token.val.trim());
-    }
-    // nothing to compile: no included view is read, the search stays fast
-    return tokens.slice(-1);
+  let tag = "";
+  let inText = false;
+  for (const token of tokensOf(source)) {
+    if (token.type === "tag") tag = token.val;
+    if (token.type === "start-pipeless-text") inText = true;
+    if (token.type === "end-pipeless-text") inText = false;
+    if (isUnescaped(token, inText && tag === "script")) found.push(token.val.trim());
   }
-  pug.compileClient(source, { plugins: [{ postLex: collect }] });
+  return found;
+}
+
+/**
+ * What the Content Security Policy blocks in a view: attributes with script
+ * (`onclick=`), `javascript:` addresses and script blocks without the nonce.
+ * @param {string} source text of the view
+ * @returns {string[]} the attributes or `script`
+ */
+export function blockedInView(source) {
+  const found = [];
+  const tokens = tokensOf(source);
+  tokens.forEach((token, index) => {
+    if (token.type === "attribute" && (/^on/i.test(token.name) || /^["'`]\s*javascript:/i.test(String(token.val)))) found.push(token.name);
+    if (token.type !== "tag" || token.val !== "script") return;
+    const end = tokens.findIndex((t, i) => i > index && !["start-attributes", "attribute", "end-attributes"].includes(t.type));
+    const names = tokens.slice(index, end).filter((t) => t.type === "attribute").map((t) => t.name);
+    if (!names.includes("src") && !names.includes("nonce")) found.push("script");
+  });
   return found;
 }
 
@@ -79,15 +104,26 @@ export function htmlSinksInScript(source) {
     .filter((line) => !/^(\/\/|\*|\/\*)/.test(line) && HTML_SINKS.some((sink) => sink.test(line)));
 }
 
+function readViews() {
+  return readdirSync(VIEWS, { recursive: true }).filter((name) => name.endsWith(".pug")).sort()
+    .map((name) => ({ file: join(VIEWS, name), source: readFileSync(join(VIEWS, name), "utf8") }));
+}
+
+/**
+ * Reads all views.
+ * @returns {string[]} "file: attribute", everything the Content Security Policy blocks
+ */
+export function findBlockedScripts() {
+  return readViews().flatMap(({ file, source }) => blockedInView(source).map((what) => file + ": " + what));
+}
+
 /**
  * Reads all views and all own browser scripts.
  * @returns {string[]} "file: expression or line", every place that is not safe by itself
  */
 export function findHtmlOutput() {
   const result = [];
-  for (const name of readdirSync(VIEWS, { recursive: true }).filter((n) => n.endsWith(".pug")).sort()) {
-    const file = join(VIEWS, name);
-    const source = readFileSync(file, "utf8");
+  for (const { file, source } of readViews()) {
     const places = unescapedInView(source).filter((e) => !isSafeCall(e)).concat(htmlSinksInScript(source));
     result.push(...places.map((place) => file + ": " + place));
   }

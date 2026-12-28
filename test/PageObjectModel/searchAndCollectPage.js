@@ -216,6 +216,15 @@ export default class SearchAndCollectPage extends StandardPage {
     return Promise.all(options.map((o) => o.getAttribute("textContent")));
   }
 
+  // opens or closes the texts of the first found article
+  async toggleFirstFoundArticle() {
+    await this.tap(await this._driver.findElement(By.css("tr[data-toggle-hidden] td.pre")));
+  }
+
+  async isFirstFoundArticleOpen() {
+    return this._driver.findElement(By.css("tr.osmbc-found-detail")).isDisplayed();
+  }
+
   // texts of the found duplicates' detail rows (also while collapsed)
   async getFoundArticleTexts() {
     await this.assertPage();

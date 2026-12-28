@@ -123,6 +123,12 @@ class UserPage extends Page {
     await this._safeClick(toggleButton);
   }
 
+  // address waiting for its confirmation: "resend" or "delete email"
+  async clickWaitingMail(label) {
+    await this.assertPage();
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.xpath(`//button[text()='${label}']`)));
+  }
+
   async clickSave() {
     await this.assertPage();
     const saveButton = await this._driver.findElement(By.id("save"));

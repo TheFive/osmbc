@@ -78,8 +78,8 @@ block content
                 |Waiting for validation of EMail
               span.bg-info=usershown.emailInvalidation
           div.col
-            button.btn.btn-secondary(onclick="javascript:window.document.getElementById('email').value='resend';document.input.submit()") resend
-            button.btn.btn-secondary(onclick="javascript:window.document.getElementById('email').value='none';document.input.submit()") delete email
+            button.btn.btn-secondary(type="button" data-send-email="resend") resend
+            button.btn.btn-secondary(type="button" data-send-email="none") delete email
 
 
       +labeledInput("Author for Blog","mdWeeklyAuthor",usershown.mdWeeklyAuthor,"Use anonymous to skip mentioning. Markdown for any link (e.g. [OSM User](https://www.osm.org/user/OSM%20User)")
