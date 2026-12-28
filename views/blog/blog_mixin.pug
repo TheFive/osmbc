@@ -68,7 +68,7 @@ mixin blogReviewButtons(lang)
 //- Save is "Open Editor" and opens the article (updateSaveLabel).
 mixin inlineEditorButtons(id, column, empty)
   div.d-flex.gap-2.my-2
-    button.btn.btn-secondary(type="button" id=column + "inlineCancel" + id onmousedown="event.preventDefault();" onclick=`cancelInlineEditor(${id},'${column}');`) Cancel
+    button.btn.btn-outline-secondary(type="button" id=column + "inlineCancel" + id onmousedown="event.preventDefault();" onclick=`cancelInlineEditor(${id},'${column}');`) Cancel
     button.btn.btn-primary.ms-auto(type="button" id=column + "inlineSave" + id onmousedown="event.preventDefault();" onclick=`saveInlineEditor(${id},'${column}',true);`)=empty ? "Open Editor" : "Save"
 
 block append scripts_to_load

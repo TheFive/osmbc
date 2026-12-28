@@ -228,7 +228,7 @@ The five steps (each one only if your installation switched it on; times and num
 1. Menu **Collect** → paste the link, several links or words → **Search** or Enter (needs 2 characters). Shift+Enter makes a new line.
 2. Check the hits: is it a duplicate? Tap/click a row to see its texts. "Show all" for more than 15 hits. With hits, OSMBC says "The search found N article(s) above. Please check that this is not a duplicate."
 3. "Create Article": **Blog** (default: the first open blog), **Category** (its description is shown), **Title**, **Collection**.
-4. **OK** (needs a title of at least 6 characters) → the new article opens.
+4. At the end of the form **OK** (needs a title of at least 6 characters) → the new article opens. **Cancel** is left of it.
 
 **Good to know:**
 - **Search first.** It is the duplicate check.
@@ -255,7 +255,7 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-2-FIRSTDRAFT — Collect with a First Draft
 **Goal:** "When I collect, give me a draft text right away."
 **Who:** only users the admins enabled for First Draft.
-**Steps:** G-2-COLLECT with a URL → area "Draft XX": "<model> is writing a first draft …" (e.g. "Claude Haiku 5.5") → "Draft by <model>" below the draft → edit the draft (preview below) → **Save with draft**, **Save link only**, or **Cancel**. For a link already found: **First Draft (XX)**.
+**Steps:** G-2-COLLECT with a URL → area "Draft XX": "<model> is writing a first draft …" (e.g. "Claude Haiku 5.5") → "Draft by <model>" below the draft → edit the draft (preview below) → below the draft: **Save with draft**, **Save link only**, or **Cancel**. For a link already found: **First Draft (XX)**.
 
 **Good to know:**
 - Draft language: your first language in the menu bar (phone: phone language).
