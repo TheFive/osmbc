@@ -82,7 +82,7 @@ Notes on the structure:
 | Copy From XX | Fills the empty texts of a language from another language (e.g. BR from PT), configured per language. |
 | Edit Blog Detail | Link at the bottom of the blog page: language table with Reopen/Delete Review/Copy, and the blog's name, dates, status, categories. |
 | `/blog/current` | Shortcut to the issue currently in edit. |
-| TBC | "To be collected": holding area for links sent in from outside (Mattermost, API, bookmarklet), to be sorted into an issue. (The draft guide calls it "to be continued" — wrong.) |
+| TBC | "To be collected": holding area for links not yet assigned to an issue, to be sorted into an issue. (The draft guide calls it "to be continued" — wrong.) |
 | Future | Holding area for articles that belong to a later, not yet created issue (also used to park submissions that need rework). Shown at the end of blog views as "Future Articles". |
 | Trash | Holding area for thrown-away articles; only reachable after unpublishing. |
 | Article | One news item: title, collection, category, one text per language, comments. |
@@ -294,10 +294,9 @@ the bot can answer them. Grouped; each names where the conflict shows.
     German (Grundsätze, Übersetzungshilfe); Q&A has "2–3 sentences",
     "full links, no shorteners". An English (or per-language) version is
     missing.
-20. **Collect integrations' current state:** bookmarklet (needs a personal
-    API key, new ones are not created any more), mail forwarding to an
-    external address, Twitter favourites (Twitter era). Unknown whether any
-    still work.
+20. **Collect integrations' current state:** collecting through the API
+    (bookmarklet, Twitter favourites) and from Mattermost was removed. Mail
+    forwarding to an external address: unknown whether it still works.
 21. **Inactivity / conflict-of-interest / external-submission rules**
     exist in the wiki but the bot needs to know they are editorial
     policies (and that they name individuals and article examples that
@@ -443,7 +442,7 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 ORDER] Set **Mattermost User** in the profile first, else "I never heard from you…".
 - [P2 HIDDEN] The article lands in **TBC**, not in the issue; someone must sort it (BLOG-17).
 - [P3 HIDDEN] If the page title lookup fails, the bot gives no answer at all (→ COL-D06).
-- [P2 WIKI] `/wiki/osmbc/collecting-with-mattermost` matches (channel name may vary); sibling pages: bookmarklet (needs a personal API key — no UI to create one any more), mail forwarding, Twitter favourites — state unknown (gap 20).
+- [P2 WIKI] `/wiki/osmbc/collecting-with-mattermost` matches (channel name may vary); sibling pages: bookmarklet (removed), mail forwarding, Twitter favourites — state unknown (gap 20).
 
 #### BLOG-17 — Sort the TBC list into blogs
 - [P2 TERM] TBC = "to be collected" (not "to be continued").

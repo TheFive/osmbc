@@ -42,14 +42,14 @@ block showContentOfConfig
             span=":" + key + ":"
             span=" "
             span
-              |!{val}
+              |!{imageOrText(val)}
     if (config.json.shortcut && config.json.emoji)
       h2="Allowed Shortcut´s"
       .row
         for val, key in config.json.shortcut 
           .col-sm-1
             span
-              |!{config.json.emoji[key]}
+              |!{imageOrText(config.json.emoji[key])}
             span=" "
             for v in val
               span=" " + v + " "

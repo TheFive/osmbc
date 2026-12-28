@@ -35,6 +35,8 @@ import { mountMediaProxy } from "./routes/mediaProxy.js";
 import { createSessionStore } from "./routes/sessionStore.js";
 import { rememberRequest } from "./util/requestGuard.js";
 import { scriptJson } from "./util/escapeHtml.js";
+import { simpleHtml, imageOrText, helpMenuHref } from "./util/simpleHtml.js";
+import { logApiKeyProblems } from "./util/apiKeys.js";
 const debug = _debug("OSMBC:app");
 
 
@@ -44,6 +46,7 @@ const debug = _debug("OSMBC:app");
 
 // Initialise config Module and variables
 config.initialise();
+logApiKeyProblems();
 const htmlRoot = config.htmlRoot();
 config.logger.info("Express Routes set to: SERVER" + htmlRoot);
 
@@ -75,6 +78,7 @@ app.locals.extraStyle = config.getValue("extraStyle");
 app.locals._path = path;
 // data in the script blocks of the views
 app.locals.scriptJson = scriptJson;
+Object.assign(app.locals, { simpleHtml, imageOrText, helpMenuHref });
 
 
 

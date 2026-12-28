@@ -193,6 +193,49 @@ secrets never in logs.
 - **Decided in:** the routes (`routes/blog.js`, `routes/users.js`), `app.js`
   (session cookie).
 
+### Q-SEC-04 — What an API key may do
+
+- **Stimulus:** a program calls an address below `/api` with a key.
+- **Response / cases:**
+  - `Q-SEC-04.1` — **Stimulus:** a shared key (`apiKeys`) with some of the
+    rights `monitor`, `export`, `sync`. **Response:** only the addresses of
+    these rights answer; the others 403 "This API key is not allowed to: …",
+    also for a blog that does not exist.
+  - `Q-SEC-04.2` — **Stimulus:** the personal key of a full user.
+    **Response:** only `export`; of a guest or denied user: 401 like an
+    unknown key.
+  - `Q-SEC-04.3` — **Stimulus:** start with a key in the old form (only a
+    name), an unknown right, no right or no name. **Response:** the old form
+    may do everything; the others get nothing they do not name. Each is a
+    warning in the log, without the key.
+  - `Q-SEC-04.4` — **Stimulus:** an address below `/api` that does not exist,
+    e.g. the removed collect addresses. **Response:** 404 as text, no
+    redirect to the login page.
+- **Decided in:** `util/apiKeys.js`, `routes/api.js` (`verifyApiKey`,
+  `createRouter`).
+
+### Q-SEC-05 — HTML from configurations, blogs and foreign pages
+
+- **Stimulus:** a text with scripts, event handlers or attributes OSMBC's own
+  scripts react to is shown.
+- **Response / cases:**
+  - `Q-SEC-05.1` — **Stimulus:** in the team line (`editorstrings`, blog
+    details) or the calendar footer. **Response:** only paragraph, line break,
+    link (http, https, mailto), bold and italic remain, on the pages and in
+    every export.
+  - `Q-SEC-05.2` — **Stimulus:** in a flag or emoji. **Response:** only a
+    picture or text.
+  - `Q-SEC-05.3` — **Stimulus:** a help menu entry with an address other than
+    `http(s)://` and `~/`. **Response:** shown without a link, warning on the
+    configuration page.
+  - `Q-SEC-05.4` — **Stimulus:** a blog name with quotes. **Response:** the
+    links to it work, the name is in no script.
+  - `Q-SEC-05.5` — **Stimulus:** "Page content" of a linked page.
+    **Response:** only links, pictures and formatting; no `id`, `class`,
+    `name`, `style`, `data-*` or `aria-*`, no form fields.
+- **Decided in:** `util/simpleHtml.js`, `getExternalText`
+  (`routes/article.js`), `public/javascripts/article_view.js`.
+
 ## Q-PERF — Performance efficiency
 
 Not written yet. Candidates: response times of the main pages

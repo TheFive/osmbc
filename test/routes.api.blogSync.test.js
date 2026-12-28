@@ -812,11 +812,6 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
       should(response.data.articles.length).eql(1);
     });
 
-    it("should accept a personal (usert) key", async function() {
-      const response = await axios.get(baseLink + "/api/blogSync/WN100", bearer("334433"));
-      should(response.status).eql(200);
-    });
-
     it("should reject a missing header, an incorrect key and a non-Bearer scheme", async function() {
       const missing = await axios.get(baseLink + "/api/blogSync/WN100", { validateStatus: () => true });
       should(missing.status).eql(401);
@@ -898,10 +893,10 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
       }, bddone);
     });
 
-    it("should accept the key of a full user in path and header", async function() {
+    it("[Q-SEC-04.2] should refuse the key of a full user in path and header", async function() {
       const { inPath, inHeader } = await getBlogBothWays(keys.full);
-      should(inPath.status).eql(200);
-      should(inHeader.status).eql(200);
+      should(inPath.status).eql(403);
+      should(inHeader.status).eql(403);
     });
 
     for (const access of ["guest", "denied"]) {

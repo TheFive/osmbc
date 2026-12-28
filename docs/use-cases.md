@@ -361,7 +361,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | COL-03 | Work through my inbox | full, guest | daily | – (not converted) |
 | COL-04 | Get a list of articles (my empty collections, trash, unwritten …) | full | weekly | – (not converted) |
 | COL-05 | See on the start page what needs to be done | full | daily | – (not converted) |
-| COL-06 | Collect a link from Mattermost | full | weekly, some | – (not converted) |
+| COL-06 | Collect a link from Mattermost (removed) | – | – | – |
 | COL-07 | Collect a link with a First Draft | full, guest (config) | weekly, many where enabled | – (not converted) |
 | GST-01 | Log in with my OSM account | guest, full | per device / session | – (not converted) |
 | GST-02 | Submit a news link as a guest | guest | occasional | – (not converted) |
@@ -1659,7 +1659,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   admins).
 
 ### BLOG-17 — Sort the TBC list into blogs
-- **Goal:** "Links sent from Mattermost should go into the right issue."
+- **Goal:** "Links waiting in TBC should go into the right issue."
 - **Role:** full.
 - **Frequency:** weekly.
 - **Preconditions/limits:** the menu entry **TBC** appears only when TBC
@@ -1786,18 +1786,10 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Mobile:** the legend opens on tap, the row of the mobile language is
   the tall one; no admin link, no last changes.
 
-### COL-06 — Collect a link from Mattermost (new)
-- **Goal:** "I want to drop a link from the chat into OSMBC."
-- **Role:** full (any OSMBC user whose Mattermost name is known).
-- **Frequency:** weekly, some.
-- **Preconditions/limits:** the instance must have the Mattermost
-  integration set up (command/webhook to `/slack/create/<team>`, config
-  `slacktool`). Your profile field **Mattermost User** must match your
-  Mattermost name, else the bot answers "I never heard from you…" (or
-  "registered more than once"). The text must be a URL ("Please enter an
-  url."). The article lands in **TBC** with the page title.
-- **Steps:** in Mattermost send the link with the configured command →
-  answer "Article: … created in your TBC Folder." → sort it (BLOG-17).
+### COL-06 — Collect a link from Mattermost (removed)
+- Removed, also the collect addresses of the API (bookmarklet and other
+  programs; they answer 404, `Q-SEC-04.4`). Collect the link in OSMBC
+  (COL-01), also on the phone.
 
 ### COL-07 — Collect a link with a First Draft (new)
 - **Goal:** "When I collect, give me a draft text right away."
@@ -2262,6 +2254,9 @@ Help, language, avatar). Any full user may use them (see "How to read").
   - `ADM-02.E1` — **When:** a hand-made request changes the name of a
     configuration. **Result:** the page ignores the name; in the model 400.
     **Decided in:** route `postConfigId`, model `checkConfigChange`.
+  - HTML in `editorstrings`, `calendartranslation`, flags and links of the
+    help menu: reduced to simple HTML, pictures and safe links, see
+    `Q-SEC-05` in `docs/quality-scenarios.md`.
 
 ### ADM-03 — Find users in the user lists
 - **Goal:** "Find the account of a new editor."

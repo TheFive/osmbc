@@ -3,6 +3,7 @@ import _debug from "debug";
 const debug = _debug("OSMBC:render:MarkdownRenderer");
 
 import mdUtil from "../util/md_util.js";
+import { simpleHtml } from "../util/simpleHtml.js";
 
 import language from "../model/language.js";
 import Renderer from "./Renderer.js";
@@ -166,7 +167,7 @@ class MarkdownRenderer extends Renderer {
    */
   _formatTeamString(teamstring) {
     const turndownService = mdUtil.turndownService();
-    return turndownService.turndown(teamstring);
+    return turndownService.turndown(simpleHtml(teamstring));
   }
 
   /**

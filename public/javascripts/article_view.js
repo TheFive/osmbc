@@ -35,7 +35,7 @@ function init() {
   const oldEmoji = window.mdRender.renderer.rules.emoji;
   function addLanguageFlags(token, idx) {
     const link = $("img.flag#" + token[idx].markup);
-    if (link.length === 1) return `<img src="${link[0].src}"></img>`;
+    if (link.length === 1) return $("<img>").attr("src", link[0].src).prop("outerHTML");
     return oldEmoji(token, idx);
   }
   window.mdRender.renderer.rules.emoji = addLanguageFlags;
@@ -861,6 +861,8 @@ function redrawFunc(redraw) {
   let k;
   $.getJSON(window.htmlroot + redraw, function (json) {
     for (k in json) {
+      // only parts of the page, named by their id
+      if (!k.startsWith("#")) continue;
       $(k).html(json[k]);
       fitToContentIn(k);
       showCommentTimes(k);

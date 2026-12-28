@@ -139,6 +139,10 @@ translation has its own settings.
 The line with the team below an exported issue, per language. `##Team##`
 is replaced by the names of the editors of that language.
 
+Only simple HTML is shown and exported: paragraph (`<p>`, also with
+`align`), line break, link, bold and italic. Of other tags only the text
+stays. The same holds for the team line in the blog details.
+
 ## `automatictranslatetext` — Text for Translate Links
 
 The note added to a machine translated text, per language. `##link##` is
@@ -160,7 +164,7 @@ the article view.
   text. Paths below one of the local media folders (technical configuration
   `"media folder".local`, e.g. `/wp-content` and `/images`) are shown as
   images. Any other path starting with `/` stays text, and the page shows a
-  warning.
+  warning. HTML is reduced to an image: `<img src=… width=… height=…>`.
 - `shortcut:` — `<emoji name>: <text>`, e.g. `smiley: ":-)"` turns `:-)`
   into that emoji.
 
@@ -174,7 +178,9 @@ key `online` gives the picture for online events.
 
 The column titles of the "Upcoming Events" table per language (`town`,
 `title`, `date`, `country`, `venue`, `online`), and
-`locationNoTranslation`: venue names that mean "online".
+`locationNoTranslation`: venue names that mean "online". `footer` is the
+text below the table in the HTML export, per language, in simple HTML (see
+`editorstrings`).
 
 ## `eventsfilter` — Filter for calendar
 
@@ -253,7 +259,9 @@ list:
 - `[label, url]` — a link; `~/path` is a path inside this OSMBC, e.g.
   `~/wiki` (shown only when the wiki is on and the user may read it) or
   `~/help/admin-config` for this document (shown to full users only):
-  `- [Admin configurations, ~/help/admin-config]`.
+  `- [Admin configurations, ~/help/admin-config]`. Other addresses than
+  `http(s)://…` and `~/…` are shown without a link, and the page shows a
+  warning.
 - `[label, header]` — a heading.
 - `"---"` — a divider.
 
