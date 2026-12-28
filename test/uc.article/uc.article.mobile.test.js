@@ -196,13 +196,22 @@ describe("uc.article save bar", function() {
         const controls = articlePage.getFormControlSelector();
         should(await articlePage.tapTargetsTooSmall(controls)).eql([]);
         should(await articlePage.tapTargetsTooClose(controls)).eql([]);
-        should(await articlePage.isDuplicateButtonBesideVotes()).be.True();
         await articlePage.clickEditPlacement();
         should(await articlePage.tapTargetsTooSmall(controls)).eql([]);
         should(await articlePage.tapTargetsTooClose(controls)).eql([]);
         // the hint is hidden on phones (X12) and leaves no gap
         should(await articlePage.getCategoryHintHeight()).eql(0);
         should(await articlePage.hasHorizontalScroll()).be.False();
+      });
+    }
+    for (const device of ["phone", undefined]) {
+      it("[ART-11] should warn of a used link and jump to the list on " + (device || "desktop"), async function() {
+        driver = await testutil.getNewDriver("TheFive", { device });
+        const articlePage = new ArticlePage(driver);
+        await articlePage.open(osmbcLink("/article/" + linkedId));
+        should(await articlePage.getDuplicateWarning()).eql("Links of this article are already used in 1 other article");
+        await articlePage.clickDuplicateWarning();
+        await articlePage.waitForDuplicateListInView();
       });
     }
     it("[tech] should keep the fields apart, and Save from last Version, on the desktop", async function() {

@@ -408,15 +408,26 @@ class ArticlePage extends StandardPage {
   // Everything to type in or tap from the blog down to the collection, for
   // tapTargetsTooSmall / tapTargetsTooClose
   getFormControlSelector() {
-    return "#editPlacement, #placementBlog, #blog, #categoryEN, #predecessorId, #voteButtons button, a[href='#doublettes'] .btn, #saveButton, #cancelButton, #title, #collection";
+    return "#editPlacement, #placementBlog, #blog, #categoryEN, #predecessorId, #voteButtons button, #duplicateWarning a, #saveButton, #cancelButton, #title, #collection";
   }
 
-  // "N dupl." stands beside the vote buttons, not below them
-  async isDuplicateButtonBesideVotes() {
-    return this._driver.executeScript(`
-      const votes = document.querySelector("#voteButtons button").getBoundingClientRect();
-      const duplicates = document.querySelector("a[href='#doublettes'] .btn").getBoundingClientRect();
-      return duplicates.left >= votes.right && duplicates.top < votes.bottom && duplicates.bottom > votes.top;`);
+  // the hint above the form, null without it
+  async getDuplicateWarning() {
+    const warning = await this._driver.findElements(By.id("duplicateWarning"));
+    return warning.length === 0 ? null : (await warning[0].getText()).replace(/\s+/g, " ").trim();
+  }
+
+  // the link in that hint, jumps to the list at the end of the page
+  async clickDuplicateWarning() {
+    await this.tap(await this._driver.findElement(By.css("#duplicateWarning a")));
+  }
+
+  // the heading of the list is on the screen, not covered by the menu bar
+  async waitForDuplicateListInView() {
+    await this._driver.wait(() => this._driver.executeScript(`
+      const box = document.querySelector("#doublettes h3").getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + 5, box.top + 2);
+      return box.top >= 0 && box.bottom <= innerHeight && !!top && !!top.closest("#doublettes");`), 5000, "list of duplicates not in view");
   }
 
   // height of the row with the category description, margin included

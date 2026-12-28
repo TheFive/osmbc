@@ -428,8 +428,8 @@ case.
   turned into `#12345`) → `/article/<id>`. The page shows at the top the
   bar with the blog name (link to the blog), the position and the dates of
   the issue (ART-23), below **Blog**, **Category** with its
-  description, **Predecessor**, vote buttons, a red **"N dupl."** button if
-  the link was used before, the language badges with the legend ("green:
+  description, **Predecessor**, vote buttons, above them a yellow hint "Links
+  of this article are already used in N other articles" (ART-11), the language badges with the legend ("green:
   Article is ready", "light blue: Article is empty", "grey: No
   Translation", "black font: language closed"), **Title**, **Collection**,
   the link area, the card "Links to check" (LINK-01), one text field with
@@ -889,16 +889,18 @@ case.
 
 ### ART-11 — Check whether the link was already used
 - **Goal:** "I don't want to publish the same news twice."
-- **Role:** full; guests see the button and the table too.
+- **Role:** full; guests see the hint and the table too.
 - **Frequency:** per article.
 - **Preconditions/limits:** the check runs when the page loads, over the
   links of collection and texts.
-- **Steps:** red **"N dupl."** button → jumps to "Links used in other
-  Post" (link, article, category, blog); link badges marked "#(Check for
+- **Steps:** yellow hint above the form: "Links of this article are
+  already used in **N other articles**" (an article sharing several links
+  counts once; no hint without a hit) → the link jumps to "Links used in
+  other Post" at the end of the page (link, article, category, blog); link badges marked "#(Check for
   duplicate)"; links already used are highlighted in the preview.
 - **Refused / exceptions:**
   - `ART-11.E1` — **When:** category **Upcoming Events** or **Releases**.
-    **Result:** no check, no button. **Decided in:** model
+    **Result:** no check, no hint. **Decided in:** model
     `calculateUsedLinks`.
   - `ART-11.E2` — **When:** the link is listed in the config
     `ignoreforsearch` ("Not a Duplicate Link"). **Result:** not counted.
@@ -912,7 +914,7 @@ case.
     their texts, collection, votes or comments. **Decided in:** model
     `findReferencesFor`.
   - `ART-11.E6` — **When:** a guest. **Result:** R-GUEST.12.
-- **Screens and controls:** `+doublettesButton`, `#doublettes`
+- **Screens and controls:** `+duplicateWarning`, `#doublettes`
   (`table-responsive`).
 
 ### ART-12 — Read the linked page's text inside OSMBC
@@ -1560,7 +1562,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   - **Reopen** — when the language is closed. Resets the export state;
     a review that was only started is dropped, real review comments stay.
     No confirmation.
-  - **Delete Review** — when not closed and a review exists; removes all
+  - **Delete Review** (red) — when not closed and a review exists; removes all
     review entries ("Delete all reviews of WNxxx (XX)?"). Auto Review
     Start may start it again (AUTO-03).
   - **Copy From XX** / **Set empty articles to no translation** — only

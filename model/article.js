@@ -935,13 +935,15 @@ class Article {
    * "ignoreforsearch" are left out.
    * @param {object} user the user looking at the page
    * @param {Function} callback (err, references): link -> list of
-   *   references, plus `count`, the number of all references
+   *   references, plus `count`, the number of different articles (one
+   *   sharing two links with this article counts once)
    */
   findReferencesFor(user, callback) {
     this.calculateUsedLinks({ ignoreStandard: true }, function(err, usedLinks) {
       if (err) return callback(err);
-      const { count, ...articlesByLink } = usedLinks;
-      const references = { count };
+      const { count: _countPerLink, ...articlesByLink } = usedLinks;
+      const articleIds = Object.values(articlesByLink).flat().map((article) => article.id);
+      const references = { count: new Set(articleIds).size };
       for (const [link, articles] of Object.entries(articlesByLink)) {
         references[link] = articles.map((article) => article.asReferenceFor(user));
       }
