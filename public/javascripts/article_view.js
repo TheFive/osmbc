@@ -127,6 +127,7 @@ function init() {
   initSecondLanguage();
   $("#editPlacement").on("click", showPlacementFields);
   $("[data-translate-from]").on("click", startTranslation);
+  $("#duplicateWarning a").on("click", jumpToDuplicates);
   // Back in the browser may restore a changed field: don't hide it
   $(window).on("pageshow", function() {
     if ($("#placementFields .af").toArray().some(isFieldChanged)) showPlacementFields();
@@ -906,6 +907,15 @@ function setNoTranslation() {
 }
 
 
+
+// Jumps to the list of the articles with the same links at once: during
+// Bootstrap's smooth scrolling the page may still grow (link check), and the
+// scrolling would end above the list. After a jump the browser keeps the
+// list in place.
+function jumpToDuplicates(event) {
+  event.preventDefault();
+  document.getElementById("doublettes").scrollIntoView({ behavior: "instant" });
+}
 
 // Shows on every control of this language pair whether a translation runs:
 // all are inactive then, the ones of the running service show the spinner.

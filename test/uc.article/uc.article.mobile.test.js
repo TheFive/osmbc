@@ -210,8 +210,6 @@ describe("uc.article save bar", function() {
         const articlePage = new ArticlePage(driver);
         await articlePage.open(osmbcLink("/article/" + linkedId));
         should(await articlePage.getDuplicateWarning()).eql("Links of this article are already used in 1 other article");
-        // the result of the link check moves the list
-        await articlePage.waitForBackgroundRequests();
         await articlePage.clickDuplicateWarning();
         await articlePage.waitForDuplicateListInView();
       });
