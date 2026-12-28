@@ -1283,7 +1283,10 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   Picture runs the feature image check.
 - **Steps:** tab **Overview** → click an article title → inline editor
   opens → type → **Save** (closes) or **Cancel** (back to the saved
-  text); leaving the field also saves (desktop habit). Status badge
+  text); leaving the field also saves (desktop habit). While the text
+  differs from the saved one, a red "unsaved" badge and a coloured field
+  show it (gone after undoing the change or **Cancel**; white space at the
+  start or end is no change, the server trims it). Status badge
   "saving …" → "saved". While the article has no text, the button reads
   **Open Editor** and opens the article page. Saves run in the background
   (no reload).

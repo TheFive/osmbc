@@ -37,8 +37,8 @@ a.osmbc-nonexist {
   background-color: #FFF8C6;  /* Salmon Chiffon */
 }
 
-/* Article editor: a field changed but not saved yet (article_view.js
-   markField). Two classes, so it also wins over .form-control:focus while
+/* Article editor and inline editor of the blog views: a field changed but
+   not saved yet (article_view.js markField, blog_mixin.pug markUnsaved). Two classes, so it also wins over .form-control:focus while
    the editor types. */
 .form-control.osmbc-field-modified {
   background-color: #ffffcc;

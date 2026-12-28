@@ -187,6 +187,42 @@ describe("uc/blog mobile inline editor", function() {
       should(await driver.executeScript("return window.noReloadMarker === true;")).be.True();
       should(await storedMarkdown()).eql("Neuer Text");
     });
+    it("[BLOG-02] should mark the text as unsaved while typing, until it is saved (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      await openEditor();
+      should(await blogPage.getInlineState(articleId)).eql({ badge: null, coloured: false });
+      await blogPage.typeInlineText(articleId, "!");
+      should(await blogPage.getInlineState(articleId)).eql({ badge: "unsaved", coloured: true });
+      should(await storedMarkdown()).eql("Alter Text");
+
+      await blogPage.tapInlineSave(articleId);
+      await waitForStatus("saved");
+      should(await blogPage.getInlineState(articleId)).eql({ badge: "saved", coloured: false });
+    });
+    it("[BLOG-02] should drop the unsaved mark when the change is undone or cancelled (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      await openEditor();
+      await blogPage.typeInlineText(articleId, "!");
+      await blogPage.typeInlineText(articleId, Key.BACK_SPACE);
+      should(await blogPage.getInlineState(articleId)).eql({ badge: null, coloured: false });
+
+      await blogPage.typeInlineText(articleId, "!");
+      await blogPage.tapInlineCancel(articleId);
+      should(await blogPage.getInlineState(articleId)).eql({ badge: null, coloured: false });
+    });
+    it("[BLOG-02] should keep the message of a failed save while typing on (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      const failed = { badge: "not saved – please reload the page", coloured: true };
+      await openEditor();
+      const blog = await blogModule.findOne({ name: "WN1" });
+      blog.closeDE = true;
+      await blog.save();
+      await blogPage.typeInlineText(articleId, "!");
+      await blogPage.tapInlineSave(articleId);
+      await waitForStatus(failed.badge);
+      await blogPage.typeInlineText(articleId, "!");
+      should(await blogPage.getInlineState(articleId)).eql(failed);
+    });
     it("should drop the auto translation marker after saving the text (#1175)", async function() {
       const article = await articleModule.findById(articleId);
       await new Promise((resolve, reject) => article.setAndSave({ OSMUser: "deeplPro API Call" }, { markdownDE: "Maschinentext", old: { markdownDE: "Alter Text" } }, (err) => (err ? reject(err) : resolve())));
@@ -312,6 +348,48 @@ describe("uc/blog mobile inline editor", function() {
       const displays = await overviewCellDisplays();
       should(displays.length).be.above(0);
       should(new Set(displays)).eql(new Set(["table-cell"]));
+    });
+    it("[BLOG-02] should save again after typing on (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      await openEditor();
+      await blogPage.typeInlineText(articleId, " eins", Key.TAB);
+      await waitForStatus("saved");
+      await blogPage.typeInlineText(articleId, " zwei");
+      should(await blogPage.getInlineState(articleId)).eql({ badge: "unsaved", coloured: true });
+      await blogPage.tapInlineSave(articleId);
+      await waitForStatus("saved");
+      should(await storedMarkdown()).eql("Alter Text eins zwei");
+    });
+    it("[BLOG-02] should save the first text of an article and go on typing (#717)", async function() {
+      const empty = await articleModule.createNewArticle({ blog: "WN1", categoryEN: "Mapping", title: "Ohne Text" });
+      const blogPage = new BlogPage(driver);
+      await driver.get(osmbcLink("/blog/WN1/overview"));
+      await blogPage.openInlineEditor(empty.id);
+      await blogPage.typeInlineText(empty.id, "asdf", Key.TAB);
+      await waitForStatus("saved", empty.id);
+      await blogPage.typeInlineText(empty.id, " sdfa");
+      await blogPage.tapInlineSave(empty.id);
+      await waitForStatus("saved", empty.id);
+      should((await articleModule.findById(empty.id)).markdownDE).eql("asdf sdfa");
+    });
+    it("[BLOG-02] should save again after a text that ended with a space (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      await openEditor();
+      await blogPage.typeInlineText(articleId, " eins ", Key.TAB);
+      await waitForStatus("saved");
+      should(await blogPage.getInlineState(articleId)).eql({ badge: "saved", coloured: false });
+      await blogPage.typeInlineText(articleId, "zwei");
+      await blogPage.tapInlineSave(articleId);
+      await waitForStatus("saved");
+      should(await storedMarkdown()).eql("Alter Text eins zwei");
+    });
+    it("[BLOG-03] should mark only the changed language as unsaved in the full view (#717)", async function() {
+      const blogPage = new BlogPage(driver);
+      await driver.get(osmbcLink("/blog/WN1/full"));
+      await blogPage.openInlineEditor(articleId, "r");
+      await blogPage.typeInlineTextInColumn(articleId, "r", "New text");
+      should(await blogPage.getInlineState(articleId, "r")).eql({ badge: "unsaved", coloured: true });
+      should(await blogPage.getInlineState(articleId, "l")).eql({ badge: null, coloured: false });
     });
     it("should still save when leaving the text field, without reloading", async function() {
       const field = await openEditor();

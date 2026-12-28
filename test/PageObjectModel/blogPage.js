@@ -234,13 +234,18 @@ class BlogPage extends StandardPage {
   // Small screens (mobile mode)
 
   // tap the article text: opens its inline editor
-  async openInlineEditor(articleId) {
+  // column: "" (overview, review), "l" or "r" (full view)
+  async openInlineEditor(articleId, column = "") {
     await this.assertPage();
-    await this.tap(await this._driver.findElement(By.css(`[data-inline-editor='div${articleId}']`)));
+    await this.tap(await this._driver.findElement(By.css(`[data-inline-editor='${column}div${articleId}']`)));
   }
 
   async typeInlineText(articleId, ...keys) {
-    await (await this._driver.findElement(By.id("markdown" + articleId))).sendKeys(...keys);
+    await this.typeInlineTextInColumn(articleId, "", ...keys);
+  }
+
+  async typeInlineTextInColumn(articleId, column, ...keys) {
+    await (await this._driver.findElement(By.id(column + "markdown" + articleId))).sendKeys(...keys);
   }
 
   async tapInlineCancel(articleId) {
@@ -249,6 +254,17 @@ class BlogPage extends StandardPage {
 
   async tapInlineSave(articleId) {
     await this.tap(await this._driver.findElement(By.id("inlineSave" + articleId)));
+  }
+
+  // how the inline editor shows its state: text of the badge (null = none
+  // shown), and whether the field is coloured as changed.
+  // column: "" (overview, review), "l" or "r" (full view)
+  async getInlineState(articleId, column = "") {
+    const badges = await this._driver.findElements(By.id(column + "saveStatus" + articleId));
+    const badge = badges.length > 0 && await badges[0].isDisplayed() ? await badges[0].getText() : null;
+    const field = await this._driver.findElement(By.id(column + "markdown" + articleId));
+    const classes = (await field.getAttribute("class")).split(" ");
+    return { badge, coloured: classes.includes("osmbc-field-modified") };
   }
 
   // distance of the article text from the navbar's lower edge, and its flash
