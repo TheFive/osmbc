@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import https from "node:https";
 import net from "node:net";
 import path from "node:path";
 import axios from "axios";
@@ -24,10 +23,8 @@ describe("bin/www.js", function() {
       });
     });
   }
-  // the test configuration may use https with a self-signed certificate
-  const httpsAgent = new https.Agent({ rejectUnauthorized: false });
   function request(method, url, data, cookie) {
-    return axios.request({ method, url: baseUrl + url, data, httpsAgent, maxRedirects: 0, validateStatus: () => true, headers: cookie ? { Cookie: cookie } : {} });
+    return axios.request({ method, url: baseUrl + url, data, maxRedirects: 0, validateStatus: () => true, headers: cookie ? { Cookie: cookie } : {} });
   }
   async function waitForServer() {
     for (;;) {
@@ -49,7 +46,7 @@ describe("bin/www.js", function() {
         { blog: "WN1", title: "For the guest", commentList: [{ user: "x", text: "ask @User1" }] }]
     }, (err) => err ? reject(err) : resolve()));
     const port = await freePort();
-    baseUrl = (config.getServerKey() ? "https" : "http") + "://localhost:" + port + config.htmlRoot();
+    baseUrl = "http://localhost:" + port + config.htmlRoot();
     server = spawn(process.execPath, [path.join("bin", "www.js")], { cwd: config.getDirName(), env: { ...process.env, PORT: String(port) }, stdio: "ignore" });
     await waitForServer();
   });
