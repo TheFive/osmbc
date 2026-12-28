@@ -789,9 +789,9 @@ function FitToContent() {
 function syncPlaceholder() {
   const c = $("#categoryEN").val();
   if (window.placeholder[c]) {
-    $("#categoryDisplay").html(window.placeholder[c]);
+    $("#categoryDisplay").text(window.placeholder[c]);
   } else {
-    $("#categoryDisplay").html("Missing Category Description");
+    $("#categoryDisplay").text("Missing Category Description");
   }
 }
 

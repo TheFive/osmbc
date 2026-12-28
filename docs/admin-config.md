@@ -90,7 +90,8 @@ articles use.
 ## `categorydescription` — Descriptions for Categories
 
 A short explanation per category (key: the `EN` name), shown when an
-editor picks the category (collect page, article).
+editor picks the category (collect page, article). Plain text, HTML tags are
+shown as they are written.
 
 ## `newArticles` — Empty Articles To Create
 

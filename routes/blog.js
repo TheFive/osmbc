@@ -131,7 +131,6 @@ function renderBlogList(req, res, next) {
   debug("renderBlogList");
   const status = req.query.status;
   const query = {};
-  let additionalText;
 
   if (typeof (status) !== "undefined") {
     query.status = status;
@@ -161,7 +160,6 @@ function renderBlogList(req, res, next) {
     res.rendervar.layout.title = "blog/list";
     res.render("bloglist", {
       layout: res.rendervar.layout,
-      additionalText: additionalText,
       blogs: result.blogs
     });
   });

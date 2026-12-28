@@ -338,6 +338,16 @@ describe("uc.article", function() {
       should(images[0].src).startWith("data:image/png,x");
       should(images[0].attributes).eql(["src"]);
     });
+    it("[Q-SEC-05.7] should show the description of a category as text", async function() {
+      const description = await configModule.getConfigObject("categorydescription");
+      await description.setAndSave({ OSMUser: "TheFive" }, {
+        version: description.version,
+        yaml: "Imports: 'Imports <b>and</b> <img src=x onerror=\"window.attack=1\"> more'\n"
+      });
+      await driver.get(osmbcLink("/article/" + articleId));
+      await osmbcApp.getArticlePage().selectCategory("Imports");
+      should(await osmbcApp.getArticlePage().getCategoryHint()).eql("Imports <b>and</b> <img src=x onerror=\"window.attack=1\"> more");
+    });
     it("should handle issue '#1063'", async function() {
       await osmbcApp.getArticlePage().fillMarkdownInput("DE", "bevor er die Ergebnisse über JOSM (mit dem [PicLayer](https://www.test.de/holla)-Plugin) auf");
       const warning = await osmbcApp.getArticlePage().getWarningMessage("DE");

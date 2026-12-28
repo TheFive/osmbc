@@ -9,6 +9,7 @@ import testutil from "../testutil.js";
 import userModule from "../../model/user.js";
 import articleModule from "../../model/article.js";
 import blogModule from "../../model/blog.js";
+import configModule from "../../model/config.js";
 
 
 import util from "../../util/util.js";
@@ -104,6 +105,19 @@ describe("uc/collect", function() {
       await collectPage.clickOK();
       const article = await articleModule.find({ title: "Diary entry" });
       should(article.map((a) => a.collection.replace(/\r\n/g, "\n"))).eql([pasted]);
+    });
+    it("[Q-SEC-05.7] should show the description of a category as text", async function() {
+      const description = await configModule.getConfigObject("categorydescription");
+      await description.setAndSave({ OSMUser: "TheFive" }, {
+        version: description.version,
+        yaml: "Imports: 'Imports <b>and</b> <img src=x onerror=\"window.attack=1\"> more'\n"
+      });
+      const collectPage = new SearchAndCollectPage(driver);
+      await driver.get(osmbcLink("/article/create"));
+      await collectPage.fillSearch("searchfor");
+      await collectPage.startSearchWithEnter();
+      await collectPage.selectCategory("Imports");
+      should(await collectPage.getCategoryHint()).eql("Imports <b>and</b> <img src=x onerror=\"window.attack=1\"> more");
     });
     it("should search and find existing article", async function() {
       await driver.get(osmbcLink("/article/create"));

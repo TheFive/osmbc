@@ -31,6 +31,11 @@ that matter most, in short:
   `status` (400/409) through the callback before anything is broadcast
   or saved; `assert` only for programming errors. Details:
   `docs/architecture.md` "Checking input: in the model".
+- Escape text where it is written: no `!{…}`, `.html(…)` or `innerHTML`
+  for a text from users, configurations or other pages, `scriptJson` in
+  script blocks, parameters (`$1`) in SQL. Never extend the list in
+  `test/views.htmlOutput.test.js` just to get past it. Details:
+  `docs/architecture.md` "Writing text into a page or a query".
 
 ## Configuration (`config.js`)
 
