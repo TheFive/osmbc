@@ -877,6 +877,19 @@ describe("router/article", function() {
       should(body.data.content).containEql("OpenStreetMap is a map of the world");
       should(body.data.content).not.containEql("onerror");
     });
+    it("[Q-SEC-05.5] should not let a page bring attributes OSMBC's own scripts react to", async function () {
+      const text = "OpenStreetMap is a map of the world, made by volunteers. ".repeat(20);
+      nock("https://news.example.org").get("/attributes").reply(200,
+        "<html><head><title>Story</title></head><body><article><h1>Story</h1>" +
+        `<p id="commentArea" class="insertLink" style="position:fixed" data-call="/usert/x" data-redraw="/y" aria-label="z">${text}</p>` +
+        `<p><a href="https://example.org/a" name="b" data-submit="#f" title="t">link</a> ${text}</p>` +
+        "</article></body></html>", { "Content-Type": "text/html; charset=utf-8" });
+      const client = await login("TestUser");
+      const body = await client.get(url + "?link=" + encodeURIComponent("https://news.example.org/attributes"));
+      should(body.data).have.only.keys("title", "content", "textContent");
+      should(body.data.content).containEql("<a href=\"https://example.org/a\" title=\"t\">link</a>");
+      should(body.data.content).not.match(/\s(id|class|name|style|data-[a-z]+|aria-[a-z]+)=/);
+    });
     it("should say so when the page has no readable text", async function () {
       nock("https://empty.example.org").get("/").reply(200, "<html><body></body></html>");
       const client = await login("TestUser");

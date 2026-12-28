@@ -781,10 +781,16 @@ function getExternalText(req, res) {
     if (!article || !article.content) {
       return res.type("text/plain").end("Readability Failed for " + link);
     }
-    // Readability does not sanitize, external pages could inject
-    // event handlers (e.g. onerror) into the editor's OSMBC session
-    article.content = createDOMPurify(doc.window).sanitize(article.content);
-    res.json(article);
+    // Readability does not sanitize. Besides scripts the page must not bring
+    // attributes that OSMBC's own scripts and styles react to (data-*, id,
+    // class …), so only these are let through.
+    const content = createDOMPurify(doc.window).sanitize(article.content, {
+      ALLOWED_ATTR: ["href", "src", "alt", "title", "width", "height", "colspan", "rowspan", "lang", "dir"],
+      ALLOW_DATA_ATTR: false,
+      ALLOW_ARIA_ATTR: false,
+      FORBID_TAGS: ["form", "input", "button", "select", "textarea", "style"]
+    });
+    res.json({ title: article.title, content, textContent: article.textContent });
   }).catch(function(err) {
     res.type("text/plain").end(err.message);
   });

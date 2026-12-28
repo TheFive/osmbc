@@ -11,8 +11,8 @@
 // merger/rollback.js depends on reading it back.
 //
 // "Migration-style user" is not just the one hardcoded name: routes/api.js
-// applyBlogSync attributes every write to the calling key's own `apiKeys`
-// value directly (see getBlogSyncUser - KISS, no second config map) - e.g.
+// applyBlogSync attributes every write to the calling key's own name in
+// `apiKeys` directly (see getBlogSyncUser - KISS, no second config map) - e.g.
 // a data admin's own automated run (a Python template hitting the same
 // endpoint, see tools/dataAdminTemplate.py) shows up under whatever name
 // their key is configured with. The filter has to recognize ALL of those,
@@ -21,9 +21,9 @@
 // prefix/pattern guess. This does NOT collide with the outstanding-export
 // endpoint's own "apikey:<label>" attribution (getOutstandingExportUser) -
 // that one always carries the "apikey:" prefix, so it can never exactly
-// equal one of these bare apiKeys values.
+// equal one of these bare names.
 import FilterReceiver from "./FilterReceiver.js";
-import config from "../config.js";
+import { getApiKeyNames } from "../util/apiKeys.js";
 
 export const SYNTHETIC_MIGRATION_USER_NAME = "wp-backport";
 
@@ -33,8 +33,7 @@ export const SYNTHETIC_MIGRATION_USER_NAME = "wp-backport";
 // that duplication is exactly how wp-backport once leaked into a byline
 // while already being suppressed here for notifications.
 export function getKnownMigrationUserNames() {
-  const apiKeys = config.getValue("apiKeys", { default: {} });
-  return new Set([SYNTHETIC_MIGRATION_USER_NAME, ...Object.values(apiKeys)]);
+  return new Set([SYNTHETIC_MIGRATION_USER_NAME, ...getApiKeyNames()]);
 }
 
 function isNotMigrationUser(user) {

@@ -25,4 +25,4 @@ block showContentOfConfig
             
       p
         if (config.json.footer)
-          |!{config.json.footer[lang]}
+          |!{simpleHtml(config.json.footer[lang])}

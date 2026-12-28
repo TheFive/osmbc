@@ -81,7 +81,8 @@ cookieMaxAge: 10000
 url: https://localhost:35043
 SMTP: {}
 
-# API key map: key => description/use-case. This value ALSO doubles as the
+# API key map: key => { name, allow } (docs/API.md "Authentication"), or in
+# the old form only the name, then everything is allowed. The name ALSO doubles as the
 # OSMUser a Blog-Sync-Merger write made with that key is attributed to
 # (routes/api.js getBlogSyncUser, notification/migrationFilter.js) - KISS,
 # no second config map. testapikey is the "existing migration flow" key in
@@ -89,8 +90,9 @@ SMTP: {}
 # config.development.yaml's DevelopmentApiKey.
 apiKeys:
   testapikey: wp-backport
-  testapikey.TBC: TBC Collections
-  testapikey.dataadmin: dataAdmin-TestUser
+  testapikey.monitor: { name: monitor, allow: [monitor] }
+  testapikey.export: { name: hugoPipeline, allow: [export] }
+  testapikey.dataadmin: { name: dataAdmin-TestUser, allow: [sync] }
 
 # Mail log writer settings.
 maillog_directory: .

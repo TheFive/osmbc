@@ -162,7 +162,8 @@ block content
                       span.badge.small-margin(class="osmbc-label-reviewblog")=val.user
               //- Download Column
               td
-                i.fa.fa-download(onclick =`location.href='${layout.htmlroot}/blog/${blog.name}/preview?download=true&lang=${lang}';`)
+                a.text-reset(href=`${layout.htmlroot}/blog/${encodeURIComponent(blog.name)}/preview?download=true&lang=${lang}` title=`Download ${lang}` aria-label=`Download ${lang}`)
+                  i.fa.fa-download
                 if !(blog.getUnEdited(lang) == 0)
                   span=" "
                   i.fa.fa-exclamation-triangle

@@ -12,7 +12,7 @@ block content
         else
           h1= "Preview " + blog.name
     .col.text-end
-      button.btn.btn-secondary( onclick =`location.href='${layout.htmlroot}/blog/${blog.name}';`) Edit
+      a.btn.btn-secondary(href=`${layout.htmlroot}/blog/${encodeURIComponent(blog.name)}`) Edit
 
   .row
     .col-md-12

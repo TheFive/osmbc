@@ -11,7 +11,7 @@ import language from "..//model/language.js";
 import { translationRulesProblem } from "../model/translationRules.js";
 import { checkTexts } from "./fieldTypes.js";
 import util from "../util/util.js";
-import sanitize from "sanitize-html";
+import { helpMenuHref, imageOrText } from "../util/simpleHtml.js";
 import config from "../config.js";
 import { getMediaPrefixes, isMediaPath } from "../util/mediaFolder.js";
 
@@ -55,10 +55,7 @@ function freshupEmoji(json) {
         }
       }
 
-      value = sanitize(value, {
-        allowedTags: sanitize.defaults.allowedTags.concat(["img"])
-      });
-      newEmoji[key] = value;
+      newEmoji[key] = imageOrText(value);
     }
   } else warning.push("Missing Emoji Entry.");
   json.emoji = newEmoji;
@@ -323,6 +320,14 @@ pgObject.viewDefinition = {};
 pgObject.table = "config";
 
 
+// Entries of the help menu whose target is no link the menu shows.
+function helpMenuWarnings(entries) {
+  if (!Array.isArray(entries)) return [];
+  return entries
+    .filter((item) => Array.isArray(item) && item[1] && item[1] !== "header" && helpMenuHref(item[1], "") === undefined)
+    .map((item) => `${item[0]}: "${item[1]}" is neither http(s):// nor ~/, shown without a link`);
+}
+
 const checkAndRepair = {
   blogtranslation: function (c) {
     const rules = c.getJSON() ?? [];
@@ -365,6 +370,7 @@ const checkAndRepair = {
   helpmenu: function(c) {
     let cf = c.getJSON();
     if (!cf) cf = {};
+    cf.warning = helpMenuWarnings(cf);
     c.json = cf;
   },
   ignoreforsearch: function(c) {

@@ -8,6 +8,7 @@ import { osmbcMarkdown } from "../util/md_util.js";
 import { strict as assert } from "assert";
 
 import { escapeHtml } from "../util/escapeHtml.js";
+import { simpleHtml } from "../util/simpleHtml.js";
 import Renderer from "./Renderer.js";
 import { UNPUBLISHED } from "../model/specialCategories.js";
 
@@ -114,7 +115,7 @@ class HtmlRenderer extends Renderer {
   _renderArticleUpcomingEvents(lang, article) {
     const calendarTranslation = configModule.getConfig("calendartranslation");
     const text = this._renderHtmlBody(lang, article, false);
-    return "<p>" + text + "</p>\n" + calendarTranslation.footer[lang];
+    return "<p>" + text + "</p>\n" + simpleHtml(calendarTranslation.footer[lang]);
   }
 
   /**
@@ -196,12 +197,12 @@ class HtmlRenderer extends Renderer {
   }
 
   /**
-   * Returns the team string unchanged (HTML export does not transform the team string).
+   * Returns the team string as simple HTML (see util/simpleHtml.js).
    * @param {string} teamString - The raw team string.
-   * @returns {string} The unchanged team string.
+   * @returns {string} HTML with paragraphs, breaks, links, bold and italic only.
    */
   _formatTeamString(teamString) {
-    return teamString;
+    return simpleHtml(teamString);
   }
 
   /**

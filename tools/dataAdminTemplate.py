@@ -19,7 +19,7 @@ Hugo chokes on but osmbc itself tolerates", across the whole archive).
              needed a patch for this blog)
 
 Every write is attributed to whatever value your own API key is configured
-with (its `apiKeys` label doubles as your name, see docs/API.md) - that's
+with (its name in `apiKeys` doubles as yours, see docs/API.md) - that's
 your "signature" in the changes-log audit trail, automatic, nothing this
 script has to add itself.
 
@@ -29,12 +29,12 @@ wrapped in doubled parens, `](( url ))` instead of `](url)`) - copy its
 shape for whatever pattern your own job needs to find/fix.
 
 Setup: ask whoever manages the target OSMBC instance's config for a
-dedicated API key, added to that instance's `apiKeys` config with a
-NAME-SHAPED value of your choosing rather than a free-text description -
-that value becomes both your login and your name in the changes-log audit
+dedicated API key, added to that instance's `apiKeys` config with the
+right `sync` and a NAME-SHAPED name of your choosing rather than a
+free-text description - that name becomes both your login and your name in the changes-log audit
 trail:
   apiKeys:
-    <your-key>: dataAdmin-<you>
+    <your-key>: { name: dataAdmin-<you>, allow: [sync] }
 
 Usage:
   pip install requests   # the only non-stdlib dependency

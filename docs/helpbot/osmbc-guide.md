@@ -266,7 +266,7 @@ The five steps (each one only if your installation switched it on; times and num
 
 ### G-2-MATTERMOST — Collect from Mattermost (no longer possible)
 **Goal:** "I want to drop a link from the chat into OSMBC."
-Not possible any more: the Mattermost command that created TBC articles was removed (unused for years, and it let anyone create articles in another user's name). Collect the link in OSMBC (G-2-COLLECT), also on the phone (G-0-PHONE).
+Not possible any more: the Mattermost command and the API addresses (bookmarklet) that created TBC articles were removed. Collect the link in OSMBC (G-2-COLLECT), also on the phone (G-0-PHONE).
 
 ### G-2-TBC — Sort TBC into blogs
 **Goal:** "Links sent from outside should go into the right issue."

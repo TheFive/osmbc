@@ -10,6 +10,7 @@ import testutil from "../testutil.js";
 import userModule from "../../model/user.js";
 import articleModule from "../../model/article.js";
 import blogModule from "../../model/blog.js";
+import configModule from "../../model/config.js";
 import OsmbcApp from "../../test/PageObjectModel/osmbcApp.js";
 import { cmdCtrl } from "../../test/PageObjectModel/page.js";
 import { Key } from "selenium-webdriver";
@@ -322,6 +323,20 @@ describe("uc.article", function() {
 
       await osmbcApp.getArticlePage().fillMarkdownInput("DE", "https://www.test.de/<u>x</u> and https://www.test.de/holla");
       should(await osmbcApp.getArticlePage().getWarningMessage("DE")).containEql("https://www.test.de/&lt;u&gt;x&lt;/u");
+    });
+    it("[Q-SEC-05.2] should take only the address of a language flag into the preview", async function() {
+      const address = "data:image/png,x\" onerror=\"window.attack=1";
+      const flags = await configModule.getConfigObject("languageflags");
+      await flags.setAndSave({ OSMUser: "TheFive" }, {
+        version: flags.version,
+        yaml: `flagtest: '${address}'\nemoji:\n  flagtest: F\nshortcut:\n`
+      });
+      await driver.get(osmbcLink("/article/" + articleId));
+      await osmbcApp.getArticlePage().fillMarkdownInput("DE", "A flag :flagtest: here");
+      const images = await osmbcApp.getArticlePage().getPreviewImages("DE");
+      should(images).have.length(1);
+      should(images[0].src).startWith("data:image/png,x");
+      should(images[0].attributes).eql(["src"]);
     });
     it("should handle issue '#1063'", async function() {
       await osmbcApp.getArticlePage().fillMarkdownInput("DE", "bevor er die Ergebnisse über JOSM (mit dem [PicLayer](https://www.test.de/holla)-Plugin) auf");

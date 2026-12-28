@@ -1372,10 +1372,10 @@ Patterns behind most of them:
 - **Message quality:** good (for the admin).
 
 #### ADM-D08 — API calls refused
-- **Action:** external tools (collect API, blog sync, export)
-- **Condition:** `verifyApiKey` (`routes/api.js:39-53`) "Not Authorised"
-  401; collect "Missing Collection", "No OSMUser && EMail given" (422)
-  (`:120-152`).
+- **Action:** external tools (monitoring, export, blog sync)
+- **Condition:** `verifyApiKey` (`routes/api.js`) "Not Authorised" 401;
+  "This API key is not allowed to: …" 403, the key lacks the right for this
+  endpoint (`apiKeys` … `allow`).
 - **Kind:** config / domain
 - **User sees:** plain text answer.
 - **Who can fix:** an admin (key).

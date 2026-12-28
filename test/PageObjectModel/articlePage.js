@@ -352,6 +352,16 @@ class ArticlePage extends StandardPage {
     return this._driver.findElement(By.id("preview" + lang)).getText();
   }
 
+  // the pictures in the preview: their addresses, and whether one of them
+  // has more attributes than that
+  async getPreviewImages(lang) {
+    const images = await this._driver.findElements(By.css(`#preview${lang} img`));
+    return Promise.all(images.map(async (image) => ({
+      src: await image.getAttribute("src"),
+      attributes: await this._driver.executeScript("return arguments[0].getAttributeNames();", image)
+    })));
+  }
+
   async getCollectionLinksText() {
     return this._driver.findElement(By.id("linkArea")).getText();
   }

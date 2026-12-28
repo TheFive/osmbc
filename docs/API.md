@@ -23,22 +23,35 @@ also accept the key in a request header instead (see "Key in the request
 header" below). Either way it is checked in one of two ways (see
 `verifyApiKey` in `routes/api.js`):
 
-1. **Shared/label key** — configured under `apiKeys` in `config.<env>.yaml`:
+1. **Shared key** — configured under `apiKeys` in `config.<env>.yaml`,
+   with a name and what it may do:
    ```yaml
    apiKeys:
-     testapikey: monitor
-     testapikey.TBC: TBC Collections
+     <a-random-key>: { name: monitor, allow: [monitor] }
+     <another-key>: { name: hugoPipeline, allow: [export] }
+     <a-third-key>: { name: dataAdmin-Alice, allow: [sync] }
    ```
-   The value (`monitor`, `TBC Collections`, ...) is a human-readable label,
-   not a secret — it identifies *what the key is for*, not *who* is calling.
-   Requests authenticated this way do not carry a real OSM user identity —
-   **except** for the blogSync `apply` endpoint, which
-   attributes its writes using this same label as the OSMUser (see that
-   endpoint's own section below) - give a key meant for that endpoint a
-   name-shaped value rather than a free-text description.
+   | `allow` | Endpoints |
+   |---|---|
+   | `monitor` | `/api/monitor`, `/api/monitorPostgres` |
+   | `export` | `/api/blogPreviewDownload/…` |
+   | `sync` | `/api/blogSync/…` (reads and **writes** articles of closed issues) |
+
+   Give every caller its own key with only the right it needs.
+
+   The name identifies *what the key is for*, not *who* is calling, and is
+   no secret. Requests with a shared key carry no real OSM user — **except**
+   for the blogSync `apply` endpoint, which writes under this name (see that
+   endpoint's own section below): give a key with `sync` a name-shaped value.
+
+   The old form, only a name (`<key>: monitor`), still works. Such a key may
+   do everything; OSMBC warns about it in the log at the start. The start log
+   also names entries with an unknown right (not granted) or without a name
+   (the key is not accepted).
 
 2. **Personal key** — a key stored on a `usert` record (`data->>'apiKey'`).
-   Existing keys stay valid, new ones are not created any more. Requests authenticated this way carry
+   Existing keys stay valid, new ones are not created any more. It may only
+   `export`. Requests authenticated this way carry
    the calling user's identity (`OSMUser`). The key is valid only while its
    owner has `full` access; with any other access level (`guest`, `denied`)
    it is answered like an unknown key. This also applies while a full user
@@ -51,13 +64,20 @@ HTTP 401
 Not Authorised
 ```
 
+A known key without the right for the endpoint returns, before anything is
+looked up:
+
+```
+HTTP 403
+This API key is not allowed to: sync
+```
+
+An address that does not exist below `/api` returns `404` `Not Found`.
+
 ### Size of the request
 
 A request body may have up to 1 MB, for the `blogSync` endpoints 10 MB;
-a larger one is answered with `413`. New articles are also checked for
-length (title 500 characters, collection 10,000, text per language
-100,000): `400` with the field and the limit. `blogSync` copies texts of
-any length.
+a larger one is answered with `413`. `blogSync` copies texts of any length.
 
 ### Key in the request header (`blogSync` only)
 
@@ -121,7 +141,7 @@ endpoint's dry-run mode is the one JSON response in this API.
 ## `GET /api/monitor/:apiKey`
 
 Liveness check. Always responds `200 OK` with body `OK` if the process is up
-and the API key is valid (any configured key works, shared or personal).
+and the API key is valid and has the right `monitor`.
 
 Used by uptime/monitoring tooling.
 
@@ -142,63 +162,6 @@ Postgres Error   → Postgres query failed
 
 Monitoring integrations must check the response **body**, not just the HTTP
 status.
-
----
-
-## `POST /api/collectArticle/:apiKey`
-
-Collects a new article into the `TBC` ("to be categorized") blog. Intended
-for programmatic/bot submission (e.g. browser extensions, scripts) — compare
-with `GET /api/collect/:apiKey` below, which is the lightweight GET variant
-for bookmarklets.
-
-### Body (`application/x-www-form-urlencoded` or JSON)
-
-| Field | Required | Description |
-|---|---|---|
-| `collection` | yes | Free text / URL(s) to collect. If `title` is omitted, the first URL found inside `collection` is fetched to auto-derive a title. |
-| `OSMUser` | one of `OSMUser`/`email` | Existing OSMBC user name to attribute the collection to. |
-| `email` | one of `OSMUser`/`email` | Alternative to `OSMUser`; resolved to a user via `email`. |
-| `title` | no | Article title. Auto-fetched from the first URL in `collection` if omitted (falls back to `"NOT GIVEN"` if no URL is found). |
-| `categoryEN` | no | Defaults to `"-- no category yet --"`. Must be a category of the global category list (`categorytranslation`), else `400`. |
-| `markdown{LANG}` | no | Per-language markdown body, e.g. `markdownDE`, `markdownEN` (one field per configured language). |
-| `markdown` | no | Un-suffixed markdown; assigned to the resolved user's own language. |
-
-### Responses
-
-- `200` — plain text: `Article Collected in TBC.`
-- `422` — missing `collection`, or neither `OSMUser` nor `email` resolves to
-  an existing user (`Missing Collection`, `No OSMUser && EMail given`, `No
-  OSMUser given, could not resolve email address`).
-
----
-
-## `GET /api/collect/:apiKey`
-
-Lightweight GET variant of article collection, meant for simple integrations
-(bookmarklets, `<a href>` links) where a form POST isn't practical.
-
-**Requires a personal API key** (must resolve to `req.user`). A shared/label
-key passes `checkApiKey` (which doesn't distinguish per-route), but this
-handler then rejects it — since there is no `OSMUser` to attribute the
-collection to — with a generic **HTML** error page and `HTTP 500` (this
-error isn't marked `type: "API"`, so it doesn't get the plain-text format
-described above). Use a personal key here, not a shared one.
-
-### Query parameters
-
-| Param | Required | Description |
-|---|---|---|
-| `collection` | yes | Same semantics as in `collectArticle`. |
-| `title` | no | Same as `collectArticle`. |
-
-### Responses
-
-- `200` — plain text: the full URL of the newly created article
-  (`<config.url><htmlroot>/article/<id>`). Also sets
-  `Access-Control-Allow-Origin: *` (safe to call cross-origin from a
-  bookmarklet).
-- `422` — `Missing Collection` if `collection` is absent.
 
 ---
 
@@ -498,12 +461,13 @@ What protects the data:
 * A change can be reverted: `GET .../changelog` returns the history of one
   field, and a second `apply` writes the old value back.
 
-Setup: the instance admin adds a key with a name-shaped value to
-`apiKeys` in the config; that value becomes the author in the history:
+Setup: the instance admin adds a key with the right `sync` and a
+name-shaped name to `apiKeys` in the config; that name becomes the author in
+the history:
 
 ```yaml
 apiKeys:
-  <a-fresh-random-key>: dataAdmin-Alice
+  <a-fresh-random-key>: { name: dataAdmin-Alice, allow: [sync] }
 ```
 
 Starting point for your own script: [`tools/dataAdminTemplate.py`](../tools/dataAdminTemplate.py)
@@ -570,20 +534,20 @@ below exists only in the old form.
 Blog-Sync-Merger write endpoint. Applies a merge plan (as computed by
 `model/blogSync/blogSyncMerger.js` against a local copy and a prior `GET
 /blogSync` download) to this blog. Every write is attributed to a
-migration-style user: the calling API key's own `apiKeys` value
-(`routes/api.js` `getBlogSyncUser`) - KISS, that value is the identity,
+migration-style user: the calling API key's own name in `apiKeys`
+(`routes/api.js` `getBlogSyncUser`) - KISS, that name is the identity,
 nothing else to configure. `notification/migrationFilter.js` recognizes
-every configured `apiKeys` value and keeps it out of editor mail/Slack
+every name configured in `apiKeys` and keeps it out of editor mail/Slack
 notifications while it remains fully visible in the Postgres changes-log
 audit trail. This is how a different data admin's own automated-change
 script (see `tools/dataAdminTemplate.py` for a
 starting point) gets its own name in that audit trail instead of
 everything showing up as `wp-backport` - just give that admin their own
 entry in `apiKeys` (needed for authentication anyway) with a name-shaped
-value instead of a free-text description:
+name instead of a free-text description:
 ```yaml
 apiKeys:
-  <a-fresh-random-key>: dataAdmin-Alice
+  <a-fresh-random-key>: { name: dataAdmin-Alice, allow: [sync] }
 ```
 The existing Blog-Sync-Merger flow (`syncBlog.js`) keeps attributing to
 the synthetic `wp-backport` user simply because ITS key
