@@ -143,7 +143,7 @@ class BlogPage extends StandardPage {
   async clickClose(blog, lang) {
     await this.assertPage();
     const closeLang = await this._driver.findElement(By.xpath(`//button[text()="Close ${blog}(${lang})"]`));
-    await closeLang.click();
+    await this.tap(closeLang);
     await this.#acceptConfirmation();
     await this._waitUntilStale(closeLang, "Close did not lead to a new page within 10s");
     await this._waitForNewPage();
@@ -152,7 +152,7 @@ class BlogPage extends StandardPage {
   // Close, but answer the confirmation with Cancel
   async clickCloseAndCancel(blog, lang) {
     await this.assertPage();
-    await (await this._driver.findElement(By.xpath(`//button[text()="Close ${blog}(${lang})"]`))).click();
+    await this.tap(await this._driver.findElement(By.xpath(`//button[text()="Close ${blog}(${lang})"]`)));
     await this._driver.wait(until.alertIsPresent(), 2000, "no confirmation asked");
     await (await this._driver.switchTo().alert()).dismiss();
   }
@@ -246,7 +246,7 @@ class BlogPage extends StandardPage {
   async clickDidExport(lang) {
     await this.assertPage();
     const button = await this._driver.findElement(By.xpath(`//button[text()="Did Export (${lang})"]`));
-    await button.click();
+    await this.tap(button);
     await this.#acceptConfirmation();
     await this._waitUntilStale(button, "Did Export did not lead to a new page within 10s");
     await this._waitForNewPage();
