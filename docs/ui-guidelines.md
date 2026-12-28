@@ -60,6 +60,13 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
    `'unsafe-inline'`.
 9. **Remove dead code** in the area you touch (unused templates, page
    variables, handlers). It misleads people and agents.
+10. **Hint texts look different from labels:** `osmbc-help-text` (grey,
+    italic, same size), not `form-text`. A `p` or `div` with this class is
+    hidden on phones; use `span.d-block` for a hint that is needed there.
+11. **Icons are Font Awesome 4.7** (`fa-thumb-tack`, `fa-check`); names of
+    later versions show nothing. `test/views.icons.test.js` checks them.
+12. **A Bootstrap colour class (`text-bg-…`) wins over ours** (`!important`):
+    never put one beside `osmbc-label-…` or `osmbc-badge-…`.
 
 ## Tests
 

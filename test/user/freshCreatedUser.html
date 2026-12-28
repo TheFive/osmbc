@@ -101,17 +101,17 @@
         <div class="row mb-3">
           <div class="col-12 col-md"><label class="col-form-label" for="OSMUser">OSMUser</label></div>
           <div class="col-12 col-md-5"><input class="form-control" name="OSMUser" id="OSMUser" value="TestUser"></div>
-          <div class="col-12 col-md"><label class="d-none d-md-block form-text">The OpenStreetMap user name</label></div>
+          <div class="col-12 col-md"><label class="d-none d-md-block osmbc-help-text">The OpenStreetMap user name</label></div>
         </div>
         <div class="row mb-3">
           <div class="col-12 col-md"><label class="col-form-label" for="email">EMail</label></div>
           <div class="col-12 col-md-5"><input class="form-control" name="email" id="email" value=""></div>
-          <div class="col-12 col-md"><label class="d-none d-md-block form-text">This mail is used for information about changes. To delete the email just submit a space for this field.</label></div>
+          <div class="col-12 col-md"><label class="d-none d-md-block osmbc-help-text">This mail is used for information about changes. To delete the email just submit a space for this field.</label></div>
         </div>
         <div class="row mb-3">
           <div class="col-12 col-md"><label class="col-form-label" for="mdWeeklyAuthor">Author for Blog</label></div>
           <div class="col-12 col-md-5"><input class="form-control" name="mdWeeklyAuthor" id="mdWeeklyAuthor" value="mdWeeklyAuthor"></div>
-          <div class="col-12 col-md"><label class="d-none d-md-block form-text">Use anonymous to skip mentioning. Markdown for any link (e.g. [OSM User](https://www.osm.org/user/OSM%20User)</label></div>
+          <div class="col-12 col-md"><label class="d-none d-md-block osmbc-help-text">Use anonymous to skip mentioning. Markdown for any link (e.g. [OSM User](https://www.osm.org/user/OSM%20User)</label></div>
         </div>
         <div class="col-sm-offset-2 col-sm-10">
           <p>Public Author name is mdWeeklyAuthor</p>
@@ -123,13 +123,13 @@
               <option value="FR">FR</option>
               <option value="ES">ES</option>
               <option value="PT-PT">PT-PT</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Main language: used for date formats, always offered in the language menus. Guests write their texts in it.</label>
+            </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Main language: used for date formats, always offered in the language menus. Guests write their texts in it.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="access">Access</label>
           <div class="col-12 col-md-5"><select class="form-control" id="access" name="access">
               <option value="guest" selected="selected">guest</option>
               <option value="denied">denied</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Define Users Access to OSMBC</label>
+            </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Define Users Access to OSMBC</label>
         </div>
         <div class="row mb-3">
           <div class="col-12 col-md"></div>
@@ -142,7 +142,7 @@
               <option value="editor">only by editors</option>
               <option value="guest">only by guests</option>
               <option value="off" selected="selected">off</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">A new article was collected or submitted. "only by guests": submissions of guest users, e.g. to welcome them or to discuss the link with them in the comments.</label>
+            </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">A new article was collected or submitted. "only by guests": submissions of guest users, e.g. to welcome them or to discuss the link with them in the comments.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="notifyCollectionChange">Changed Collections</label>
           <div class="col-12 col-md-5"><select class="form-control" id="notifyCollectionChange" name="notifyCollectionChange">
@@ -150,19 +150,19 @@
               <option value="editor">only by editors</option>
               <option value="guest">only by guests</option>
               <option value="off" selected="selected">off</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Someone changed the collection (links, notes) of an article.</label>
+            </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Someone changed the collection (links, notes) of an article.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="notifyGuestTextChange">Text Changes by Guests</label>
           <div class="col-12 col-md-5"><select class="form-control" id="notifyGuestTextChange" name="notifyGuestTextChange">
               <option value="true">on</option>
               <option value="false" selected="selected">off</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">A guest user wrote or changed the text of an article in any language.</label>
+            </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">A guest user wrote or changed the text of an article in any language.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="mailAllComment">Mail All Comments</label>
           <div class="col-12 col-md-5"><select class="form-control" id="mailAllComment" name="mailAllComment">
               <option value="true">on</option>
               <option value="false" selected="selected">off</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Send a mail for every comment written or changed. We recommend OFF; use ON only if you really want to read everything written in comments.</label>
+            </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Send a mail for every comment written or changed. We recommend OFF; use ON only if you really want to read everything written in comments.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="mailComment">Mail for mentions</label>
           <div class="col-12 col-md-5">
@@ -186,13 +186,13 @@
                 </div>
               </div>
             </div>
-          </div><label class="col-12 col-md d-none d-md-block form-text">Choose the mentions you want mails for. Tick at least your own name, so that you get a mail when someone mentions you in a comment.</label>
+          </div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Choose the mentions you want mails for. Tick at least your own name, so that you get a mail when someone mentions you in a comment.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="mailCommentGeneral">Thread Mentioning</label>
           <div class="col-12 col-md-5"><select class="form-control" id="mailCommentGeneral" name="mailCommentGeneral">
               <option value="false" selected="selected">off</option>
               <option value="true">on</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Set this to ON if you want mails for all threads you (or the people chosen above) have taken part in.</label>
+            </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Set this to ON if you want mails for all threads you (or the people chosen above) have taken part in.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="mailBlogLanguageStatusChange">Mail Change in Review Status</label>
           <div class="col-12 col-md-5">
@@ -215,7 +215,7 @@
                 </div>
               </div>
             </div>
-          </div><label class="col-12 col-md d-none d-md-block form-text">Choose the languages you want status mails for: every review comment and the start of the review of an issue in that language.</label>
+          </div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Choose the languages you want status mails for: every review comment and the start of the review of an issue in that language.</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="translationServices">Translation Services Used (One to One)</label>
           <div class="col-12 col-md-5">
@@ -236,7 +236,7 @@
                 </div>
               </div>
             </div>
-          </div><label class="col-12 col-md d-none d-md-block form-text">Choose the translation services you want to use (one language to one language).</label>
+          </div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Choose the translation services you want to use (one language to one language).</label>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="translationServicesMany">Translation Services Used (One to Many)</label>
           <div class="col-12 col-md-5">
@@ -257,18 +257,18 @@
                 </div>
               </div>
             </div>
-          </div><label class="col-12 col-md d-none d-md-block form-text">Choose the translation services you want to use (one language to all open languages).</label>
+          </div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Choose the translation services you want to use (one language to all open languages).</label>
         </div>
         <div class="row mb-3">
           <div class="col-12 col-md"><label class="col-form-label" for="SlackUser">Mattermost User</label></div>
           <div class="col-12 col-md-5"><input class="form-control" name="SlackUser" id="SlackUser" value=""></div>
-          <div class="col-12 col-md"><label class="d-none d-md-block form-text">Your Mattermost user name: for notifications as direct message.</label></div>
+          <div class="col-12 col-md"><label class="d-none d-md-block osmbc-help-text">Your Mattermost user name: for notifications as direct message.</label></div>
         </div>
         <div class="row mb-3"><label class="col-12 col-md col-form-label" for="publicProfile">Public Profile</label>
           <div class="col-12 col-md-5"><select class="form-control" id="publicProfile" name="publicProfile">
               <option value="No" selected="selected">No</option>
               <option value="Yes">Yes</option>
-            </select></div><label class="col-12 col-md d-none d-md-block form-text">Choose Yes if you want a public profile with statistics and links to your social media (Markdown).</label>
+            </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Choose Yes if you want a public profile with statistics and links to your social media (Markdown).</label>
         </div>
         <div class="row">
           <div class="col-12 col-md"><label class="col-form-label" for="Color">Color</label></div>

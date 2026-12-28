@@ -19,7 +19,7 @@ block content
           .col-md-6.mb-3
             label.form-label(for="wikiMoveName") Page name
             input.form-control#wikiMoveName(type="text" name="name" value=currentName required)
-        div.form-text.mb-3 a-z, 0-9, _ and -. For a new folder write it in front of the name: new_folder/page_name. Links to the old name are not changed.
+        span.d-block.osmbc-help-text.mb-3 a-z, 0-9, _ and -. For a new folder write it in front of the name: new_folder/page_name. Links to the old name are not changed.
       else
         h1.h4 Delete #{title}
         p The page is removed from the wiki. Its history stays, it can be restored from there.
