@@ -588,6 +588,11 @@ table {
 .osmbc-mobile .osmbc-bloglist td a {
   min-width: 32px;
 }
+/* a short blog name is still wide enough to tap, next to its ": 3 of 12" */
+.osmbc-mobile #articleBlog {
+  min-width: 44px;
+  justify-content: flex-end;
+}
 
 /* collection links: a long URL (plus the link check result) wraps */
 .osmbc-mobile #linkArea .badge {

@@ -89,7 +89,7 @@ mixin mobileHeader
   - var contextBlog = (typeof blog !== "undefined" && blog && blog.name) ? blog.name : ((typeof article !== "undefined" && article && article.blog) ? article.blog : null)
   //- blog pages are for editors: guests get the home button
   if contextBlog && layout.user.hasFullAccess()
-    a.navbar-brand.ms-2.me-auto.text-truncate(href=layout.htmlroot + "/blog/" + contextBlog)=contextBlog
+    a.navbar-brand.ms-2.me-auto.text-truncate(href=layout.blogUrl(contextBlog))=contextBlog
   else
     +homeButton("navbar-brand ms-2 me-auto")
   if layout.user.hasFullAccess()

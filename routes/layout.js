@@ -8,6 +8,7 @@ import language from "../model/language.js";
 import { osmbcMarkdown } from "../util/md_util.js";
 import configModule from "../model/config.js";
 import firstDraft from "../model/firstDraft.js";
+import { TBC, GUEST, isSpecialBlog } from "../model/specialBlogs.js";
 
 import { getNavbarBlogs } from "../model/navbarBlogs.js";
 import { inboxLanguages } from "../model/blog.js";
@@ -34,8 +35,22 @@ function calculateUnreadMessages(list, user) {
   return result;
 }
 
+/**
+ * Page with the articles of a blog. Only issues and TBC have a blog page;
+ * Guest has its review list, for the others there is the article list.
+ * @param {string|undefined} name blog of an article, may be missing
+ * @returns {string} path including the html root
+ */
+function blogUrl(name) {
+  if (name === GUEST) return htmlRoot + "/article/guest";
+  if (!name) return htmlRoot + "/article/list?blog=";
+  if (isSpecialBlog(name) && name !== TBC) return htmlRoot + "/article/list?blog=" + name;
+  return htmlRoot + "/blog/" + name;
+}
+
 const layoutConst = {
   htmlroot: htmlRoot,
+  blogUrl: blogUrl,
   url: url,
   moment: moment,
   util: util,

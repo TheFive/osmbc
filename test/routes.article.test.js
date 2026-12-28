@@ -161,6 +161,45 @@ describe("router/article", function() {
       body.data.should.containEql('id="guestBlog">BLOG<');
       body.data.should.not.containEql('id="categoryEN"');
     });
+    it("[ART-23] should link the articles before and after it", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(url);
+
+      should(body.status).eql(HttpStatus.OK);
+      body.data.should.match(/id="previousArticle" href="[^"]*\/article\/1"/);
+      body.data.should.match(/id="nextArticle" href="[^"]*\/article\/3"/);
+      body.data.should.match(/id="articleBlog" href="[^"]*\/blog\/BLOG">BLOG<\/a>: 2 of 3/);
+      // the bar shows the date, so the form has no row for it
+      body.data.should.containEql('id="articleBlogDate"');
+      body.data.should.not.containEql("Blog Date");
+    });
+    for (const blog of ["Future", "TBC", "Trash", "Guest", undefined]) {
+      it(`[ART-01.E5] should link a page that exists for an article in ${blog || "no blog"}`, async function () {
+        const article = await articleModule.createNewArticle({ blog, categoryEN: "-- no category yet --", title: "Somewhere else" });
+        const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+        await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+        client.setCookie("osmbc_view", "mobile");
+        const page = (await client.get(baseLink + "/article/" + article.id)).data;
+
+        const links = [/id="articleBlog" href="([^"]*)"/.exec(page)[1]];
+        // phones: the title of the menu bar leads to the blog too
+        if (blog) links.push(/class="navbar-brand[^"]*text-truncate" href="([^"]*)"/.exec(page)[1]);
+        for (const link of links) {
+          const target = await client.get(new URL(link, baseLink).href);
+          should(target.status).eql(HttpStatus.OK);
+          should(target.data.includes("Somewhere else")).be.True();
+        }
+      });
+    }
+    it("[ART-23.E2] should not offer a guest the other articles", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });
+      const body = await client.get(baseLink + "/article/1");
+
+      should(body.status).eql(HttpStatus.OK);
+      body.data.should.not.containEql('id="articleNavigation"');
+    });
     it("should deny for guest user for non self collected", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUserNonExisting", password: "TestUserNonExisting" });

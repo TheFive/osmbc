@@ -77,7 +77,7 @@ block content
                   td
                     i.fa.fa-caret-right(class="class_" + article.id)
                     i.fa.fa-caret-down.d-none(class="class_" + article.id)
-                    a(href=layout.htmlroot+"/blog/" + article.blog)=article.blog
+                    a(href=layout.blogUrl(article.blog))=article.blog
                   td
                     a(href=layout.htmlroot+"/article/" + article.id)=((article.title)?article.title:"No Title")
                   td.d-none.d-sm-table-cell=article.categoryEN

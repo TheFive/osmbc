@@ -332,6 +332,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | ART-20 | Save although someone else changed the article | full, guest | rare | 3 |
 | ART-21 | Find out why I can't change a text, the category or the blog | full, guest | per issue, some | 5 |
 | ART-22 | Accept or deny a guest submission | full | weekly, many | 9 |
+| ART-23 | Go through the articles of an issue one after the other | full | per issue × language, many | 3 |
 | BLOG-01 | Open the current issue and see how far my language is | full | daily during an issue | – (not converted) |
 | BLOG-02 | Quickly fix an article in the blog overview | full | per issue, many | – (not converted) |
 | BLOG-03 | Read and edit the full text, two languages side by side | full | per issue | – (not converted) |
@@ -423,8 +424,9 @@ case.
   (R-LOCK).
 - **Steps:** edit icon (`fa-edit`) in a blog view, a title in the inbox /
   search / lists, or `#12345` in a comment (pasted OSMBC article URLs are
-  turned into `#12345`) → `/article/<id>`. The page shows **Blog Date**,
-  **Blog** (the label links to the blog), **Category** with its
+  turned into `#12345`) → `/article/<id>`. The page shows at the top the
+  bar with the blog name (link to the blog), the position and the dates of
+  the issue (ART-23), below **Blog**, **Category** with its
   description, **Predecessor**, vote buttons, a red **"N dupl."** button if
   the link was used before, the language badges with the legend ("green:
   Article is ready", "light blue: Article is empty", "grey: No
@@ -445,8 +447,12 @@ case.
   - `ART-01.E4` — **When:** denied account / not logged in. **Result:**
     R-GUEST.11.
   - `ART-01.E5` — **When:** the article is in a special blog (`Future`,
-    `TBC`, `Trash`, `Guest`). **Result:** no "Blog Date" row; nothing is
-    locked (R-LOCK.7). **Decided in:** view `article.pug`.
+    `TBC`, `Trash`, `Guest`) or in no blog. **Result:** no
+    bar and no dates; the label **Blog** links to the articles there
+    (`Future`, `Trash`, no blog: article list; `Guest`: review list; `TBC`:
+    its blog page), on phones also the title of the menu bar; nothing is
+    locked (R-LOCK.7). **Decided in:** view `article.pug`, `blogUrl` in
+    `routes/layout.js`.
   - `ART-01.E6` — **When:** a guest opens their waiting submission.
     **Result:** notice "Submitted, waiting for the editors" with the next
     step instead of the Blog row (R-GUEST.7). **Decided in:** view
@@ -1206,6 +1212,36 @@ case.
   `test/uc.article/uc.guestSubmissions.test.js`.
 - **Mobile:** the selects and buttons wrap (`flex-wrap`); hint: long
   collections and texts make each card tall.
+
+### ART-23 — Go through the articles of an issue one after the other (new)
+- **Goal:** "I translate the issue article by article and don't want to go
+  back to the list after each one."
+- **Role:** full.
+- **Frequency:** per issue × language, many.
+- **Preconditions/limits:** the article is in an issue. The order is the
+  one of the blog overview: categories of the blog, in a category by
+  predecessor and title, articles in an unknown category last. All
+  articles count, also unpublished ones and those with `no translation`;
+  the filters of the blog views don't apply.
+- **Steps:** open an article (ART-01) → at the top of the page **Next ›**
+  or **‹ Previous**; between them the position ("WN857: 3 of 12"). The
+  blog name there leads back to the blog; next to it (phones: below) the
+  dates of the issue.
+- **Refused / exceptions:**
+  - `ART-23.E1` — **When:** the first / last article of the issue.
+    **Result:** **‹ Previous** / **Next ›** is shown but inactive.
+    **Decided in:** view mixin `articleNavigationButton`.
+  - `ART-23.E2` — **When:** the article is in a special blog (`Future`,
+    `TBC`, `Trash`, `Guest`), or a guest opens it. **Result:** no
+    buttons. **Decided in:** model `findArticleNavigation`, route
+    `renderArticleId`.
+  - `ART-23.E3` — **When:** something is unsaved. **Result:** the browser
+    asks before leaving, as for every link on the page (not reliable on
+    phones). **Decided in:** client `unloadWindowWarning`.
+- **Screens and controls:** `article_mixin.pug` `+articleNavigationBar`:
+  `#previousArticle`, `#articlePosition`, `#articleBlog`,
+  `#nextArticle`, `#articleBlogDate`.
+- **Mobile:** the same buttons at the top of the page.
 
 ---
 
