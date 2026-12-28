@@ -278,6 +278,15 @@ describe("model/pgMap", function() {
           bddone();
         });
       });
+      it("[tech] should take a value that only begins with IN as it is", function(bddone) {
+        async.eachSeries(["INfoo", "IN", "IN(foo"], function(value, cb) {
+          pgMap.find(testModule, { name: value }, function(err, result) {
+            should.not.exist(err);
+            should(result).eql([]);
+            cb();
+          });
+        }, bddone);
+      });
       it('should find on element with != ""', function(bddone) {
         pgMap.find(testModule, { name: "!=" }, function(err, result) {
           should.not.exist(err);

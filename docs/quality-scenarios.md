@@ -115,6 +115,43 @@ application for a user goal and name a use case, never `[tech]`.
   `util/externalPage.js`, `model/firstDraft.js`, `model/helpBot.js`,
   `util/linkCheck.js`.
 
+### Q-REL-04 — A programming error in the middle of a request
+
+- **Stimulus:** a request reaches code that throws in the callback of a
+  database query, where Express does not catch it.
+- **Response / cases:**
+  - `Q-REL-04.1` — **Stimulus:** the error happens before the answer has
+    begun. **Response:** this request answers 500 with a neutral text; the
+    log has a line starting with `UNEXPECTED ERROR` with method, path (no
+    query, no API key), user and stack; the process and all other requests
+    go on. **Note:** what the request had saved before stays saved, steps
+    after the error are missing. The error has to be repaired.
+  - `Q-REL-04.2` — **Stimulus:** the answer has already begun.
+    **Response:** the connection is cut, the rest as above.
+  - `Q-REL-04.3` — **Stimulus:** no request is involved (start, automatic
+    steps). **Response:** as before: the process ends and the process
+    manager restarts it.
+- **Measure:** status 500, the next request 200, one marked log line.
+- **Decided in:** `util/requestGuard.js`, `model/db.js` (`query`),
+  `app.js`.
+
+### Q-REL-05 — Something is much larger than usual
+
+- **Stimulus:** a request body or a linked page is far larger than real
+  ones.
+- **Response / cases:**
+  - `Q-REL-05.1` — **Stimulus:** a request body over 1 MB (blog sync:
+    10 MB). **Response:** 413, the body is not read to the end.
+  - `Q-REL-05.2` — **Stimulus:** a linked page over 5 MB. **Response:** the
+    load stops and counts as failed (title "Something is wrong with url",
+    First Draft: error).
+  - `Q-REL-05.3` — **Stimulus:** a page that is slow to search for its
+    charset. **Response:** only the first 16 KB are searched.
+- **Measure:** status 413, rejected load, a page of 1 MB decoded in under a
+  second.
+- **Decided in:** `app.js`, `util/externalPage.js`, `util/util.js`
+  (`charsetDecoder`).
+
 ## Q-SEC — Security
 
 Not written yet. Candidates: access checks in the model (today in

@@ -808,6 +808,10 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-56 — Why do I see a grey figure instead of a profile picture?** The person has no picture on OpenStreetMap, has not logged in since OSMBC started taking pictures from the login, or is a service user (`OSMCAL`, `ClaudeAI`, DeepL). A changed picture appears after the person's next login. Fix: nobody. Technical.
 
+**W-57 — Why does Save say "The title is too long" (or collection, markdownXX, comment)?** The longest possible: title 500 characters, collection 10,000, a text 100,000, a comment 20,000. Nothing was saved and nothing cut. Fix: you (go back in the browser, shorten the text or spread it over two articles, save again). An older article with a longer text can still be saved as long as that text is not changed. Built into the software.
+
+**W-58 — Why do I see "Unexpected error, the server log has the details"?** A bug in OSMBC hit your request; other users are not affected. Part of what you did may be saved: reload the page and check. Fix: tell an admin what you clicked and when. Technical.
+
 ---
 
 ## 11. Guests and submissions

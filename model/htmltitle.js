@@ -1,6 +1,7 @@
 
 
 import { Parser } from "htmlparser2";
+import { MAX_LENGTH } from "./articleFields.js";
 import { fetchExternalPage } from "../util/externalPage.js";
 
 import _debug from "debug";
@@ -113,7 +114,8 @@ async function getTitle(url) {
   // remove all linebreaks
   r = r.replace(/(\r\n|\n|\r)/gm, " ");
   if (r === null) r = "Not Found";
-  return r;
+  // the page decides its title, a longer one could not be saved
+  return r.slice(0, MAX_LENGTH.title);
 }
 
 

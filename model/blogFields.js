@@ -4,6 +4,7 @@
 // a name or date that would be refused today.
 
 import { BAD_REQUEST } from "http-status-codes";
+import { checkTexts } from "./fieldTypes.js";
 
 const NAME_MAX_LENGTH = 100;
 const DATE_FIELDS = ["startDate", "endDate"];
@@ -29,13 +30,21 @@ function checkDate(field, value) {
   return badRequest("The " + field + " of a blog must be a date like 2026-01-31 or 2026-01-31T00:00:00.000Z");
 }
 
+// name and dates have their own checks below
+function isTextField(field) {
+  return field === "markdownImage" || field.startsWith("teamString");
+}
+
 /**
- * Checks a changed name, startDate and endDate of a blog.
+ * Checks a changed name, startDate and endDate of a blog, and that the
+ * team lines and the picture text are texts.
  * @param {object} blog the blog before the change
  * @param {object} data the changes passed to setAndSave
  * @returns {Error|null} error with status 400, null if all values are fine
  */
 export function checkBlogFields(blog, data) {
+  const typeError = checkTexts(data, isTextField);
+  if (typeError) return typeError;
   // an empty value for a field the blog never had is no change
   const changed = (field) => typeof data[field] !== "undefined" && data[field] !== blog[field] &&
     !(data[field] === "" && typeof blog[field] === "undefined");

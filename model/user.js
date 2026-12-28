@@ -10,10 +10,16 @@ import { validate } from "email-validator";
 import config from "../config.js";
 import language from "./language.js";
 import { getAvatar, setAvatar, loadAvatars, avatarTest } from "./avatar.js";
+import { checkTexts, checkTextLists } from "./fieldTypes.js";
 import { addKnownUserName } from "./mentions.js";
 import { CONFLICT, UNAUTHORIZED, FORBIDDEN, BAD_REQUEST, NOT_FOUND } from "http-status-codes";
 import _debug from "debug";
 const debug = _debug("OSMBC:model:user");
+
+// profile fields that hold a text or a list of texts
+const TEXT_FIELDS = new Set(["OSMUser", "email", "SlackUser", "mdWeeklyAuthor", "color", "language", "mailAllComment", "notifyNewCollection",
+  "notifyCollectionChange", "notifyGuestTextChange", "notifyVia", "mailCommentGeneral", "access", "publicProfile", "publicHtml"]);
+const LIST_FIELDS = ["mailComment", "mailBlogLanguageStatusChange", "translationServices", "translationServicesMany"];
 
 const accessLevels = ["full", "guest", "denied"];
 
@@ -80,8 +86,8 @@ class User {
   validateEmail(user, validationCode, callback) {
     debug("validateEmail");
     assert(typeof (user) === "object");
-    assert(typeof (validationCode) === "string");
     assert(typeof (callback) === "function");
+    if (typeof validationCode !== "string") return callback(badRequest("The validation code must be a text"));
     const self = this;
     let err;
     if (self.OSMUser !== user.OSMUser) {
@@ -130,6 +136,8 @@ class User {
     const self = this;
     delete self.lock;
     let sendWelcomeEmail = false;
+    const typeError = checkTexts(data, (field) => TEXT_FIELDS.has(field)) || checkTextLists(data, LIST_FIELDS);
+    if (typeError) return callback(typeError);
     // remove spaces from front and and of email adress
     if (data.email) data.email = data.email.trim();
     if (data.OSMUser) data.OSMUser = data.OSMUser.trim();

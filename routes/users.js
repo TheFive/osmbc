@@ -295,6 +295,7 @@ function postUserId(req, res, next) {
       debug("findUser");
       userModule.findById(id, function(err, result) {
         if (err) return cb(err);
+        if (!result) return cb(Object.assign(new Error("User ID >" + id + "< Not Found"), { status: 404 }));
         user = result;
         if (req.user.access === "guest") {
           if (user.OSMUser !== req.user.OSMUser) {
@@ -302,8 +303,6 @@ function postUserId(req, res, next) {
             return cb(new Error("Not Allowed"));
           }
         }
-        debug("findById");
-        if (typeof (user.id) === "undefined") return cb(new Error("User ID >" + id + "< Not Found"));
         return cb();
       });
     },

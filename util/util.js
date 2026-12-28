@@ -125,6 +125,10 @@ function osmbcLink(link) {
   return baseLink + link;
 };
 
+// the charset stands at the start of a page; searching all of a long page
+// for it can block the server for seconds
+const CHARSET_SEARCH_BYTES = 16 * 1024;
+
 function charsetDecoder(response) {
   let fromcharset = response.headers["content-encoding"];
   if (!fromcharset) {
@@ -135,7 +139,7 @@ function charsetDecoder(response) {
     }
   }
   if (!fromcharset) {
-    const r = response.data.toString("utf-8").match((/<meta.*?charset=([^"']+)/i));
+    const r = response.data.toString("utf-8", 0, CHARSET_SEARCH_BYTES).match((/<meta.*?charset=([^"']+)/i));
     if (r) fromcharset = r[1];
   }
 

@@ -56,6 +56,13 @@ describe("model/blogFields", function() {
       should(stored.name).eql("WN1");
     }
   });
+  it("[BLOG-13.E4] should refuse a team line or picture text that is no text", async function() {
+    for (const field of ["teamStringDE", "markdownImage"]) {
+      const { err, stored } = await change("WN1", { [field]: { a: 1 } });
+      should(err?.status).eql(400, field);
+      should.not.exist(stored[field]);
+    }
+  });
   it("[BLOG-13] should keep an old name and missing dates when other fields change", async function() {
     const old = await blogModule.findOne({ name: "Beginner's Howto" });
     delete old.startDate;

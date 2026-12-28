@@ -316,13 +316,13 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | ID | Goal (in the user's words) | Role | Frequency | Refusal cases |
 |----|----------------------------|------|-----------|---------------|
 | ART-01 | Open an article and see where it stands | full, guest | per article (very high) | 7 |
-| ART-02 | Write or fix the text in my language and save it | full (guest: GST-05) | per article × language (very high) | 12 |
+| ART-02 | Write or fix the text in my language and save it | full (guest: GST-05) | per article × language (very high) | 14 |
 | ART-03 | Translate an article with a translation service | full | per article × language (very high) | 6 |
 | ART-04 | Turn a link into a markdown link | full, guest | per article (high) | 3 |
 | ART-05 | Move an article to another blog/category or set its position | full | per issue, several | 12 |
 | ART-06 | Unpublish an article with a reason | full | per issue, a few | 6 |
 | ART-07 | Mark the remaining languages as "no translation" | full | per issue, several | 7 |
-| ART-08 | Comment, mention someone or a team, solve a thread | full, guest | per issue, many | 8 |
+| ART-08 | Comment, mention someone or a team, solve a thread | full, guest | per issue, many | 9 |
 | ART-09 | Edit my own comment / mark comments as read | full, guest | weekly | 6 |
 | ART-10 | Vote on an article | full | per issue, several | 5 |
 | ART-11 | Check whether the link was already used | full, guest | per article | 6 |
@@ -535,6 +535,16 @@ case.
     a text for a language that is not configured. **Result:** 400
     "Unknown language >XX<", nothing saved or logged. **Decided in:** model
     `Article.setAndSave`, `reviewChanges` (`checkMarkdownLanguages`).
+  - `ART-02.E13` — **When:** a hand-made save (also blog sync) sends a value
+    that is no text (list, number, object). **Result:** 400 "The value of
+    `<field>` must be a text", nothing saved. **Decided in:** model
+    `checkArticleTypes`.
+  - `ART-02.E14` — **When:** a changed text is longer than allowed: title
+    500 characters, collection 10,000, text per language 100,000.
+    **Result:** 400 "The `<field>` is too long: …" with both numbers,
+    nothing is saved and nothing cut. An older, longer text stays valid
+    while it is not changed; the blog sync has no limit. **Decided in:**
+    model `checkArticleLengths`.
 - **Screens and controls:** `+saveButton` / `+cancelButton` in
   `.col-md-7.text-end.d-none.d-lg-block`, `.markdownEdit`,
   `.markdownMessage`, `#<field>_unsaved`, hidden `#addCommentOnSave`,
@@ -822,6 +832,11 @@ case.
     text stores no comment, **Add Comment** stores it as a comment.
     **Decided in:** view `commentArea.pug` (`data-prefill`), client
     `saveWithComment`.
+  - `ART-08.E9` — **When:** the comment has more than 20,000 characters, or
+    a hand-made request sends none or a list. **Result:** 400, nothing
+    stored (shown as in ART-08.E2; with **Save** as an error page). The
+    same when a comment is edited. **Decided in:** model
+    `checkCommentText`.
 - **Screens and controls:** `commentArea.pug` `form#AddComment`,
   `data-submit`, `data-redraw`.
 - **Mobile:** growing comment field, tap-sized buttons.
@@ -1602,6 +1617,9 @@ cards, tabs, export, link card) with `blog_overview.pug`,
     `2026-01-31T00:00:00.000Z`). **Result:** 400.
   - `BLOG-13.E3` — **When:** another blog or a special blog (Trash, Guest …)
     has the name. **Result:** 409.
+  - `BLOG-13.E4` — **When:** a hand-made request sends a team line or the
+    picture text as something else than a text. **Result:** 400, nothing
+    saved. **Decided in:** model `checkBlogFields`.
 
 ### BLOG-14 — Look at the blog statistics
 - **Goal:** "Who worked on this issue?"
@@ -1936,6 +1954,11 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
     that is not configured. **Result:** 400, nothing saved; an old value
     stays and does not block saving other fields. **Decided in:** model
     `User.setAndSave`.
+  - `USR-02.E2` — **When:** a profile that does not exist is saved.
+    **Result:** 404. **Decided in:** route `postUserId`.
+  - `USR-02.E3` — **When:** a hand-made request sends a value of a wrong
+    type (a field twice, a text instead of a list). **Result:** 400, nothing
+    saved. **Decided in:** model `User.setAndSave`.
 - **Mobile:** explanations next to fields are hidden below md.
 
 ### USR-03 — Try the guest view / log out
@@ -2027,6 +2050,10 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
   old address until confirmed.
 - **Steps:** profile → EMail → **Save** → link in the mail; profile
   buttons **resend** / **delete email**.
+- **Refusals and exceptions:**
+  - `USR-08.E1` — **When:** a hand-made request with a code that is no text
+    (sent twice). **Result:** 400, the address stays unconfirmed.
+    **Decided in:** model `User.validateEmail`.
 
 ---
 
@@ -2215,6 +2242,10 @@ Help, language, avatar). Any full user may use them (see "How to read").
   configured local media folders (`"media folder".local`) as pictures, not
   as bare paths (#1197). Another path starting with `/` stays text and gives
   a warning.
+- **Refusals and exceptions:**
+  - `ADM-02.E1` — **When:** a hand-made request changes the name of a
+    configuration. **Result:** the page ignores the name; in the model 400.
+    **Decided in:** route `postConfigId`, model `checkConfigChange`.
 
 ### ADM-03 — Find users in the user lists
 - **Goal:** "Find the account of a new editor."

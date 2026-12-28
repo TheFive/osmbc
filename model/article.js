@@ -22,6 +22,7 @@ import logModule from "../model/logModule.js";
 import configModule from "../model/config.js";
 import pgMap from "../model/pgMap.js";
 import translator from "../model/translator.js";
+import { checkArticleTypes, checkArticleLengths, checkCommentText } from "./articleFields.js";
 import { mentionsUser } from "./mentions.js";
 import { NO_CATEGORY_YET, UNPUBLISHED, UNPUBLISH_REASONS, UNPUBLISH_REASON_TEXTS } from "./specialCategories.js";
 import { GUEST, TRASH, FUTURE, TBC, isSpecialBlog } from "./specialBlogs.js";
@@ -553,6 +554,9 @@ class Article {
     debug("setAndSave");
     util.requireTypes([user, data, callback], ["object", "object", "function"]);
 
+    const typeError = checkArticleTypes(data);
+    if (typeError) return callback(typeError);
+
     const self = this;
     const isGuestSubmission = user.access === "guest" && !self.blog;
 
@@ -562,6 +566,9 @@ class Article {
     const comments = [];
     if (typeof data.addComment === "string" && data.addComment.trim() !== "") comments.push(data.addComment);
     delete data.addComment;
+    // the sync copies old texts of another instance, whatever their length
+    const lengthError = checkOfferedChoices && (checkArticleLengths(self, data) || (comments.length > 0 && checkCommentText(comments[0])));
+    if (lengthError) return callback(lengthError);
 
     debug("Version of Article %s", self.version);
     debug("Version of dataset %s", data.version);
@@ -961,9 +968,9 @@ class Article {
    */
   addCommentFunction(user, text, callback) {
     debug("Article.prototype.addCommentFunction");
-    assert.equal(typeof (user), "object");
-    assert.equal(typeof (text), "string");
-    assert.equal(typeof (callback), "function");
+    util.requireTypes([user, callback], ["object", "function"]);
+    const textError = checkCommentText(text);
+    if (textError) return callback(textError);
 
     // check on empty comment
     if (text.trim() === "") return callback(httpError(BAD_REQUEST, "Empty Comment Added"));
@@ -996,9 +1003,9 @@ class Article {
 
   editComment(user, index, text, callback) {
     debug("Article.prototype.editComment");
-    assert.equal(typeof (user), "object");
-    assert.equal(typeof (text), "string");
-    assert.equal(typeof (callback), "function");
+    util.requireTypes([user, callback], ["object", "function"]);
+    const textError = checkCommentText(text);
+    if (textError) return callback(textError);
     if (text.trim() === "") return callback(httpError(BAD_REQUEST, "Empty Comment Added"));
     text = normaliseArticleNumber(text);
     const self = this;
@@ -1539,11 +1546,7 @@ const pg = pgObject;
 
 
 function normaliseArticleNumber(comment) {
-  let result = comment;
-  while (result.indexOf(url + htmlRoot + "/article/") >= 0) {
-    result = result.replace(url + htmlRoot + "/article/", "#");
-  }
-  return result;
+  return comment.replaceAll(url + htmlRoot + "/article/", "#");
 }
 
 

@@ -1,6 +1,7 @@
 
 
 import pg from "pg";
+import { runGuarded } from "../util/requestGuard.js";
 import config from "../config.js";
 import { strict as assert } from "assert";
 import _debug from "debug";
@@ -96,6 +97,7 @@ function query (text, values, callback) {
   assert(callback);
   assert(typeof callback === "function");
 
+  callback = runGuarded(callback);
   const startTime = new Date().getTime();
   sqldebug("SQL: start %s", text);
   function handleResult(err, result) {
