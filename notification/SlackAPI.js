@@ -14,12 +14,13 @@ class SlackAPI {
     this.http_proxy_options = httpProxyOptions;
   }
 
+  // the address of a webhook is a secret, the log gets only the server
   static compactMessageContext(message, hookUrl) {
     return {
       text: message?.text,
       channel: message?.channel,
       username: message?.username,
-      hook: hookUrl
+      hook: util.originOf(hookUrl)
     };
   }
 
@@ -47,14 +48,14 @@ class SlackAPI {
       .then(response => {
         if (response.data !== "ok") {
           err = { message: response.data };
-          config.logger.error(JSON.stringify(util.summarizeError(err, { hook: command })));
+          config.logger.error(JSON.stringify(util.summarizeError(err, { hook: util.originOf(command) })));
           config.logger.error(JSON.stringify(SlackAPI.compactMessageContext(message, command)));
         }
         if (cb) return cb(null, err, body);
       })
       .catch(error => {
         err = error;
-        config.logger.error(JSON.stringify(util.summarizeError(error, { hook: command })));
+        config.logger.error(JSON.stringify(util.summarizeError(error, { hook: util.originOf(command) })));
         config.logger.error(JSON.stringify(SlackAPI.compactMessageContext(message, command)));
         if (cb) return cb(null, err, body);
       });

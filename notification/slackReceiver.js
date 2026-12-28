@@ -46,7 +46,7 @@ export class SlackReceiver {
     this.channel = channel;
     debug("Name: %s", this.name);
     debug("Slack: %s", this.slackName);
-    debug("hook: %s", this.hook);
+    debug("hook: %s", util.originOf(this.hook));
     debug("channel: %s", this.channel);
   }
 
@@ -130,7 +130,7 @@ export class SlackReceiver {
     }, function(_unused, sendErr) {
       if (!sendErr) return;
       config.logger.error("sendReviewStatus notification failed");
-      config.logger.error(JSON.stringify(util.summarizeError(sendErr, { hook: this.hook })));
+      config.logger.error(JSON.stringify(util.summarizeError(sendErr, { hook: util.originOf(this.hook) })));
     }.bind(this));
   }
 
