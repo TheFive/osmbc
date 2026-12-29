@@ -33,8 +33,8 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
 2. **Tap targets** at least 44 × 44 px, at least 8 px apart. Button rows
    as `d-flex flex-wrap gap-2` (Bootstrap margins between buttons break
    input/button groups). Normal `btn`; the mobile height comes from the
-   global rule in `style.css`. `btn-lg` only for the one primary action of
-   a block.
+   global rule in `style.css`. `btn-lg` only for saving an article (article
+   page, end of the collect form), with the button beside it.
 3. **Primary action on the right** (Save, OK, Review, Update), Cancel / the
    secondary action on the left, as `btn-outline-secondary`, both the same
    height (`btn-lg` beside `btn-lg`) and `gap-2` apart; on desktop and phone.

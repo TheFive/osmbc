@@ -196,7 +196,7 @@ block content
           div.input-group
             input.form-control(name="color",id="color",value = usershown.color aria-describedby="colorDisplayAddon")
             span.input-group-text#colorDisplayAddon(style=`background-color:${usershown.color};`)
-        div.col.d-none.d-md-block
+        div.col.d-none.d-md-block.osmbc-help-text
             span="Color for colored lists in OSMBC. Use a html colorpicker to define. ("
             a(href="http://www.w3schools.com/colors/colors_picker.asp")="Color Picker"
             span=","
@@ -220,9 +220,9 @@ block content
   div.d-flex.flex-row-reverse
       if (usershown.OSMUser === layout.user.OSMUser)
         div.d-flex.flex-wrap.gap-2.mb-3
-          a.btn.btn-primary(href=layout.htmlroot+"/logout") logout user
+          a.btn.btn-outline-secondary(href=layout.htmlroot+"/logout") logout user
           form(method="post" action=layout.htmlroot + "/usert/self/startGuestMode")
-            button.btn.btn-primary#startGuestMode(type="submit") Switch to guest mode temporarily
+            button.btn.btn-outline-secondary#startGuestMode(type="submit") Switch to guest mode temporarily
           
   p.row
     if changes
