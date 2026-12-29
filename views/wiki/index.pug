@@ -4,7 +4,7 @@ include wiki_mixins
 block content
   .osmbc-wiki
     +wikiBreadcrumbs(breadcrumbs)
-    h1.h3.mb-3 Wiki
+    h1.mb-3 Wiki
     if canWrite
       form.mb-3#wikiNewPage(method="get" action=wikiBase + "/_new")
         div.row.g-2.align-items-end

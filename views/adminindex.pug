@@ -20,7 +20,7 @@ block content
       h1="Configuration"
       p
         a#adminConfigHelp(href=layout.htmlroot + "/help/admin-config") What each configuration does
-      h3="Calendar"
+      h2="Calendar"
       
       p
         a(href=layout.htmlroot+"/config/calendartranslation")  Calendar Translation Texts
@@ -28,7 +28,7 @@ block content
         a(href=layout.htmlroot+"/config/calendarflags")  Flags for calendar
       p
         a(href=layout.htmlroot+"/config/eventsfilter")  Filter for calendar
-      h3="Editor Info"
+      h2="Editor Info"
       p
         a(href=layout.htmlroot+"/config/formulation_tipDE")  Wording Tips for DE
       p
@@ -40,7 +40,7 @@ block content
       p
         a(href=layout.htmlroot + "/config/helpmenu") Configure Help Menu
         
-      h3="Blog"
+      h2="Blog"
       p
         a(href=layout.htmlroot+"/config/editorstrings") Author Documentation
       p
@@ -49,7 +49,7 @@ block content
         a(href=layout.htmlroot+"/config/newArticles") Empty Articles To Create
       p
         a(href=layout.htmlroot+"/config/blogtranslation") Languages for "Translate Blog"
-      h3="Article"
+      h2="Article"
       p
         a(href=layout.htmlroot+"/config/automatictranslatetext") Text for Translate Links
       p
@@ -61,7 +61,7 @@ block content
       if layout.firstDraftVisible
         p
           a(href=layout.htmlroot+"/config/firstdraftprompt") First Draft Prompt (Claude)
-      h3="IM Notification"
+      h2="IM Notification"
       p
         a(href=layout.htmlroot+"/config/slacknotification") Configuration of IM Channel (Slack,MM)
 
@@ -75,7 +75,7 @@ block content
           a(href=layout.htmlroot+"/changes/log?table=config&date="+d) [changes]
       if upcoming
         div#upcomingActions
-          h4="Upcoming automatic actions"
+          h3="Upcoming automatic actions"
           if !upcoming.enabled
             p="Automatic transitions are switched off (Transition.enabled)."
           else
@@ -224,7 +224,7 @@ block content
                           if b.closed.length > 0
                             div.text-muted= "closed: " + b.closed.join(", ")
       div
-        h4="Long Absent"
+        h3="Long Absent"
         p
           table.table
             tr
@@ -234,13 +234,13 @@ block content
                     a(href=layout.htmlroot + "/usert/" + user.OSMUser)=user.OSMUser
                     span=", "
         if deeplUsage
-          h4="DeeplUsage"
+          h3="DeeplUsage"
           p="Used Characters: " + deeplUsage.character_count
           p="Limit Characters: " + deeplUsage.character_limit
           p="Usage Percent: " + deeplUsage.character_percent
           
         if changes
-          h4="Last Changes "
+          h3="Last Changes "
             - var d = new Date();
             - d= d.toISOString();
             - d= d.substring(0,7);

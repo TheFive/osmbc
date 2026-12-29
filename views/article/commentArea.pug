@@ -9,7 +9,7 @@ if !MIXIN_INCLUDE
     //- or as string from the route's query)
     - var commentRead = article.commentRead ? article.commentRead[layout.user.OSMUser] : undefined
     - upToComment = (commentRead === undefined || commentRead === null || commentRead === "" || isNaN(Number(commentRead))) ? -1 : Number(commentRead)
-    h3.d-flex.align-items-center.gap-2
+    h2.d-flex.align-items-center.gap-2
       if (article.commentList)
         span="Comments ("+((article.commentStatus)?article.commentStatus:"open")+")"
       else

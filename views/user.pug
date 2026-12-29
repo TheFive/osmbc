@@ -59,7 +59,7 @@ block content
       i.fa.fa-line-chart.text-body-secondary
 
   if (usershown.temporaryGuest===true)
-    h1
+    h2
       .badge.text-bg-secondary="User is testing guest mode"
 
   form(name="input", action=`${layout.htmlroot}/usert/${usershown.id}`, method="post")
@@ -214,7 +214,7 @@ block content
 
   p.row
     div.d-none.d-md-block
-      h1=usershown.OSMUser + " Heatmap"
+      h2=usershown.OSMUser + " Heatmap"
       p#heatmap
 
   div.d-flex.flex-row-reverse

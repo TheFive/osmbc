@@ -221,7 +221,7 @@ block content
 
   .row#doublettes
     if articleReferences.count >= 1
-      h3
+      h2
         |Links used in other Post
       //- the table scrolls, not the page (long links on phones)
       div.table-responsive
@@ -261,7 +261,7 @@ block content
         a(href=layout.htmlroot+"/changes/log?table=article&oid=" +article.id class=layout.mobileView ? "osmbc-text-link" : undefined) [changes]
     .row.d-none.d-sm-block
       if changes
-        h3
+        h2
           |History
         .table-responsive
           table.table.table-striped

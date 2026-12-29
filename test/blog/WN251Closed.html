@@ -136,7 +136,7 @@
       <div class="d-none d-md-block"></div>
       <div class="row">
         <div class="col-md-6">
-          <h2><span class="d-none d-md-block">Wochennotiz </span>WN251<span class="d-none d-md-block"> (Close DE)</span></h2>
+          <h1><span class="d-none d-md-block">Wochennotiz </span>WN251<span class="d-none d-md-block"> (Close DE)</span></h1>
         </div>
         <div class="col-md-3"></div>
         <div class="col-md-3 d-none d-md-block"></div>
@@ -299,7 +299,7 @@ while layout.user["blogSetting"+v]
             <td></td>
             <td class="d-none d-md-table-cell"></td>
             <td>
-              <h1>Future Articles</h1>
+              <h2>Future Articles</h2>
             </td>
           </tr>
         </tbody>
@@ -337,27 +337,28 @@ while layout.user["blogSetting"+v]
       <p></p>
       <p class="row"></p>
       <h2>Symbol Legend</h2>
-      <p><span class="badge osmbc-label-collect small-margin">X</span><span> = number of collectors </span></p>
+      <p class="d-none d-sm-block"><span class="badge osmbc-label-collect small-margin">X</span><span> = number of collectors </span></p>
       <p><span class="badge osmbc-label-collect small-margin">username</span><span> = collector of article </span></p>
-      <p><span class="badge osmbc-label-markdown small-margin">X</span><span> = number of editors in shown language</span></p>
+      <p class="d-none d-sm-block"><span class="badge osmbc-label-markdown small-margin">X</span><span> = number of editors in shown language</span></p>
       <p><span class="badge osmbc-label-markdown small-margin">username</span><span> = Editor of article</span></p>
-      <p><i class="fa fa-comment small-margin" style="color:blue"></i><span> = there is a comment in the article</span></p>
-      <p><i class="fa fa-comment small-margin" style="color:red"></i><span> = there is a comment with personal mention in the article</span></p>
-      <p><i class="fa fa-comment small-margin" style="color:orange"></i><span> = there is a comment with language mention in the article</span></p>
-      <p><a href="#" target="_blank"><i class="fa fa-edit small-margin"></i></a><span> open the article in a new tab</span></p>
-      <p><i class="fa fa-thumb-tack small-margin"></i><span> this article is successfully linked to predecessor</span></p>
-      <p><i class="fa fa-stop small-margin text-warning"></i><span> this article contains a predecessor link that does not work.</span></p>
-      <p><span>(*)</span><span> Number of unsolved comments for a language (ignoring no translation comments)</span></p>
+      <p><i class="fa fa-comment small-margin osmbc-color-user"></i><span> = an open comment mentions you</span></p>
+      <p><i class="fa fa-comment small-margin osmbc-color-lang"></i><span> = an open comment mentions DE</span></p>
+      <p><i class="fa fa-comment small-margin osmbc-color-other"></i><span> = there are open comments, none of them mentions you or these languages</span></p>
+      <p><i class="fa fa-envelope small-margin"></i><span> = there are comments you have not marked as read</span></p>
+      <p><i class="fa fa-edit small-margin"></i><span> = open the article</span></p>
+      <p class="d-none d-sm-block"><i class="fa fa-thumb-tack small-margin"></i><span> = this article is successfully linked to predecessor</span></p>
+      <p><i class="fa fa-stop small-margin text-warning"></i><span> = this article contains a predecessor link that does not work.</span></p>
+      <p><span>(*)</span><span> = Number of unsolved comments for a language (ignoring no translation comments)</span></p>
       <h2>Filter Explanation</h2>
-      <h4>Hide written articles</h4>
+      <h3>Hide written articles</h3>
       <p>This filter hides all articles that already have a text in the main (left) language.
         Use it to get quickly to the articles that still need to be written.</p>
-      <h4>Hide newer left texts</h4>
+      <h3>Hide newer left texts</h3>
       <p>This filter hides all articles whose text on the left is newer than the text on the right.
         Use it to check during translation whether the text on the right still needs changes.</p>
-      <h4>Hide own collections</h4>
+      <h3>Hide own collections</h3>
       <p>Use this to hide all collections you contributed to.</p>
-      <h4>Hide other collections</h4>
+      <h3>Hide other collections</h3>
       <p>Use this to focus on your own collections, so that you can easily add your
         ideas from collecting.</p>
       <p></p>

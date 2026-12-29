@@ -1350,7 +1350,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   "hide articles without open comments" (Overview/Full). Active filters show a
   yellow box with a close button at the top.
 - **Steps:** filter icon tab (desktop) or scroll to **Options** → tick an
-  option → page reloads. Overview has a "Symbol Legend" and "Filter
+  option → page reloads. Overview, Full and Review have a "Symbol Legend" (comment symbols in the colours of the list, unread envelope) and "Filter
   Explanation" below.
 - **Refusals:** only these five views, an option name that is not
   reserved and a text as value are accepted; anything else (never sent by

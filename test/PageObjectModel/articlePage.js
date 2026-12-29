@@ -503,7 +503,7 @@ class ArticlePage extends StandardPage {
   // the heading of the list is on the screen, not covered by the menu bar
   async waitForDuplicateListInView() {
     await this._driver.wait(() => this._driver.executeScript(`
-      const box = document.querySelector("#doublettes h3").getBoundingClientRect();
+      const box = document.querySelector("#doublettes h2").getBoundingClientRect();
       const top = document.elementFromPoint(box.left + 5, box.top + 2);
       return box.top >= 0 && box.bottom <= innerHeight && !!top && !!top.closest("#doublettes");`), 5000, "list of duplicates not in view");
   }

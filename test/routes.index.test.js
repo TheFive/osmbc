@@ -92,7 +92,7 @@ describe("routes/index", function() {
       let body = await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       body = await client.get(url);
       body.data.should.containEql("<title>TESTBC</title>");
-      body.data.should.containEql('<h2 class="d-none d-sm-block">Welcome to OSMBC</h2>');
+      body.data.should.containEql('<h1 class="d-none d-sm-block">Welcome to OSMBC</h1>');
       body.data.should.containEql("Full Access Index Page");
     });
     it("should show corrections, the change summary and the manage links", async function () {
@@ -501,7 +501,7 @@ describe("routes/index", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
 
       const body = await client.get(url);
-      body.data.should.containEql("<h2>Create Blog Page</h2>");
+      body.data.should.containEql("<h1>Create Blog Page</h1>");
       body.data.should.containEql('<form method="post" action="/blog/create">');
     });
     it("should deny denied access user",

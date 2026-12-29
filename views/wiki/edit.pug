@@ -4,7 +4,7 @@ include wiki_mixins
 block content
   .osmbc-wiki
     +wikiBreadcrumbs(breadcrumbs)
-    h1.h4= (isNew ? "Create " : "Edit ") + title
+    h1= (isNew ? "Create " : "Edit ") + title
     if conflict
       div.alert.alert-danger#wikiConflict
         | Someone saved this page while you were editing it. Your text is still in the editor below,

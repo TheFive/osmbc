@@ -70,7 +70,7 @@ block content
       .row
         .col-1
         .col-11
-          h4=blog.name+" "+blog.getStatus(left_lang)
+          h3=blog.name+" "+blog.getStatus(left_lang)
           p="User mentions: "+mentions.userMention.length
         for article in mentions.userMention
           +displayArticle(article,left_lang)
@@ -96,7 +96,7 @@ block content
           .row
             .col-1
             .col-11
-              h4=blog.name+" "+blog.getStatus(groupLang)
+              h3=blog.name+" "+blog.getStatus(groupLang)
               p=((group.lang === "all") ? "@all" : group.lang)+" mentions: "+group.articles.length
             for article in group.articles
               +displayArticle(article,groupLang)

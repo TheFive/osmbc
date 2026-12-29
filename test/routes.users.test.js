@@ -280,7 +280,7 @@ describe("router/user", function() {
       const body = await client.get(url);
 
       body.data.should.containEql('<input class="form-control" name="OSMUser" id="OSMUser" value="TestUser" readonly="readonly"/>');
-      body.data.should.containEql("<h1>TestUser Heatmap</h1>");
+      body.data.should.containEql("<h2>TestUser Heatmap</h2>");
     });
     it("should show user data by SELF", async function () {
       const client = testutil.getWrappedAxiosClient();
@@ -293,7 +293,7 @@ describe("router/user", function() {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(baseLink + "/usert/TestUserDenied");
-      body.data.should.containEql("<h1>TestUserDenied Heatmap</h1>");
+      body.data.should.containEql("<h2>TestUserDenied Heatmap</h2>");
     });
     it("should show user data for fresh created guest user", async function () {
       const client = testutil.getWrappedAxiosClient();

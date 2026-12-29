@@ -140,9 +140,9 @@ block content
       if (foundArticles && showCollect)
         form(name="input",id="input" action=layout.htmlroot+"/article/create", method="post")
           if (layout.user.access === "guest")
-            h2 Submit a link
+            h1 Submit a link
           else
-            h2 Create Article
+            h1 Create Article
           if (layout.user.access === "guest")
             //- blog and category are chosen by the editor who accepts the
             //- submission (Article.acceptGuestSubmission)

@@ -7,7 +7,7 @@ block content
   //- profile of a guest: name, mail, language; no editor settings
   .row.justify-content-center
     .col-lg-8
-      h1.h3 Your profile
+      h1 Your profile
       if (usershown.temporaryGuest === true)
         p
           span.badge.text-bg-secondary You are testing guest feature
@@ -47,7 +47,7 @@ block content
       if (layout.user.temporaryGuest)
         form#endGuestMode(method="post" action=layout.htmlroot + "/usert/self/endGuestMode")
 
-      h2.h4.mt-4 Your activity
+      h2.mt-4 Your activity
       //- wider than a phone: scrolls by itself, not the page
       p#heatmap.overflow-x-auto
 

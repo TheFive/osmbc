@@ -207,7 +207,7 @@ block content
         .col-sm-1
           p="Name"
         .col-sm-3
-          h2=blog.name
+          h1=blog.name
         .col-sm-3
         .col-sm-5.d-flex.flex-wrap.gap-2.justify-content-end.align-items-start
           a.btn.btn-outline-secondary#viewBlog(href=layout.htmlroot + "/blog/" + blog.name)="View " + blog.name
@@ -239,7 +239,7 @@ block content
       //- correction history (model/blogCorrection.js), open and closed
       - const _correctionLangs = layout.activeLanguages.filter((l) => blog.getCorrections(l).length > 0)
       if _correctionLangs.length > 0
-        h3.h5.mt-3 Corrections
+        h3.mt-3 Corrections
         .table-responsive
           table.table.table-sm(id="correctionHistory")
             tr
