@@ -146,11 +146,11 @@ application for a user goal and name a use case, never `[tech]`.
     load stops and counts as failed (title "Something is wrong with url",
     First Draft: error).
   - `Q-REL-05.3` — **Stimulus:** a page that is slow to search for its
-    charset. **Response:** only the first 16 KB are searched.
+    charset. **Response:** only the first 1024 bytes are searched.
 - **Measure:** status 413, rejected load, a page of 1 MB decoded in under a
   second.
-- **Decided in:** `app.js`, `util/externalPage.js`, `util/util.js`
-  (`charsetDecoder`).
+- **Decided in:** `app.js`, `util/externalPage.js` (`fetchExternalPage`,
+  `findCharset`).
 
 ## Q-SEC — Security
 

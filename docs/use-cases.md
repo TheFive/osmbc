@@ -946,6 +946,12 @@ case.
 - **Steps:** desktop: one of the two text icons before a link (readable
   text / page content) → shown in the row **Text** below; click again to
   hide. Phone: **⋯** → "Readable text" / "Page content".
+- **Variants:**
+  - `ART-12.1` — the page is not written in UTF-8 (e.g. windows-1252,
+    Shift_JIS). **Result:** letters like "ü" are right, if the page names
+    its charset in the header or in a `<meta>` tag. Holds for every linked
+    page: also the title when collecting (COL-01) and First Draft
+    (ART-18). **Decided in:** `findCharset` (`util/externalPage.js`).
 - **Refused / exceptions:**
   - `ART-12.E1` — **When:** the page can't be loaded (timeout, blocked
     address, error status). **Result:** the error text is shown in the row
@@ -1069,6 +1075,7 @@ case.
   shown languages. The draft is **saved at once** as user `ClaudeAI`
   (history shows Claude's text vs. your edits); discarding = delete the
   text + Save. Full users' drafts get the current issue as context.
+  A linked page in another charset than UTF-8: ART-12.1.
 - **Steps:** menu **First Draft** (first line "with <configured model>")
   → "XX -> <url>" → spinner → check mark, text in the field (saved),
   badge "Draft by <model>" at the language. The history names the model
@@ -1709,7 +1716,7 @@ cards, tabs, export, link card) with `blog_overview.pug`,
     links the title (and a First Draft, COL-07) is made from the first one.
   - For a URL OSMBC fetches the page title as title; if that fails the
     title is "Something is wrong with url" and the collection gets
-    "Please Review URL: …".
+    "Please Review URL: …". A page in another charset than UTF-8: ART-12.1.
   - Up to 15 hits are shown ("Show all" for more); a hint above the title
     says "The search found N article(s) above. Please check that this is
     not a duplicate." and the title is then **not** focused.

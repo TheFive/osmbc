@@ -1,7 +1,7 @@
 import axios from "axios";
+import sniffHtmlEncoding from "html-encoding-sniffer";
 
 import config from "../config.js";
-import util from "./util.js";
 import ssrfAgents from "./ssrfAgents.js";
 
 const userAgent = config.getValue("User-Agent", { mustExist: true });
@@ -10,11 +10,43 @@ const userAgent = config.getValue("User-Agent", { mustExist: true });
 // memory of the server
 const MAX_PAGE_BYTES = 5 * 1024 * 1024;
 
-// Own axios instance: the charset decoder must only see these pages. On
-// the global instance it also ran on every other request in flight
-// (DeepL, osmcal, webhooks) and threw on their already parsed JSON.
-const client = axios.create();
-client.interceptors.response.use(util.charsetDecoder);
+// Finds the charset in a Content-Type header: upper or lower case, with or
+// without quotes, other parameters may follow. Matches "windows-1252" in
+//   text/html; charset=windows-1252
+//   text/html; Charset="windows-1252"; x=y
+const HEADER_CHARSET = /charset\s*=\s*["']?([^"';\s]+)/i;
+
+/**
+ * Finds out in which charset a page is written, in the order browsers use:
+ * byte order mark, Content-Type header, `<meta>` tag in the first 1024
+ * bytes (the HTML standard wants it there), else UTF-8. A charset nobody
+ * knows counts as not given, so the next one is asked.
+ * @param {Buffer} body the page as it was sent
+ * @param {string} [contentType] its Content-Type header
+ * @returns {string} name of the charset
+ */
+export function findCharset(body, contentType = "") {
+  return sniffHtmlEncoding(body, {
+    transportLayerEncodingLabel: HEADER_CHARSET.exec(contentType)?.[1],
+    defaultEncoding: "UTF-8"
+  });
+}
+
+/**
+ * Turns the bytes of a page into text.
+ * @param {Buffer} body the page as it was sent
+ * @param {string} charset name from findCharset
+ * @returns {string} the text; bytes that don't fit the charset become "\uFFFD"
+ */
+export function decodePage(body, charset) {
+  try {
+    return new TextDecoder(charset).decode(body);
+  } catch (err) {
+    // a few old charsets have a name, but Node can't decode them
+    if (!(err instanceof RangeError)) throw err;
+    return new TextDecoder("UTF-8").decode(body);
+  }
+}
 
 /**
  * Loads a web page an editor named (link title, readability, first draft)
@@ -29,16 +61,15 @@ client.interceptors.response.use(util.charsetDecoder);
  * @returns {Promise<string>} the HTML of the page
  */
 export async function fetchExternalPage(url, { timeout = 10000 } = {}) {
-  const response = await client.get(url, {
+  const response = await axios.get(url, {
     httpAgent: ssrfAgents.httpAgent,
     httpsAgent: ssrfAgents.httpsAgent,
     headers: { "User-Agent": userAgent },
     timeout: timeout,
     maxContentLength: MAX_PAGE_BYTES,
-    responseType: "arraybuffer",
-    responseEncoding: "binary"
+    responseType: "arraybuffer"
   });
-  return response.data;
+  return decodePage(response.data, findCharset(response.data, response.headers["content-type"]));
 }
 
 export default { fetchExternalPage };
