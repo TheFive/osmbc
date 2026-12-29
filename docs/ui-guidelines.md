@@ -74,6 +74,10 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
 13. **One link blue:** Bootstrap's own (`--bs-link-color`, readable on
     white); no other colour for a normal link.
 14. **Form rows are `mb-2` apart** (8 px), on every page.
+15. **A `select` is a `form-select`**, never a `form-control`: the arrow
+    shows that there is a list to choose from. For several values use the
+    mixin `labeledMultiSelect`, which looks the same.
+    `test/views.selects.test.js` checks the views.
 
 ## Tests
 

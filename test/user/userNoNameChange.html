@@ -114,7 +114,7 @@
           <div class="col-12 col-md"><label class="d-none d-md-block osmbc-help-text">Use anonymous to skip mentioning. Markdown for any link (e.g. [OSM User](https://www.osm.org/user/OSM%20User)</label></div>
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="language">Language</label>
-          <div class="col-12 col-md-5"><select class="form-control" id="language" name="language">
+          <div class="col-12 col-md-5"><select class="form-select" id="language" name="language">
               <option value="DE">DE</option>
               <option value="EN" selected="selected">EN</option>
               <option value="FR">FR</option>
@@ -123,14 +123,14 @@
             </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Main language: used for date formats, always offered in the language menus. Guests write their texts in it.</label>
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="access">Access</label>
-          <div class="col-12 col-md-5"><select class="form-control" id="access" name="access">
+          <div class="col-12 col-md-5"><select class="form-select" id="access" name="access">
               <option value="full" selected="selected">full</option>
               <option value="guest">guest</option>
               <option value="denied">denied</option>
             </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Define Users Access to OSMBC</label>
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="notifyNewCollection">New Submissions</label>
-          <div class="col-12 col-md-5"><select class="form-control" id="notifyNewCollection" name="notifyNewCollection">
+          <div class="col-12 col-md-5"><select class="form-select" id="notifyNewCollection" name="notifyNewCollection">
               <option value="all">all</option>
               <option value="editor">only by editors</option>
               <option value="guest">only by guests</option>
@@ -138,7 +138,7 @@
             </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">A new article was collected or submitted. "only by guests": submissions of guest users, e.g. to welcome them or to discuss the link with them in the comments.</label>
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="notifyCollectionChange">Changed Collections</label>
-          <div class="col-12 col-md-5"><select class="form-control" id="notifyCollectionChange" name="notifyCollectionChange">
+          <div class="col-12 col-md-5"><select class="form-select" id="notifyCollectionChange" name="notifyCollectionChange">
               <option value="all">all</option>
               <option value="editor">only by editors</option>
               <option value="guest">only by guests</option>
@@ -146,27 +146,27 @@
             </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Someone changed the collection (links, notes) of an article.</label>
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="notifyGuestTextChange">Text Changes by Guests</label>
-          <div class="col-12 col-md-5"><select class="form-control" id="notifyGuestTextChange" name="notifyGuestTextChange">
+          <div class="col-12 col-md-5"><select class="form-select" id="notifyGuestTextChange" name="notifyGuestTextChange">
               <option value="true">on</option>
               <option value="false" selected="selected">off</option>
             </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">A guest user wrote or changed the text of an article in any language.</label>
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="mailAllComment">Mail All Comments</label>
-          <div class="col-12 col-md-5"><select class="form-control" id="mailAllComment" name="mailAllComment">
+          <div class="col-12 col-md-5"><select class="form-select" id="mailAllComment" name="mailAllComment">
               <option value="true">on</option>
               <option value="false" selected="selected">off</option>
             </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Send a mail for every comment written or changed. We recommend OFF; use ON only if you really want to read everything written in comments.</label>
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="mailComment">Mail for mentions</label>
           <div class="col-12 col-md-5">
-            <div class="dropdown bootstrap-select show-tick"><select class="selectpicker" name="mailComment" id="mailComment" multiple="multiple">
+            <div class="dropdown bootstrap-select show-tick" style="width: 100%;"><select class="selectpicker" name="mailComment" id="mailComment" multiple="multiple" data-width="100%" data-style-base="form-select" data-style="">
                 <option id="mailComment_DE" value="DE">DE</option>
                 <option id="mailComment_EN" value="EN">EN</option>
                 <option id="mailComment_FR" value="FR">FR</option>
                 <option id="mailComment_ES" value="ES">ES</option>
                 <option id="mailComment_PT-PT" value="PT-PT">PT-PT</option>
                 <option id="mailComment_TestUser" value="TestUser">TestUser</option>
-              </select><button type="button" tabindex="-1" class="btn dropdown-toggle bs-placeholder btn-light" data-bs-toggle="dropdown" role="combobox" aria-owns="bs-select-1" aria-haspopup="listbox" aria-expanded="false" title="Nothing selected" data-id="mailComment">
+              </select><button type="button" tabindex="-1" class="form-select dropdown-toggle bs-placeholder" data-bs-toggle="dropdown" role="combobox" aria-owns="bs-select-1" aria-haspopup="listbox" aria-expanded="false" title="Nothing selected" data-id="mailComment">
                 <div class="filter-option">
                   <div class="filter-option-inner">
                     <div class="filter-option-inner-inner">Nothing selected</div>
@@ -182,20 +182,20 @@
           </div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Choose the mentions you want mails for. Tick at least your own name, so that you get a mail when someone mentions you in a comment.</label>
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="mailCommentGeneral">Thread Mentioning</label>
-          <div class="col-12 col-md-5"><select class="form-control" id="mailCommentGeneral" name="mailCommentGeneral">
+          <div class="col-12 col-md-5"><select class="form-select" id="mailCommentGeneral" name="mailCommentGeneral">
               <option value="false" selected="selected">off</option>
               <option value="true">on</option>
             </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Set this to ON if you want mails for all threads you (or the people chosen above) have taken part in.</label>
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="mailBlogLanguageStatusChange">Mail Change in Review Status</label>
           <div class="col-12 col-md-5">
-            <div class="dropdown bootstrap-select show-tick"><select class="selectpicker" name="mailBlogLanguageStatusChange" id="mailBlogLanguageStatusChange" multiple="multiple">
+            <div class="dropdown bootstrap-select show-tick" style="width: 100%;"><select class="selectpicker" name="mailBlogLanguageStatusChange" id="mailBlogLanguageStatusChange" multiple="multiple" data-width="100%" data-style-base="form-select" data-style="">
                 <option id="mailBlogLanguageStatusChange_DE" value="DE">DE</option>
                 <option id="mailBlogLanguageStatusChange_EN" value="EN">EN</option>
                 <option id="mailBlogLanguageStatusChange_FR" value="FR">FR</option>
                 <option id="mailBlogLanguageStatusChange_ES" value="ES">ES</option>
                 <option id="mailBlogLanguageStatusChange_PT-PT" value="PT-PT">PT-PT</option>
-              </select><button type="button" tabindex="-1" class="btn dropdown-toggle bs-placeholder btn-light" data-bs-toggle="dropdown" role="combobox" aria-owns="bs-select-2" aria-haspopup="listbox" aria-expanded="false" title="Nothing selected" data-id="mailBlogLanguageStatusChange">
+              </select><button type="button" tabindex="-1" class="form-select dropdown-toggle bs-placeholder" data-bs-toggle="dropdown" role="combobox" aria-owns="bs-select-2" aria-haspopup="listbox" aria-expanded="false" title="Nothing selected" data-id="mailBlogLanguageStatusChange">
                 <div class="filter-option">
                   <div class="filter-option-inner">
                     <div class="filter-option-inner-inner">Nothing selected</div>
@@ -212,11 +212,11 @@
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="translationServices">Translation Services Used (One to One)</label>
           <div class="col-12 col-md-5">
-            <div class="dropdown bootstrap-select show-tick"><select class="selectpicker" name="translationServices" id="translationServices" multiple="multiple">
+            <div class="dropdown bootstrap-select show-tick" style="width: 100%;"><select class="selectpicker" name="translationServices" id="translationServices" multiple="multiple" data-width="100%" data-style-base="form-select" data-style="">
                 <option id="translationServices_deeplPro" value="deeplPro">Deepl Translator API</option>
                 <option id="translationServices_deepl" value="deepl">DeeplTranslator Online</option>
                 <option id="translationServices_copy" value="copy">Simple Text Copy</option>
-              </select><button type="button" tabindex="-1" class="btn dropdown-toggle bs-placeholder btn-light" data-bs-toggle="dropdown" role="combobox" aria-owns="bs-select-3" aria-haspopup="listbox" aria-expanded="false" title="Nothing selected" data-id="translationServices">
+              </select><button type="button" tabindex="-1" class="form-select dropdown-toggle bs-placeholder" data-bs-toggle="dropdown" role="combobox" aria-owns="bs-select-3" aria-haspopup="listbox" aria-expanded="false" title="Nothing selected" data-id="translationServices">
                 <div class="filter-option">
                   <div class="filter-option-inner">
                     <div class="filter-option-inner-inner">Nothing selected</div>
@@ -233,11 +233,11 @@
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="translationServicesMany">Translation Services Used (One to Many)</label>
           <div class="col-12 col-md-5">
-            <div class="dropdown bootstrap-select show-tick"><select class="selectpicker" name="translationServicesMany" id="translationServicesMany" multiple="multiple">
+            <div class="dropdown bootstrap-select show-tick" style="width: 100%;"><select class="selectpicker" name="translationServicesMany" id="translationServicesMany" multiple="multiple" data-width="100%" data-style-base="form-select" data-style="">
                 <option id="translationServicesMany_deeplPro" value="deeplPro">Deepl Translator API</option>
                 <option id="translationServicesMany_deepl" value="deepl">DeeplTranslator Online</option>
                 <option id="translationServicesMany_copy" value="copy">Simple Text Copy</option>
-              </select><button type="button" tabindex="-1" class="btn dropdown-toggle bs-placeholder btn-light" data-bs-toggle="dropdown" role="combobox" aria-owns="bs-select-4" aria-haspopup="listbox" aria-expanded="false" title="Nothing selected" data-id="translationServicesMany">
+              </select><button type="button" tabindex="-1" class="form-select dropdown-toggle bs-placeholder" data-bs-toggle="dropdown" role="combobox" aria-owns="bs-select-4" aria-haspopup="listbox" aria-expanded="false" title="Nothing selected" data-id="translationServicesMany">
                 <div class="filter-option">
                   <div class="filter-option-inner">
                     <div class="filter-option-inner-inner">Nothing selected</div>
@@ -258,7 +258,7 @@
           <div class="col-12 col-md"><label class="d-none d-md-block osmbc-help-text">Your Mattermost user name: for notifications as direct message.</label></div>
         </div>
         <div class="row mb-2"><label class="col-12 col-md col-form-label" for="publicProfile">Public Profile</label>
-          <div class="col-12 col-md-5"><select class="form-control" id="publicProfile" name="publicProfile">
+          <div class="col-12 col-md-5"><select class="form-select" id="publicProfile" name="publicProfile">
               <option value="No" selected="selected">No</option>
               <option value="Yes">Yes</option>
             </select></div><label class="col-12 col-md d-none d-md-block osmbc-help-text">Choose Yes if you want a public profile with statistics and links to your social media (Markdown).</label>

@@ -62,7 +62,7 @@ block content
               label.col-sm-2.col-form-label="Category"
               div.col-md-10
                 textarea.d-none.form-control(id="old_categoryEN" name="old_categoryEN",rows=1,hide=true)=article.categoryEN
-                select(id="categoryEN",name="categoryEN" ).form-control.af
+                select(id="categoryEN",name="categoryEN" ).form-select.af
                   for category in categories
                     - option = category[params.left_lang]
                     - if (params.right_lang !== null) option += " / "+category[params.right_lang]
@@ -79,7 +79,7 @@ block content
                 .col-sm-5
                   textarea.d-none.form-control(id="old_unpublishReason",name="old_unpublishReason",rows=1,hide=true)=article.unpublishReason
                   //- readonly does nothing on a select: a locked reason offers only its value
-                  select(id="unpublishReason",name="unpublishReason").form-control.af
+                  select(id="unpublishReason",name="unpublishReason").form-select.af
                     for reason in ["", ...unpublishReasons]
                       if (reason == (article.unpublishReason || ""))
                         option(value=reason selected )=reason
@@ -102,7 +102,7 @@ block content
               label.col-md-2.col-form-label="Predecessor"
               .col-md-10
                 textarea.d-none.form-control(id="old_predecessorId",name="old_predecessorId",rows=1,hide=true)=article.predecessorId
-                select(id="predecessorId",name="predecessorId" ).form-control.af
+                select(id="predecessorId",name="predecessorId" ).form-select.af
                   if typeof(article.predecessorId)=="undefined" || article.predecessorId==""
                     option(value="" selected) None
                   else
