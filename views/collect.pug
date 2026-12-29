@@ -101,34 +101,35 @@ block content
             | Displaying #{(show>foundArticles.length)?foundArticles.length:show} of #{foundArticles.length} results.
           if (show < foundArticles.length)
             a(href=showAllUrl)   Show all
-        table.table.table-striped.table-sm.table-responsive
-          thead
-            tr 
-              th="Blog"
-              th="Title"
-              th.d-none.d-sm-table-cell="Cat (EN)"
-              if (layout && layout.user && layout.user.access === "guest")
-                th.d-none.d-sm-table-cell="Submission"
-              else
-                th.d-none.d-sm-table-cell="Collection"
-          tbody
-            each  article,count in foundArticles
-              if (count < show)
-                tr(data-toggle-hidden=".class_" + article.id)
-                  td
-                    i.fa.fa-caret-right(class="class_" + article.id)
-                    i.fa.fa-caret-down.d-none(class="class_" + article.id)
-                    a(href=layout.blogUrl(article.blog))=article.blog
-                  td
-                    a(href=layout.htmlroot+"/article/" + article.id)=((article.title)?article.title:"No Title")
-                  td.d-none.d-sm-table-cell=article.categoryEN
-                  //- hidden on phones like its column header
-                  td.pre.d-none.d-sm-table-cell=article.collection
-                tr.d-none.osmbc-found-detail(class="class_" + article.id)
-                  td
-                  each l, i in collectLanguages
-                    td(colspan=(i === 0) ? 1 : 2)
-                      |!{layout.md_renderInline(article["markdown"+l])}
+        .table-responsive
+          table.table.table-striped.table-sm
+            thead
+              tr 
+                th="Blog"
+                th="Title"
+                th.d-none.d-sm-table-cell="Cat (EN)"
+                if (layout && layout.user && layout.user.access === "guest")
+                  th.d-none.d-sm-table-cell="Submission"
+                else
+                  th.d-none.d-sm-table-cell="Collection"
+            tbody
+              each  article,count in foundArticles
+                if (count < show)
+                  tr(data-toggle-hidden=".class_" + article.id)
+                    td
+                      i.fa.fa-caret-right(class="class_" + article.id)
+                      i.fa.fa-caret-down.d-none(class="class_" + article.id)
+                      a(href=layout.blogUrl(article.blog))=article.blog
+                    td
+                      a(href=layout.htmlroot+"/article/" + article.id)=((article.title)?article.title:"No Title")
+                    td.d-none.d-sm-table-cell=article.categoryEN
+                    //- hidden on phones like its column header
+                    td.pre.d-none.d-sm-table-cell=article.collection
+                  tr.d-none.osmbc-found-detail(class="class_" + article.id)
+                    td
+                    each l, i in collectLanguages
+                      td(colspan=(i === 0) ? 1 : 2)
+                        |!{layout.md_renderInline(article["markdown"+l])}
 
            
       else if searchedLinks.length === 0

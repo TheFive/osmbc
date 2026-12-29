@@ -80,148 +80,149 @@ block content
             p="Automatic transitions are switched off (Transition.enabled)."
           else
             - var tz = upcoming.timezone
-            table.table.table-sm
-              thead
-                tr
-                  th Rule
-                  th Blog
-                  th When
-                  th What
-              tbody
-                if !upcoming.autoEdit.enabled
+            .table-responsive
+              table.table.table-sm
+                thead
                   tr
-                    td Auto Edit
-                    td(colspan=3) off
-                else if upcoming.autoEdit.blogs.length === 0
-                  tr
-                    td Auto Edit
-                    td(colspan=3) no open blog with end date
-                else
-                  each b in upcoming.autoEdit.blogs
+                    th Rule
+                    th Blog
+                    th When
+                    th What
+                tbody
+                  if !upcoming.autoEdit.enabled
                     tr
                       td Auto Edit
-                      td= b.name
-                      td
-                        +upcomingTime(b.ts, tz)
-                        if b.overdue
-                          |  (overdue, next run)
-                      td
-                        div open → edit, a new blog is created if none is open
-                        div.text-muted
-                          | new blog collects until 
-                          +upcomingTime(b.newBlogEndTs, tz)
-                if !upcoming.autoTranslate.enabled
-                  tr
-                    td Auto Translate
-                    td(colspan=3) off
-                else if upcoming.autoTranslate.problem
-                  tr
-                    td Auto Translate
-                    td(colspan=3)= upcoming.autoTranslate.problem
-                else if upcoming.autoTranslate.blogs.length === 0
-                  tr
-                    td Auto Translate
-                    td(colspan=3) no blog due
-                else
-                  each b in upcoming.autoTranslate.blogs
+                      td(colspan=3) off
+                  else if upcoming.autoEdit.blogs.length === 0
+                    tr
+                      td Auto Edit
+                      td(colspan=3) no open blog with end date
+                  else
+                    each b in upcoming.autoEdit.blogs
+                      tr
+                        td Auto Edit
+                        td= b.name
+                        td
+                          +upcomingTime(b.ts, tz)
+                          if b.overdue
+                            |  (overdue, next run)
+                        td
+                          div open → edit, a new blog is created if none is open
+                          div.text-muted
+                            | new blog collects until 
+                            +upcomingTime(b.newBlogEndTs, tz)
+                  if !upcoming.autoTranslate.enabled
                     tr
                       td Auto Translate
-                      td= b.name
-                      td
-                        +upcomingTime(b.ts, tz)
-                      td
-                        div= "translate from " + upcoming.autoTranslate.sourceLanguage + ": " + (b.translate.join(", ") || "none")
-                        if b.inactive.length > 0
-                          div.text-muted= "skipped, not closed in the last " + upcoming.autoTranslate.previousBlogs + " blogs: " + b.inactive.join(", ")
-                        if b.translated.length > 0
-                          div.text-muted= "already auto translated: " + b.translated.join(", ")
-                        if b.done.length > 0
-                          div.text-muted= "already closed/exported: " + b.done.join(", ")
-                if !upcoming.autoReviewStart.enabled
-                  tr
-                    td Auto Review Start
-                    td(colspan=3) off
-                else if upcoming.autoReviewStart.blogs.length === 0
-                  tr
-                    td Auto Review Start
-                    td(colspan=3) no blog due
-                else
-                  each b in upcoming.autoReviewStart.blogs
+                      td(colspan=3) off
+                  else if upcoming.autoTranslate.problem
+                    tr
+                      td Auto Translate
+                      td(colspan=3)= upcoming.autoTranslate.problem
+                  else if upcoming.autoTranslate.blogs.length === 0
+                    tr
+                      td Auto Translate
+                      td(colspan=3) no blog due
+                  else
+                    each b in upcoming.autoTranslate.blogs
+                      tr
+                        td Auto Translate
+                        td= b.name
+                        td
+                          +upcomingTime(b.ts, tz)
+                        td
+                          div= "translate from " + upcoming.autoTranslate.sourceLanguage + ": " + (b.translate.join(", ") || "none")
+                          if b.inactive.length > 0
+                            div.text-muted= "skipped, not closed in the last " + upcoming.autoTranslate.previousBlogs + " blogs: " + b.inactive.join(", ")
+                          if b.translated.length > 0
+                            div.text-muted= "already auto translated: " + b.translated.join(", ")
+                          if b.done.length > 0
+                            div.text-muted= "already closed/exported: " + b.done.join(", ")
+                  if !upcoming.autoReviewStart.enabled
                     tr
                       td Auto Review Start
-                      td= b.name
-                      td
-                        +upcomingTime(b.ts, tz)
-                        +recheckTime(b, tz)
-                      td
-                        div= "start review: " + (b.start.join(", ") || "none")
-                        each w in b.waiting
-                          - var reasons = []
-                          - if (w.unedited > 0) reasons.push(w.unedited + " not written")
-                          - if (w.autoTranslated > 0) reasons.push(w.autoTranslated + " machine translated")
-                          - if (w.unedited === 0 && w.written === 0) reasons.push("no text, only no translation")
-                          div.text-muted= "waiting: " + w.lang + " (" + reasons.join(", ") + ")"
-                        if b.done.length > 0
-                          div.text-muted= "already started/closed/exported: " + b.done.join(", ")
-                if !upcoming.autoLanguageClose.enabled
-                  tr
-                    td Auto Close
-                    td(colspan=3) off
-                else if upcoming.autoLanguageClose.blogs.length === 0
-                  tr
-                    td Auto Close
-                    td(colspan=3) no blog due
-                else
-                  each b in upcoming.autoLanguageClose.blogs
+                      td(colspan=3) off
+                  else if upcoming.autoReviewStart.blogs.length === 0
+                    tr
+                      td Auto Review Start
+                      td(colspan=3) no blog due
+                  else
+                    each b in upcoming.autoReviewStart.blogs
+                      tr
+                        td Auto Review Start
+                        td= b.name
+                        td
+                          +upcomingTime(b.ts, tz)
+                          +recheckTime(b, tz)
+                        td
+                          div= "start review: " + (b.start.join(", ") || "none")
+                          each w in b.waiting
+                            - var reasons = []
+                            - if (w.unedited > 0) reasons.push(w.unedited + " not written")
+                            - if (w.autoTranslated > 0) reasons.push(w.autoTranslated + " machine translated")
+                            - if (w.unedited === 0 && w.written === 0) reasons.push("no text, only no translation")
+                            div.text-muted= "waiting: " + w.lang + " (" + reasons.join(", ") + ")"
+                          if b.done.length > 0
+                            div.text-muted= "already started/closed/exported: " + b.done.join(", ")
+                  if !upcoming.autoLanguageClose.enabled
                     tr
                       td Auto Close
-                      td= b.name
-                      td
-                        +upcomingTime(b.ts, tz)
-                        +recheckTime(b, tz)
-                      td
-                        - var minReviews = upcoming.autoLanguageClose.minReviews
-                        div= minReviews + (minReviews === 1 ? " review" : " reviews") + " needed, close: " + (b.close.join(", ") || "none")
-                        //- languages still waiting, grouped by their review count (most reviews first)
-                        - for (var n = minReviews - 1; n >= 0; n--)
-                          - var langs = b.waiting.filter((w) => w.reviews === n).map((w) => w.lang)
-                          if langs.length > 0
-                            div.text-muted= n + (n === 1 ? " review: " : " reviews: ") + langs.join(", ")
-                        each x in b.blocked
-                          div.text-muted= "blocked " + x.lang + ": " + x.problems.join(" ")
-                        if b.correction && b.correction.length > 0
-                          div.text-muted= "in correction (closed by hand): " + b.correction.join(", ")
-                        if b.done.length > 0
-                          div.text-muted= "already closed/exported: " + b.done.join(", ")
-                - var blogClose = upcoming.autoBlogClose
-                if !blogClose.enabled
-                  tr
-                    td Auto Blog Close
-                    td(colspan=3) off
-                else if blogClose.blogs.length === 0
-                  tr
-                    td Auto Blog Close
-                    td(colspan=3)= "no blog in edit older than the " + blogClose.keepOpenBlogs + " newest ones"
-                else
-                  each b in blogClose.blogs
+                      td(colspan=3) off
+                  else if upcoming.autoLanguageClose.blogs.length === 0
+                    tr
+                      td Auto Close
+                      td(colspan=3) no blog due
+                  else
+                    each b in upcoming.autoLanguageClose.blogs
+                      tr
+                        td Auto Close
+                        td= b.name
+                        td
+                          +upcomingTime(b.ts, tz)
+                          +recheckTime(b, tz)
+                        td
+                          - var minReviews = upcoming.autoLanguageClose.minReviews
+                          div= minReviews + (minReviews === 1 ? " review" : " reviews") + " needed, close: " + (b.close.join(", ") || "none")
+                          //- languages still waiting, grouped by their review count (most reviews first)
+                          - for (var n = minReviews - 1; n >= 0; n--)
+                            - var langs = b.waiting.filter((w) => w.reviews === n).map((w) => w.lang)
+                            if langs.length > 0
+                              div.text-muted= n + (n === 1 ? " review: " : " reviews: ") + langs.join(", ")
+                          each x in b.blocked
+                            div.text-muted= "blocked " + x.lang + ": " + x.problems.join(" ")
+                          if b.correction && b.correction.length > 0
+                            div.text-muted= "in correction (closed by hand): " + b.correction.join(", ")
+                          if b.done.length > 0
+                            div.text-muted= "already closed/exported: " + b.done.join(", ")
+                  - var blogClose = upcoming.autoBlogClose
+                  if !blogClose.enabled
                     tr
                       td Auto Blog Close
-                      td= b.name
-                      td= b.close ? "next run" : "waiting"
-                      td
-                        div= b.close ? "blog will be closed" : "waiting for: " + b.waiting.map((w) => w.lang).concat(b.correction || []).join(", ")
-                        if b.correction && b.correction.length > 0
-                          div.text-muted= "in correction: " + b.correction.join(", ")
-                        each w in b.waiting
-                          div.text-muted
-                            | #{w.lang}: last change 
-                            +upcomingTime(w.lastTs, tz)
-                            | , abandoned from 
-                            +upcomingTime(w.idleFromTs, tz)
-                        if b.abandoned.length > 0
-                          div.text-muted= "abandoned, no change for " + blogClose.idleDays + " days: " + b.abandoned.map((a) => a.lang).join(", ")
-                        if b.closed.length > 0
-                          div.text-muted= "closed: " + b.closed.join(", ")
+                      td(colspan=3) off
+                  else if blogClose.blogs.length === 0
+                    tr
+                      td Auto Blog Close
+                      td(colspan=3)= "no blog in edit older than the " + blogClose.keepOpenBlogs + " newest ones"
+                  else
+                    each b in blogClose.blogs
+                      tr
+                        td Auto Blog Close
+                        td= b.name
+                        td= b.close ? "next run" : "waiting"
+                        td
+                          div= b.close ? "blog will be closed" : "waiting for: " + b.waiting.map((w) => w.lang).concat(b.correction || []).join(", ")
+                          if b.correction && b.correction.length > 0
+                            div.text-muted= "in correction: " + b.correction.join(", ")
+                          each w in b.waiting
+                            div.text-muted
+                              | #{w.lang}: last change 
+                              +upcomingTime(w.lastTs, tz)
+                              | , abandoned from 
+                              +upcomingTime(w.idleFromTs, tz)
+                          if b.abandoned.length > 0
+                            div.text-muted= "abandoned, no change for " + blogClose.idleDays + " days: " + b.abandoned.map((a) => a.lang).join(", ")
+                          if b.closed.length > 0
+                            div.text-muted= "closed: " + b.closed.join(", ")
       div
         h4="Long Absent"
         p
@@ -244,8 +245,8 @@ block content
             - d= d.toISOString();
             - d= d.substring(0,7);
             a(href=layout.htmlroot+"/changes/log?date="+d)  (more)
-          div
-            table.table.table-striped.table-sm.table-responsive
+          .table-responsive
+            table.table.table-striped.table-sm
               thead
                 tr
                   th=""

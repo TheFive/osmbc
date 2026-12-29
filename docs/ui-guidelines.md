@@ -78,6 +78,11 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
     shows that there is a list to choose from. For several values use the
     mixin `labeledMultiSelect`, which looks the same.
     `test/views.selects.test.js` checks the views.
+16. **A table stands inside a `div.table-responsive`**, then the table
+    scrolls on a phone and not the page; the class does nothing on the
+    `table` itself (`test/views.tables.test.js`). That is enough for a list
+    to read. A table with buttons gets a block per row on phones instead
+    (`languageCard` in `blog_edit.pug`), so that no button is out of sight.
 
 ## Tests
 

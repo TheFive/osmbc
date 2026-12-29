@@ -673,7 +673,7 @@ The message does not name the articles.
 ### G-9-REOPEN — Reopen, delete reviews, copy texts
 **Goal:** "We closed too early" / "start the review again" / "fill BR from PT".
 **Who:** full users.
-**Steps:** blog page → **[Manage WNxxx]** → language table → column "Special":
+**Steps:** blog page → **[Manage WNxxx]** → language table → column "Special" (on a phone: the block of the language, one below the other):
 - **Reopen** (language closed): type the reason into **Reason for the correction** first (required), no confirmation. Starts a **correction**: the blog page shows who reopened it and why (**Add reason** adds another problem), the start page and blog list show a wrench, Auto Close leaves it alone, and the blog can't be closed meanwhile. Resets the export state; a review that was only started is dropped, real review comments stay. **Close correction (XX)** lists the reasons and closes it again; all corrections stay listed under "Corrections" in the blog details.
 - **Delete Review** (not closed, review exists): removes all review entries after a confirmation. Auto Review Start may start it again.
 - **Copy From XX** or **Set empty articles to no translation** (not closed, no review yet, only where the admins set a source language): fills only **empty** texts, no confirmation.

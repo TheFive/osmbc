@@ -13,8 +13,8 @@ block content
 
 
   .row
-    div
-      table.table.table-striped.table-responsive.text-(class=layout.mobileView ? "osmbc-bloglist" : undefined)
+    .table-responsive
+      table.table.table-striped(class=layout.mobileView ? "osmbc-bloglist" : undefined)
         thead
           tr 
             th name
