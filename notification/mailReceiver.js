@@ -21,6 +21,7 @@ import "winston-daily-rotate-file";
 
 import UserConfigFilter from "../notification/UserConfigFilter.js";
 import { mailFooterHtml, commentMailReason, articleMailReason, languageStatusMailReason, blogStatusMailReason } from "../notification/mailReason.js";
+import { articleMailChanges, articleMailSubject, titleForMail } from "../notification/articleMail.js";
 import { classifyArticleChange, userNotifyVia } from "../notification/articleChangeFilter.js";
 import { createMattermostUserReceiver } from "../notification/mattermostUserReceiver.js";
 import { suppressMigrationNotifications } from "../notification/migrationFilter.js";
@@ -247,117 +248,88 @@ class MailReceiver {
     this._renderAndSend(infoMailClosetemplateDir, "infomailClose html.pug", data, { subject: subject, reason: languageStatusMailReason(this.user, lang) }, callback);
   }
 
+  /**
+   * Mails a changed article: what changed, with the text before and now.
+   * @param {object} user who made the change
+   * @param {object} article the article before the change
+   * @param {object} change the changed fields with their new values
+   * @param {function(Error=)} callback called when sent and logged, at once
+   *   for a user without a valid mail address
+   */
   updateArticle(user, article, change, callback) {
     debug("MailReceiver::updateArticle");
     if (this.invalidMail) return callback();
     assert(typeof (change) === "object");
 
-
-    const newArticle = articleModule.create();
-    let k;
-    for (k in article) {
-      newArticle[k] = article[k];
-      if (change[k]) newArticle[k] = change[k];
-    }
-    for (k in change) {
-      newArticle[k] = change[k];
-    }
-
-
-    let subject;
-    let logblog = article.blog;
-    if (change.blog) logblog = change.blog;
-
+    const newArticle = articleModule.create({ ...article, ...change });
     const kind = classifyArticleChange(user, article, change);
-    if (kind.textLangs.length > 0) {
-      subject = logblog + " text (" + kind.textLangs.join(", ") + ") changed: " + newArticle.title;
-    }
-    if (!article.collection && change.collection) {
-      subject = logblog + " added: " + newArticle.title;
-    }
-    if (article.collection && change.collection) {
-      subject = logblog + " changed: " + newArticle.title;
-    }
-    if (!subject) subject = logblog + " changed: " + newArticle.title;
-    if (kind.byGuest) subject += " (guest " + user.OSMUser + ")";
-
-
-    const data = { user: this.user, changeby: user, article: article, newArticle: newArticle, layout: layout, logblog: logblog };
+    const subject = articleMailSubject(user, newArticle, kind);
+    const data = { changeby: user, article: newArticle, title: titleForMail(newArticle), changes: articleMailChanges(article, change), layout: layout };
 
     this._renderAndSend(infoMailtemplateDir, "infomail html.pug", data, { subject: subject, reason: articleMailReason(this.user, kind) }, callback);
   }
 
+  /**
+   * Mails a new comment of an article.
+   * @param {object} user who wrote the comment
+   * @param {object} article the article
+   * @param {string} text the comment
+   * @param {function(Error=)} callback called when sent and logged, at once
+   *   for a user without a valid mail address
+   */
   addComment(user, article, text, callback) {
     debug("MailReceiver::addComment");
-    if (this.invalidMail) return callback();
-    assert(typeof (text) === "string");
-
-
-    const newArticle = articleModule.create();
-    let k;
-    for (k in article) {
-      newArticle[k] = article[k];
-    }
-
-    const logblog = article.blog;
-    const subject = logblog + " comment: " + newArticle.title;
-
-
-    const data = { user: this.user, changeby: user, article: article, newArticle: newArticle, layout: layout, logblog: logblog, addedComment: text };
-
-    this._renderAndSend(infoMailtemplateDir, "infomail html.pug", data, { subject: subject, reason: commentMailReason(this.user, article, text) }, callback);
+    this._sendCommentMail(user, article, text, { addedComment: text }, callback);
   }
 
+  /**
+   * Mails a changed comment of an article.
+   * @param {object} user who changed the comment
+   * @param {object} article the article
+   * @param {number} index position of the comment
+   * @param {string} text the new text of the comment
+   * @param {function(Error=)} callback called when sent and logged, at once
+   *   for a user without a valid mail address
+   */
   editComment(user, article, index, text, callback) {
     debug("MailReceiver::editComment");
+    this._sendCommentMail(user, article, text, { editedComment: text }, callback);
+  }
+
+  /**
+   * The common part of the mails about a new and a changed comment.
+   * @param {object} user who wrote or changed it
+   * @param {object} article the article
+   * @param {string} text the comment
+   * @param {{addedComment: (string|undefined), editedComment: (string|undefined)}} comment
+   *   the text under the name the template shows it by
+   * @param {function(Error=)} callback called when sent and logged
+   */
+  _sendCommentMail(user, article, text, comment, callback) {
     if (this.invalidMail) return callback();
     assert(typeof (text) === "string");
-
-
-    const newArticle = articleModule.create();
-    const oldArticle = articleModule.create();
-    let k;
-    for (k in article) {
-      newArticle[k] = article[k];
-      oldArticle[k] = article[k];
-    }
-
-    const logblog = article.blog;
-    const subject = logblog + " comment: " + newArticle.title;
-
-
-    const data = { user: this.user, changeby: user, article: oldArticle, newArticle: newArticle, layout: layout, logblog: logblog, editedComment: text };
-
+    const title = titleForMail(article);
+    const data = { changeby: user, article: article, title: title, changes: [], layout: layout, ...comment };
+    const subject = article.blog + " comment: " + title;
     this._renderAndSend(infoMailtemplateDir, "infomail html.pug", data, { subject: subject, reason: commentMailReason(this.user, article, text) }, callback);
   }
 
+  /**
+   * Mails a new blog or a changed blog status.
+   * @param {object} user who made the change
+   * @param {object} blog the blog before the change
+   * @param {object} change the changed fields with their new values
+   * @param {function(Error=)} callback called when sent and logged, at once
+   *   for a user without a valid mail address
+   */
   updateBlog(user, blog, change, callback) {
     debug("MailReceiver::updateBlog");
     if (this.invalidMail) return callback();
 
-    const newBlog = blogModule.create();
-    let k;
-    for (k in blog) {
-      newBlog[k] = blog[k];
-      if (change[k]) newBlog[k] = change[k];
-    }
-    for (k in change) {
-      newBlog[k] = change[k];
-    }
-
-
-    let subject;
-    let blogName = blog.name;
-    if (change.name) blogName = change.name;
-
-    if (!blog.name && change.name) {
-      subject = blogName + " was created";
-    } else {
-      subject = blogName + " changed status to " + newBlog.status;
-    }
-
-
-    const data = { user: this.user, changeby: user, blog: blog, newBlog: newBlog, layout: layout, blogName: blogName };
+    const newBlog = blogModule.create({ ...blog, ...change });
+    const isNew = !blog.name && change.name;
+    const subject = newBlog.name + (isNew ? " was created" : " changed status to " + newBlog.status);
+    const data = { user: this.user, changeby: user, blog: blog, newBlog: newBlog, layout: layout, blogName: newBlog.name };
 
     this._renderAndSend(infoMailBlogtemplateDir, "infomailBlog html.pug", data, { subject: subject, reason: blogStatusMailReason(this.user) }, callback);
   }

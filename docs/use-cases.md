@@ -374,7 +374,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | USR-04 | Look at another editor's profile | full | rare | – (not converted) |
 | USR-05 | Find help (Help menu, wiki, version) | full, guest | rare | – (not converted) |
 | USR-06 | Choose the language I work in on my phone | full | per device, sometimes | – (not converted) |
-| USR-07 | Choose which notifications I get, by mail or Mattermost | full, guest | once, then rare | – (not converted) |
+| USR-07 | Choose which notifications I get, by mail or Mattermost | full, guest | once, then rare | 1 |
 | USR-08 | Confirm my e-mail address | full, guest | once | – (not converted) |
 | LINK-01 | Say whether a link that can't be checked exists | full | per issue, some | – (not converted) |
 | LINK-02 | Look through all checked links / undo an answer | full | rare | – (not converted) |
@@ -2049,6 +2049,31 @@ Screens: `views/user.pug` (full), `views/user_guest.pug` (guest),
   - Language channels in Mattermost are set by admins (ADM-02
     `slacknotification`).
 - **Steps:** profile → fields → **Save**.
+- **Variants:** (what the mails say)
+  - `USR-07.1` — an article is collected. **Result:** subject "WN800 added:
+    `<title>`", with a text already in it "added with text (DE)"; the mail
+    lists the filled fields with the labels of the article page.
+  - `USR-07.2` — collection or text changed. **Result:** the subject names
+    both, e.g. "WN800 collection and text (DE) changed: `<title>`"; the
+    mail shows every changed field "Before" and "Now".
+  - `USR-07.3` — a field was emptied. **Result:** "Title was deleted" with
+    the text it had before.
+  - `USR-07.4` — the article has no title. **Result:** "NO TITLE" in
+    subject and mail.
+  - `USR-07.5` — a guest made the change. **Result:** the subject ends with
+    "(guest `<name>`)". Who gets it: New Submissions, Changed Collections,
+    Text Changes by Guests.
+  - `USR-07.6` — a comment was written or changed. **Result:** subject
+    "WN800 comment: `<title>`", the mail shows the comment.
+  - `USR-07.7` — any notification mail. **Result:** it ends with the setting
+    that caused it.
+  - **Decided in:** `notification/articleMail.js` (.1 to .4, .5 subject),
+    `notification/articleChangeFilter.js` (.5 receivers),
+    `notification/mailReason.js` (.6 receivers, .7).
+- **Refusals and exceptions:**
+  - `USR-07.E1` — **When:** a guest, for an article change. **Result:** no
+    mail, whatever the profile says; guests only get comments that mention
+    them. **Decided in:** `articleMailReason`, `commentMailReason`.
 
 ### USR-08 — Confirm my e-mail address (new)
 - **Goal:** "OSMBC shows a red bar about my e-mail."

@@ -123,6 +123,7 @@ Several of these steps can run automatically (see G-1-AUTO).
 - A typical start: your own name + your language in **Mail for mentions**, your language in **Mail Change in Review Status**; read the rest in the Inbox (G-7-INBOX).
 - Language channels in Mattermost are set up by the admins, not in your profile. Which channels to join: ask your language team.
 - An edited comment is mailed by the same settings as a new one.
+- A mail about an article shows each changed field with the text before and now; an emptied field is shown as deleted.
 - Every mail says at the end which setting caused it, with a link to your profile to switch it off.
 
 ### G-0-LANGPAIR — Choose my languages (desktop)
