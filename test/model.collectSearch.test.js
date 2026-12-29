@@ -3,6 +3,7 @@ import sinon from "sinon";
 
 import testutil from "./testutil.js";
 import initialiseModules from "../util/initialise.js";
+import articleModule from "../model/article.js";
 import configModule from "../model/config.js";
 import { searchForCollect } from "../model/collectSearch.js";
 
@@ -121,6 +122,31 @@ describe("model/collectSearch", function() {
     should(titles(found.articles)).eql(["Site and source"]);
     should(found.url).eql("https://velorki.com");
   });
+  it("should join the lines of a text without a link by one space", async function() {
+    const search = sinon.stub(articleModule, "fullTextSearch").resolves([]);
+    await searchForCollect("  two  words \r\n \n\t more \n");
+    should(search.firstCall.args[0]).eql("two  words more");
+  });
+
+  describe("a text made to be slow", function() {
+    // far more than an address can hold; a slow pattern needs minutes for it
+    const many = 300000;
+    beforeEach(function() {
+      sinon.stub(articleModule, "fullTextSearch").resolves([]);
+    });
+
+    it("[tech] should read links with very many slashes at once", async function() {
+      const link = "http://a.example/" + "/".repeat(many) + "x";
+      const { links } = await searchForCollect(link + " http://b.example/");
+      should(links.length).eql(2);
+    });
+
+    it("[tech] should read words with very many spaces at once", async function() {
+      const { links } = await searchForCollect("a" + " ".repeat(many) + "b");
+      should(links).eql([]);
+    });
+  });
+
   it("should refuse a search that is no text", async function() {
     await should(searchForCollect(["a", "b"])).be.rejectedWith({ status: 400 });
   });

@@ -9,7 +9,16 @@ const NEWEST_BLOG_FIRST = { column: "blog", desc: true };
 // http and https, with and without the slash at the end are the same link
 // for the full text search, so they are the same here too.
 function comparable(link) {
-  return link.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const address = link.replace(/^https?:\/\//, "");
+  // no /\/+$/ here: its time grows with the square of the number of slashes
+  let end = address.length;
+  while (end > 0 && address[end - 1] === "/") end--;
+  return address.slice(0, end);
+}
+
+// The lines of the text joined by one space, without empty lines.
+function joinLines(text) {
+  return text.split(/[\r\n]/).map((line) => line.trim()).filter(Boolean).join(" ");
 }
 
 // The links of the config "ignoreforsearch". Without "- " in front of the
@@ -74,7 +83,7 @@ export async function searchForCollect(text) {
     const links = await searchLinks(uniqueLinks(text));
     return { links: links, articles: mergeArticles(links), url: links[0].link };
   }
-  const oneLine = text.trim().replace(/\s*[\r\n]+\s*/g, " ");
+  const oneLine = joinLines(text);
   const articles = await articleModule.fullTextSearch(oneLine, NEWEST_BLOG_FIRST);
   return { links: [], articles: articles, url: util.isURL(oneLine) ? oneLine : null };
 }
