@@ -72,7 +72,7 @@ mixin labeledSelect(label,name,value,values,displayValues,explanation)
   div.row.mb-2
     label.col-12.col-md.col-form-label(for=name)=label
     div.col-12.col-md-5
-      select(id=name,name=name).form-control
+      select(id=name,name=name).form-select
         each v,i in values
             if (value ==v)
                 option(value=v selected)=displayValues[i]
@@ -86,8 +86,9 @@ mixin labeledMultiSelect(label,name,value,values,displayValues,explanation)
   div.row.mb-2
     label.col-12.col-md.col-form-label(for=name)=label
     div.col-12.col-md-5
-      //- phones: as wide as the column (bootstrap-select's default is 220px)
-      select.selectpicker(name=name id=name multiple data-width=layout.mobileView ? "100%" : undefined)
+      //- as wide as the column (bootstrap-select's default is 220px) and with
+      //- the look of the other select fields
+      select.selectpicker(name=name id=name multiple data-width="100%" data-style-base="form-select" data-style="")
         each v,i in values
           if (value.indexOf(v)>=0)
               option(selected id = name + "_" + v value = v)=displayValues[i]
@@ -300,7 +301,7 @@ mixin blogSelection(list,missingList,blogtype,readonly)
 
 mixin blogSelector(article,readonly)
     - if (readonly !== true) readonly = false
-    select(id="blog",name="blog" ).form-control.af
+    select(id="blog",name="blog" ).form-select.af
       - var missingList = []
       - if (article) missingList = [{name:article.blog}]
       +blogSelection(layout.listOfOpenBlog,missingList,"",readonly)

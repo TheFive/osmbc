@@ -339,8 +339,8 @@ describe("router/user", function() {
       user.mailNewCollection = "true";
       await new Promise((resolve, reject) => user.save(err => err ? reject(err) : resolve()));
       const { body } = await userPage();
-      body.should.match(/<select class="form-control" id="notifyNewCollection" name="notifyNewCollection"><option value="all" selected/);
-      body.should.match(/<select class="form-control" id="notifyCollectionChange" name="notifyCollectionChange"><option value="all" selected/);
+      body.should.match(/<select class="form-select" id="notifyNewCollection" name="notifyNewCollection"><option value="all" selected/);
+      body.should.match(/<select class="form-select" id="notifyCollectionChange" name="notifyCollectionChange"><option value="all" selected/);
       body.should.containEql('id="notifyGuestTextChange"');
       // without MattermostUserNotification in the config: mail only
       body.should.not.containEql('id="notifyVia"');

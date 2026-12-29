@@ -161,7 +161,7 @@ block content
                     .col-md-2
                       | Category <br>
                     .col-md-10
-                      select(id="categoryEN",name="categoryEN").form-control
+                      select(id="categoryEN",name="categoryEN").form-select
                         for category in categories
                           option(value=category.EN )=collectLanguages.map((l) => category[l]).join(" / ")
           
