@@ -152,12 +152,12 @@ block content
             .col-md-6
               div 
                 unless (layout.user.access === "guest")
-                  .row
+                  .row.mb-2
                     .col-md-2
                       | Blog <br>
                     .col-md-10
                       +blogSelector
-                  .row
+                  .row.mb-2
                     .col-md-2
                       | Category <br>
                     .col-md-10
@@ -177,13 +177,13 @@ block content
             p.text-danger.mb-1#duplicateHint
               i.fa.fa-exclamation-triangle
               |  The search found #{duplicateCount} #{duplicateCount === 1 ? "article" : "articles"} above. Please check that this is not a duplicate.
-          .row
+          .row.mb-2
             .col-md-1
               | Title <br>
             .col-md-11
               textarea.form-control(id = "title",name="title",placeholder="Please enter a title with at least 6 characters",rows=1, autofocus=(duplicateCount === 0), data-duplicates=duplicateCount)=title
                  
-          .row
+          .row.mb-2
             .col-md-1
               if (layout && layout.user && layout.user.access === "guest")
                 | Submission <br>
