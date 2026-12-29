@@ -11,7 +11,7 @@ mixin userTable(userList)
           tr
             th
             each u in userList
-              th.column.criterion.rotate-45
+              th.column.criterion.rotate-45(title=u)
                 div
                   span=u
         tbody
