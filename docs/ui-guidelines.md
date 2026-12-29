@@ -83,6 +83,9 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
     `table` itself (`test/views.tables.test.js`). That is enough for a list
     to read. A table with buttons gets a block per row on phones instead
     (`languageCard` in `blog_edit.pug`), so that no button is out of sight.
+17. **Every class in a view has a style rule.** A misspelled one does
+    nothing, and the HTML snapshots don't notice. A class that only scripts
+    or tests look for goes on the list in `test/views.classes.test.js`.
 
 ## Tests
 

@@ -100,7 +100,7 @@ mixin mobileFirstDraftButtons(lang)
         - let shortUrl = url.replace(/^https?:\/\/(www\.)?/, "")
         - if (shortUrl.length > 30) shortUrl = shortUrl.substring(0, 27) + "..."
         button.btn.btn-outline-primary.firstDraftItem.text-start(type="button" data-lang=lang data-url=url data-article=article.id title=url)
-          span.firstDraftLabel="First Draft "
+          span="First Draft "
           small=shortUrl
           span.ms-1.firstDraftWait.d-none
             i.fa.fa-spinner.fa-spin
@@ -261,7 +261,7 @@ mixin translationMenu
   //- translating is for editors only
   if !layout.mobileView && layout.user.hasFullAccess()
     - let emptyMenu = true
-    li.dropdown.navbar-item#translation.d-none.d-sm-block
+    li.dropdown.nav-item#translation.d-none.d-sm-block
       a.nav-link.dropdown-toggle#articleTranslateMenu(href='#', data-bs-toggle='dropdown',role='button',aria-haspopup="true",aria-expanded="false") Translate
       ul.dropdown-menu#articleTranslationDropdown(aria-labelledby="articleTranslateMenu" style="overflow-y: auto;")
         - let tsList = layout.user.getTranslations()
@@ -299,7 +299,7 @@ mixin firstDraftMenu
     - let fdLanguages = layout.user.getLanguages()
     - fdLanguages = fdLanguages.filter((l) => l && !article["markdown" + l] && article.isChangeAllowed("markdown" + l))
     if (fdLanguages.length > 0)
-      li.dropdown.navbar-item#firstDraft.d-none.d-sm-block
+      li.dropdown.nav-item#firstDraft.d-none.d-sm-block
         a.nav-link.dropdown-toggle#articleFirstDraftMenu(href='#', data-bs-toggle='dropdown',role='button',aria-haspopup="true",aria-expanded="false") First Draft
         ul.dropdown-menu#articleFirstDraftDropdown(aria-labelledby="articleFirstDraftMenu" style="overflow-y: auto;")
           li
@@ -310,7 +310,7 @@ mixin firstDraftMenu
               - if (shortUrl.length > 50) shortUrl = shortUrl.substring(0, 47) + "..."
               li
                 a.dropdown-item.firstDraftItem(href="#" data-lang=lang data-url=url data-article=article.id title=url)
-                  span.firstDraftLabel=lang + " -> "
+                  span=lang + " -> "
                   small.text-body-secondary=shortUrl
                   span.ms-1.firstDraftWait.d-none
                     i.fa.fa-spinner.fa-spin

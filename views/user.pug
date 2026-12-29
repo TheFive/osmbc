@@ -84,7 +84,7 @@ block content
 
       +labeledInput("Author for Blog","mdWeeklyAuthor",usershown.mdWeeklyAuthor,"Use anonymous to skip mentioning. Markdown for any link (e.g. [OSM User](https://www.osm.org/user/OSM%20User)")
       if (usershown.mdWeeklyAuthor)
-        div.col-sm-offset-2.col-sm-10
+        div.col-sm-10
           if (usershown.mdWeeklyAuthor === "anonymous")
             p="User is not displayed in Weekly Author Footer"
           else
@@ -209,7 +209,7 @@ block content
 
 
 
-      .form-group.mt-3
+      .mt-3
         input#save(name="OK" type="submit" class="btn btn-primary" class=layout.mobileView ? "w-100" : undefined value="Save")
 
   p.row

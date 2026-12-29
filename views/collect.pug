@@ -124,7 +124,7 @@ block content
                       a(href=layout.htmlroot+"/article/" + article.id)=((article.title)?article.title:"No Title")
                     td.d-none.d-sm-table-cell=article.categoryEN
                     //- hidden on phones like its column header
-                    td.pre.d-none.d-sm-table-cell=article.collection
+                    td.d-none.d-sm-table-cell=article.collection
                   tr.d-none.osmbc-found-detail(class="class_" + article.id)
                     td
                     each l, i in collectLanguages

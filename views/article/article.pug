@@ -184,7 +184,7 @@ block content
     div.row.mb-2#LinkArea
       .col-md-1
       .col-md-6
-        .div(id="linkArea")
+        div(id="linkArea")
       .col-md-4
         //- below lg the links have insert buttons instead (touch screens cannot drag);
         //- editors only, guests mostly send a link and a short text
@@ -212,7 +212,7 @@ block content
 
 
 
-  .div#commentArea
+  #commentArea
     include commentArea
 
   if (layout.user.access === "full")

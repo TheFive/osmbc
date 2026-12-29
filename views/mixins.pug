@@ -280,11 +280,11 @@ mixin userConfigOption(view,option,variable,userdesc)
   - const checkboxId = "option_" + view + "_" + option
   span(style="white-space: nowrap")
     if variable
-      div.form-group.form-check(name="choose_"+option,data-user-config=option,data-view=view,data-value="false")
+      div.form-check(name="choose_"+option,data-user-config=option,data-view=view,data-value="false")
         input.form-check-input(id=checkboxId type="checkbox" checked)
         label.form-check-label(for=checkboxId)=userdesc
     else
-      div.form-group.form-check(name="choose_"+option,data-user-config=option,data-view=view,data-value="true")
+      div.form-check(name="choose_"+option,data-user-config=option,data-view=view,data-value="true")
         input.form-check-input(id=checkboxId type="checkbox")
         label.form-check-label(for=checkboxId)=userdesc
     
@@ -425,7 +425,7 @@ mixin blogStatusTable(blogWithLink, compactView)
               +blogLanguageCell(editBlog, l)
       //- last row: the blog details page (status buttons, categories, corrections)
       if (blogWithLink && layout.user.access === "full")
-        tr.blog-status-manage
+        tr
           td
           for b in openBlogs.concat(editBlogs)
             td.text-center
@@ -500,8 +500,8 @@ mixin langChooser(position, shown, cssClass, languages, disabled)
 mixin saveLangSet
   .dropdown-divider
   form.p-1
-    .form-group
-      input.input.form-control#newSetToBeSaved(type="text" placeholder="Name of the set")
+    div
+      input.form-control#newSetToBeSaved(type="text" placeholder="Name of the set")
       div.btn.btn-primary#saveNewSet(data-langset-action="save")="Save languages as set"
 
 

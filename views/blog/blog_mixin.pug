@@ -32,7 +32,7 @@ mixin blogReviewButtons(lang)
   if (!(blog["close"+lang])) && (lang !== null)
     - _rc = blog["reviewComment"+lang];
     if (_rc)
-      .div
+      div
         if (blog["exported"+lang] || reviewInWP.indexOf(lang)<0)
           //- close is blocked while articles are not written or anchors are
           //- broken (#1137, #1130, checked again on the server)
@@ -52,8 +52,8 @@ mixin blogReviewButtons(lang)
           button.btn.btn-primary(id="didexport" data-lang-status="markexported" data-lang=lang data-confirm=`Mark ${blog.name} (${lang}) as exported?`) Did Export (#{lang})
 
       if (blog["exported"+lang])
-        .div
-          .alert.bg-danger.text-center.bold
+        div
+          .alert.bg-danger.text-center
             | <strong>Blog is exported, please do the last Review in WordPress</strong>
 
     else

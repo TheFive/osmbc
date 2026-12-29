@@ -6,7 +6,7 @@ const VIEWS = "views";
 const SCRIPTS = "public/javascripts";
 
 // foreign code copied into the script folder
-const FOREIGN_SCRIPTS = /\.min\.js$|^(calendar-heatmap|github_contribution)\.js$/;
+const FOREIGN_SCRIPTS = /\.min\.js$|^github_contribution\.js$/;
 
 // their result is safe HTML or JavaScript for every input
 const SAFE_CALL = /^(scriptJson|simpleHtml|imageOrText|layout\.md_renderInline|change\.htmlDiffText|renderer\.\w+)\(/;

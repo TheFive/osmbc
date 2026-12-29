@@ -19,7 +19,7 @@ block content
       p.osmbc-help-text New submissions wait until an editor adds them to an issue.
       if articles.length === 0
         p#noSubmissions You have not submitted anything yet.
-      ul.list-group.osmbc-guest-submissions
+      ul.list-group
         each a in articles
           li.list-group-item
             div
@@ -27,12 +27,12 @@ block content
             div.mt-1
               //- what happened with the submission
               if (a.isOpenGuestSubmission())
-                span.badge.text-bg-info.guestSubmissionState Waiting for the editors
+                span.badge.text-bg-info Waiting for the editors
               else if (a.isUnpublished())
-                span.badge.text-bg-secondary.guestSubmissionState Not taken
+                span.badge.text-bg-secondary Not taken
                 if a.unpublishReasonText()
                   span.ms-2.osmbc-help-text=a.unpublishReasonText()
               else if (a.blog === "Future")
-                span.badge.text-bg-success.guestSubmissionState Kept for a later issue
+                span.badge.text-bg-success Kept for a later issue
               else
-                span.badge.text-bg-success.guestSubmissionState="Taken for " + a.blog
+                span.badge.text-bg-success="Taken for " + a.blog

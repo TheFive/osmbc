@@ -36,7 +36,7 @@ block showContentOfConfig
                 if c.channel && c.channel.substring(0,1)==="#"
                   td=c.channel
                 else
-                  td.danger=c.channel
+                  td.table-danger=c.channel
 
                 td=c.notifyNewCollection
                 //- missing: follows notifyNewCollection (issue #1170)
@@ -59,7 +59,7 @@ block showContentOfConfig
                       span=" "
             else
               tr
-                td.danger(colspan="9")="(invalid entry)"
+                td.table-danger(colspan="9")="(invalid entry)"
 
 
 

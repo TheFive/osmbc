@@ -48,7 +48,7 @@ mixin reviewBlog(reviewComments,lang,suggestions)
         each comment,i in reviewComments
           if comment.text!="startreview" && comment.text != "reviewing..."
             p
-              b.span=comment.user
+              b=comment.user
               span=" "
               span.text-body-secondary.small=layout.moment(comment.timestamp).fromNow()
               if comment.editstamp
@@ -78,11 +78,11 @@ mixin reviewBlog(reviewComments,lang,suggestions)
             h3
               //- wraps on phones (the name and the time are longer than a screen)
               div.badge.text-bg-warning.text-wrap.text-start
-                b.span=comment.user
+                b=comment.user
                 span=" is reviewing since "+layout.moment(comment.timestamp).fromNow()
 
 
-        .form-group
+        div
           if (!blog["close"+lang])
             if personalReviewStarted
               form(id="review"+lang name="review"+lang, action=layout.htmlroot+"/blog/" + blog.name +"/setReviewComment", method="post")
@@ -150,7 +150,7 @@ block content
     .col-md-11
      div.progress(style="margin-bottom:2px")
       div.progress-bar.osmbc-label-markdown(style="width:" +parseInt(100*ready/total)+"%")=ready
-      div.progress-bar.progress-bar.osmbc-automated-translation(style=`width:${parseInt(100*autoTranslate/total)}%`)=autoTranslate
+      div.progress-bar.osmbc-automated-translation(style=`width:${parseInt(100*autoTranslate/total)}%`)=autoTranslate
       div.progress-bar.osmbc-not-formulated(style="width:" + parseInt(100*unedited/total) + "%")=unedited
       div.progress-bar.osmbc-label-no-translation(style="width:" + parseInt(100*notranslate/total)+"%")=notranslate
   div.d-none.d-md-block
@@ -171,7 +171,7 @@ block content
         .col-md-11
          div.progress(style="margin-bottom:10px")
           div.progress-bar.osmbc-label-markdown(style="width:" + parseInt(100*ready/total)+"%")=ready
-          div.progress-bar.progress-bar.osmbc-automated-translation(style=`width:${parseInt(100*autoTranslate/total)}%`)=autoTranslate
+          div.progress-bar.osmbc-automated-translation(style=`width:${parseInt(100*autoTranslate/total)}%`)=autoTranslate
           div.progress-bar.osmbc-not-formulated(style="width:" +parseInt(100*unedited/total)+"%")=unedited
           div.progress-bar.osmbc-label-no-translation(style="width:" +parseInt(100*notranslate/total)+"%")=notranslate
 
