@@ -286,7 +286,7 @@
   },
   "util/util.js": {
     "jsdoc/require-jsdoc": {
-      "count": 12
+      "count": 11
     }
   },
   "wiki/dokuwikiMigration.js": {

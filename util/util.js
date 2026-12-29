@@ -2,7 +2,6 @@ import _debug from "debug";
 import { strict as assert } from "assert";
 import moment from "moment";
 import language from "../model/language.js";
-import iconv from "iconv-lite";
 
 import config from "../config.js";
 
@@ -135,34 +134,6 @@ function osmbcLink(link) {
   return baseLink + link;
 };
 
-// the charset stands at the start of a page; searching all of a long page
-// for it can block the server for seconds
-const CHARSET_SEARCH_BYTES = 16 * 1024;
-
-function charsetDecoder(response) {
-  let fromcharset = response.headers["content-encoding"];
-  if (!fromcharset) {
-    const ct = response.headers["content-type"];
-    if (ct) {
-      const r = ct.match(/.*?charset=([^"']+)/);
-      if (r)fromcharset = r[1];
-    }
-  }
-  if (!fromcharset) {
-    const r = response.data.toString("utf-8", 0, CHARSET_SEARCH_BYTES).match((/<meta.*?charset=([^"']+)/i));
-    if (r) fromcharset = r[1];
-  }
-
-  if (!iconv.encodingExists(fromcharset)) fromcharset = "UTF-8";
-
-
-
-  response.data = iconv.decode(response.data, fromcharset);
-
-  return response;
-};
-
-
 /**
  * Replaces all ##key## placeholders in a template string with values from a variables object.
  * The key lookup is case-insensitive. The case of the placeholder determines value conversion:
@@ -275,7 +246,6 @@ const util = {
   getAllURL: getAllURL,
   requireTypes: requireTypes,
   dateFormat: dateFormat,
-  charsetDecoder: charsetDecoder,
   sleep: sleep,
   osmbcLink: osmbcLink,
   replaceTemplateVariables: replaceTemplateVariables,
