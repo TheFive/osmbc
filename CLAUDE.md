@@ -48,6 +48,11 @@ that matter most, in short:
   gets its own dedicated worktree (see "Development workflow" below), a
   worktree's `config.development.yaml` can just directly hold whatever
   DB/port that branch needs — no per-branch overlay/switching required.
+- Never read or print the secrets of a config file: no files of a
+  `secrets_directory` (`~/.osmbc-secrets/…`), and no part of a
+  `config.*.yaml` other than `config.test.yaml` in the output, only names of
+  settings. A new setting that holds a secret goes into `secretSettings` in
+  `util/configSecrets.js`. See `docs/config.md` "Secrets in files of their own".
 - The `npm test*` scripts run through `tools/run-tests.mjs`: each run
   gets a free port, its own database `osmbc_test_<port>` and a temp
   directory (mail log, `.sync-state.json`), passed via `OSMBC_TEST_*` env

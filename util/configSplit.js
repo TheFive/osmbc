@@ -49,7 +49,7 @@ export const technicalKeys = [
   "SMTP", "EmailSender", "AllowedMailAddresses",
   "maillog_directory", "maillog_prefix", "maillog_dateformat",
   "exportlog_directory", "exportlog_prefix", "exportlog_dateformat",
-  "cache_directory", "profile_directory", "editorial_config",
+  "cache_directory", "profile_directory", "editorial_config", "secrets_directory",
   "logInfoTemplate", "User-Agent", "media folder", "Feature Image Base URL",
   "slack", "slacktool", "CalendarPlaceCache", "MattermostUserNotification", "DeeplProConfig", "blogSyncReplaceMaxBlogNumber",
   "AppName", "style", "extraStyle", "bootstrap", "jquery", "twitter"

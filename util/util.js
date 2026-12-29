@@ -28,6 +28,16 @@ function shorten(string, maxlength) {
   return newstring.substring(0, maxlength) + "...";
 };
 
+/**
+ * The part of an address that is no secret: a webhook address holds its key
+ * in the path, others in the query or the login.
+ * @param {string} url any address
+ * @returns {string|undefined} protocol and server, undefined if it is no address
+ */
+function originOf(url) {
+  return URL.canParse(url) ? new URL(url).origin : undefined;
+}
+
 function summarizeError(error, extraFields = {}) {
   if (!error) {
     return Object.assign({ message: "Unknown error" }, extraFields);
@@ -44,7 +54,7 @@ function summarizeError(error, extraFields = {}) {
     status: error.status || error.response?.status,
     statusText: error.response?.statusText,
     method: error.config?.method,
-    url: error.config?.url
+    url: originOf(error.config?.url)
   }, extraFields);
 };
 
@@ -258,6 +268,7 @@ const util = {
   isTrue: isTrue,
   shorten: shorten,
   summarizeError: summarizeError,
+  originOf: originOf,
   toPGString: toPGString,
   linkify: linkify,
   isURL: isURL,

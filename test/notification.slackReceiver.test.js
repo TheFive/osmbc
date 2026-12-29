@@ -2,6 +2,7 @@
 
 
 
+import SlackAPI from "../notification/SlackAPI.js";
 import should from "should";
 import async from "async";
 import sinon from "sinon";
@@ -217,7 +218,28 @@ describe("notification/slackReceiver", function() {
 
       should.exist(compactErrorLine);
       compactErrorLine.should.not.match(/nativeProtocols|_redirectable|_headerSent|\[Circular\]/);
+      should(compactErrorLine).containEql("https://missingmattermost.example.com");
     });
+
+    for (const answer of [{ status: 500, title: "an error" }, { status: 200, title: "an answer other than ok" }]) {
+      it("[Q-SEC-07.6] should log only the server of the webhook after " + answer.title, function(bddone) {
+        nock("https://missingmattermost.example.com").post("/services/verySecretKey").reply(answer.status, "refused");
+        const logger = sinon.stub(config.logger, "error");
+        const receiver = new SlackReceiver("test", "osmde", "#osmbcblog");
+        receiver.hook = "https://missingmattermost.example.com/services/verySecretKey";
+        receiver.slack = new SlackAPI(receiver.hook);
+        const send = receiver.slack.send.bind(receiver.slack);
+        receiver.slack.send = (message, cb) => send(message, (...result) => {
+          cb(...result);
+          const log = logger.getCalls().map((call) => String(call.args[0])).join("\n");
+          should(logger.callCount).eql(4);
+          should(log).containEql('"hook":"https://missingmattermost.example.com"');
+          should(log).not.containEql("verySecretKey");
+          bddone();
+        });
+        receiver.sendReviewStatus({ OSMUser: "testuser" }, { name: "blog" }, "ES", "I have reviewed", should.not.exist);
+      });
+    }
 
     const reviewMessages = [
       { title: "a changed comment", change: { from: "good", to: "very good" }, text: "review comment changed: very good (, )" },

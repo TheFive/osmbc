@@ -39,6 +39,14 @@ header" below). Either way it is checked in one of two ways (see
 
    Give every caller its own key with only the right it needs.
 
+   With `key` the key can stand outside the config file; the name of the
+   entry is then a label and no key, and also the name if `name` is missing:
+   ```yaml
+   apiKeys:
+     hugo: { key: !secret api_key_hugo, name: hugoPipeline, allow: [export] }
+   ```
+   See [config.md](config.md#secrets-in-files-of-their-own).
+
    The name identifies *what the key is for*, not *who* is calling, and is
    no secret. Requests with a shared key carry no real OSM user — **except**
    for the blogSync `apply` endpoint, which writes under this name (see that
