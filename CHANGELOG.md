@@ -1,5 +1,50 @@
 # Changelog
 
+## [4.16.0](https://github.com/TheFive/osmbc/tree/4.16.0) (2026-12-29)
+
+[Full Changelog](https://github.com/TheFive/osmbc/compare/4.15.1...4.16.0)
+
+**Features:**
+
+- blog: translate a blog on the server and keep the result [#1182](https://github.com/TheFive/osmbc/issues/1182)
+- article: step to the previous and next article of an issue [#1019](https://github.com/TheFive/osmbc/issues/1019)
+- article: link the blog and show its dates in the navigation bar [#1019](https://github.com/TheFive/osmbc/issues/1019)
+- review: offer own frequent review comments [#1169](https://github.com/TheFive/osmbc/issues/1169)
+- blog: mark unsaved text in the inline editors while typing [#717](https://github.com/TheFive/osmbc/issues/717)
+- collect: check several links at once for duplicates
+- article: show blog, category and predecessor as text on phones
+- article: show used links as a hint instead of a red button
+- blog: colour the status buttons by their role
+- api: rights per API key, simple HTML in configured texts
+- config: secrets can stand in files of their own
+
+**Fixed bugs:**
+
+- user: keep the languages of a user in one place
+- blog: translate a whole blog in a dialog, on phones too
+- model: check the version and save in one step
+- article: same space below every row of the article form
+- blog: save inline texts again after one that ended with a space [#717](https://github.com/TheFive/osmbc/issues/717)
+- user: stricter checks for access, blog details and mentions
+- check types and lengths of request values, limit sizes
+- article: show why a translation failed instead of storing the message
+- article: jump to the list of used links without stopping short
+- login: check the login answer, change data only by buttons
+- ui: put Cancel on the left and the main action on the right
+- collect: put Cancel and OK at the end of the form
+- ui: show missing icons and language colours, one style for hints
+- ui: replace inline handlers, allow only OSMBC's scripts
+- notification: log only the server of a webhook
+- ui: one readable link blue, profile rows as close as elsewhere
+- collect: put space between the rows of the form
+- ui: show the arrow on every select field
+- ui: large buttons only for saving an article
+- ui: wide tables no longer widen the page on phones
+- ui: show the whole names above the blog statistics
+- ui: remove classes without effect and repair misspelled ones
+- ui: legend matches the symbols, one scale for titles
+- collect: keep the search fast for texts with many slashes or spaces
+
 ## [4.15.1](https://github.com/TheFive/osmbc/tree/4.15.1) (2026-12-24)
 
 [Full Changelog](https://github.com/TheFive/osmbc/compare/4.15.0...4.15.1)
