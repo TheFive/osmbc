@@ -54,6 +54,33 @@ class BlogDetailPage extends StandardPage {
     await this._waitForNewPage();
   }
 
+  // phones: the block of each language with its text, its buttons and
+  // whether all of them are inside the screen; [] on a desktop (table)
+  async getLanguageCards() {
+    await this.assertPage();
+    return this._driver.executeScript(() =>
+      [...document.querySelectorAll("[id^='languageCard']")].map((card) => {
+        const buttons = [...card.querySelectorAll(".btn")];
+        const isInside = (box) => box.left >= 0 && box.right <= window.screen.width && box.height >= 43.5;
+        return {
+          text: card.innerText.replace(/\s+/g, " ").trim(),
+          buttons: buttons.map((b) => b.innerText.trim()),
+          allInSight: buttons.every((b) => isInside(b.getBoundingClientRect()))
+        };
+      }));
+  }
+
+  // removes all reviews of a language, answers the confirmation
+  async deleteReviews(lang) {
+    await this.assertPage();
+    const button = await this._driver.findElement(By.css(`button[data-lang-status='deleteallreviews'][data-lang='${lang}']`));
+    await this.tap(button);
+    await this._driver.wait(until.alertIsPresent(), 2000, "no confirmation asked");
+    await (await this._driver.switchTo().alert()).accept();
+    await this._waitUntilStale(button, "Delete Review did not reload the page within 10s");
+    await this._waitForNewPage();
+  }
+
   // text of the notice of an open correction, "" if there is none
   async getCorrectionNotice(lang) {
     await this.assertPage();

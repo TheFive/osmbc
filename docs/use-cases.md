@@ -1594,7 +1594,9 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   Start by, Review Start Time, Review, Download, Action, Special) →
   button. "Action" holds the normal status buttons (BLOG-05/09).
 - **Screens and controls:** `blog_edit.pug` view mode.
-- **Mobile:** hint: 8-column table.
+- **Mobile:** one block per language instead of the table: status in words,
+  Download, who started and wrote reviews, the "Special" button on the
+  left, the "Action" button on the right; no scrolling sideways.
 
 ### BLOG-13 — Edit the blog details
 - **Goal:** "Fix the dates, status, categories or the team line of an

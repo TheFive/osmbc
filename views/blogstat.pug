@@ -5,28 +5,29 @@ block additionalMenuRight
 
 mixin userTable(userList)
 
-    table.table.table-header-rotated(style="width:auto")
-      thead
-        tr
-          th
-          each u in userList
-            th.column.criterion.rotate-45
-              div
-                span=u
-      tbody
-        for v in field
-          - rowNeeded = false;
-          each u in userList
-            - if (logs[v]) rowNeeded = true;
-          if rowNeeded
-            tr
-              th.row-header=v
-              each u in userList
-                if logs[v]
-                  td
-                    a(href=`${layout.htmlroot}/article/list?blog=${blog.name}&user=${u}&property=${v}%`)=logs[v][u]
-                else
-                  td=""
+    .table-responsive
+      table.table.table-header-rotated(style="width:auto")
+        thead
+          tr
+            th
+            each u in userList
+              th.column.criterion.rotate-45
+                div
+                  span=u
+        tbody
+          for v in field
+            - rowNeeded = false;
+            each u in userList
+              - if (logs[v]) rowNeeded = true;
+            if rowNeeded
+              tr
+                th.row-header=v
+                each u in userList
+                  if logs[v]
+                    td
+                      a(href=`${layout.htmlroot}/article/list?blog=${blog.name}&user=${u}&property=${v}%`)=logs[v][u]
+                  else
+                    td=""
 
 
 block content

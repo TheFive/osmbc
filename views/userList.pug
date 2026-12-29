@@ -28,80 +28,81 @@ block content
       if search !== "" && paging.pages <= 1
         p#userSearchCount=paging.total + (paging.total === 1 ? " user found" : " users found")
       +userListPaging(paging)
-      table.table.table-striped.table-responsive
-        thead
-          tr
-            th="color"
-            th
-              a(href=sortUrl("OSMUser")) Name
-            th="OSM"
-            th
-              a(id="sortWeeklyAuthor" href=sortUrl("mdWeeklyAuthor")) WeeklyAuthor
-            th
-              a(id="sortOSMBCChanges" href=sortUrl("OSMBC-changes"))="OSMBC Changes"
-            th
-              | Email
-            th
-              | Collection
-            th
-              | AllComment
-            th
-              | Comment
-            th
-              | Status
-            th
-              a(href=sortUrl("language")) Language
-            th
-              | access
-            th
-              a(href=sortUrl("lastAccess", true)) lastAccess
-
-        tbody
-          each user in users
+      .table-responsive
+        table.table.table-striped
+          thead
             tr
-              td
-                span.badge.osmbc-label-collect(style="background-color:" + user.color)=user.OSMUser
+              th="color"
+              th
+                a(href=sortUrl("OSMUser")) Name
+              th="OSM"
+              th
+                a(id="sortWeeklyAuthor" href=sortUrl("mdWeeklyAuthor")) WeeklyAuthor
+              th
+                a(id="sortOSMBCChanges" href=sortUrl("OSMBC-changes"))="OSMBC Changes"
+              th
+                | Email
+              th
+                | Collection
+              th
+                | AllComment
+              th
+                | Comment
+              th
+                | Status
+              th
+                a(href=sortUrl("language")) Language
+              th
+                | access
+              th
+                a(href=sortUrl("lastAccess", true)) lastAccess
 
-              td
-                if (user.OSMUser  && user.OSMUser != '')
-                  a(href=layout.htmlroot+'/usert/' + user.id)=user.OSMUser
-                else
-                  a(href=layout.htmlroot+'/usert/' + user.id) Missing Name
-              td
-                 a(href='http://www.openstreetmap.org/user/' + user.OSMUser) [OSM]
-              td
-                if user.mdWeeklyAuthor
-
-                  |!{layout.md_renderInline(user.mdWeeklyAuthor)}
-              td
-                a(href=layout.htmlroot+'/changes/log?user=' + user.OSMUser) (#{user._countChanges})
-              td
-                if user.email
-                  i.fa.fa-check
-                else if user.emailInvalidation
-                  i.fa.fa-question-circle
-              td
-                if user._notifiesNewCollection && user.email
-                  i.fa.fa-check
-                else
-                  p=" "
-              td
-                if user.mailAllComment==="true" && user.email
-                  i.fa.fa-check
-                else
-                  p=" "
-              td= (user.email)?user.mailComment:""
-              td= (user.email)?user.mailBlogLanguageStatusChange:""
-
-
-
-              td= user.language
-              td= user.access
-              if (user.lastAccess)
-                td= layout.moment(user.lastAccess).fromNow()
-              else 
+          tbody
+            each user in users
+              tr
                 td
-                  | Never
+                  span.badge.osmbc-label-collect(style="background-color:" + user.color)=user.OSMUser
+
+                td
+                  if (user.OSMUser  && user.OSMUser != '')
+                    a(href=layout.htmlroot+'/usert/' + user.id)=user.OSMUser
+                  else
+                    a(href=layout.htmlroot+'/usert/' + user.id) Missing Name
+                td
+                   a(href='http://www.openstreetmap.org/user/' + user.OSMUser) [OSM]
+                td
+                  if user.mdWeeklyAuthor
+
+                    |!{layout.md_renderInline(user.mdWeeklyAuthor)}
+                td
+                  a(href=layout.htmlroot+'/changes/log?user=' + user.OSMUser) (#{user._countChanges})
+                td
+                  if user.email
+                    i.fa.fa-check
+                  else if user.emailInvalidation
+                    i.fa.fa-question-circle
+                td
+                  if user._notifiesNewCollection && user.email
+                    i.fa.fa-check
+                  else
+                    p=" "
+                td
+                  if user.mailAllComment==="true" && user.email
+                    i.fa.fa-check
+                  else
+                    p=" "
+                td= (user.email)?user.mailComment:""
+                td= (user.email)?user.mailBlogLanguageStatusChange:""
+
+
+
+                td= user.language
+                td= user.access
+                if (user.lastAccess)
+                  td= layout.moment(user.lastAccess).fromNow()
+                else 
+                  td
+                    | Never
 
 
 
