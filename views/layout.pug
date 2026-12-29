@@ -7,7 +7,7 @@ mixin firstBlogOfList(list,count,c)
     if (list.length > 0)
       each blog,i in list
         if i<count
-          li.navbar-item.active
+          li.nav-item.active
             a.nav-link(href=`${layout.htmlroot}/blog/${blog.name}`)=blog.name
               span.badge.rounded-pill.osmbc-badge-lang=blogNumberNotFormulated(blog, layout.workingLanguages[0])
               if layout.workingLanguages[1]
@@ -16,7 +16,7 @@ mixin firstBlogOfList(list,count,c)
 
 
 mixin collectMenu
-  li.navbar-item.active
+  li.nav-item.active
     if (layout && layout.user && layout.user.hasFullAccess())
       a.nav-link#collect(href=htmlroot + '/article/create') Collect
     else
@@ -25,7 +25,7 @@ mixin collectMenu
 
 mixin tbcMenu
   if (layout && layout.user && layout.user.hasFullAccess())
-    li.navbar-item.active
+    li.nav-item.active
       if blogNumberNotFormulated(layout.tbc, layout.workingLanguages[0]) > 0
         - dynamicHide = ""
         if (layout.tbcOwnArticleNumber == 0)
@@ -39,13 +39,13 @@ mixin tbcMenu
 //- guest submissions waiting for an editor, only when there are some
 mixin guestSubmissionMenu
   if (layout && layout.user && layout.user.hasFullAccess() && layout.guestSubmissions > 0)
-    li.navbar-item.active
+    li.nav-item.active
       a.nav-link#guestSubmissions(href=layout.htmlroot + '/article/guest') Guest Articles
         span.badge.rounded-pill.osmbc-badge-user=layout.guestSubmissions
 
 mixin inboxMenu
   if (layout && layout.user)
-    li.navbar-item.active
+    li.nav-item.active
       a.nav-link#inbox(href=layout.htmlroot + '/usert/inbox')="Inbox "
         if (layout.userMentions > 0)
           span.badge.rounded-pill.osmbc-badge-user=layout.userMentions
@@ -157,7 +157,7 @@ block all
 
 
       // Fixed navbar
-      nav.navbar.navbar-light.bg-light.navbar-expand-lg.fixed-top#fixedNavbar
+      nav.navbar.bg-light.navbar-expand-lg.fixed-top#fixedNavbar
         div.container-fluid
           - var listall = []
           if (layout)

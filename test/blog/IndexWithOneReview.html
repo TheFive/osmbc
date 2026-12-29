@@ -44,7 +44,7 @@
   </head>
 
   <body><!-- Fixed navbar-->
-    <nav class="navbar navbar-light bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
+    <nav class="navbar bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
       <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
         <div class="offcanvas offcanvas-start" id="navbarSupportedContent" tabindex="-1" aria-labelledby="navbarSupportedContentLabel">
           <div class="offcanvas-header">
@@ -52,10 +52,10 @@
           </div>
           <div class="offcanvas-body flex-grow-1">
             <ul class="navbar-nav align-items-lg-center">
-              <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
-              <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox </a></li>
-              <li class="navbar-item active"></li>
-              <li class="navbar-item active"><a class="nav-link" href="/blog/WN251">WN251<span class="badge rounded-pill osmbc-badge-lang">0</span></a></li>
+              <li class="nav-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
+              <li class="nav-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox </a></li>
+              <li class="nav-item active"></li>
+              <li class="nav-item active"><a class="nav-link" href="/blog/WN251">WN251<span class="badge rounded-pill osmbc-badge-lang">0</span></a></li>
               <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
                 <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
                   <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuGuest" href="/article/list?blog=Guest">Guest (all)</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
@@ -83,7 +83,7 @@
                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item disabled">DE</a>
                   <div class="dropdown-divider"></div>
                   <form class="p-1">
-                    <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
+                    <div><input class="form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
                       <div class="btn btn-primary" id="saveNewSet" data-langset-action="save">Save languages as set</div>
                     </div>
                   </form>
@@ -98,7 +98,7 @@
     </nav>
     <div class="container-fluid">
       <p><!-- Full Access Index Page--></p>
-      <div class="div">
+      <div>
         <div class="row align-items-start">
           <div class="col-12 col-xl-6">
             <h2 class="d-none d-sm-block">Welcome to OSMBC</h2>
@@ -121,7 +121,7 @@
                         </a>
                       </td>
                     </tr>
-                    <tr class="blog-status-manage">
+                    <tr>
                       <td></td>
                       <td class="text-center"><a class="small" href="/blog/edit/WN251" id="manageBlog_WN251" aria-label="Manage WN251">Manage</a></td>
                     </tr>
@@ -223,7 +223,7 @@
           </div>
         </div>
       </div>
-      <div class="footer"></div>
+      <div></div>
       <p></p>
     </div><!-- /container--><!-- Bootstrap core JavaScript--><!-- ==================================================--><!-- Placed at the end of the document so the pages load faster-->
     <script src="/javascripts/jquery.min.js"></script>

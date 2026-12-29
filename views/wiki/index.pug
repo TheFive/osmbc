@@ -6,7 +6,7 @@ block content
     +wikiBreadcrumbs(breadcrumbs)
     h1.h3.mb-3 Wiki
     if canWrite
-      form.osmbc-wiki-newpage.mb-3#wikiNewPage(method="get" action=wikiBase + "/_new")
+      form.mb-3#wikiNewPage(method="get" action=wikiBase + "/_new")
         div.row.g-2.align-items-end
           div.col-md-4
             label.form-label.small(for="wikiNewFolder") Folder
@@ -39,7 +39,7 @@ block content
       a#wikiHelpBotHelp(href=helpBotHelp) what is this?
     each group in groups
       section.mb-3
-        h2.h5.osmbc-wiki-namespace= group.namespace || "(top level)"
+        h2.h5= group.namespace || "(top level)"
         ul.list-unstyled.ms-2
           each page in group.pages
             li.mb-1

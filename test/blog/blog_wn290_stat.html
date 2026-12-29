@@ -44,7 +44,7 @@
   </head>
 
   <body><!-- Fixed navbar-->
-    <nav class="navbar navbar-light bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
+    <nav class="navbar bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
       <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
         <div class="offcanvas offcanvas-start" id="navbarSupportedContent" tabindex="-1" aria-labelledby="navbarSupportedContentLabel">
           <div class="offcanvas-header">
@@ -52,10 +52,10 @@
           </div>
           <div class="offcanvas-body flex-grow-1">
             <ul class="navbar-nav align-items-lg-center">
-              <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
-              <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-lang" id="languageMentionBadge">2</span></a></li>
-              <li class="navbar-item active"></li>
-              <li class="navbar-item active"><a class="nav-link" href="/blog/WN290">WN290<span class="badge rounded-pill osmbc-badge-lang">1</span><span class="badge rounded-pill osmbc-badge-lang2">1</span></a></li>
+              <li class="nav-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
+              <li class="nav-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-lang" id="languageMentionBadge">2</span></a></li>
+              <li class="nav-item active"></li>
+              <li class="nav-item active"><a class="nav-link" href="/blog/WN290">WN290<span class="badge rounded-pill osmbc-badge-lang">1</span><span class="badge rounded-pill osmbc-badge-lang2">1</span></a></li>
               <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
                 <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
                   <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuGuest" href="/article/list?blog=Guest">Guest (all)</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
@@ -83,7 +83,7 @@
                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" href="#" data-lang-position="1" data-lang-choice="none">none</a><a class="dropdown-item" id="lang2_DE" href="#" data-lang-position="1" data-lang-choice="DE">DE</a><a class="dropdown-item disabled">EN</a><a class="dropdown-item" id="lang2_ES" href="#" data-lang-position="1" data-lang-choice="ES">ES</a>
                   <div class="dropdown-divider"></div>
                   <form class="p-1">
-                    <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
+                    <div><input class="form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
                       <div class="btn btn-primary" id="saveNewSet" data-langset-action="save">Save languages as set</div>
                     </div>
                   </form>
@@ -107,10 +107,10 @@
             </td>
             <td>
               <div class="progress">
-                <div class="progress-bar progress-bar bg-success" style="width:921%">59</div>
-                <div class="progress-bar progress-bar osmbc-automated-translation" style="width:15%">1</div>
-                <div class="progress-bar progress-bar-bg-danger" style="width:15%">1</div>
-                <div class="progress-bar progress-bar bg-info" style="width:46%">3</div>
+                <div class="progress-bar bg-success" style="width:921%">59</div>
+                <div class="progress-bar osmbc-automated-translation" style="width:15%">1</div>
+                <div class="progress-bar bg-danger" style="width:15%">1</div>
+                <div class="progress-bar bg-info" style="width:46%">3</div>
               </div>
             </td>
           </tr>
@@ -120,10 +120,10 @@
             </td>
             <td>
               <div class="progress">
-                <div class="progress-bar progress-bar bg-success" style="width:781%">50</div>
-                <div class="progress-bar progress-bar osmbc-automated-translation" style="width:0%">0</div>
-                <div class="progress-bar progress-bar-bg-danger" style="width:15%">1</div>
-                <div class="progress-bar progress-bar bg-info" style="width:203%">13</div>
+                <div class="progress-bar bg-success" style="width:781%">50</div>
+                <div class="progress-bar osmbc-automated-translation" style="width:0%">0</div>
+                <div class="progress-bar bg-danger" style="width:15%">1</div>
+                <div class="progress-bar bg-info" style="width:203%">13</div>
               </div>
             </td>
           </tr>
@@ -133,10 +133,10 @@
             </td>
             <td>
               <div class="progress">
-                <div class="progress-bar progress-bar bg-success" style="width:781%">50</div>
-                <div class="progress-bar progress-bar osmbc-automated-translation" style="width:0%">0</div>
-                <div class="progress-bar progress-bar-bg-danger" style="width:0%">0</div>
-                <div class="progress-bar progress-bar bg-info" style="width:218%">14</div>
+                <div class="progress-bar bg-success" style="width:781%">50</div>
+                <div class="progress-bar osmbc-automated-translation" style="width:0%">0</div>
+                <div class="progress-bar bg-danger" style="width:0%">0</div>
+                <div class="progress-bar bg-info" style="width:218%">14</div>
               </div>
             </td>
           </tr>
@@ -153,67 +153,67 @@
             <thead>
               <tr>
                 <th></th>
-                <th class="column criterion rotate-45" title="Alexandre Magno">
+                <th class="rotate-45" title="Alexandre Magno">
                   <div><span>Alexandre Magno</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="Katja Ulbert">
+                <th class="rotate-45" title="Katja Ulbert">
                   <div><span>Katja Ulbert</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="Laura Barroso">
+                <th class="rotate-45" title="Laura Barroso">
                   <div><span>Laura Barroso</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="Nakaner">
+                <th class="rotate-45" title="Nakaner">
                   <div><span>Nakaner</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="Peda">
+                <th class="rotate-45" title="Peda">
                   <div><span>Peda</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="Rogehm">
+                <th class="rotate-45" title="Rogehm">
                   <div><span>Rogehm</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="SomeoneElse">
+                <th class="rotate-45" title="SomeoneElse">
                   <div><span>SomeoneElse</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="TheFive">
+                <th class="rotate-45" title="TheFive">
                   <div><span>TheFive</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="Ziltoidium">
+                <th class="rotate-45" title="Ziltoidium">
                   <div><span>Ziltoidium</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="aalih">
+                <th class="rotate-45" title="aalih">
                   <div><span>aalih</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="bogzab">
+                <th class="rotate-45" title="bogzab">
                   <div><span>bogzab</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="deeplPro API Call">
+                <th class="rotate-45" title="deeplPro API Call">
                   <div><span>deeplPro API Call</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="derFred">
+                <th class="rotate-45" title="derFred">
                   <div><span>derFred</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="elpbatista">
+                <th class="rotate-45" title="elpbatista">
                   <div><span>elpbatista</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="escada">
+                <th class="rotate-45" title="escada">
                   <div><span>escada</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="jinalfoflia">
+                <th class="rotate-45" title="jinalfoflia">
                   <div><span>jinalfoflia</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="malenki">
+                <th class="rotate-45" title="malenki">
                   <div><span>malenki</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="mgehling">
+                <th class="rotate-45" title="mgehling">
                   <div><span>mgehling</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="stephan75">
+                <th class="rotate-45" title="stephan75">
                   <div><span>stephan75</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="wambacher">
+                <th class="rotate-45" title="wambacher">
                   <div><span>wambacher</span></div>
                 </th>
-                <th class="column criterion rotate-45" title="widedangel">
+                <th class="rotate-45" title="widedangel">
                   <div><span>widedangel</span></div>
                 </th>
               </tr>

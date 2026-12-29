@@ -69,7 +69,7 @@ block content
                         span.badge(class=labeltype)
                           |#{blogCount(blog,lang)}
                     if blog._timeToClose[lang]
-                      bold.span=" (+"+blog._timeToClose[lang]+"d)"
+                      span=" (+"+blog._timeToClose[lang]+"d)"
 
                 if !layout.mobileView
                   td

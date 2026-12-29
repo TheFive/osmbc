@@ -44,7 +44,7 @@
   </head>
 
   <body><!-- Fixed navbar-->
-    <nav class="navbar navbar-light bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
+    <nav class="navbar bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
       <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
         <div class="offcanvas offcanvas-start" id="navbarSupportedContent" tabindex="-1" aria-labelledby="navbarSupportedContentLabel">
           <div class="offcanvas-header">
@@ -52,10 +52,10 @@
           </div>
           <div class="offcanvas-body flex-grow-1">
             <ul class="navbar-nav align-items-lg-center">
-              <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
-              <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-lang" id="languageMentionBadge">2</span></a></li>
-              <li class="navbar-item active"></li>
-              <li class="navbar-item active"><a class="nav-link" href="/blog/WN290">WN290<span class="badge rounded-pill osmbc-badge-lang">1</span><span class="badge rounded-pill osmbc-badge-lang2">1</span></a></li>
+              <li class="nav-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
+              <li class="nav-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-lang" id="languageMentionBadge">2</span></a></li>
+              <li class="nav-item active"></li>
+              <li class="nav-item active"><a class="nav-link" href="/blog/WN290">WN290<span class="badge rounded-pill osmbc-badge-lang">1</span><span class="badge rounded-pill osmbc-badge-lang2">1</span></a></li>
               <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
                 <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
                   <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuGuest" href="/article/list?blog=Guest">Guest (all)</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
@@ -83,7 +83,7 @@
                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" href="#" data-lang-position="1" data-lang-choice="none">none</a><a class="dropdown-item" id="lang2_DE" href="#" data-lang-position="1" data-lang-choice="DE">DE</a><a class="dropdown-item disabled">EN</a><a class="dropdown-item" id="lang2_ES" href="#" data-lang-position="1" data-lang-choice="ES">ES</a>
                   <div class="dropdown-divider"></div>
                   <form class="p-1">
-                    <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
+                    <div><input class="form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
                       <div class="btn btn-primary" id="saveNewSet" data-langset-action="save">Save languages as set</div>
                     </div>
                   </form>
@@ -157,7 +157,7 @@
                 <td><span class="badge small-margin osmbc-label-reviewblog">wambacher</span><span class="badge small-margin osmbc-label-reviewblog">derFred</span><span class="badge small-margin osmbc-label-reviewblog">Peda</span><span class="badge small-margin osmbc-label-reviewblog">Nakaner</span><span class="badge small-margin osmbc-label-reviewblog">TheFive</span><span class="badge small-margin osmbc-label-reviewblog">Nakaner</span></td>
                 <td><a class="text-reset" href="/blog/WN290/preview?download=true&amp;lang=DE" title="Download DE" aria-label="Download DE"><i class="fa fa-download"></i></a><span> </span><i class="fa fa-exclamation-triangle"></i></td>
                 <td>
-                  <div class="div"><button class="btn btn-primary" id="didexport" data-lang-status="markexported" data-lang="DE" data-confirm="Mark WN290 (DE) as exported?">Did Export (DE)</button></div>
+                  <div><button class="btn btn-primary" id="didexport" data-lang-status="markexported" data-lang="DE" data-confirm="Mark WN290 (DE) as exported?">Did Export (DE)</button></div>
                 </td>
                 <td><button class="btn btn-danger" id="deletereviewbutton" data-lang-status="deleteallreviews" data-lang="DE" data-confirm="Delete all reviews of WN290 (DE)?">Delete Review</button></td>
               </tr>
@@ -171,7 +171,7 @@
                 <td><span class="badge small-margin osmbc-label-reviewblog">bogzab</span><span class="badge small-margin osmbc-label-reviewblog">elpbatista</span><span class="badge small-margin osmbc-label-reviewblog">derFred</span><span class="badge small-margin osmbc-label-reviewblog">jinalfoflia</span></td>
                 <td><a class="text-reset" href="/blog/WN290/preview?download=true&amp;lang=EN" title="Download EN" aria-label="Download EN"><i class="fa fa-download"></i></a><span> </span><i class="fa fa-exclamation-triangle"></i></td>
                 <td>
-                  <div class="div"><button class="btn btn-primary" id="closebutton" disabled="disabled">Close WN290(EN)</button>
+                  <div><button class="btn btn-primary" id="closebutton" disabled="disabled">Close WN290(EN)</button>
                     <div class="small text-body-secondary" id="closeblocked">
                       <div>Close is blocked:</div>
                       <div>1 article is not written yet. Write a text or "no translation", or give it a category.</div>
@@ -190,7 +190,7 @@
                 <td><span class="badge small-margin osmbc-label-reviewblog">aalih</span><span class="badge small-margin osmbc-label-reviewblog">derFred</span></td>
                 <td><a class="text-reset" href="/blog/WN290/preview?download=true&amp;lang=ES" title="Download ES" aria-label="Download ES"><i class="fa fa-download"></i></a></td>
                 <td>
-                  <div class="div"><button class="btn btn-primary" id="closebutton" data-lang-status="closelang" data-lang="ES" data-confirm="Close WN290 (ES)?">Close WN290(ES)</button></div>
+                  <div><button class="btn btn-primary" id="closebutton" data-lang-status="closelang" data-lang="ES" data-confirm="Close WN290 (ES)?">Close WN290(ES)</button></div>
                 </td>
                 <td><button class="btn btn-danger" id="deletereviewbutton" data-lang-status="deleteallreviews" data-lang="ES" data-confirm="Delete all reviews of WN290 (ES)?">Delete Review</button></td>
               </tr>

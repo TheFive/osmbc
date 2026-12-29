@@ -44,7 +44,7 @@
   </head>
 
   <body><!-- Fixed navbar-->
-    <nav class="navbar navbar-light bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
+    <nav class="navbar bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
       <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
         <div class="offcanvas offcanvas-start" id="navbarSupportedContent" tabindex="-1" aria-labelledby="navbarSupportedContentLabel">
           <div class="offcanvas-header">
@@ -52,8 +52,8 @@
           </div>
           <div class="offcanvas-body flex-grow-1">
             <ul class="navbar-nav align-items-lg-center">
-              <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Submit a link</a></li>
-              <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-user">1</span></a></li>
+              <li class="nav-item active"><a class="nav-link" id="collect" href="/article/create">Submit a link</a></li>
+              <li class="nav-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-user">1</span></a></li>
             </ul>
             <ul class="navbar-nav ms-auto align-items-lg-center">
               <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
@@ -133,7 +133,7 @@
         <div class="row mb-2" id="LinkArea">
           <div class="col-md-1"></div>
           <div class="col-md-6">
-            <div class="div" id="linkArea">
+            <div id="linkArea">
               <p></p>
             </div>
           </div>
@@ -183,7 +183,7 @@ Sample: OpenCage data published an interview with David Overton, the doer behind
           <p class="osmbc-help-text">Click to copy to clipboard, or use drag and drop.</p>
         </div><!-- End Markdown Blog-->
       </form>
-      <div class="div" id="commentArea">
+      <div id="commentArea">
         <div class="row">
           <div class="col">
             <h3 class="d-flex align-items-center gap-2"><span>Comments (open)</span><button class="btn btn-link osmbc-tap-square" type="button" data-redraw="/article/3/commentArea" aria-label="Reload comments" title="Reload comments"><i class="fa fa-refresh"></i></button></h3>

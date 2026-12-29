@@ -218,7 +218,7 @@ export default class SearchAndCollectPage extends StandardPage {
 
   // opens or closes the texts of the first found article
   async toggleFirstFoundArticle() {
-    await this.tap(await this._driver.findElement(By.css("tr[data-toggle-hidden] td.pre")));
+    await this.tap(await this._driver.findElement(By.css("tr[data-toggle-hidden] td:last-child")));
   }
 
   async isFirstFoundArticleOpen() {
