@@ -153,7 +153,7 @@
   },
   "notification/mailReceiver.js": {
     "jsdoc/require-jsdoc": {
-      "count": 9
+      "count": 5
     }
   },
   "notification/migrationFilter.js": {

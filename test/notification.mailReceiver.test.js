@@ -107,7 +107,7 @@ describe("notification/mailReceiver", function() {
           { OSMUser: "forename surname", access: "full", email: "forename.surname@mail.com", mailComment: ["forename surname"] }]
       }, bddone);
     });
-    it("should send out mail, when collecting article", function (bddone) {
+    it("[USR-07.1] should send out mail, when collecting article", function (bddone) {
       articleModule.createNewArticle(function(err, article) {
         should.not.exist(err);
         article.setAndSave({ OSMUser: "testuser" }, { version: 1, blog: "WN789", collection: "newtext", title: "Test Title" }, function(err) {
@@ -115,7 +115,7 @@ describe("notification/mailReceiver", function() {
           should(mailChecker.callCount).eql(1);
           should(mailChecker.calledOnce).be.True();
           const result = mailChecker.getCall(0).args[0];
-          const expectedMail = '<h2>Change in article of WN789</h2><p>Article <a href="https://localhost:35043/article/1">Test Title</a> was changed by testuser </p><h3>blog was added</h3><p>WN789</p><h3>collection was added</h3><p>newtext</p><h3>title was added</h3><p>Test Title</p>';
+          const expectedMail = '<h2>Change in article of WN789</h2><p>Article <a href="https://localhost:35043/article/1">Test Title</a> was changed by testuser </p><h3>Blog was added</h3><p>WN789</p><h3>Collection was added</h3><p>newtext</p><h3>Title was added</h3><p>Test Title</p>';
           should(result).eql(withReason(
             {
               from: "noreply@gmail.com",
@@ -128,7 +128,7 @@ describe("notification/mailReceiver", function() {
         });
       });
     });
-    it("should send out mail, when adding a comment", function (bddone) {
+    it("[USR-07.6] should send out mail, when adding a comment", function (bddone) {
       articleModule.createNewArticle({ blog: "WN278", title: "To Add A Comment" }, function(err, article) {
         should.not.exist(err);
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for none", function(err) {
@@ -149,7 +149,7 @@ describe("notification/mailReceiver", function() {
       });
     });
 
-    it("should send out mail, when adding a comment for a user", function (bddone) {
+    it("[USR-07.6] should send out mail, when adding a comment for a user", function (bddone) {
       articleModule.createNewArticle({ blog: "WN278", title: "To Add A Comment" }, function(err, article) {
         should.not.exist(err);
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for @User4 and @EN", function(err) {
@@ -174,7 +174,7 @@ describe("notification/mailReceiver", function() {
         });
       });
     });
-    it("should send out mail, when adding a comment for a user with space in name", function (bddone) {
+    it("[USR-07.6] should send out mail, when adding a comment for a user with space in name", function (bddone) {
       articleModule.createNewArticle({ blog: "WN278", title: "To Add A Comment" }, function(err, article) {
         should.not.exist(err);
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for @forename surname and @EN", function(err) {
@@ -198,7 +198,7 @@ describe("notification/mailReceiver", function() {
         });
       });
     });
-    it("should send out mail, when adding a comment for a guest user", function (bddone) {
+    it("[USR-07.6] should send out mail, when adding a comment for a guest user", function (bddone) {
       articleModule.createNewArticle({ blog: "WN278", title: "To Add A Comment" }, function(err, article) {
         should.not.exist(err);
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for @userguest", function(err) {
@@ -226,7 +226,7 @@ describe("notification/mailReceiver", function() {
       });
     });
 
-    it("should send out mail, when adding a comment in general Mode (by mention)", function (bddone) {
+    it("[USR-07.6] should send out mail, when adding a comment in general Mode (by mention)", function (bddone) {
       articleModule.createNewArticle({ blog: "WN278", title: "To Add A Comment", commentList: [{ user: "test", text: "@UserMailDeUser3General" }] }, function(err, article) {
         should.not.exist(err);
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for none", function(err) {
@@ -252,7 +252,7 @@ describe("notification/mailReceiver", function() {
         });
       });
     });
-    it("should send out mail, when adding a comment in general Mode (by participation)", function (bddone) {
+    it("[USR-07.6] should send out mail, when adding a comment in general Mode (by participation)", function (bddone) {
       articleModule.createNewArticle({ blog: "WN278", title: "To Add A Comment", commentList: [{ user: "UserMailDeUser3General", text: "First Comment text" }] }, function(err, article) {
         should.not.exist(err);
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for none", function(err) {
@@ -278,7 +278,7 @@ describe("notification/mailReceiver", function() {
         });
       });
     });
-    it("should send out mail, when changing a comment", function (bddone) {
+    it("[USR-07.6] should send out mail, when changing a comment", function (bddone) {
       articleModule.createNewArticle({ blog: "WN278", title: "To Add A Comment" }, function(err, article) {
         should.not.exist(err);
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for none", function(err) {
@@ -317,7 +317,7 @@ describe("notification/mailReceiver", function() {
         });
       });
     });
-    it("[USR-07] should send a mail for an edited comment by Thread Mentioning, like for a new one", function (bddone) {
+    it("[USR-07.6] should send a mail for an edited comment by Thread Mentioning, like for a new one", function (bddone) {
       articleModule.createNewArticle({ blog: "WN278", title: "Thread", commentList: [{ user: "UserMailDeUser3General", text: "First Comment text" }] }, function(err, article) {
         should.not.exist(err);
         article.addCommentFunction({ OSMUser: "testuser" }, "Information for none", function(err) {
@@ -610,14 +610,14 @@ describe("notification/mailReceiver", function() {
         });
       });
     }
-    it("should mail an editor's submission to users who want all submissions", function (bddone) {
+    it("[USR-07.1] should mail an editor's submission to users who want all submissions", function (bddone) {
       collect(editor, function() {
         should(recipients()).eql(["allnew@mail.bc", "editorwatcher@mail.bc"]);
         should(mailChecker.getCall(0).args[0].subject).eql("[TESTBC] WN1 added: T");
         bddone();
       });
     });
-    it("should mail a guest's submission also to users who want guest submissions, marked as guest", function (bddone) {
+    it("[USR-07.5] should mail a guest's submission also to users who want guest submissions, marked as guest", function (bddone) {
       collect(guest, function() {
         should(recipients()).eql(["allnew@mail.bc", "guestwatcher@mail.bc"]);
         // a guest's submission waits in the guest blog for the editors
@@ -625,7 +625,7 @@ describe("notification/mailReceiver", function() {
         bddone();
       });
     });
-    it("should keep a changed collection apart from a submission", function (bddone) {
+    it("[USR-07.2] should keep a changed collection apart from a submission", function (bddone) {
       collect(editor, function(article) {
         mailChecker.resetHistory();
         article.setAndSave(editor, { version: article.version, collection: "https://example.com/other" }, function(err) {
@@ -639,7 +639,21 @@ describe("notification/mailReceiver", function() {
         });
       });
     });
-    it("should mail text changes of guests only", function (bddone) {
+    it("[USR-07.2] should name collection and text and show both before and now", function (bddone) {
+      collect(editor, function(article) {
+        mailChecker.resetHistory();
+        article.setAndSave(guest, { version: article.version, collection: "https://example.com/new", markdownDE: "Neu" }, function(err) {
+          should.not.exist(err);
+          should(recipients()).eql(["guestwatcher@mail.bc"]);
+          const mail = mailChecker.getCall(0).args[0];
+          should(mail.subject).eql("[TESTBC] WN1 collection and text (DE) changed: T (guest Visitor)");
+          should(mail.html).containEql("<h3>Collection was changed</h3><p><b>Before: </b>https://example.com</p><p><b>Now: </b>https://example.com/new</p>");
+          should(mail.html).containEql("<h3>Text (DE) was added</h3><p>Neu</p>");
+          bddone();
+        });
+      });
+    });
+    it("[USR-07.5] should mail text changes of guests only", function (bddone) {
       collect(editor, function(article) {
         mailChecker.resetHistory();
         article.setAndSave(editor, { version: article.version, markdownDE: "Text vom Editor" }, function(err) {
