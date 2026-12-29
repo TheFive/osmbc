@@ -89,6 +89,8 @@ that matter most, in short:
   (complexity 15, depth 4, 80 lines per function, 5 params) and gets a
   JSDoc comment on every exported function/class/method (what it does,
   what the caller must know — not a restatement of the name).
+- A comment before every non-trivial regex in new or changed code says
+  what it is meant to find, with an example.
 - Never grow `eslint-suppressions.json` (no `--suppress-all`, no hand
   edits) to get past a new violation; fix the code. After fixing old
   violations run `npm run lint:prune` and commit the file. Details:

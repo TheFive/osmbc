@@ -263,6 +263,11 @@ know (side effects, callback/promise, errors), not what the name already
 says. Parameters don't have to be listed one by one; if they are, the
 names must be right.
 
+**Regular expressions** are not readable the way normal code is. Every
+non-trivial one gets a comment before it that says what it is meant to
+find, with an example of a matching text. ESLint can't check this; it
+applies to new and changed code, like the JSDoc rule.
+
 **Existing code** breaks these rules in about 480 places. They are listed
 per file and rule in `eslint-suppressions.json`
 ([bulk suppressions](https://eslint.org/docs/latest/use/suppressions)),
