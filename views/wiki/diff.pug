@@ -4,7 +4,7 @@ include wiki_mixins
 block content
   .osmbc-wiki
     +wikiBreadcrumbs(breadcrumbs)
-    h1.h4 Changes to #{title}
+    h1 Changes to #{title}
     p
       | #{entry.date.substring(0, 16).replace("T", " ")}, #{entry.author}: #{entry.message}
       br

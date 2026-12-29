@@ -6,7 +6,7 @@ extends layout
 block content
   .row.justify-content-center
     .col-lg-8
-      h1.h3 Welcome to OSMBC
+      h1 Welcome to OSMBC
       p.osmbc-help-text
         | You are logged in as guest: you can submit links for the weekly news.
         | More in
@@ -15,7 +15,7 @@ block content
         | .
       p
         a.btn.btn-primary#guestSubmitLink(href=layout.htmlroot + "/article/create") Submit a link
-      h2.h4.mt-4 Your submissions
+      h2.mt-4 Your submissions
       p.osmbc-help-text New submissions wait until an editor adds them to an issue.
       if articles.length === 0
         p#noSubmissions You have not submitted anything yet.

@@ -147,7 +147,7 @@ block blogcontent
       tr
         td
         td.d-none.d-md-table-cell
-          h1="Wrong Categorie "+c
+          h2="Wrong Categorie "+c
       for a in articles[c]
         +displayOverviewRow(a)
 
@@ -156,14 +156,14 @@ block blogcontent
         td
         td.d-none.d-md-table-cell
         td
-          h1="Future Articles"
+          h2="Future Articles"
       for c,k in futureArticles
 
         tr
           td
           td.d-none.d-md-table-cell
           td
-            h4(style="color:grey")=k
+            h3(style="color:grey")=k
         each a in futureArticles[k]
           +displayOverviewRow(a)
 

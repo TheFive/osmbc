@@ -397,7 +397,7 @@ Click a flag below the texts → copied → paste (or drag it in). Desktop only.
 ### G-3-FILTER — Filter the blog views
 **Goal:** "Show me only what I still have to write."
 **Who:** full users.
-**Steps:** filter tab (desktop) or **Options** at the bottom → tick e.g. "hide written articles", "hide newer left texts", "hide own collections", "hide other collections", "hide articles without open comments" → the page reloads.
+**Steps:** filter tab (desktop) or **Options** at the bottom → tick e.g. "hide written articles", "hide newer left texts", "hide own collections", "hide other collections", "hide articles without open comments" → the page reloads. Below the options "Symbol Legend" explains the symbols of the list: red speech bubble = an open comment mentions you, yellow = your left language, blue = your second language, grey = other open comments; envelope = comments you have not marked as read.
 
 **Good to know:** filters are stored per user and view. A forgotten filter hides articles: the yellow box at the top names it; ✕ removes it.
 

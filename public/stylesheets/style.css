@@ -4,6 +4,13 @@ body {
   font: 14px "Lucida Grande", Helvetica, Arial, sans-serif;
 }
 
+/* One scale for titles: h1 page, h2 section, h3 and h4 below it
+   (docs/ui-guidelines.md, rule 18). Wiki pages have their own. */
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.25rem; }
+h4 { font-size: 1.1rem; }
+
 li {
   margin: 2px;
 }
@@ -257,6 +264,11 @@ table {
 
 .osmbc-color-user {
   color:red;
+}
+
+/* comment symbol: open comments, none for me or my languages */
+.osmbc-color-other {
+  color: grey;
 }
 
 .small-margin {

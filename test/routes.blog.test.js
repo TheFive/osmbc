@@ -131,7 +131,7 @@ describe("routes/blog", function() {
       const client = testutil.getWrappedAxiosClient();
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
-      body.data.should.containEql("<h2>WN333</h2>");
+      body.data.should.containEql("<h1>WN333</h1>");
       body.data.should.containEql("<p>Categories</p>");
       body.data.should.containEql("id=\"categoryTable\"");
       body.data.should.not.containEql("<pre>");
@@ -171,9 +171,9 @@ describe("routes/blog", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(baseLink + "/blog/edit/CuRrEnT");
 
-      body.data.should.containEql("<h2>WN1000</h2>");
-      body.data.should.not.containEql("<h2>BLOG</h2>");
-      body.data.should.not.containEql("<h2>WN1001</h2>");
+      body.data.should.containEql("<h1>WN1000</h1>");
+      body.data.should.not.containEql("<h1>BLOG</h1>");
+      body.data.should.not.containEql("<h1>WN1001</h1>");
     });
   });
   describe("route POST /blog/edit/:blog_id", function () {
@@ -184,7 +184,7 @@ describe("routes/blog", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.post(url, form);
 
-      body.data.should.containEql("<h2>WNNew</h2>");
+      body.data.should.containEql("<h1>WNNew</h1>");
       const blog = await blogModule.findById(1);
       should(blog.name).eql("WNNew");
       should(blog.status).eql("edit");
@@ -839,7 +839,7 @@ describe("routes/blog", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
 
-      body.data.should.containEql('<h2><span class="d-none d-md-block">Weekly </span>WN333<span class="d-none d-md-block"> (edit)</span></h2>');
+      body.data.should.containEql('<h1><span class="d-none d-md-block">Weekly </span>WN333<span class="d-none d-md-block"> (edit)</span></h1>');
     });
     it("should deny denied access user",
       testutil.checkUrlWithUser({
@@ -1185,7 +1185,7 @@ describe("routes/blog", function() {
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.get(url);
 
-      body.data.should.containEql('<h2><span class="d-none d-md-block">Weekly </span>WN333<span class="d-none d-md-block"> (edit)</span></h2>');
+      body.data.should.containEql('<h1><span class="d-none d-md-block">Weekly </span>WN333<span class="d-none d-md-block"> (edit)</span></h1>');
     });
 
     it("should deny denied access user",

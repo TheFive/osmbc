@@ -33,7 +33,7 @@ class MainPage extends StandardPage {
 
   async getFirstHeader() {
     await this.assertPage();
-    const header = await this._driver.findElement(By.css("h2.d-none.d-sm-block"));
+    const header = await this._driver.findElement(By.css("h1.d-none.d-sm-block"));
     return await header.getText();
   }
 

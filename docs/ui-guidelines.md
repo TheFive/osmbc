@@ -86,6 +86,11 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
 17. **Every class in a view has a style rule.** A misspelled one does
     nothing, and the HTML snapshots don't notice. A class that only scripts
     or tests look for goes on the list in `test/views.classes.test.js`.
+18. **Titles follow their level:** `h1` = title of the page, `h2` = section
+    ("History", "Options"), `h3` below it. The sizes are set once in
+    `style.css`; never pick a level or add `.h3` to a heading for its size
+    (`test/views.titles.test.js`). Titles of cards, menus and dialogs may
+    be smaller.
 
 ## Tests
 

@@ -9,12 +9,12 @@ block content
   div
     .row.align-items-start
       .col-12.col-xl-6
-          h2.d-none.d-sm-block
+          h1.d-none.d-sm-block
             | Welcome to OSMBC
           p.osmbc-help-text.d-none.d-sm-block
             | Below are the current issues to work on. If you just want to submit a link or an idea, use "Submit a link" in the menu bar.
             | In OSMBC every issue is a blog (e.g. WN855); TBC, Future, Guest and Trash are blogs for articles outside an issue.
-          h3="Blogs to work on "
+          h2="Blogs to work on "
             a(href=layout.htmlroot+"/blog/list?status=IN(open,edit)" class=layout.mobileView ? "osmbc-text-link" : undefined) (more)
           div
             +blogStatusTable(true, true)
@@ -64,7 +64,7 @@ block content
                   td.text-start.align-middle.osmbc-help-text
                     span.osmbc-help-text language is reopened for a correction
           if corrections && corrections.length
-            h4.h5.mt-3#corrections Corrections
+            h3.mt-3#corrections Corrections
             table.table#correctionTable
               each item in corrections
                 - const c = item.correction
@@ -89,7 +89,7 @@ block content
       .col-12.col-xl-6
         if nextActions && nextActions.enabled && nextActions.actions.length > 0
           - var actionText = { edit: ["Set ", " to edit"], translate: ["Auto translate ", ""], reviewStart: ["Start review of ", ""], close: ["Close complete languages of ", ""] }
-          h4.h5.mt-3
+          h3.mt-3
             | Next Automatic Action 
             span.text-body-secondary.small="(" + layout.moment().tz(nextActions.timezone).format("z") + ")"
             if !layout.mobileView
@@ -109,7 +109,7 @@ block content
         //- admin is desktop only
         if activity.rows.length
           - const logLink = (blog, property) => layout.htmlroot + "/changes/log?date=" + encodeURIComponent(">" + changesSince) + "&table=article&blog=" + encodeURIComponent(blog) + (property ? "&property=" + property : "")
-          h4.h5.mt-3#recentChanges
+          h3.mt-3#recentChanges
             | Editor activity, last #{recentChangesHours} h
             a.ms-1.small(href=layout.htmlroot + "/changes/log?date=" + encodeURIComponent(">" + changesSince)) (log)
           .table-responsive
@@ -145,7 +145,7 @@ block content
               i.fa.fa-wrench
             |  language reopened for a correction
 
-        h4.h5.mt-3 Current Users
+        h3.mt-3 Current Users
         table.table
           for user, i in activeUserList
             tr
@@ -154,7 +154,7 @@ block content
               td=user.OSMUser +" "
               td.text-body-secondary=layout.moment(user.lastAccess).fromNow()
         if (fullVisitorsToday && fullVisitorsToday.length>0)
-          h4.h5.mt-3 Editors Today
+          h3.mt-3 Editors Today
           table.table
             tr
               td
@@ -163,7 +163,7 @@ block content
                     | , 
                   a(href=layout.htmlroot+"/usert/"+user.OSMUser)=user.OSMUser
         if (guestVisitorsToday && guestVisitorsToday.length>0)
-          h4.h5.mt-3 Guest Visitors Today
+          h3.mt-3 Guest Visitors Today
           table.table
             tr
               td
@@ -172,7 +172,7 @@ block content
                     | , 
                   a(href=layout.htmlroot + "/usert/" + user.OSMUser)=user.OSMUser
         if (newUsers && newUsers.length>0)
-          h4.h5.mt-3 Welcome to the team
+          h3.mt-3 Welcome to the team
           table.table
             for user,i in newUsers
               tr
@@ -191,7 +191,7 @@ block content
                 td=user.access
         //- only the next automatic action (no languages), the rest on the admin page
         if !layout.mobileView
-          h4.h5.mt-3 Admin View
+          h3.mt-3 Admin View
           p
             a#adminlink(href=layout.htmlroot+"/osmbc/admin") click here
             |  to go to the admin section of OSMBC

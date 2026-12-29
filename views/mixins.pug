@@ -154,7 +154,7 @@ mixin commentIcons(a)
       i.fa.fa-comment.small-margin.osmbc-color-lang2
       - shown=true
   if !shown
-    i.fa.fa-comment.small-margin(style="color:grey")
+    i.fa.fa-comment.small-margin.osmbc-color-other
   if !a.getCommentRead(layout.user.OSMUser)
     i.fa.fa-envelope.small-margin
 
@@ -221,55 +221,64 @@ mixin navbutton(tab,activetab,addClass)
       a.nav-link(href=layout.htmlroot+"/blog/" + blog.name +"/"+ tab)=tab
 
 
+//- Explains the symbols of the blog lists, with the classes the lists use
+//- (commentIcons, authorNumbers, predecessorIcon): what a list hides on
+//- phones is hidden here too.
 mixin articleIconLegend(view)
   h2="Symbol Legend"
-  p
+  p.d-none.d-sm-block
     span.badge.osmbc-label-collect.small-margin="X"
     span=" = number of collectors "
   p
     span.badge.osmbc-label-collect.small-margin="username"
     span=" = collector of article "
-  p
+  p.d-none.d-sm-block
     span.badge.osmbc-label-markdown.small-margin="X"
     span=" = number of editors in shown language"
   p
     span.badge.osmbc-label-markdown.small-margin="username"
     span=" = Editor of article"
   p
-    i.fa.fa-comment.small-margin(style="color:blue")
-    span=" = there is a comment in the article"
+    i.fa.fa-comment.small-margin.osmbc-color-user
+    span=" = an open comment mentions you"
   p
-    i.fa.fa-comment.small-margin(style="color:red")
-    span=" = there is a comment with personal mention in the article"
+    i.fa.fa-comment.small-margin.osmbc-color-lang
+    span=" = an open comment mentions " + layout.workingLanguages[0]
+  if layout.workingLanguages[1]
+    p
+      i.fa.fa-comment.small-margin.osmbc-color-lang2
+      span=" = an open comment mentions " + layout.workingLanguages[1]
   p
-    i.fa.fa-comment.small-margin(style="color:orange")
-    span=" = there is a comment with language mention in the article"
+    i.fa.fa-comment.small-margin.osmbc-color-other
+    span=" = there are open comments, none of them mentions you or these languages"
   p
-    a(href="#" target="_blank")
-      i.fa.fa-edit.small-margin
-    span=" open the article in a new tab"
+    i.fa.fa-envelope.small-margin
+    span=" = there are comments you have not marked as read"
   p
+    i.fa.fa-edit.small-margin
+    span=" = open the article"
+  p.d-none.d-sm-block
     i.fa.fa-thumb-tack.small-margin
-    span=" this article is successfully linked to predecessor"
+    span=" = this article is successfully linked to predecessor"
   p
     i.fa.fa-stop.small-margin.text-warning
-    span=" this article contains a predecessor link that does not work."
+    span=" = this article contains a predecessor link that does not work."
   p
     span="(*)"
-    span=" Number of unsolved comments for a language (ignoring no translation comments)"
+    span=" = Number of unsolved comments for a language (ignoring no translation comments)"
   h2="Filter Explanation"
-  h4="Hide written articles"
+  h3="Hide written articles"
   p
     |This filter hides all articles that already have a text in the main (left) language.
     |Use it to get quickly to the articles that still need to be written.
-  h4="Hide newer left texts"
+  h3="Hide newer left texts"
   p
     |This filter hides all articles whose text on the left is newer than the text on the right.
     |Use it to check during translation whether the text on the right still needs changes.
-  h4="Hide own collections"
+  h3="Hide own collections"
   p
     |Use this to hide all collections you contributed to.
-  h4="Hide other collections"
+  h3="Hide other collections"
   p
     |Use this to focus on your own collections, so that you can easily add your
     |ideas from collecting.

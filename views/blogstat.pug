@@ -32,8 +32,11 @@ mixin userTable(userList)
 
 block content
 
+  .row
+    h1=`Blog Statistics for ${blog.name}`
+
   p.row 
-    h1
+    h2
       | Progress Overview
 
     table
@@ -56,9 +59,6 @@ block content
               div.progress-bar.bg-info(style=`width:${parseInt(1000*notranslate/total)}%`)=notranslate
 
 
-  .row
-    h1=`Blog Statistics for ${blog.name}`
- 
 
   .row
     - var field = ["collection","comment"]
@@ -75,9 +75,9 @@ block content
         -   if (ul.indexOf(u)<0) ul.push(u)
     - userListFull.sort()
     - userListGuest.sort();
-    h1="Collections, edits and reviews: full users"
+    h2="Collections, edits and reviews: full users"
     +userTable(userListFull)
-    h1="Collections, edits and reviews: guests"
+    h2="Collections, edits and reviews: guests"
     +userTable(userListGuest)
 
 

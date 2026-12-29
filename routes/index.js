@@ -237,7 +237,7 @@ function renderWikiHelpBotHelp(req, res) {
   debug("renderWikiHelpBotHelp");
   assert(res.rendervar.layout);
   res.set("content-type", "text/html");
-  res.render("help", { layout: res.rendervar.layout, text: "<h1 class=\"h3\">Pages for the help bot</h1>" + help.getDocSection("wiki.md", "helpbot") });
+  res.render("help", { layout: res.rendervar.layout, text: "<h1>Pages for the help bot</h1>" + help.getDocSection("wiki.md", "helpbot") });
 }
 
 const htmlRoot = config.htmlRoot();

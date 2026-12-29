@@ -183,9 +183,9 @@ block blogcontent
         div(class=secondColSize)
           .row
             div(class=columnLeftSize)
-              h4(style="color:grey")=(cat) ? cat[left_lang] : k
+              h3(style="color:grey")=(cat) ? cat[left_lang] : k
             div(class=columnRightSize)
-              h4(style="color:grey")=(cat) ? cat[right_lang] : k
+              h3(style="color:grey")=(cat) ? cat[right_lang] : k
       each a in futureArticles[k]
         .row
           //- mobile: one bar with the open button at its end, as above

@@ -4,7 +4,7 @@ include wiki_mixins
 block content
   .osmbc-wiki
     +wikiBreadcrumbs(breadcrumbs)
-    h1.h4 History of #{title}
+    h1 History of #{title}
     if !exists
       p.alert.alert-warning.py-2 This page was deleted. Open an old version to restore it.
     .table-responsive
