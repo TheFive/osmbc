@@ -1,8 +1,9 @@
 
 
 import { Router } from "express";
-import { auto, series, parallel, each } from "async";
+import { auto, series, each } from "async";
 import { strict as assert } from "assert";
+import { promisify } from "util";
 import { NOT_FOUND, FORBIDDEN, BAD_GATEWAY, BAD_REQUEST, CONFLICT, SERVICE_UNAVAILABLE } from "http-status-codes";
 
 
@@ -32,7 +33,9 @@ import auth from "../routes/auth.js";
 import linkModule from "../model/link.js";
 import { findArticleNavigation } from "../model/articleNavigation.js";
 import { describePlacement } from "./articlePlacement.js";
-import { searchForCollect } from "../model/collectSearch.js";
+import { searchForCollect, searchArticlePage } from "../model/collectSearch.js";
+import { countArticles, findTextStates, findArticlesByIds } from "../model/articleListQueries.js";
+import { pagingFor } from "./listPaging.js";
 import { ANCHOR_RE, checkAnchor } from "../util/anchorCheck.js";
 import featureImage from "../util/featureImage.js";
 import { UNPUBLISHED, NO_CATEGORY_YET, UNPUBLISH_REASONS } from "../model/specialCategories.js";
@@ -55,6 +58,8 @@ const router      = Router();
 
 
 const htmlroot = config.htmlRoot();
+
+const ARTICLES_PER_PAGE = 50;
 
 // send info, that disableOldEditor is not needed any longer
 config.getValue("diableOldEditor", { deprecated: true });
@@ -848,7 +853,8 @@ async function searchArticles(req, res) {
   debug("search");
   const search = req.query.search || "";
   // the menu entry opens the page without a search
-  const found = (search === "") ? { articles: null, links: [] } : await searchForCollect(search);
+  const pageOf = (total) => pagingFor(req, { path: "/article/search", total: total, perPage: ARTICLES_PER_PAGE });
+  const found = (search === "") ? { articles: null, links: [] } : await searchArticlePage(search, pageOf);
 
   assert(res.rendervar);
   res.render("collect", {
@@ -856,6 +862,7 @@ async function searchArticles(req, res) {
     search: search,
     show: req.query.show || "15",
     foundArticles: found.articles,
+    paging: found.paging,
     searchedLinks: found.links,
     renderer: blogRenderer.createRenderer("HTML", null, { target: "editor" }),
     placeholder: { categories: {} },
@@ -917,82 +924,56 @@ function checkFeatureImage(req, res, next) {
 }
 
 
-function renderList(req, res, next) {
+// The articles of a blog (or of all), filtered by the state of a text with
+// the rule the blog's status counts use (Article.textStatus). Only the
+// articles of the page are loaded completely.
+async function findListPage({ blog, writtenLang, unwrittenLang }, pageOf) {
+  const search = (blog === undefined) ? {} : { blog: blog };
+  const order = (blog === "Trash") ? { column: "id", desc: true } : { column: "title" };
+  if (typeof writtenLang !== "string" && typeof unwrittenLang !== "string") {
+    const paging = pageOf(await countArticles(search));
+    const articles = await articleModule.find(search, { ...order, limit: paging.limit, offset: paging.offset });
+    return { articles, paging };
+  }
+  let found = await findTextStates(search, order);
+  if (typeof writtenLang === "string") found = found.filter((article) => article.textStatus(writtenLang) === "written");
+  if (typeof unwrittenLang === "string") found = found.filter((article) => article.textStatus(unwrittenLang) === "unwritten");
+  const paging = pageOf(found.length);
+  const ids = found.slice(paging.offset, paging.offset + paging.limit).map((article) => article.id);
+  return { articles: await findArticlesByIds(ids), paging };
+}
+
+// lists that come complete from the database (few articles)
+function cutPage(articles, pageOf) {
+  const paging = pageOf(articles.length);
+  return { articles: articles.slice(paging.offset, paging.offset + paging.limit), paging };
+}
+
+async function renderList(req, res) {
   debug("renderList");
   req.session.articleReturnTo = req.originalUrl;
+  const { user, property, writtenLang, unwrittenLang } = req.query;
   const blog = blogModule.sanitizeBlogKey(req.query.blog);
-  const user = req.query.user;
-  const property = req.query.property;
-  const myArticles = (req.query.myArticles === "true");
-  const writtenLang = req.query.writtenLang;
-  const unwrittenLang = req.query.unwrittenLang;
-  const listOfChanges = (typeof (user) === "string" && typeof (property) === "string");
-  const simpleFind = !(listOfChanges || myArticles);
+  const pageOf = (total) => pagingFor(req, { path: "/article/list", total: total, perPage: ARTICLES_PER_PAGE });
 
-
-  let articles;
-
-  parallel([
-    function findArticleFunction(callback) {
-      debug("renderList->findArticleFunction");
-      if (!simpleFind) return callback();
-      const query = {};
-      if (typeof (blog) !== "undefined") {
-        query.blog = blog;
-      }
-      let order = { column: "title" };
-      if (blog === "Trash") order = { column: "id", desc: true };
-      articleModule.find(query, order, function(err, result) {
-        debug("renderList->findArticleFunction->find");
-        if (err) return callback(err);
-        // same rule as the blog's status counts (Article.textStatus)
-        if (typeof (writtenLang) === "string") {
-          result = result.filter((article) => article.textStatus(writtenLang) === "written");
-        }
-        if (typeof (unwrittenLang) === "string") {
-          result = result.filter((article) => article.textStatus(unwrittenLang) === "unwritten");
-        }
-        articles = result;
-        callback();
-      });
-    },
-    function findMyArticles(callback) {
-      debug("renderList->findMyArticles");
-      if (!myArticles) return callback();
-
-
-      articleModule.findEmptyUserCollectedArticles(req.user.getWorkingLanguages(req.mobileView)[0], req.user.displayName, function(err, result) {
-        debug("renderList->findMyArticles->find");
-        if (err) return callback(err);
-        articles = result;
-        callback();
-      });
-    },
-    function findUserEditedArticles(callback) {
-      debug("renderList->findMyArticles");
-      if (!listOfChanges) return callback();
-
-
-      articleModule.findUserEditFieldsArticles(blog, user, property, function(err, result) {
-        debug("renderList->findMyArticles->find");
-        if (err) return callback(err);
-        articles = result;
-        callback();
-      });
-    }
-
-
-  ], function finalFunction(error) {
-    debug("renderList->finalFunction");
-    if (error) return next(error);
-    assert(res.rendervar);
-    res.set("content-type", "text/html");
-    res.render("articlelist", {
-      layout: res.rendervar.layout,
-      articles: articles
-    });
+  let list;
+  if (typeof user === "string" && typeof property === "string") {
+    // who changed what, from the statistic of a blog
+    list = cutPage(await promisify(articleModule.findUserEditFieldsArticles)(blog, user, property), pageOf);
+  } else if (req.query.myArticles === "true") {
+    const lang = req.user.getWorkingLanguages(req.mobileView)[0];
+    list = cutPage(await promisify(articleModule.findEmptyUserCollectedArticles)(lang, req.user.displayName), pageOf);
+  } else {
+    list = await findListPage({ blog, writtenLang, unwrittenLang }, pageOf);
   }
-  );
+
+  assert(res.rendervar);
+  res.set("content-type", "text/html");
+  res.render("articlelist", {
+    layout: res.rendervar.layout,
+    articles: list.articles,
+    paging: list.paging
+  });
 }
 
 

@@ -8,8 +8,11 @@ import blogModule from "../model/blog.js";
 import { diffWords } from "diff";
 import { escapeHtml } from "../util/escapeHtml.js";
 import auth from "../routes/auth.js";
+import { pagingWithoutTotal } from "./listPaging.js";
 const router    = express.Router();
 const debug = _debug("OSMBC:routes:changes");
+
+const CHANGES_PER_PAGE = 150;
 
 
 
@@ -69,11 +72,14 @@ function renderHistoryLog(req, res, next) {
   if (oid) search.oid = oid;
 
 
-  logModule.find(search, { column: "timestamp", desc: true, limit: 150 }, function (err, result) {
+  // the table is too long to count the found changes for "Page 1 of n"
+  const paging = pagingWithoutTotal(req, { path: "/changes/log", perPage: CHANGES_PER_PAGE });
+  logModule.find(search, { column: "timestamp", desc: true, limit: paging.limit, offset: paging.offset }, function (err, result) {
     debug("logModule.find");
     if (err) return next(err);
     res.set("content-type", "text/html");
-    res.render("history", { history: result, layout: res.rendervar.layout, params: params });
+    const page = paging.pageOf(result);
+    res.render("history", { history: page.rows, paging: page.paging, layout: res.rendervar.layout, params: params });
   });
 }
 

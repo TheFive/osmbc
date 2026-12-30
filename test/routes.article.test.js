@@ -11,7 +11,9 @@ import mockdate from "mockdate";
 import HttpStatus from "http-status-codes";
 import initialiseModules from "../util/initialise.js";
 
+import { promisify } from "util";
 import articleModule from "../model/article.js";
+import blogModule from "../model/blog.js";
 import logModule from "../model/logModule.js";
 import translator from "../model/translator.js";
 
@@ -574,6 +576,62 @@ describe("router/article", function() {
         expectedStatusCode: HttpStatus.FORBIDDEN,
         expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
       }));
+  });
+  describe("route GET /list and /search with pages", function() {
+    beforeEach(async function() {
+      const article = [];
+      for (let i = 100; i < 220; i++) {
+        const text = (i % 2 === 0) ? { markdownDE: "Ein Text" } : {};
+        article.push({ blog: "WN333", categoryEN: "Mapping", title: "Needle " + i, ...text });
+      }
+      article.push({ blog: "WN333", categoryEN: "Mapping", title: "Left out", markdownDE: "no translation" });
+      article.push({ blog: "Trash", categoryEN: "Mapping", title: "Thrown away" });
+      await promisify(testutil.importData)({ blog: [{ name: "WN333", status: "edit" }], article: article, user: [{ OSMUser: "TestUser", access: "full" }], clear: true });
+    });
+    async function getPage(path) {
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      return (await client.get(baseLink + path)).data;
+    }
+    const shownTitles = (body) => [...body.matchAll(/<a href="\/article\/\d+">([^<]*)<\/a>/g)].map((m) => m[1]);
+
+    it("[COL-04.1] should show 50 articles of a blog per page, by title", async function() {
+      const body = await getPage("/article/list?blog=WN333&page=2");
+      should(body).containEql("Page 2 of 3 (121 articles)");
+      const titles = shownTitles(body);
+      should(titles.length).eql(50);
+      should(titles[0]).eql("Needle 149");
+      should(body).containEql('id="nextPage" href="/article/list?blog=WN333&amp;page=3"');
+    });
+    it("[COL-04.2] should filter by the state of a text before it makes pages, with the number of the badge", async function() {
+      const blog = await blogModule.findOne({ name: "WN333" });
+      await promisify(blog.calculateStatus.bind(blog))();
+      const body = await getPage("/article/list?blog=WN333&unwrittenLang=DE&page=2");
+      should(body).containEql("Page 2 of 2 (" + blog.getUnEdited("DE") + " articles)");
+      should(shownTitles(body)).eql(["Needle 201", "Needle 203", "Needle 205", "Needle 207", "Needle 209", "Needle 211", "Needle 213", "Needle 215", "Needle 217", "Needle 219"]);
+      should(await getPage("/article/list?blog=WN333&writtenLang=DE")).containEql("Page 1 of 2 (" + blog.getWritten("DE") + " articles)");
+    });
+    it("[COL-04.1] should show no paging for a list that fits on one page", async function() {
+      const body = await getPage("/article/list?blog=Trash");
+      should(shownTitles(body)).eql(["Thrown away"]);
+      should(body).not.containEql("Page 1");
+    });
+    it("[COL-02.1] should show 50 found articles per page, each on one page only", async function() {
+      const pages = [];
+      for (const page of [1, 2, 3]) pages.push(await getPage("/article/search?search=needle&page=" + page));
+      should(pages[0]).containEql("Page 1 of 3 (120 articles)");
+      should(pages[0]).not.containEql("Show all");
+      should(pages[1]).containEql('id="nextPage" href="/article/search?search=needle&amp;page=3"');
+      const titles = pages.flatMap(shownTitles);
+      should(titles.length).eql(120);
+      should(new Set(titles).size).eql(120);
+    });
+    it("[COL-01] should keep 15 hits and Show all on the collect page", async function() {
+      const body = await getPage("/article/searchandcreate?search=needle");
+      should(body).containEql("Displaying 15 of 120 results.");
+      should(body).containEql("Show all");
+      should(body).not.containEql('id="nextPage"');
+    });
   });
   describe("route GET /create", function() {
     const url = baseLink + "/article/create";

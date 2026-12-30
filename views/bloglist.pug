@@ -13,6 +13,7 @@ block content
 
 
   .row
+    +listPaging(paging, "blogs")
     .table-responsive
       table.table.table-striped(class=layout.mobileView ? "osmbc-bloglist" : undefined)
         thead
@@ -24,59 +25,54 @@ block content
             if !layout.mobileView
               th service
         tbody
-          - var onlyhelp = true
           each blog in blogs
-            if blog.status != help
-              -onlyhelp = false
-
-          each blog, i in blogs
             tr
-              if (onlyhelp || blog.status != "help")
+              td
+                a(href=layout.htmlroot+'/blog/' + blog.name)=blog.name
+              td= blog.status
+              for lang in listLanguages
                 td
-                  a(href=layout.htmlroot+'/blog/' + blog.name)=blog.name
-                td= blog.status
-                for lang in listLanguages
-                  td
-                    if blog.getOpenCorrection(lang)
-                      +correctionBadge(blog, lang)
+                  if blog.getOpenCorrection(lang)
+                    +correctionBadge(blog, lang)
+                  else
+                    if blog["close"+lang]
+                      - labeltype = "osmbc-label-closedblog"
+                      - urlblog = layout.htmlroot+"/blog/"+blog.name
+
                     else
-                      if blog["close"+lang]
-                        - labeltype = "osmbc-label-closedblog"
-                        - urlblog = layout.htmlroot+"/blog/"+blog.name
+                      if blog.isReviewStarted(lang)
+                        - labeltype = "osmbc-label-reviewblog"
+                        - urlblog =  layout.htmlroot+"/blog/"+blog.name
 
                       else
-                        if blog.isReviewStarted(lang)
-                          - labeltype = "osmbc-label-reviewblog"
-                          - urlblog =  layout.htmlroot+"/blog/"+blog.name
-
+                        if (blog.status === "edit")
+                          - labeltype = "osmbc-label-editblog"
                         else
-                          if (blog.status === "edit")
-                            - labeltype = "osmbc-label-editblog"
-                          else
-                            - labeltype = "osmbc-label-openblog"
-                          //- same filter as the start page status table (Article.textStatus)
-                          - urlblog = layout.htmlroot+"/article/list?blog="+blog.name+"&unwrittenLang="+lang
+                          - labeltype = "osmbc-label-openblog"
+                        //- same filter as the start page status table (Article.textStatus)
+                        - urlblog = layout.htmlroot+"/article/list?blog="+blog.name+"&unwrittenLang="+lang
 
-                      if (blogNumberNotFormulated(blog,lang) > 0)
-                        a(href=urlblog)
-                          span.badge.osmbc-not-formulated
-                            |#{blogNumberNotFormulated(blog,lang)}
-                      if (blogNumberAutoTranslate(blog,lang) > 0)
-                        a(href=urlblog)
-                          span.badge.osmbc-automated-translation
-                            |#{blogNumberAutoTranslate(blog,lang)}
+                    if (blogNumberNotFormulated(blog,lang) > 0)
                       a(href=urlblog)
-                        span.badge(class=labeltype)
-                          |#{blogCount(blog,lang)}
-                    if blog._timeToClose[lang]
-                      span=" (+"+blog._timeToClose[lang]+"d)"
+                        span.badge.osmbc-not-formulated
+                          |#{blogNumberNotFormulated(blog,lang)}
+                    if (blogNumberAutoTranslate(blog,lang) > 0)
+                      a(href=urlblog)
+                        span.badge.osmbc-automated-translation
+                          |#{blogNumberAutoTranslate(blog,lang)}
+                    a(href=urlblog)
+                      span.badge(class=labeltype)
+                        |#{blogCount(blog,lang)}
+                  if blog._timeToClose[lang]
+                    span=" (+"+blog._timeToClose[lang]+"d)"
 
-                if !layout.mobileView
-                  td
-                    if blog.getStatusActions().includes("closeBlog")
-                      +blogStatusButton(blog, "closeBlog")
-                    else
-                      |-
+              if !layout.mobileView
+                td
+                  if blog.getStatusActions().includes("closeBlog")
+                    +blogStatusButton(blog, "closeBlog")
+                  else
+                    |-
+    +listPaging(paging, "blogs")
   .row
     p
       | Click on any label to edit the articles or view the blog.

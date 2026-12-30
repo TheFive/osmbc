@@ -5,9 +5,7 @@ block content
   h1
     | History
   div
-      - date ="";
-      - if (params.date)  date = "/"+date;
-      form.row.g-2.mb-3(action=layout.htmlroot+'/changes/log' + date,method='get',id='form')
+      form.row.g-2.mb-3(action=layout.htmlroot+'/changes/log',method='get',id='form')
         div.col-6.col-md-2
           input.form-control(type='text',id='user',name='user',placeholder='user',value=params.user)
         div.col-6.col-md-2
@@ -30,6 +28,7 @@ block content
           |  removed text
         |  use the % sql like notation e.g. WN29% for all WN starting with 29.
         |  click on a markdown?? line to open a preview of the change.
+      +listPaging(paging, "changes")
       div.table-responsive
         table.table.table-sm
           thead
@@ -88,10 +87,4 @@ block content
                      |!{layout.md_renderInline(change.from)}
                    td(colspan="4").bg-warning
                      |!{layout.md_renderInline(change.to)}
-
-
-
-            
-
-
-    
+      +listPaging(paging, "changes")

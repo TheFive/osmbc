@@ -1654,7 +1654,15 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   badge set per language (missing / machine translated / total,
   "(+3d)" = days to close) → **Close Blog**. Links "(open) (edit)
   (closed) (trash)" filter.
-- **Mobile:** only the mobile language column, no Close.
+- **Variants:**
+  - `BLOG-15.1` — more than 50 blogs: newest first, 50 per page,
+    **« Previous** / **Next »** above and below the table keep the filter;
+    after **Close Blog** the same page is shown. A page number that is too
+    high shows the last page, an invalid one the first. **Decided in:**
+    `renderBlogList` (`routes/blog.js`), `pagingFor` (`routes/listPaging.js`).
+  - `BLOG-15.2` — blogs with status `help` appear only with `?status=help`.
+- **Mobile:** only the mobile language column, no Close; pages as on the
+  desktop.
 
 ### BLOG-16 — Create a blog by hand
 - **Goal:** "There is no blog to collect into."
@@ -1738,6 +1746,10 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Frequency:** weekly.
 - **Preconditions/limits:** full users only (guests search only through Submit Link, GST-02). Full-text search over the articles (all blogs, newest blog first); no create form here. Several links are searched one by one as in COL-01.
 - **Steps:** **Search → Search** → same page without the create form.
+- **Variants:**
+  - `COL-02.1` — more than 50 found articles: 50 per page, **« Previous** /
+    **Next »** above and below the table. (COL-01 keeps "Show all".)
+    **Decided in:** `searchArticlePage` (`model/collectSearch.js`).
 
 ### COL-03 — Work through my inbox
 - **Goal:** "Show me the comments that are meant for me or my team."
@@ -1781,6 +1793,12 @@ cards, tabs, export, link card) with `blog_overview.pug`,
 - **Steps:** **Search** menu → "My Empty Collections", "Trash", "TBC",
   "Future", "No Blog"; or a badge in the start page table (unwritten /
   written in a language) → `articlelist.pug`.
+- **Variants:**
+  - `COL-04.1` — more than 50 articles: 50 per page by title (Trash: newest
+    first), **« Previous** / **Next »** above and below the table.
+  - `COL-04.2` — list behind a badge: the number of articles on all pages is
+    the number on the badge. **Decided in:** `findListPage`
+    (`routes/article.js`) with `Article.textStatus`.
 
 ### COL-05 — See on the start page what needs to be done
 - **Goal:** "What is going on, what should I do now?"
@@ -2319,6 +2337,10 @@ Help, language, avatar). Any full user may use them (see "How to read").
 - **Variants:**
   - `ADM-05.1` — a deleted review comment (BLOG-07.1) shows "deleted:" and
     the old text. **Decided in:** model `Change.deletedNote`.
+  - `ADM-05.2` — more than 150 changes: newest first, 150 per page,
+    **« Previous** / **Next »** keep the filter. The number of all found
+    changes is not shown (counting them takes too long). **Decided in:**
+    `renderHistoryLog` (`routes/changes.js`).
 - **Refusals and exceptions:**
   - `ADM-05.E1` — **When:** a changed text contains HTML. **Result:** list
     and detail page show it as text, never run it. **Decided in:** model

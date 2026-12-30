@@ -30,10 +30,16 @@ import { targetsBySource } from "../model/translationRules.js";
 import translationRuns, { hasProblem } from "../model/translationRuns.js";
 
 import auth from "../routes/auth.js";
+import { calculateListCounts } from "../model/blogListCounts.js";
+import pgMap from "../model/pgMap.js";
+import { pagingFor } from "./listPaging.js";
 const router   = express.Router();
 const debug = _debug("OSMBC:routes:blog");
 
 const htmlroot = config.htmlRoot();
+
+// about one year of issues
+const BLOGS_PER_PAGE = 50;
 
 
 const reviewInWP = config.getValue("ReviewInWP", { default: [] });
@@ -127,41 +133,27 @@ function renderBlogStat(req, res, next) {
 }
 
 
-function renderBlogList(req, res, next) {
+// One page of the blog list. The numbers per language need the articles of
+// every shown blog, so they are calculated for this page only.
+async function renderBlogList(req, res) {
   debug("renderBlogList");
   const status = req.query.status;
-  const query = {};
+  // the help blogs are no issues, they appear only when asked for
+  const search = (status === undefined) ? { sql: "where data->>'status' is distinct from 'help'", params: [] } : { status: status };
 
-  if (typeof (status) !== "undefined") {
-    query.status = status;
-  }
+  const total = await promisify(pgMap.count)({ table: "blog" }, search);
+  const paging = pagingFor(req, { path: "/blog/list", total: total, perPage: BLOGS_PER_PAGE });
+  const order = { column: "name", desc: true, limit: paging.limit, offset: paging.offset };
+  const blogs = await promisify(blogModule.find)(search, order);
+  await calculateListCounts(blogs);
 
-
-  async.auto({
-    blogs: function(callback) {
-      blogModule.find(query, { column: "name", desc: true }, function(err, blogs) {
-        callback(err, blogs);
-      });
-    },
-    count: ["blogs", function(result, callback) {
-      async.eachLimit(result.blogs, 2, function(item, cb) {
-        async.parallel([
-          item.calculateDerived.bind(item, req.user),
-          item.calculateTimeToClose.bind(item)
-        ], function finalFunction(err) { return cb(err); });
-      }, function(err) {
-        callback(err);
-      });
-    }]
-  }, function(err, result) {
-    assert(res.rendervar);
-    if (err) return next(err);
-    res.set("content-type", "text/html");
-    res.rendervar.layout.title = "blog/list";
-    res.render("bloglist", {
-      layout: res.rendervar.layout,
-      blogs: result.blogs
-    });
+  assert(res.rendervar);
+  res.set("content-type", "text/html");
+  res.rendervar.layout.title = "blog/list";
+  res.render("bloglist", {
+    layout: res.rendervar.layout,
+    blogs: blogs,
+    paging: paging
   });
 }
 
