@@ -49,6 +49,11 @@ describe("model/htmltitle", function() {
     const result = await htmltitle.getTitle("https://www.test.de/page");
     should(result).eql("");
   });
+  it("[COL-01] should give an empty title for a page without a title", async function() {
+    nock("https://www.test.de").get("/notitle").reply(200, "<html><head></head><body><p>Some text</p></body></html>");
+    const result = await htmltitle.getTitle("https://www.test.de/notitle");
+    should(result).eql("");
+  });
   it("[tech] should read the title of a very deeply nested page", async function() {
     const body = "<html><head><title>Deep</title></head><body>" + "<div>".repeat(100000) + "</body></html>";
     nock("https://www.test.de").get("/deep").reply(200, body);

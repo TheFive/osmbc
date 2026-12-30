@@ -1716,7 +1716,8 @@ cards, tabs, export, link card) with `blog_overview.pug`,
     links the title (and a First Draft, COL-07) is made from the first one.
   - For a URL OSMBC fetches the page title as title; if that fails the
     title is "Something is wrong with url" and the collection gets
-    "Please Review URL: …". A page in another charset than UTF-8: ART-12.1.
+    "Please Review URL: …". A page without a title leaves the title empty.
+    A page in another charset than UTF-8: ART-12.1.
   - Up to 15 hits are shown ("Show all" for more); a hint above the title
     says "The search found N article(s) above. Please check that this is
     not a duplicate." and the title is then **not** focused.

@@ -625,6 +625,16 @@ describe("router/article", function() {
       titleTag.should.not.containEql("autofocus");
       titleTag.should.containEql('data-duplicates="3"');
     });
+    it("[COL-01] should leave the title empty for a page without a title", async function () {
+      nock("https://untitled.example.org").get("/page").reply(200, "<html><head></head><body><p>Some text</p></body></html>");
+      const link = "https://untitled.example.org/page";
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const body = await client.get(baseLink + "/article/searchandcreate?search=" + encodeURIComponent(link));
+
+      should(body.data.match(/<textarea[^>]*id="title"[^>]*>([^<]*)</)[1]).eql("");
+      should(body.data.match(/<textarea[^>]*name="collection"[^>]*>([^<]*)</)[1]).eql(link);
+    });
     describe("with several links", function() {
       const first = "https://news.example.org/first";
       const pasted = first + "\r\nApp: https://app.example.org\r\nGeneral: https://www.openstreetmap.org";

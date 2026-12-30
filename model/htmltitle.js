@@ -113,7 +113,6 @@ async function getTitle(url) {
   }
   // remove all linebreaks
   r = r.replace(/(\r\n|\n|\r)/gm, " ");
-  if (r === null) r = "Not Found";
   // the page decides its title, a longer one could not be saved
   return r.slice(0, MAX_LENGTH.title);
 }
