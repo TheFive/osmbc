@@ -6,6 +6,7 @@ import { series } from "async";
 
 import { Router } from "express";
 import auth from "../routes/auth.js";
+import { listParams, listSortUrl, pagingFor } from "./listPaging.js";
 import util from "../util/util.js";
 
 import config from "../config.js";
@@ -26,38 +27,8 @@ const router     = Router();
 
 const htmlroot = config.htmlRoot();
 
+const USER_LIST = "/usert/list";
 const USERS_PER_PAGE = 100;
-
-// page number from the query, 1 for anything that is not a positive number
-function requestedPage(req) {
-  const page = Number.parseInt(req.query.page, 10);
-  return (Number.isInteger(page) && page > 0) ? page : 1;
-}
-
-// the list's query parameters without the ones named in `drop`
-function listParams(req, drop) {
-  const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(req.query)) {
-    if (!drop.includes(k) && typeof v === "string") params.set(k, v);
-  }
-  return params;
-}
-
-// URL of another page of the list, keeping filters, search and sort order
-function listPageUrl(req, page) {
-  const params = listParams(req, ["page"]);
-  params.set("page", String(page));
-  return htmlroot + "/usert/list?" + params.toString();
-}
-
-// URL of the list sorted by another column, keeping filters and search;
-// sorting starts again at page 1
-function listSortUrl(req, column, desc) {
-  const params = listParams(req, ["page", "sort", "desc"]);
-  params.set("sort", column);
-  if (desc) params.set("desc", "true");
-  return htmlroot + "/usert/list?" + params.toString();
-}
 
 function addCounts(users, callback) {
   logModule.getCountsForUsers(users.map(u => u.OSMUser), function(err, countsMap) {
@@ -90,9 +61,8 @@ function renderList(req, res, next) {
 
   userModule.search(query, sort, req.query.search, function(err, allUsers) {
     if (err) return next(err);
-    const pages = Math.max(1, Math.ceil(allUsers.length / USERS_PER_PAGE));
-    const page = Math.min(requestedPage(req), pages);
-    const pageSlice = (list) => list.slice((page - 1) * USERS_PER_PAGE, page * USERS_PER_PAGE);
+    const paging = pagingFor(req, { path: USER_LIST, total: allUsers.length, perPage: USERS_PER_PAGE });
+    const pageSlice = (list) => list.slice(paging.offset, paging.offset + paging.limit);
 
     const counted = sortByCount ? allUsers : pageSlice(allUsers);
     addCounts(counted, function(err) {
@@ -108,14 +78,8 @@ function renderList(req, res, next) {
         search: req.query.search ?? "",
         // filters and sort order the search form sends along
         keptParams: [...listParams(req, ["page", "search"])],
-        sortUrl: (column, desc) => listSortUrl(req, column, desc),
-        paging: {
-          page: page,
-          pages: pages,
-          total: allUsers.length,
-          previousUrl: (page > 1) ? listPageUrl(req, page - 1) : null,
-          nextUrl: (page < pages) ? listPageUrl(req, page + 1) : null
-        }
+        sortUrl: (column, desc) => listSortUrl(req, USER_LIST, column, desc),
+        paging: paging
       });
     });
   });

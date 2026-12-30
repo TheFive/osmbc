@@ -83,6 +83,10 @@ mobile UI rework (4.5.0); the analysis behind them is in `docs/mobile/`
     `table` itself (`test/views.tables.test.js`). That is enough for a list
     to read. A table with buttons gets a block per row on phones instead
     (`languageCard` in `blog_edit.pug`), so that no button is out of sight.
+    A list that can grow long shows one page at a time: `pagingFor` (or
+    `pagingWithoutTotal`) in `routes/listPaging.js` for the rows, the mixin
+    `listPaging` above and below the table. Load only the rows of the page
+    (`limit` and `offset` of `find`), not all to cut them afterwards.
 17. **Every class in a view has a style rule.** A misspelled one does
     nothing, and the HTML snapshots don't notice. A class that only scripts
     or tests look for goes on the list in `test/views.classes.test.js`.

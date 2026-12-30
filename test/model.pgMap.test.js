@@ -3,6 +3,7 @@
 import config from "../config.js";
 import should from "should";
 import async from "async";
+import { promisify } from "util";
 
 import pgMap from "../model/pgMap.js";
 import db from "../model/db.js";
@@ -319,6 +320,34 @@ describe("model/pgMap", function() {
           bddone();
         });
       });
+    });
+  });
+  describe("rows of a page", function() {
+    const find = promisify(pgMap.find);
+    const count = promisify(pgMap.count);
+    before(async function() {
+      await promisify(pgMap.createTables)(testTableObject, { createTables: true, dropTables: true });
+      for (const [name, group] of [["b", "x"], ["a", "x"], ["c", "x"], ["d", "y"]]) {
+        await promisify(db.query)("insert into testtable (data) values ($1)", [{ name, group }]);
+      }
+    });
+    after(async function() {
+      await promisify(db.query)("delete from testtable");
+    });
+    it("[tech] should return the rows from offset on, limit at most", async function() {
+      const rows = await find(testModule, { group: "x" }, { column: "name", limit: 2, offset: 1 });
+      should(rows.map((r) => r.name)).eql(["b", "c"]);
+    });
+    it("[tech] should count what find returns, for conditions and for a where text", async function() {
+      should(await count(testModule, {})).eql(4);
+      should(await count(testModule, { group: "x" })).eql(3);
+      should(await count(testModule, { sql: "where data->>'name' = any($1)", params: [["a", "d"]] })).eql(2);
+    });
+    it("[tech] should refuse a limit or offset that is no whole number", function() {
+      for (const bad of ["1; drop table testtable", 1.5, -1, NaN]) {
+        should(() => pgMap.find(testModule, {}, { column: "name", limit: bad }, () => {})).throw(/LIMIT must be a whole number/);
+        should(() => pgMap.find(testModule, {}, { column: "name", offset: bad }, () => {})).throw(/OFFSET must be a whole number/);
+      }
     });
   });
   describe("remove", function() {
