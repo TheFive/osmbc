@@ -15,29 +15,32 @@
   </head>
 
   <body><!-- Fixed navbar-->
-    <nav class="navbar navbar-light bg-light navbar-expand-lg fixed-top">
+    <nav class="navbar bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
       <div class="container-fluid"><a class="navbar-brand" href="/osmbc.html">TESTBC</a><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
-          <ul class="navbar-nav">
+          <ul class="navbar-nav align-items-lg-center">
             <li class="dropdown nav-item"><a class="nav-link dropdown-toggle active" id="userLists" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">UserLists</a>
-              <div class="dropdown-menu" aria-labelledby="userLists"> <a class="dropdown-item" id="createUser" href="/usert/create">Create</a><a class="dropdown-header">User Lists</a><a class="dropdown-item" href="/usert/list?access=full">List Active</a><a class="dropdown-item" href="/usert/list?access=guest">List Guest</a><a class="dropdown-item" href="/usert/list?temporaryGuest=true">List Full User Testing Guest</a><a class="dropdown-item" href="/usert/list?access=denied">List Denied</a><a class="dropdown-item" href="/usert/list">List All</a><a class="dropdown-item" href="/usert/list?access=full&amp;sort=lastAccess&amp;desc=true&amp;lastAccess=!=never">Who Is Online</a></div>
+              <div class="dropdown-menu" aria-labelledby="userLists">
+                <form method="post" action="/usert/create"><button class="dropdown-item" id="createUser" type="submit">Create</button></form><a class="dropdown-header">User Lists</a><a class="dropdown-item" href="/usert/list?access=full">List Active</a><a class="dropdown-item" href="/usert/list?access=guest">List Guest</a><a class="dropdown-item" href="/usert/list?temporaryGuest=true">List Full Users in Guest Mode</a><a class="dropdown-item" href="/usert/list?access=denied">List Denied</a><a class="dropdown-item" href="/usert/list">List All</a><a class="dropdown-item" href="/usert/list?access=full&amp;sort=lastAccess&amp;desc=true&amp;lastAccess=!=never">Who Is Online</a>
+              </div>
             </li>
             <li class="dropdown nav-item"><a class="nav-link active dropdown-toggle" id="toolsMenu" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
               <div class="dropdown-menu" aria-labelledby="toolsMenu"> <a class="dropdown-header">Action</a><a class="dropdown-item" id="createblog" href="/createblog">Create Blog</a></div>
             </li>
           </ul>
-          <ul class="navbar-nav ms-auto">
+          <ul class="navbar-nav ms-auto align-items-lg-center">
             <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">WeeklyOSM &amp; Wochennotiz</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Vision-%26-Rules">Vision &amp; rules</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Editorial-Meeting">Editorial Meetings</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/Wochennotiz">Wochennotiz in OSM Wiki</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/WeeklyOSM">Weekly in OSM Wiki</a><a class="dropdown-item" href="https://framacalc.org/WN_DEnglisch">Glossary</a>
+              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a><a class="dropdown-item" href="https://github.com/TheFive/osmbc/blob/master/CHANGELOG.md">Changelog</a><a class="dropdown-item" href="/wiki">Wiki</a>
+                <div class="dropdown-divider"></div><span class="dropdown-item-text text-muted small" id="osmbcVersion">OSMBC T.V.S</span>
               </div>
             </li>
             <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
               <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">EN</a>
-                <div class="dropdown-divider"> </div><a class="dropdown-item" id="langset_Active" onclick="chooseLanguageSet('Active' ,'set')">Active</a>
+                <div class="dropdown-divider"></div>
+                <h6 class="dropdown-header">Language sets</h6><a class="dropdown-item" id="langsetAllActive" href="#" data-langset="" data-langset-action="all">All active languages</a>
               </div>
             </li>
-            <li><img onclick="location.href='/usert/1';" style="height:40px;width:40px"></li>
+            <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/1" title="TheFive"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">TheFive</span></a></li>
           </ul>
         </div><!-- /.nav-collapse-->
       </div>
@@ -47,35 +50,40 @@
       <div class="row">
         <div class="col-md-4">
           <h1>Configuration</h1>
-          <h3>Calendar</h3>
-          <p class="mb-2"><a href="/config/calendartranslation">Calendar translation texts</a><span class="badge text-bg-warning ms-2" title="Open the configuration to see the warnings">1 warning</span><br><small class="text-body-secondary">Column headings and footer of the calendar, per language.</small></p>
+          <p><a id="adminConfigHelp" href="/help/admin-config">What each configuration does</a></p>
+          <h2>Calendar</h2>
+          <p class="mb-2"><a href="/config/calendartranslation">Calendar Translation Texts</a><span class="badge text-bg-warning ms-2" title="Open the configuration to see the warnings">1 warning</span><br><small class="text-body-secondary">Column headings and footer of the calendar, per language.</small></p>
           <p class="mb-2"><a href="/config/calendarflags">Flags for calendar</a><br><small class="text-body-secondary">Flag picture per country name, as used in the calendar.</small></p>
           <p class="mb-2"><a href="/config/eventsfilter">Filter for calendar</a><br><small class="text-body-secondary">Which events the calendar of a blog shows, per language.</small></p>
-          <h3>Editor Info</h3>
-          <p class="mb-2"><a href="/config/formulation_tipDE">Formulation hint for DE</a><br><small class="text-body-secondary">Placeholder text in the German markdown editor.</small></p>
-          <p class="mb-2"><a href="/config/formulation_tipEN">Formulation hint for EN</a><br><small class="text-body-secondary">Placeholder text in the markdown editors of all other languages.</small></p>
-          <p class="mb-2"><a href="/config/categorydescription">Descriptions for categories</a><br><small class="text-body-secondary">Hint for editors which category to choose, by English category name.</small></p>
-          <p class="mb-2"><a href="/config/languageflags">Language indicator icons</a><br><small class="text-body-secondary">Flag per language name, plus emoji and their shortcuts.</small></p>
-          <p class="mb-2"><a href="/config/helpmenu">Help menu</a><br><small class="text-body-secondary">Entries of the help menu: [Label, URL], [Label, header] or "---" for a separator.</small></p>
-          <h3>Pictures</h3>
-          <p class="mb-2"><a href="/config/licenses">Picture licensing</a><br><small class="text-body-secondary">License texts for pictures, ##author## is replaced by the author.</small></p>
-          <h3>Blog</h3>
-          <p class="mb-2"><a href="/config/editorstrings">Author documentation</a><span class="badge text-bg-warning ms-2" title="Open the configuration to see the warnings">1 warning</span><br><small class="text-body-secondary">Text at the end of every blog, ##Team## is replaced by the editors.</small></p>
-          <p class="mb-2"><a href="/config/categorytranslation">Category translation</a><span class="badge text-bg-warning ms-2" title="Open the configuration to see the warnings">1 warning</span><br><small class="text-body-secondary">The categories of a blog and their names in every language. EN is the internal name.</small></p>
-          <p class="mb-2"><a href="/config/newArticles">Empty articles to create</a><br><small class="text-body-secondary">Articles every new blog gets automatically. #BlogName# is replaced by the blog name.</small></p>
-          <h3>Article</h3>
-          <p class="mb-2"><a href="/config/automatictranslatetext">Text for translate links</a><span class="badge text-bg-warning ms-2" title="Open the configuration to see the warnings">1 warning</span><br><small class="text-body-secondary">Text added to an automatic translation, ##link## is replaced by the link.</small></p>
-          <p class="mb-2"><a href="/config/ignoreforsearch">Not a doublette link</a><br><small class="text-body-secondary">Links that are not reported as doublette when found in several articles.</small></p>
-          <p class="mb-2"><a href="/config/votes">Votes for articles</a><br><small class="text-body-secondary">Buttons editors use to vote on an article, e.g. pro / against publishing.</small></p>
-          <h3>IM Notification</h3>
-          <p class="mb-2"><a href="/config/slacknotification">IM channels (Slack, Mattermost)</a><br><small class="text-body-secondary">Which chat channel gets which notifications.</small></p>
+          <h2>Editor Info</h2>
+          <p class="mb-2"><a href="/config/formulation_tipDE">Wording Tips for DE</a><br><small class="text-body-secondary">Placeholder text in the German markdown editor.</small></p>
+          <p class="mb-2"><a href="/config/formulation_tipEN">Wording Tips for EN</a><br><small class="text-body-secondary">Placeholder text in the markdown editors of all other languages.</small></p>
+          <p class="mb-2"><a href="/config/categorydescription">Descriptions for Categories</a><br><small class="text-body-secondary">Hint for editors which category to choose, by English category name.</small></p>
+          <p class="mb-2"><a href="/config/languageflags">Language Indicator Icons</a><br><small class="text-body-secondary">Flag per language name, plus emoji and their shortcuts.</small></p>
+          <p class="mb-2"><a href="/config/helpmenu">Configure Help Menu</a><br><small class="text-body-secondary">Entries of the help menu: [Label, URL], [Label, header] or "---" for a separator.</small></p>
+          <h2>Blog</h2>
+          <p class="mb-2"><a href="/config/editorstrings">Author Documentation</a><span class="badge text-bg-warning ms-2" title="Open the configuration to see the warnings">1 warning</span><br><small class="text-body-secondary">Text at the end of every blog, ##Team## is replaced by the editors.</small></p>
+          <p class="mb-2"><a href="/config/categorytranslation">Category Translation</a><span class="badge text-bg-warning ms-2" title="Open the configuration to see the warnings">1 warning</span><br><small class="text-body-secondary">The categories of a blog and their names in every language. EN is the internal name.</small></p>
+          <p class="mb-2"><a href="/config/newArticles">Empty Articles To Create</a><br><small class="text-body-secondary">Articles every new blog gets automatically. #BlogName# is replaced by the blog name.</small></p>
+          <p class="mb-2"><a href="/config/blogtranslation">Languages for "Translate Blog"</a><br><small class="text-body-secondary">Which translations the dialog "Translate Blog" offers, a list of from and to.</small></p>
+          <h2>Article</h2>
+          <p class="mb-2"><a href="/config/automatictranslatetext">Text for Translate Links</a><span class="badge text-bg-warning ms-2" title="Open the configuration to see the warnings">1 warning</span><br><small class="text-body-secondary">Text added to an automatic translation, ##link## is replaced by the link.</small></p>
+          <p class="mb-2"><a href="/config/ignoreforsearch">Not a Duplicate Link</a><br><small class="text-body-secondary">General links that say nothing about a duplicate.</small></p>
+          <p class="mb-2"><a href="/config/votes">Votes For Articles</a><br><small class="text-body-secondary">Buttons editors use to vote on an article, e.g. pro / against publishing.</small></p>
+          <p class="mb-2"><a href="/link">Checked Links</a></p>
+          <h2>IM Notification</h2>
+          <p class="mb-2"><a href="/config/slacknotification">Configuration of IM Channel (Slack, MM)</a><br><small class="text-body-secondary">Which chat channel gets which notifications.</small></p>
         </div>
         <div class="col-md-8">
           <div class="d-none">
             <p><br><a href="/changes/log?table=config&amp;date=2015-11">[changes]</a></p>
           </div>
+          <div id="upcomingActions">
+            <h3>Upcoming automatic actions</h3>
+            <p>Automatic transitions are switched off (Transition.enabled).</p>
+          </div>
           <div>
-            <h4>Long Absent</h4>
+            <h3>Long Absent</h3>
             <p></p>
             <table class="table">
               <tbody>
@@ -85,13 +93,13 @@
               </tbody>
             </table>
             <p></p>
-            <h4>DeeplUsage</h4>
+            <h3>DeeplUsage</h3>
             <p>Used Characters: request failed</p>
             <p>Limit Characters: request failed</p>
             <p>Usage Percent: request failed</p>
-            <h4>Last Changes <a href="/changes/log?date=2015-11"> (more)</a></h4>
-            <div>
-              <table class="table table-striped table-sm table-responsive">
+            <h3>Last Changes <a href="/changes/log?date=2015-11"> (more)</a></h3>
+            <div class="table-responsive">
+              <table class="table table-striped table-sm">
                 <thead>
                   <tr>
                     <th></th>
@@ -112,7 +120,7 @@
           </div>
         </div>
       </div>
-      <div class="footer"></div>
+      <div></div>
       <p></p>
       <p></p>
     </div><!-- /container--><!-- Bootstrap core JavaScript--><!-- ==================================================--><!-- Placed at the end of the document so the pages load faster-->
@@ -124,6 +132,7 @@
       // Init This Window with jQuery ready Callback
       window.htmlroot = "";
     </script>
+    <script src="/javascripts/localtime.js"></script>
   </body>
 
 </html>

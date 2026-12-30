@@ -1,6 +1,6 @@
 "use strict;";
 
-import { By } from "selenium-webdriver";
+import { By, until } from "selenium-webdriver";
 
 import StandardPage from "./standardPage.js";
 
@@ -24,9 +24,19 @@ class InboxPage extends StandardPage {
     await this._assertUrl([osmbcLink("/usert/inbox"), osmbcLink("/")]);
   }
 
+  // small screens: the envelope of the first unread comment
+  async clickMarkFirstCommentRead() {
+    await this.assertPage();
+    await this._tapAndWaitForNavigation(await this._driver.findElement(By.css("button[aria-label='Mark as read']")));
+  }
+
+  async countUnreadComments() {
+    return (await this._driver.findElements(By.css("button[aria-label='Mark as read']"))).length;
+  }
+
   async clickFirstArticleShown() {
     await this.assertPage();
-    await (await this._driver.findElement(By.xpath("//i[contains(@class,'fa-edit')][1]"))).click();
+    await this._clickAndWaitForNavigation(await this._driver.findElement(By.xpath("//i[contains(@class,'fa-edit')][1]")));
   }
 }
 export default InboxPage;

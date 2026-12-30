@@ -2,6 +2,7 @@
 
 
 
+import SlackAPI from "../notification/SlackAPI.js";
 import should from "should";
 import async from "async";
 import sinon from "sinon";
@@ -14,6 +15,8 @@ import blogModule from "../model/blog.js";
 import { initialiseSlackReceiver, SlackReceiver } from "../notification/slackReceiver.js";
 import config from "../config.js";
 import configModule from "../model/config.js";
+import userModule from "../model/user.js";
+import { mailReceiverUpdateUser } from "../notification/mailReceiver.js";
 
 
 
@@ -61,13 +64,15 @@ describe("notification/slackReceiver", function() {
     });
   });
   describe("articles", function() {
+    // articles are collected into these blogs
+    beforeEach((bddone) => testutil.importData({ blog: [{ name: "WN789", status: "open" }, { name: "WN1", status: "open" }] }, bddone));
     it("should slack message, when collecting article", function (bddone) {
       const slack = nock("https://missingmattermost.example.com")
         .post("/services/osmde",
           {
             text: "<https://localhost:35043/article/1|Test with Pipe - Title> added to <https://localhost:35043/blog/WN789|WN789>\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcarticle"
           })
         .reply(200, "ok");
@@ -89,7 +94,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/article/1|Test «..» «..» Title> added to <https://localhost:35043/blog/WN789|WN789>\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcarticle"
           })
         .reply(200, "ok");
@@ -105,7 +110,7 @@ describe("notification/slackReceiver", function() {
                 {
                   text: "<https://localhost:35043/article/1|Test «..» «..» Title> changed collection\n",
                   username: "testbc(testuser)",
-                  icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+                  icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
                   channel: "#osmbcarticle"
                 })
               .reply(200, "ok");
@@ -127,7 +132,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/article/1|Test Title> added comment:\nInformation for @User3",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcarticle"
           })
         .reply(200, "ok");
@@ -149,7 +154,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/article/1|Test Title> added comment:\nInformation for @User3",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcarticle"
           })
         .reply(200, "ok");
@@ -162,7 +167,7 @@ describe("notification/slackReceiver", function() {
               {
                 text: "<https://localhost:35043/article/1|Test Title> changed comment:\nInformation for all",
                 username: "testbc(testuser)",
-                icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+                icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
                 channel: "#osmbcarticle"
               })
             .reply(200, "ok");
@@ -215,7 +220,46 @@ describe("notification/slackReceiver", function() {
 
       should.exist(compactErrorLine);
       compactErrorLine.should.not.match(/nativeProtocols|_redirectable|_headerSent|\[Circular\]/);
+      should(compactErrorLine).containEql("https://missingmattermost.example.com");
     });
+
+    for (const answer of [{ status: 500, title: "an error" }, { status: 200, title: "an answer other than ok" }]) {
+      it("[Q-SEC-07.6] should log only the server of the webhook after " + answer.title, function(bddone) {
+        nock("https://missingmattermost.example.com").post("/services/verySecretKey").reply(answer.status, "refused");
+        const logger = sinon.stub(config.logger, "error");
+        const receiver = new SlackReceiver("test", "osmde", "#osmbcblog");
+        receiver.hook = "https://missingmattermost.example.com/services/verySecretKey";
+        receiver.slack = new SlackAPI(receiver.hook);
+        const send = receiver.slack.send.bind(receiver.slack);
+        receiver.slack.send = (message, cb) => send(message, (...result) => {
+          cb(...result);
+          const log = logger.getCalls().map((call) => String(call.args[0])).join("\n");
+          should(logger.callCount).eql(4);
+          should(log).containEql('"hook":"https://missingmattermost.example.com"');
+          should(log).not.containEql("verySecretKey");
+          bddone();
+        });
+        receiver.sendReviewStatus({ OSMUser: "testuser" }, { name: "blog" }, "ES", "I have reviewed", should.not.exist);
+      });
+    }
+
+    const reviewMessages = [
+      { title: "a changed comment", change: { from: "good", to: "very good" }, text: "review comment changed: very good (, )" },
+      { title: "a deleted comment", change: { from: "good", to: "" }, text: "review comment deleted." },
+      { title: "a comment that reads like a status", change: { to: "markexported" }, text: "has been reviewed: markexported (, )" }
+    ];
+    for (const message of reviewMessages) {
+      it("[BLOG-07] should name " + message.title, function (bddone) {
+        const receiver = new SlackReceiver("test", "osmde", "#osmbcblog");
+        const sent = [];
+        receiver.slack = { send(data, cb) { sent.push(data.text); cb(); } };
+        receiver.sendReviewCommentChange({ OSMUser: "testuser" }, { name: "blog" }, "ES", message.change, function(err) {
+          should.not.exist(err);
+          should(sent).eql(["<https://localhost:35043/blog/blog|blog>(ES) " + message.text]);
+          bddone();
+        });
+      });
+    }
 
     it("should not slack when an unrelated field changes (e.g. the exportedBy export marker)", function (bddone) {
       const receiver = new SlackReceiver("test", "osmde", "#osmbcblog");
@@ -243,7 +287,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/WN251|WN251> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -252,7 +296,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/WN251|WN251> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -272,7 +316,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/WN251|WN251> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -281,7 +325,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/WN251|WN251> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -291,7 +335,7 @@ describe("notification/slackReceiver", function() {
             {
               text: "<https://localhost:35043/blog/WN251|WN251> changed status to edit\n",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
@@ -300,12 +344,12 @@ describe("notification/slackReceiver", function() {
             {
               text: "<https://localhost:35043/blog/WN251|WN251> changed status to edit\n",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
         should.not.exist(err);
-        blog.setAndSave({ OSMUser: "testuser" }, { status: "edit" }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "testuser" }, { status: "edit" }, function(err) {
           should.not.exist(err);
           waitForMocksToComplete([slack1a, slack1b, slack2a, slack2b], function(waitErr) {
             should.not.exist(waitErr);
@@ -324,7 +368,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/blog|blog> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -333,7 +377,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/blog|blog> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -343,7 +387,7 @@ describe("notification/slackReceiver", function() {
             {
               text: "<https://localhost:35043/blog/blog|blog>(ES) has been reviewed: I have reviewed (, )",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
@@ -352,12 +396,12 @@ describe("notification/slackReceiver", function() {
             {
               text: "<https://localhost:35043/blog/blog|blog>(ES) has been reviewed: I have reviewed ()",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
         should.not.exist(err);
-        blog.setReviewComment("ES", { OSMUser: "testuser" }, "I have reviewed", function(err) {
+        blog.addReviewComment("ES", { OSMUser: "testuser" }, "I have reviewed", function(err) {
           should.not.exist(err);
           waitForMocksToComplete([slack1a, slack1b, slack2a], function(waitErr) {
             should.not.exist(waitErr);
@@ -377,7 +421,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/blog|blog> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -386,7 +430,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/blog|blog> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -396,7 +440,7 @@ describe("notification/slackReceiver", function() {
             {
               text: "<https://localhost:35043/blog/blog|blog>(PT-PT) has been reviewed: I have reviewed (<https://localhost:35043/changes/log?blog=blog&table=article&property=markdownPT-PT&date=GE:__timestamp__&user=testuser|User Review>, <https://localhost:35043/changes/log?blog=blog&table=article&property=markdownPT-PT&date=GE:__timestamp__|Full Review>)",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
@@ -405,12 +449,12 @@ describe("notification/slackReceiver", function() {
             {
               text: "<https://localhost:35043/blog/blog|blog>(ES) has been reviewed: I have reviewed (<https://localhost:35043/changes/log?blog=blog&table=article&property=markdownES&date=GE:__timestamp__| view changes>)",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
         should.not.exist(err);
-        blog.setReviewComment("PT-PT", { OSMUser: "testuser" }, "I have reviewed", function(err) {
+        blog.addReviewComment("PT-PT", { OSMUser: "testuser" }, "I have reviewed", function(err) {
           should.not.exist(err);
           waitForMocksToComplete([slack1a, slack1b, slack2a], function(waitErr) {
             should.not.exist(waitErr);
@@ -430,7 +474,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/blog|blog> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -439,7 +483,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/blog|blog> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -449,7 +493,7 @@ describe("notification/slackReceiver", function() {
             {
               text: "<https://localhost:35043/blog/blog|blog>(DE) is exported to WordPress",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
@@ -458,12 +502,12 @@ describe("notification/slackReceiver", function() {
             {
               text: "<https://localhost:35043/blog/blog|blog>(DE) is exported to WordPress",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
         should.not.exist(err);
-        blog.setReviewComment("DE", { OSMUser: "testuser" }, "markexported", function(err) {
+        blog.markExported("DE", { OSMUser: "testuser" }, function(err) {
           should.not.exist(err);
           waitForMocksToComplete([slack1a, slack1b, slack2a], function(waitErr) {
             should.not.exist(waitErr);
@@ -483,7 +527,7 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/blog|blog> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -492,17 +536,17 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/blog|blog> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
-      blogModule.createNewBlog({ OSMUser: "testuser" }, { name: "blog", status: "edit" }, function(err, blog) {
+      blogModule.createNewBlog({ OSMUser: "testuser" }, { name: "blog", status: "edit" }, true, function(err, blog) {
         const slack2a = nock("https://missingmattermost.example.com")
           .post("/services/osmde",
             {
               text: "<https://localhost:35043/blog/blog|blog>(PT-PT) has been closed",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
@@ -511,12 +555,12 @@ describe("notification/slackReceiver", function() {
             {
               text: "<https://localhost:35043/blog/blog|blog>(PT-PT) has been closed",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
         should.not.exist(err);
-        blog.closeBlog({ lang: "PT-PT", user: { OSMUser: "testuser" }, status: true }, function(err) {
+        blog.closeLanguage("PT-PT", { OSMUser: "testuser" }, function(err) {
           should.not.exist(err);
           waitForMocksToComplete([slack1a, slack1b, slack2b], function(waitErr) {
             should.not.exist(waitErr);
@@ -530,13 +574,63 @@ describe("notification/slackReceiver", function() {
         });
       });
     });
+    it("should slack message once, when Auto Close could not close a language (#1130)", function (bddone) {
+      const created = ["osmde", "theweeklyosm"].map((service) => nock("https://missingmattermost.example.com")
+        .post("/services/" + service, (body) => / was created/.test(body.text))
+        .reply(200, "ok"));
+      blogModule.createNewBlog({ OSMUser: "testuser" }, { name: "blog", status: "edit" }, true, function(err, blog) {
+        should.not.exist(err);
+        const text = "<https://localhost:35043/blog/blog|blog>(PT-PT) could not be closed automatically: 1 article is not written yet.";
+        const blockedDE = nock("https://missingmattermost.example.com")
+          .post("/services/osmde", (body) => body.text === text)
+          .reply(200, "ok");
+        let posts = 0;
+        const blocked = nock("https://missingmattermost.example.com")
+          .post("/services/theweeklyosm", (body) => {
+            should(body).eql({
+              text: text,
+              username: "testbc(autoclose-review)",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
+              channel: "#osmbcblog"
+            });
+            posts += 1;
+            return true;
+          })
+          .times(2)
+          .reply(200, "ok");
+        const actor = { OSMUser: "autoclose-review" };
+        blog.reportCloseBlocked(actor, "PT-PT", ["1 article is not written yet."], function(err) {
+          should.not.exist(err);
+          should(blog.closeBlockedNotified["PT-PT"]).be.a.String();
+          // a second report for the same language sends nothing
+          blog.reportCloseBlocked(actor, "PT-PT", ["1 article is not written yet."], function(err) {
+            should.not.exist(err);
+            // the iterator posts after the callback: wait for the first post,
+            // then a moment longer, so a second post would be counted
+            const start = Date.now();
+            (function waitForPost() {
+              if (posts === 0 && Date.now() - start < 5000) return setTimeout(waitForPost, 20);
+              setTimeout(checkPosts, 200);
+            })();
+            function checkPosts() {
+              should(created.every((scope) => scope.isDone())).be.true();
+              should(posts).eql(1);
+              // osmde gets the close status of DE only, not PT-PT
+              should(blockedDE.isDone()).is.False();
+              nock.cleanAll();
+              bddone();
+            }
+          });
+        });
+      });
+    });
     it("should slack message, when blog is reopened", function (bddone) {
       const slack1a = nock("https://missingmattermost.example.com")
         .post("/services/osmde",
           {
             text: "<https://localhost:35043/blog/blog|blog> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
@@ -545,17 +639,17 @@ describe("notification/slackReceiver", function() {
           {
             text: "<https://localhost:35043/blog/blog|blog> was created\n",
             username: "testbc(testuser)",
-            icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+            icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
             channel: "#osmbcblog"
           })
         .reply(200, "ok");
-      blogModule.createNewBlog({ OSMUser: "testuser" }, { name: "blog", status: "edit" }, function(err, blog) {
+      blogModule.createNewBlog({ OSMUser: "testuser" }, { name: "blog", status: "edit" }, true, function(err, blog) {
         const slack2a = nock("https://missingmattermost.example.com")
           .post("/services/osmde",
             {
               text: "<https://localhost:35043/blog/blog|blog>(PT-PT) has been closed",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
@@ -564,12 +658,12 @@ describe("notification/slackReceiver", function() {
             {
               text: "<https://localhost:35043/blog/blog|blog>(PT-PT) has been closed",
               username: "testbc(testuser)",
-              icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+              icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
             })
           .reply(200, "ok");
         should.not.exist(err);
-        blog.closeBlog({ lang: "PT-PT", user: { OSMUser: "testuser" }, status: true }, function(err) {
+        blog.closeLanguage("PT-PT", { OSMUser: "testuser" }, function(err) {
           should.not.exist(err);
           waitForMocksToComplete([slack1a, slack1b, slack2b], function(waitErr) {
             should.not.exist(waitErr);
@@ -582,11 +676,11 @@ describe("notification/slackReceiver", function() {
                 {
                   text: "<https://localhost:35043/blog/blog|blog>(PT-PT) has been reopened",
                   username: "testbc(testuser)",
-                  icon_url: "https://localhost:35043/images/osmbc_im_logo.png",
+                  icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
                   channel: "#osmbcblog"
                 })
               .reply(200, "ok");
-            blog.closeBlog({ lang: "PT-PT", user: { OSMUser: "testuser" }, status: false }, function(err) {
+            blog.reopenLanguage("PT-PT", { OSMUser: "testuser" }, "test correction", function(err) {
               should.not.exist(err);
               waitForMocksToComplete([slack2b], function(waitErr2) {
                 should.not.exist(waitErr2);
@@ -594,6 +688,116 @@ describe("notification/slackReceiver", function() {
                 bddone();
               });
             });
+          });
+        });
+      });
+    });
+  });
+  describe("article notifications by kind (#1170)", function() {
+    // articles are collected into these blogs
+    beforeEach((bddone) => testutil.importData({ blog: [{ name: "WN789", status: "open" }, { name: "WN1", status: "open" }] }, bddone));
+    const editor = { OSMUser: "Editor", access: "full" };
+    const guest = { OSMUser: "Visitor", access: "guest" };
+    let posted;
+    function captureAll() {
+      posted = [];
+      nock("https://missingmattermost.example.com")
+        .post(/\/services\/.*/, function(body) { posted.push(body); return true; })
+        .times(20)
+        .reply(200, "ok");
+    }
+    function setChannels(yaml, cb) {
+      configModule.getConfigObject("slacknotification", function(err, cf) {
+        should.not.exist(err);
+        cf.setAndSave({ OSMUser: "TheFive" }, { version: cf.version, yaml: yaml }, function(err) {
+          should.not.exist(err);
+          initialiseSlackReceiver(cb);
+        });
+      });
+    }
+    function afterSends(cb) { setTimeout(cb, 150); }
+    function collect(user, cb) {
+      articleModule.createNewArticle(function(err, article) {
+        should.not.exist(err);
+        article.setAndSave(user, { version: article.version, blog: "WN1", collection: "https://example.com", title: "T" }, function(err) {
+          should.not.exist(err);
+          afterSends(() => cb(article));
+        });
+      });
+    }
+    it("should post only guest submissions and guest texts to a guest channel", function (bddone) {
+      setChannels("- slack: osmde\n  channel: \"#guests\"\n  notifyNewCollection: guest\n  notifyGuestTextChange: true\n", function(err) {
+        should.not.exist(err);
+        captureAll();
+        collect(editor, function(article) {
+          should(posted).eql([]);
+          collect(guest, function() {
+            should(posted.length).eql(1);
+            should(posted[0].channel).eql("#guests");
+            should(posted[0].text).containEql("added to");
+            posted.length = 0;
+            article.setAndSave(guest, { version: article.version, markdownDE: "Text vom Gast" }, function(err) {
+              should.not.exist(err);
+              afterSends(function() {
+                should(posted.length).eql(1);
+                should(posted[0].text).eql("<https://localhost:35043/article/1|T> text (DE) changed by guest Visitor\n");
+                bddone();
+              });
+            });
+          });
+        });
+      });
+    });
+    it("should split guest and editor submissions between two channels", function (bddone) {
+      setChannels("- slack: osmde\n  channel: \"#guests\"\n  notifyNewCollection: guest\n" +
+        "- slack: osmde\n  channel: \"#editors\"\n  notifyNewCollection: editor\n", function(err) {
+        should.not.exist(err);
+        captureAll();
+        collect(editor, function() {
+          should(posted.map(p => p.channel)).eql(["#editors"]);
+          posted.length = 0;
+          collect(guest, function() {
+            should(posted.map(p => p.channel)).eql(["#guests"]);
+            bddone();
+          });
+        });
+      });
+    });
+    it("should still post changed collections where only notifyNewCollection is set", function (bddone) {
+      setChannels("- slack: osmde\n  channel: \"#articles\"\n  notifyNewCollection: true\n", function(err) {
+        should.not.exist(err);
+        captureAll();
+        collect(editor, function(article) {
+          should(posted.length).eql(1);
+          article.setAndSave(editor, { version: article.version, collection: "https://example.com/other" }, function(err) {
+            should.not.exist(err);
+            afterSends(function() {
+              should(posted.length).eql(2);
+              should(posted[1].text).containEql("changed collection");
+              bddone();
+            });
+          });
+        });
+      });
+    });
+    it("should send a user's notifications as Mattermost direct message", function (bddone) {
+      const getValue = config.getValue;
+      sinon.stub(config, "getValue").callsFake(function(key, ...rest) {
+        if (key === "MattermostUserNotification") return { team: "theweeklyosm" };
+        return getValue.call(config, key, ...rest);
+      });
+      setChannels("[]\n", function(err) {
+        should.not.exist(err);
+        userModule.createNewUser({ OSMUser: "Reader", access: "full", email: "reader@mail.bc", SlackUser: "@reader.mm", notifyVia: "mattermost", notifyNewCollection: "all" }, function(err, user) {
+          should.not.exist(err);
+          mailReceiverUpdateUser(user);
+          captureAll();
+          collect(editor, function() {
+            mailReceiverUpdateUser({ OSMUser: "Reader", access: "denied" });
+            should(posted.length).eql(1);
+            should(posted[0].channel).eql("@reader.mm");
+            should(posted[0].text).containEql("added to");
+            bddone();
           });
         });
       });

@@ -9,9 +9,11 @@ import testutil from "../testutil.js";
 import userModule from "../../model/user.js";
 import articleModule from "../../model/article.js";
 import blogModule from "../../model/blog.js";
+import configModule from "../../model/config.js";
 
 
 import util from "../../util/util.js";
+import SearchAndCollectPage from "../PageObjectModel/searchAndCollectPage.js";
 
 import { By, until } from "selenium-webdriver";
 const osmbcLink = util.osmbcLink;
@@ -34,7 +36,7 @@ describe("uc/collect", function() {
 
   beforeEach(async function() {
     await testutil.clearDB();
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", language: "DE", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", language: "DE", langArray: ["DE", "EN"], email: "a@b.c" });
     await blogModule.createNewBlog({ OSMUser: "test", email: "d@e.f" }, { name: "blog", status: "edit" });
     await articleModule.createNewArticle({
       blog: "blog",
@@ -79,6 +81,43 @@ describe("uc/collect", function() {
       await driver.wait(until.elementIsVisible(deMarkdownEdit));
 
       await testutil.expectHtml(driver, "collect", "editPageAfterCollect");
+    });
+    it("[COL-01] should check several pasted links and collect all of them", async function() {
+      const pasted = "https://news.example.org/diary\nWebsite: http://www.test.dä/holla\nMap: https://www.openstreetmap.org";
+      nock("https://news.example.org").get("/diary").reply(200, "<html><head><title>Diary entry</title></head></html>");
+      const collectPage = new SearchAndCollectPage(driver);
+      await driver.get(osmbcLink("/article/create"));
+      await collectPage.fillSearch(pasted);
+      should(await collectPage.getSearchText()).eql(pasted);
+      should(await collectPage.isSearchTextFullyVisible()).be.True();
+      await collectPage.startSearchWithEnter();
+
+      should(await collectPage.getSearchedLinks()).eql([
+        { link: "https://news.example.org/diary", state: "new", articles: [] },
+        { link: "http://www.test.dä/holla", state: "2 articles", articles: ["http://www.test.dä/holla", "Link1: http://www.test.dä/holla and other"] },
+        { link: "https://www.openstreetmap.org", state: "not checked", articles: [] }
+      ]);
+      should((await collectPage.getFoundArticleTitles()).length).eql(2);
+      should(await collectPage.getDuplicateHint()).startWith("The search found 2 articles above.");
+      should(await collectPage.getTitle()).eql("Diary entry");
+      should(await collectPage.getCollection()).eql(pasted);
+
+      await collectPage.clickOK();
+      const article = await articleModule.find({ title: "Diary entry" });
+      should(article.map((a) => a.collection.replace(/\r\n/g, "\n"))).eql([pasted]);
+    });
+    it("[Q-SEC-05.7] should show the description of a category as text", async function() {
+      const description = await configModule.getConfigObject("categorydescription");
+      await description.setAndSave({ OSMUser: "TheFive" }, {
+        version: description.version,
+        yaml: "Imports: 'Imports <b>and</b> <img src=x onerror=\"window.attack=1\"> more'\n"
+      });
+      const collectPage = new SearchAndCollectPage(driver);
+      await driver.get(osmbcLink("/article/create"));
+      await collectPage.fillSearch("searchfor");
+      await collectPage.startSearchWithEnter();
+      await collectPage.selectCategory("Imports");
+      should(await collectPage.getCategoryHint()).eql("Imports <b>and</b> <img src=x onerror=\"window.attack=1\"> more");
     });
     it("should search and find existing article", async function() {
       await driver.get(osmbcLink("/article/create"));

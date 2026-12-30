@@ -1,9 +1,6 @@
 
 
-/* global highlightWrongLinks, urlWoErrorWhileEdit */
-
-/* exported myclick, ondragstartflag, ondragstartLangLabel, showRL */
-/* exported callAndRedraw, setNoTranslation, translate */
+/* global highlightWrongLinks, urlWoErrorWhileEdit, fitToContentIn, showCommentTimes */
 
 
 // Init This Window with jQuery ready Callback
@@ -35,7 +32,7 @@ function init() {
   const oldEmoji = window.mdRender.renderer.rules.emoji;
   function addLanguageFlags(token, idx) {
     const link = $("img.flag#" + token[idx].markup);
-    if (link.length === 1) return `<img src="${link[0].src}"></img>`;
+    if (link.length === 1) return $("<img>").attr("src", link[0].src).prop("outerHTML");
     return oldEmoji(token, idx);
   }
   window.mdRender.renderer.rules.emoji = addLanguageFlags;
@@ -44,14 +41,47 @@ function init() {
 
   $("#linkArea")
     .change(highlightWrongLinks);
+  // buttons with data-redraw (votes, comment area): call data-call (if
+  // given), then redraw that part of the page; delegated, the parts are
+  // replaced when redrawn
+  $(document).on("click", "[data-redraw]:not([data-submit])", function(event) {
+    event.preventDefault();
+    callAndRedraw($(this).data("call") || null, $(this).data("redraw"));
+  });
+  // buttons with data-submit (comment area): post the form, then redraw.
+  // data-field: a text that must not be empty, or that gets data-append
+  $(document).on("click", "[data-submit]", function(event) {
+    event.preventDefault();
+    const button = $(this);
+    const field = $(button.data("field"));
+    if (button.data("append")) {
+      field.val(field.val() + button.data("append"));
+    } else if (field.length && field.val().trim() === "") return;
+    submitAndRedraw(button.data("submit"), button.data("redraw"));
+  });
+  // save bar below lg (article_mixin.pug); mousedown keeps the focus in the
+  // text field, on touch screens the tap was lost otherwise
+  $(".osmbc-save-bar button")
+    .on("mousedown", function(event) { event.preventDefault(); });
+  $("#saveButton, #saveButtonBar")
+    .on("click", saveButton);
+  $("#cancelButton, #cancelButtonBar")
+    .on("click", function() {
+      disableUnchanged();
+      location.href = $(this).data("href");
+    });
   $(".preview")
     .change(highlightWrongLinks);
   $("#collection")
     .change(onchangeCollection)
     .change(FitToContent)
-    .keyup(onchangeCollection)
-    .keyup(FitToContent)
-    .keyup(showModified)
+    .change(showModified)
+    // input, not keyup: phone keyboards (word suggestions, autocorrect,
+    // pasting from the long press menu, dictation) change the text
+    // without any key event
+    .on("input", onchangeCollection)
+    .on("input", FitToContent)
+    .on("input", showModified)
     .trigger("change");
   $(".markdownEdit")
     .change(convertMinusNoTranslation)
@@ -59,17 +89,19 @@ function init() {
     .change(showModified)
     .change(FitToContent)
     .change(checkMarkdownError)
+    .change(checkForTable)
     .focusout(convertMinusNoTranslation)
-    .keyup(previewMarkdown)
-    .keyup(checkForTable)
-    .keyup(FitToContent)
-    .keyup(checkMarkdownError)
-    .keyup(showModified)
+    .on("input", previewMarkdown)
+    .on("input", checkForTable)
+    .on("input", FitToContent)
+    .on("input", checkMarkdownError)
+    .on("input", showModified)
     .on("paste", pasteEvent)
     .on("drop", pasteEvent)
+    .on("focus", function() { lastMarkdownField = this; })
     .trigger("change");
   $("#title")
-    .keyup(showModified);
+    .on("input change", showModified);
   $("#predecessorId")
     .change(showModified);
   $("#blog")
@@ -78,9 +110,10 @@ function init() {
     .trigger("change");
   $("#unpublishReason")
     .change(showModified)
+    .change(function() { $(this).removeClass("is-invalid"); })
     .trigger("change");
   $("#unpublishReference")
-    .keyup(showModified)
+    .on("input change", showModified)
     .trigger("change");
   $("#categoryEN")
     .change(showModified)
@@ -88,20 +121,38 @@ function init() {
     .change(showHideUnpublishReason)
 
     .trigger("change");
-  $("#AddComment")
-    .change(FitToContent)
-    .keyup(FitToContent)
-    .trigger("change");
-  $("#editComment")
-    .change(FitToContent)
-    .keyup(FitToContent)
-    .trigger("change");
-  $("#articleFirstDraftDropdown")
-    .on("click", ".firstDraftItem", firstDraft);
+  initSecondLanguage();
+  $("#editPlacement").on("click", showPlacementFields);
+  $("[data-translate-from]").on("click", startTranslation);
+  $("#duplicateWarning a").on("click", jumpToDuplicates);
+  // Back in the browser may restore a changed field: don't hide it
+  $(window).on("pageshow", function() {
+    if ($("#placementFields .af").toArray().some(isFieldChanged)) showPlacementFields();
+  });
+  // First Draft: menu entries (desktop) and buttons at the text field
+  // (small screens); mousedown keeps the focus in the text field, on touch
+  // screens the tap was lost otherwise
+  $(document)
+    .on("click", ".firstDraftItem", firstDraft)
+    .on("mousedown", "button.firstDraftItem", function(event) { event.preventDefault(); });
   // $('[data-bs-toggle="tooltip"]').tooltip();
-  window.submitAndRedraw = submitAndRedraw;
-  window.saveButton = saveButton;
-  window.getEventTable = getEventTable;
+  $("#noTranslationButton").on("click", setNoTranslation);
+  $("[data-calendar-lang]").on("click", function() {
+    const lang = this.dataset.calendarLang;
+    getEventTable(lang, document.getElementById("markdown" + lang), this);
+  });
+  $("[data-text-analysis]").on("click", sendToTextAnalysis);
+  $("#languageFlags img.flag")
+    .on("click", copyFlag)
+    .on("dragstart", dragFlag);
+}
+
+// Sends the text of the preview to the external text analysis (form in
+// article.pug).
+function sendToTextAnalysis(event) {
+  event.preventDefault();
+  document.getElementById("textanalysefield").value = document.getElementById("previewDE").innerText;
+  document.getElementById("textanalyseform").submit();
 }
 
 // Picture articles: the server rejects a save with a broken feature image,
@@ -133,31 +184,35 @@ function checkFeatureImageBeforeSave(callback) {
 }
 
 function saveButton() {
+  if (!checkUnpublishReason()) return;
   checkFeatureImageBeforeSave(function(ok) {
     if (ok) saveWithComment();
   });
 }
 
+// An unpublished (or trashed) article needs a reason, as Article.setAndSave
+// checks; say so at the field instead of sending the editor to the error page.
+function checkUnpublishReason() {
+  const unpublished = $("#categoryEN").val() === "--unpublished--" || $("#blog").val() === "Trash";
+  const reason = $("#unpublishReason");
+  if (!unpublished || reason.length === 0) return true;
+  if ((reason.val() || "").trim() !== "" || ($("#old_unpublishReason").val() || "").trim() !== "") return true;
+  reason.addClass("is-invalid");
+  reason[0].scrollIntoView({ block: "center" });
+  reason.trigger("focus");
+  return false;
+}
+
+// The comment field goes with the article form, so the server stores both
+// with one save; a failed save keeps no comment, and going back to the form
+// does not store it a second time (#914).
 function saveWithComment() {
-  function save() {
-    disableUnchanged(); document.getElementById("input").submit();
-  }
-  if (document.getElementById("comment").value.trim() === "") return save();
-
-  // only save comment, if it is not empty
-  const jqForm = $("form#AddComment");
-  const url = jqForm.attr("action");
-  const toPost = jqForm.serialize();
-
-  $.post(url, toPost, function (data) {
-    if (data === "OK") {
-      save();
-    }
-  },
-  "text" // I expect a JSON response
-  ).fail(function (err) {
-    console.error(err);
-  });
+  const comment = document.getElementById("comment");
+  // only the prefilled "@guest " is no comment (commentArea.pug)
+  const written = comment && comment.value.trim() !== (comment.dataset.prefill || "").trim();
+  if (written) document.getElementById("addCommentOnSave").value = comment.value;
+  disableUnchanged();
+  document.getElementById("input").submit();
 }
 
 
@@ -174,6 +229,14 @@ function convertMinusNoTranslation() {
   }
 }
 
+// Hint from the server when places are missing in the generated calendar
+// (Nominatim busy or not reachable). Shown below the field, never put into the text.
+function showCalendarHint(edit, encodedHint) {
+  $(edit).siblings(".osmbc-calendar-hint").remove();
+  if (!encodedHint) return;
+  $("<div>", { class: "alert alert-warning mt-1 osmbc-calendar-hint", text: decodeURIComponent(encodedHint) }).insertAfter($(edit));
+}
+
 function getEventTable(lang, edit, pressedButton) {
   const url = window.htmlroot + "/tool/getEventTable?lang=" + lang;
   $(pressedButton).hide("slow");
@@ -183,10 +246,9 @@ function getEventTable(lang, edit, pressedButton) {
     url: url,
     data: { blogStartDate: window.blogStartDate },
     method: "POST",
-    success: function(data) {
+    success: function(data, status, xhr) {
       if (data) $(edit).val(data).trigger("change");
-
-
+      showCalendarHint(edit, xhr.getResponseHeader("X-OSMBC-Calendar-Hint"));
       return false;
     },
     dataType: "text",
@@ -297,9 +359,23 @@ function generateMarkdownLink2(par1, par2) {
   return null;
 }
 
+// Position of the text a drop inserted: the part between the common start
+// and the common end of the text before and after. null if the drop also
+// removed text (text moved inside the field).
+function droppedRange(beforeText, afterText) {
+  let start = 0;
+  while (start < beforeText.length && beforeText[start] === afterText[start]) start++;
+  let end = 0;
+  while (end < beforeText.length - start && end < afterText.length - start &&
+    beforeText[beforeText.length - 1 - end] === afterText[afterText.length - 1 - end]) end++;
+  if (start + end !== beforeText.length) return null;
+  return { start: start, end: afterText.length - end };
+}
+
 // Event Handler for pasting text to markdown field
-function pasteEvent() {
+function pasteEvent(event) {
   const mf = this;
+  const isDrop = event && event.type === "drop";
 
   // Generate a triple of text, start selection and end selection BEFORE Pasting new text
   const before = { text: mf.value, startselection: mf.selectionStart, endselection: mf.selectionEnd };
@@ -307,6 +383,14 @@ function pasteEvent() {
   setTimeout(function () {
     // Generate a triple of text, start selection and end selection AFTER Pasting new text
     const after = { text: mf.value, startselection: mf.selectionStart, endselection: mf.selectionEnd };
+    // A drop inserts where it is dropped, not at the cursor: the selection
+    // before the drop says nothing about where the new text is.
+    if (isDrop) {
+      const range = droppedRange(before.text, after.text);
+      if (!range) return $(mf).trigger("change");
+      before.startselection = before.endselection = range.start;
+      after.startselection = after.endselection = range.end;
+    }
     // And use the result, to generate the markdown link
     const r = generateMarkdownLink2(before, after);
 
@@ -322,17 +406,9 @@ function pasteEvent() {
 }
 
 
-// Check, wether a markdown field contains a table
-// and set the texttype to monospace
+// A markdown field with a table is shown in monospace (style.css)
 function checkForTable() {
-  const md = this.value;
-  if (md.indexOf("|----") >= 0) {
-    $(this).wrap = "off";
-    $(this).css("fontFamily", "monospace");
-  } else {
-    $(this).wrap = "soft";
-    $(this).css("fontFamily", "");
-  }
+  $(this).toggleClass("osmbc-text-table", this.value.includes("|----"));
 }
 
 // Event handler to calculate the fresh markdown preview
@@ -359,7 +435,7 @@ function checkMarkdownError() {
   const longLink = md.search(/\[[^\]]{40,}\]/g);
   if (longLink >= 0) {
     text.show(400);
-    text.html("Please shorten [" + md.substring(longLink + 1, longLink + 40) + "...]");
+    text.text("Please shorten [" + md.substring(longLink + 1, longLink + 40) + "...]");
     errorOccured = true;
   }
 
@@ -412,17 +488,17 @@ function checkMarkdownError() {
   }
   if (allLinksFound === false && md.indexOf("----------") < 0) {
     text.show(400);
-    text.html("Please check links (e.g." + errorLinkNotInCollection + "), some looks not to be in collection, nor be a translation link");
+    text.text("Please check links (e.g." + errorLinkNotInCollection + "), some looks not to be in collection, nor be a translation link");
     errorOccured = true;
   }
   if (linksInCollection && linkFromCollectionFound === false && md !== "" && md !== "no translation" && md.indexOf("----------") < 0) {
     text.show(400);
-    text.html("Please use a link from collection in article.");
+    text.text("Please use a link from collection in article.");
     errorOccured = true;
   }
   if (errorLinkTwice) {
     text.show(400);
-    text.html("Link " + errorLinkTwice + " is used twice in markdown");
+    text.text("Link " + errorLinkTwice + " is used twice in markdown");
     errorOccured = true;
   }
 
@@ -447,9 +523,9 @@ function checkMarkdownError() {
 
 
 
-// Generate the automatic google translate link for an url
-// and a given language, used to show it in edit mode
-function generateGoogleTranslateLink(link, lang) {
+// The google translate link of an url for a given language,
+// as url and as markdown (with the "translated" emoji)
+function googleTranslateLink(link, lang) {
   let gttl = lang;
 
   if (lang === "JP") gttl = "JA";
@@ -472,8 +548,6 @@ function generateGoogleTranslateLink(link, lang) {
   gtl = gtl.replace("#ORIGIN#", origin);
   gtl = gtl.replace("#PATHNAME#", pathnameWithSearch);
 
-  window.linklist.push(gtl);
-
   let gtlMarkdown = ":??-s: >   [:#LANG#-t:](#ORIGIN#.translate.goog#PATHNAME#_x_tr_sl=auto&_x_tr_tl=#GTTL#)";
 
 
@@ -482,6 +556,16 @@ function generateGoogleTranslateLink(link, lang) {
   gtlMarkdown = gtlMarkdown.replace("#GTTL#", gttl);
   gtlMarkdown = gtlMarkdown.replace("#ORIGIN#", origin);
   gtlMarkdown = gtlMarkdown.replace("#PATHNAME#", pathnameWithSearch);
+  return { url: gtl, markdown: gtlMarkdown };
+}
+
+// Generate the automatic google translate link for an url
+// and a given language, used to show it in edit mode
+function generateGoogleTranslateLink(link, lang) {
+  const gt = googleTranslateLink(link, lang);
+  const gtl = gt.url;
+  const gtlMarkdown = gt.markdown;
+  window.linklist.push(gtl);
 
   // build DOM elements instead of an HTML string, the link comes from
   // the collection field and must not be interpreted as HTML or JavaScript
@@ -497,6 +581,86 @@ function dragstart(event, text) {
 }
 
 
+// The markdown field the link buttons insert into: the one edited last,
+// or the first one that can be edited.
+let lastMarkdownField = null;
+function insertTargetField() {
+  if (lastMarkdownField && !lastMarkdownField.readOnly && $(lastMarkdownField).is(":visible")) return lastMarkdownField;
+  return $(".markdownEdit:visible").not("[readonly]")[0];
+}
+
+// Insert text at the cursor of a markdown field, the tap alternative to
+// dragging a link (touch screens cannot drag). A link wraps the selected
+// text like pasting an url into a selection: [selection](link).
+function insertIntoMarkdown(mf, text, asLink) {
+  const start = asLink ? mf.selectionStart : mf.selectionEnd;
+  const end = mf.selectionEnd;
+  const before = { text: mf.value, startselection: start, endselection: end };
+  const newText = mf.value.substring(0, start) + text + mf.value.substring(end);
+  const pos = start + text.length;
+  let r = null;
+  if (asLink) r = generateMarkdownLink2(before, { text: newText, startselection: pos, endselection: pos });
+  if (!r) r = { text: newText, pos: pos };
+  mf.value = r.text;
+  mf.focus();
+  mf.selectionStart = mf.selectionEnd = r.pos;
+  $(mf).trigger("change");
+}
+
+// Small screens: show the second language on demand (X11). Whether it is
+// shown is remembered in the browser, it is a per viewer convenience.
+function initSecondLanguage() {
+  const toggle = $("#toggleSecondLang");
+  if (toggle.length === 0) return;
+  const second = toggle.data("lang");
+  const area = $("#secondLanguage");
+  const translateButton = $("#translateToSecondLang");
+  function show(shown) {
+    area.toggleClass("d-none", !shown);
+    toggle.text((shown ? "Hide " : "Show ") + second);
+    try { window.localStorage.setItem("osmbcShowSecondLang", shown ? "yes" : "no"); } catch (e) {}
+  }
+  function updateTranslateButton() {
+    const from = ($("#markdown" + translateButton.data("translate-from")).val() || "").trim();
+    const to = ($("#markdown" + second).val() || "").trim();
+    // toggleClass needs a real boolean: anything else (e.g. "") toggles
+    translateButton.toggleClass("d-none", from === "" || to !== "");
+  }
+  let shown = false;
+  try { shown = window.localStorage.getItem("osmbcShowSecondLang") === "yes"; } catch (e) {}
+  show(shown);
+  toggle.on("click", function() { show(area.hasClass("d-none")); });
+  if (translateButton.length === 0) return;
+  // input, not keyup: it fires for every change of the text, also for
+  // pasting, dropping, autocorrect and the keyboard's word suggestions
+  $("#markdown" + translateButton.data("translate-from") + ", #markdown" + second).on("input change", updateTranslateButton);
+  updateTranslateButton();
+  // the translation itself: startTranslation
+  translateButton.on("click", function() { show(true); });
+}
+
+// Buttons below lg: insert the link, or its google translate link in the
+// language of the field. In mobile mode full size (tap targets), otherwise
+// small next to the link.
+function linkInsertButtons(link, mobile) {
+  function button(label, cls, onInsert) {
+    return $("<button>", { type: "button", class: "btn btn-outline-primary " + (mobile ? "" : "btn-sm py-0 me-1 ") + cls })
+      .text(label)
+      // keep the focus (and the cursor) in the markdown field
+      .on("mousedown", function(event) { event.preventDefault(); })
+      .on("click", function() {
+        const mf = insertTargetField();
+        if (mf) onInsert(mf);
+      });
+  }
+  const buttons = [
+    button("+ Link", "insertLink", function(mf) { insertIntoMarkdown(mf, link, true); }),
+    button("+ translated", "insertTranslatedLink", function(mf) { insertIntoMarkdown(mf, googleTranslateLink(link, mf.lang).markdown, false); })
+  ];
+  if (mobile) return buttons;
+  return $("<span>", { class: "d-lg-none" }).append(buttons);
+}
+
 // Collection is changed, so create a linkList
 // for the linkArea
 
@@ -504,9 +668,10 @@ function onchangeCollection() {
   const cl = $("#collection").val();
   const linkArea = $("#linkArea");
   const regexToken = regexUrlFromCollection;
+  const mobile = document.documentElement.classList.contains("osmbc-mobile");
   let linkList;
   window.linklist = [];
-  const result = $("<p>");
+  const result = $(mobile ? "<div>" : "<p>");
   function linkShortener(link) {
     if (link.length < 50) return link;
     return link.substr(0, 40) + " . . . " + link.substr(link.length - 5, 5);
@@ -518,6 +683,27 @@ function onchangeCollection() {
     return $("<a>", { href: "#" })
       .append($("<i>", { class: icon }), text("  "))
       .on("click", function() { clickAndLoadLinktext(this, field, link); });
+  }
+  // Mobile mode: one block per link, the link on its own line, below it the
+  // insert buttons and a menu with the other actions (tap targets, X10)
+  function mobileLinkBlock(link, badge) {
+    const menu = $("<ul>", { class: "dropdown-menu dropdown-menu-end" }).append(
+      $("<li>").append(linkTextLoader(link, "textContent", "fa fa-file-text").addClass("dropdown-item").append(text("Readable text"))),
+      $("<li>").append(linkTextLoader(link, "content", "fa fa-file-text-o").addClass("dropdown-item").append(text("Page content")))
+    );
+    window.userLanguages.forEach(function(lang) {
+      const translated = generateGoogleTranslateLink(link, lang).addClass("dropdown-item");
+      translated.text("Translated page (" + lang + ")");
+      menu.append($("<li>").append(translated));
+    });
+    const more = $("<div>", { class: "dropdown" }).append(
+      $("<button>", { type: "button", class: "btn btn-outline-secondary osmbc-tap-square", "data-bs-toggle": "dropdown", "aria-expanded": "false", "aria-label": "More for this link" }).text("⋯"),
+      menu
+    );
+    return $("<div>", { class: "mb-2" }).append(
+      $("<div>").append(badge),
+      $("<div>", { class: "d-flex flex-wrap gap-2 mt-1" }).append(linkInsertButtons(link, true), more)
+    );
   }
 
 
@@ -531,16 +717,22 @@ function onchangeCollection() {
     });
     if (found) continue;
     window.linklist.push(link);
-    result.append(text(" "), linkTextLoader(link, "textContent", "fa fa-file-text"));
-    result.append(text(" "), linkTextLoader(link, "content", "fa fa-file-text-o"));
 
     const isDoublette = window.articleReferences[link] && (window.articleReferences[link]).length > 0;
-    result.append($("<a>", { class: "badge " + (isDoublette ? "text-bg-danger" : "text-bg-secondary"), href: link, target: "_blank" })
-      .text(linkShortener(link) + (isDoublette ? " #(Check for Doublette)" : "")), text("\n"));
+    const badge = $("<a>", { class: "badge " + (isDoublette ? "text-bg-danger" : "text-bg-secondary"), href: link, target: "_blank" })
+      .text(linkShortener(link) + (isDoublette ? " #(Check for duplicate)" : ""));
+    if (mobile) {
+      result.append(mobileLinkBlock(link, badge));
+      continue;
+    }
+    result.append(text(" "), linkTextLoader(link, "textContent", "fa fa-file-text"));
+    result.append(text(" "), linkTextLoader(link, "content", "fa fa-file-text-o"));
+    result.append(badge, text("\n"));
 
     window.userLanguages.forEach(function(lang) {
       result.append(text(" "), generateGoogleTranslateLink(link, lang));
     });
+    result.append(text(" "), linkInsertButtons(link));
 
     result.append($("<br>"), text("\n"));
   }
@@ -552,15 +744,10 @@ function onchangeCollection() {
 }
 
 
-// click on a flag Event
-// Copy the flag related information to the clipboard as markdown link
-function myclick(id) {
-  let src = $("#" + id).attr("src");
-
-
-  src = "![(" + id + ")](" + src + ")";
-  clip(src);
-  alert(id + " flag is copied to clipboard");
+// A click on a flag copies it to the clipboard as a Markdown image.
+function copyFlag() {
+  clip("![(" + this.id + ")](" + $(this).attr("src") + ")");
+  alert(this.id + " flag is copied to clipboard");
 }
 
 function clickAndLoadLinktext(object, field, link) {
@@ -584,18 +771,11 @@ function clickAndLoadLinktext(object, field, link) {
   });
 }
 
-// dragStart Event
-function ondragstartflag (event, id) {
-  const image = document.getElementById(id);
-  let src = image.src;
-  src = "![(" + id + ")](" + src + ")";
-  event.dataTransfer.setData("TEXT", src);
+// Dragging a flag into a text field inserts it as a Markdown image.
+function dragFlag(event) {
+  event.originalEvent.dataTransfer.setData("TEXT", "![(" + this.id + ")](" + this.src + ")");
 }
 
-function ondragstartLangLabel(event, lang) {
-  const v = $("#markdown" + lang).val();
-  event.dataTransfer.setData("TEXT", v);
-}
 
 
 // Fit to content event
@@ -610,66 +790,59 @@ function FitToContent() {
   }
 }
 
-// Enable & Disable the different languages
-function showRL(what) {
-  $(".RL").addClass("hidden");
-  $(".RLOFF").removeClass("hidden");
-  if (what === window.leftLang) what = window.rightLang;
-  $(".RL-" + what).removeClass("hidden");
-  $(".RLOFF-" + what).addClass("hidden");
-}
-
-
 function syncPlaceholder() {
   const c = $("#categoryEN").val();
   if (window.placeholder[c]) {
-    $("#categoryDisplay").html(window.placeholder[c]);
+    $("#categoryDisplay").text(window.placeholder[c]);
   } else {
-    $("#categoryDisplay").html("Missing Category Description");
+    $("#categoryDisplay").text("Missing Category Description");
   }
 }
 
+// Event handler of every editable field of the article page (class "af"):
+// marks the field and updates what the page offers for the whole form.
 function showModified() {
-  let modified = false;
+  markField(this);
+  showFormState(isFormChanged());
+}
 
-  const newVal = $(this).val();
-  const oldVal = $("#old_" + this.name + ":hidden").val();
+// A field differs from the value it had when the page was loaded
+// (kept in the hidden field "old_<name>").
+function isFieldChanged(field) {
+  return $(field).val() !== $("#old_" + field.name + ":hidden").val();
+}
 
-  let modifiedColor = "#ffffcc";
-  let normalColor = "";
-  if (this.name === "categoryEN" && newVal === window.noCategorie) {
-    normalColor = "#FDC6CD";
-    modifiedColor = "#FDC6AB";
-  }
+function isFormChanged() {
+  return $(".af").toArray().some(isFieldChanged);
+}
 
-  if (oldVal !== newVal) {
-    $(this).css("backgroundColor", modifiedColor);
-    $("#" + this.name + "_unsaved").show();
-  } else {
-    $(this).css("backgroundColor", normalColor);
-    $("#" + this.name + "_unsaved").hide();
-  }
+// Colours of a changed field and of a missing category: style.css
+function markField(field) {
+  const changed = isFieldChanged(field);
+  const noCategory = field.name === "categoryEN" && $(field).val() === window.noCategorie;
+  $(field).toggleClass("osmbc-field-modified", changed);
+  $(field).toggleClass("osmbc-field-no-category", noCategory);
+  $("#" + field.name + "_unsaved").toggle(changed);
+}
 
-  $(".af").each(function() {
-    const newVal = $(this).val();
-    const oldVal = $("#old_" + this.name + ":hidden").val();
-
-    if (oldVal !== newVal) {
-      modified = true;
-    }
-  });
-  $("#saveButton").prop("disabled", !modified);
-  $("#cancelButton").prop("disabled", !modified);
-
-  if (modified) {
-    $("#noTranslationButton").removeClass("visible");
-    $("#noTranslationButton").addClass("invisible");
+// Save/Cancel (and the save bar on small screens) only with something to
+// save, "no translation to rest" only without, warning when leaving the page.
+function showFormState(changed) {
+  $("#saveButton, #cancelButton").prop("disabled", !changed);
+  $(".osmbc-save-bar, .osmbc-save-bar-spacer").toggleClass("d-none", !changed);
+  $("#noTranslationButton").toggleClass("invisible", changed).toggleClass("visible", !changed);
+  if (changed) {
     $(window).on("beforeunload", unloadWindowWarning);
   } else {
-    $("#noTranslationButton").removeClass("invisible");
-    $("#noTranslationButton").addClass("visible");
     $(window).off("beforeunload", unloadWindowWarning);
   }
+}
+
+// Phones: the fields for blog, category and predecessor instead of the text
+// (placementSummary in article_mixin.pug), until the page is loaded again
+function showPlacementFields() {
+  $("#placementSummary").removeClass("d-flex").addClass("d-none");
+  $("#placementFields").removeClass("d-none");
 }
 
 function showHideUnpublishReason() {
@@ -692,7 +865,11 @@ function redrawFunc(redraw) {
   let k;
   $.getJSON(window.htmlroot + redraw, function (json) {
     for (k in json) {
+      // only parts of the page, named by their id
+      if (!k.startsWith("#")) continue;
       $(k).html(json[k]);
+      fitToContentIn(k);
+      showCommentTimes(k);
     }
   });
 }
@@ -701,7 +878,7 @@ function redrawFunc(redraw) {
 // the json and redraws it content in the html
 function callAndRedraw(call, redraw) {
   if (call) {
-    $.get(window.htmlroot + call, function() { redrawFunc(redraw); });
+    $.post(window.htmlroot + call, function() { redrawFunc(redraw); });
   } else {
     redrawFunc(redraw);
   }
@@ -709,7 +886,8 @@ function callAndRedraw(call, redraw) {
 
 function disableUnchanged() {
   window.activeLanguages.forEach(function(lang) {
-    if ($("#markdown" + lang).val() === $("#old_markdown" + lang).val()) {
+    const field = document.getElementById("markdown" + lang);
+    if (field && !isFieldChanged(field)) {
       $("#markdown" + lang).prop("disabled", true);
       $("#old_markdown" + lang).prop("disabled", true);
     }
@@ -717,28 +895,13 @@ function disableUnchanged() {
   $(window).off("beforeunload", unloadWindowWarning);
 }
 
+// Sends a comment form (data-submit buttons in commentArea.pug) and redraws
+// the comment area when the server answers "OK" (plain text).
 function submitAndRedraw(form, redraw) {
   const jqForm = $(form);
-  const url = jqForm.attr("action");
-
-  const toPost = jqForm.serialize();
-
-
-  // clean unchanged values, to reduce post overhead.
-  for (const k in toPost) {
-    if (toPost[k] === toPost["old_" + k]) {
-      delete toPost[k];
-      delete toPost["old_" + k];
-    }
-  }
-
-  $.post(url, toPost, function (data) {
-    if (data === "OK") {
-      if (redraw) redrawFunc(redraw);
-    }
-  },
-  "text" // I expect a JSON response
-  ).fail(function(err) { console.error(err); });
+  $.post(jqForm.attr("action"), jqForm.serialize(), function (data) {
+    if (data === "OK" && redraw) redrawFunc(redraw);
+  }, "text").fail(function(err) { console.error(err); });
 }
 
 
@@ -751,57 +914,111 @@ function setNoTranslation() {
 
 
 
-function translate(langFrom, langToParam, service) {
-  if (!Array.isArray(langToParam)) langToParam = [langToParam];
-  langToParam.forEach(function(langTo) {
-    $(".translate" + langFrom + langTo).addClass("hidden");
-    $(".translateWait" + langFrom + langTo).removeClass("hidden");
-    const from =  langFrom.toLowerCase();
-    const to = langTo.toLowerCase();
-    let originalText = document.getElementById("preview" + langFrom).innerText;
-    if (service === "deeplPro" || service === "copy") {
-      originalText = document.getElementById("markdown" + langFrom).value;
-    }
-    if (service !== "deepl") {
-      jQuery.post(window.htmlroot + "/article/translate/" + service + "/" + from + "/" + to, { text: originalText }, function (data) {
-        // data = data.replace(/] \(/g, "](");
-        $(".translateWait" + langFrom + langTo).addClass("hidden");
-        $(".translateDone" + langFrom + langTo + "." + service).removeClass("hidden");
-        $("#markdown" + langTo).val(data).trigger("change");
-      }).fail(function () {
-        $(".translateWait" + langFrom + langTo).addClass("hidden");
-        $(".translateError" + langFrom + langTo).removeClass("hidden");
-      });
-    } else {
-      // service is deepl unpaid, just open the window
-      window.open("https://www.deepl.com/translator#" + langFrom + "/" + langTo + "/" + originalText, "_blank");
-      $(".translateWait" + langFrom + langTo).addClass("hidden");
-      $(".translateDone" + langFrom + langTo + "." + service).removeClass("hidden");
-    }
+// Jumps to the list of the articles with the same links at once: during
+// Bootstrap's smooth scrolling the page may still grow (link check), and the
+// scrolling would end above the list. After a jump the browser keeps the
+// list in place.
+function jumpToDuplicates(event) {
+  event.preventDefault();
+  document.getElementById("doublettes").scrollIntoView({ behavior: "instant" });
+}
+
+// Shows on every control of this language pair whether a translation runs:
+// all are inactive then, the ones of the running service show the spinner.
+function markTranslationRunning(langFrom, langTo, service, running) {
+  $(".translate" + langFrom + langTo).each(function() {
+    const control = $(this);
+    const spinning = running && control.data("service") === service;
+    control.toggleClass("disabled", running).attr("aria-disabled", running ? "true" : null);
+    control.find(".translateLabel").toggleClass("d-none", spinning);
+    control.find(".translateWait").toggleClass("d-none", !spinning);
+  });
+}
+
+function markTranslationDone(langFrom, langTo, service) {
+  $(".translate" + langFrom + langTo).addClass("d-none");
+  $(".translateDone" + langFrom + langTo + "." + service).removeClass("d-none");
+}
+
+// At the text field, not in the menu: the menu closes with the click.
+// An empty text removes the message.
+function showTranslationError(langTo, text) {
+  $("#translateError" + langTo).text(text).toggleClass("d-none", text === "");
+}
+
+// The server's own reason is plain text; anything else (error page of a
+// proxy, login page after the session has expired) is not for the reader.
+function isPlainText(jqXHR) {
+  return (jqXHR.getResponseHeader("Content-Type") || "").startsWith("text/plain");
+}
+
+function requestTranslation(langFrom, langTo, service) {
+  function failed(reason) {
+    showTranslationError(langTo, "Translation from " + langFrom + " failed: " + reason);
+  }
+  showTranslationError(langTo, "");
+  markTranslationRunning(langFrom, langTo, service, true);
+  const target = window.htmlroot + "/article/translate/" + service + "/" + langFrom.toLowerCase() + "/" + langTo.toLowerCase();
+  $.post(target, { text: document.getElementById("markdown" + langFrom).value }, null, "text")
+    .always(function() { markTranslationRunning(langFrom, langTo, service, false); })
+    .done(function (translation, status, jqXHR) {
+      if (!isPlainText(jqXHR)) return failed("please reload the page, you may have to log in again.");
+      markTranslationDone(langFrom, langTo, service);
+      $("#markdown" + langTo).val(translation).trigger("change");
+    })
+    .fail(function (jqXHR) {
+      failed((isPlainText(jqXHR) && jqXHR.responseText) || "the server refused or did not answer, please try again later.");
+    });
+}
+
+// DeepL without API key: only opens their page, the result is copied by hand
+function openDeeplPage(langFrom, langTo) {
+  const text = document.getElementById("preview" + langFrom).innerText;
+  window.open("https://www.deepl.com/translator#" + langFrom + "/" + langTo + "/" + text, "_blank");
+  markTranslationDone(langFrom, langTo, "deepl");
+}
+
+// Click on a control with data-translate-from, -to (one language, or several
+// separated by comma) and data-service.
+function startTranslation(event) {
+  event.preventDefault();
+  const control = $(this);
+  if (control.hasClass("disabled")) return;
+  const langFrom = control.data("translate-from");
+  const service = control.data("service");
+  control.data("translate-to").split(",").forEach(function(langTo) {
+    if (service === "deepl") openDeeplPage(langFrom, langTo);
+    else requestTranslation(langFrom, langTo, service);
   });
 }
 
 
 
-// First Draft: let the server ask Claude for a summary of the link
-// and put it into the (empty) markdown of the language
+// First Draft: the server asks Claude for a summary of the link and saves
+// it into the markdown of the language as user ClaudeAI; the page shows it
+// as the saved state, so the editor's next save is a change on top of it
 function firstDraft(event) {
   event.preventDefault();
   const item = $(this);
   const lang = item.data("lang");
   const url = item.data("url");
   const markdown = $("#markdown" + lang);
+  const oldMarkdown = $("#old_markdown" + lang);
   if (item.hasClass("disabled")) return false;
   if (markdown.val() !== "" && !window.confirm("Markdown " + lang + " is not empty, replace it?")) return false;
   const sameLang = $(".firstDraftItem").filter(function() { return $(this).data("lang") === lang; });
   sameLang.addClass("disabled");
   item.find(".firstDraftDone, .firstDraftError").addClass("d-none");
   item.find(".firstDraftWait").removeClass("d-none");
-  $.post(window.htmlroot + "/article/firstdraft/" + encodeURIComponent(lang), { url: url }, function (data) {
+  const target = window.htmlroot + "/article/" + encodeURIComponent(item.data("article")) + "/firstdraft/" + encodeURIComponent(lang);
+  $.post(target, { url: url, old: oldMarkdown.val() }, function (draft) {
     item.find(".firstDraftWait").addClass("d-none");
     item.find(".firstDraftDone").removeClass("d-none");
-    markdown.val(data).trigger("change");
-  }).fail(function (jqXHR) {
+    oldMarkdown.val(draft.markdown);
+    markdown.val(draft.markdown).trigger("change");
+    // the model that answered, it can differ from the configured one
+    $("#markdown" + lang + "_draftModel").text("Draft by " + draft.modelName).removeClass("d-none");
+  }, "json").fail(function (jqXHR) {
     item.find(".firstDraftWait").addClass("d-none");
     item.find(".firstDraftError").removeClass("d-none");
     item.attr("title", url + "\n" + (jqXHR.responseText || "First Draft failed"));

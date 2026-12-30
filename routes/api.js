@@ -4,8 +4,6 @@ import _debug from "debug";
 import express from "express";
 import userModule from "../model/user.js";
 import async from "async";
-import htmlTitle from "../model/htmltitle.js";
-import util from "../util/util.js";
 import articleModule from "../model/article.js";
 import config from "../config.js";
 import language from "../model/language.js";
@@ -13,16 +11,16 @@ import blogModule from "../model/blog.js";
 import logModule from "../model/logModule.js";
 import { ZipArchive } from "archiver";
 import { CONFLICT } from "http-status-codes";
-import blogSyncMerger from "../wp-reconcile/blog-sync-merger/blogSyncMerger.js";
-import { withReopenedBlog } from "../wp-reconcile/blog-sync-merger/withReopenedBlog.js";
+import blogSyncMerger from "../model/blogSync/blogSyncMerger.js";
+import { withReopenedBlog } from "../model/blogSync/withReopenedBlog.js";
+import { findApiKey } from "../util/apiKeys.js";
 import { SYNTHETIC_MIGRATION_USER_NAME } from "../notification/migrationFilter.js";
+import { UNPUBLISHED } from "../model/specialCategories.js";
 
 const debug = _debug("OSMBC:routes:api");
 const publicApiRouter  = express.Router();
 
 
-
-const apiKeys = config.getValue("apiKeys", { mustExist: true });
 
 function notAuthorised() {
   const err = new Error("Not Authorised");
@@ -31,37 +29,55 @@ function notAuthorised() {
   return err;
 }
 
-// Shared by both ways to pass the key: sets req.apiKey to the `apiKeys`
-// label for a shared key, or req.user for a personal (usert) key.
-// Object.hasOwn: a plain lookup would accept inherited names like
-// "constructor" as a valid key.
-function verifyApiKey(apiKey, req, next) {
+function notAllowed(right) {
+  const err = new Error("This API key is not allowed to: " + right);
+  err.status = 403;
+  err.type = "API";
+  return err;
+}
+
+// What a personal (usert) key may do.
+const PERSONAL_KEY_RIGHTS = ["export"];
+
+// Shared by both ways to pass the key: checks the key and its right
+// ("monitor", "export", "sync"), sets req.apiKey to the name configured in
+// `apiKeys` for a shared key, or req.user for a personal (usert) key.
+// A personal key is valid only while its owner has full access.
+function verifyApiKey(apiKey, right, req, next) {
   if (typeof apiKey !== "string" || apiKey === "") return next(notAuthorised());
 
-  if (Object.hasOwn(apiKeys, apiKey) && apiKeys[apiKey]) {
-    req.apiKey = apiKeys[apiKey];
+  const sharedKey = findApiKey(apiKey);
+  if (sharedKey) {
+    if (!sharedKey.allow.includes(right)) return next(notAllowed(right));
+    req.apiKey = sharedKey.name;
     return next();
   }
 
-  userModule.findOne({ apiKey: apiKey }, function(err, user) {
-    if (err || !user) return next(notAuthorised());
-    req.user = user;
+  // exact match only: find() would read "%", ">" … as an operator (#1188)
+  userModule.findExact("apiKey", apiKey, function(err, users) {
+    if (err || users.length !== 1 || !users[0].hasFullAccess()) return next(notAuthorised());
+    if (!PERSONAL_KEY_RIGHTS.includes(right)) return next(notAllowed(right));
+    req.user = users[0];
     return next();
   });
 }
 
 // Key as `:apiKey` path segment (old style, ends up in access logs).
-function checkApiKey(req, res, next) {
-  debug("checkApiKey");
-  verifyApiKey(req.params.apiKey, req, next);
+function checkApiKey(right) {
+  return function (req, res, next) {
+    debug("checkApiKey");
+    verifyApiKey(req.params.apiKey, right, req, next);
+  };
 }
 
 // Key as `Authorization: Bearer <key>` request header, so it stays out of
 // the URL and therefore out of OSMBC's (morgan) and nginx's access logs.
-function checkApiKeyHeader(req, res, next) {
-  debug("checkApiKeyHeader");
-  const match = /^Bearer\s+(\S+)\s*$/i.exec(req.get("Authorization") || "");
-  verifyApiKey(match ? match[1] : undefined, req, next);
+function checkApiKeyHeader(right) {
+  return function (req, res, next) {
+    debug("checkApiKeyHeader");
+    const match = /^Bearer\s+(\S+)\s*$/i.exec(req.get("Authorization") || "");
+    verifyApiKey(match ? match[1] : undefined, right, req, next);
+  };
 }
 
 // If function is called just return OK
@@ -77,152 +93,6 @@ function isPostgresUp(req, res) {
   userModule.find({ OSMUser: "test" }, function(err) {
     if (err) return res.end("Postgres Error");
     res.end("OK");
-  });
-}
-
-function collectArticle(req, res, next) {
-  debug("collectArticle");
-  const changes = {};
-  changes.categoryEN = "-- no category yet --";
-  if (req.body.categoryEN) {
-    changes.categoryEN = req.body.categoryEN;
-  }
-  changes.blog = "TBC";
-  let user = "";
-
-  for (const lang in language.getLanguages()) {
-    if (req.body["markdown" + lang]) {
-      changes["markdown" + lang] = req.body["markdown" + lang];
-    }
-  }
-
-  async.series([
-    function getTitle(cb) {
-      if (req.body.title) {
-        changes.title = req.body.title;
-        return cb();
-      } else {
-        let url = [];
-        if (typeof req.body.collection === "string") url = util.getAllURL(req.body.collection);
-        if (url.length === 0) {
-          changes.title = "NOT GIVEN";
-          return cb();
-        }
-        htmlTitle.getTitle(url[0]).then(function(title) {
-          changes.title = title;
-          return cb();
-        }).catch((err) => { return cb(err); });
-      }
-    },
-    function getCollection(cb) {
-      if (req.body.collection) {
-        changes.collection = req.body.collection;
-        return cb();
-      } else {
-        const error = new Error("Missing Collection");
-        error.status = 422;
-        error.type = "API";
-        return cb(error);
-      }
-    },
-    function getOSMuser(cb) {
-      const query = {};
-      if (req.body.OSMUser) {
-        query.OSMUser = req.body.OSMUser;
-      } else {
-        if (!req.body.email) {
-          const err = new Error("No OSMUser && EMail given");
-          err.type = "API";
-          err.status = 422;
-          return cb(err);
-        }
-        query.email = req.body.email;
-      }
-      userModule.findOne(query, function(err, userFound) {
-        if (err || !userFound) {
-          const err = new Error("No OSMUser given, could not resolve email address");
-          err.type = "API";
-          err.status = 422;
-          return cb(err);
-        }
-        user = userFound;
-        changes.firstCollector = user.OSMUser;
-        return cb();
-      });
-    }
-  ], function(err) {
-    if (err) return next(err);
-
-    // check on existence of markdown in body
-
-    if (req.body.markdown && typeof user === "object" && user.language) {
-      changes["markdown" + user.language] = req.body.markdown;
-    }
-    articleModule.createNewArticle(function(err, result) {
-      if (err) return next(err);
-      changes.version = result.version;
-
-      result.setAndSave(user, changes, function(err) {
-        if (err) return next(err);
-        res.send("Article Collected in TBC.");
-      });
-    });
-  });
-}
-
-function collectArticleLink(req, res, next) {
-  debug("collectArticleLink");
-  const changes = {};
-  changes.categoryEN = "-- no category yet --";
-  changes.blog = "TBC";
-  const collection = encodeURI(req.query.collection);
-  if (!req.user) return next(new Error("for collect not defined"));
-  changes.firstCollector = req.user.OSMUser;
-  async.series([
-    function getTitle(cb) {
-      if (req.query.title) {
-        changes.title = req.query.title;
-        return cb();
-      } else {
-        let url = [];
-        if (typeof collection === "string") url = util.getAllURL(collection);
-        if (url.length === 0) {
-          changes.title = "NOT GIVEN";
-          return cb();
-        }
-        htmlTitle.getTitle(url[0]).then(function(title) {
-          changes.title = title;
-          return cb();
-        }).catch(function(err) {
-          return cb(err);
-        });
-      }
-    },
-    function getCollection(cb) {
-      if (req.query.collection) {
-        changes.collection = collection;
-        return cb();
-      } else {
-        const error = new Error("Missing Collection");
-        error.status = 422;
-        error.type = "API";
-        return cb(error);
-      }
-    }
-  ], function(err) {
-    if (err) return next(err);
-
-    // check on existence of markdown in body
-    articleModule.createNewArticle(function(err, result) {
-      if (err) return next(err);
-      changes.version = result.version;
-
-      result.setAndSave(req.user, changes, function(err) {
-        if (err) return next(err);
-        res.set("Access-Control-Allow-Origin", "*");
-        res.send(config.getValue("url") + config.htmlRoot() + "/article/" + result.id);
-      });
-    });
   });
 }
 
@@ -274,22 +144,15 @@ function getOutstandingExportUser(req) {
 }
 
 // Resolves the identity to attribute a Blog-Sync-Merger write to (see
-// applyBlogSync). KISS: a key's own `apiKeys` value IS its Blog-Sync-Merger
-// name - no second config map to keep in sync. The existing migration flow
-// (syncBlog.js/DevelopmentApiKey) keeps attributing to the synthetic
-// SYNTHETIC_MIGRATION_USER_NAME simply because that key's own `apiKeys`
-// value in config.development.yaml IS "wp-backport" - not because of any
-// special-casing here. A new data admin gets their own name in the log the
-// same way any other apiKeys entry gets a value: give their key a name-
-// shaped one. Deliberately its own function (not reused from
-// getOutstandingExportUser above, which prefixes with "apikey:" for a
-// different, unrelated purpose - see notification/migrationFilter.js for
-// why that distinction matters). Falls back to SYNTHETIC_MIGRATION_USER_NAME
-// only for a key checkApiKey accepted via the per-user OSMBC-login path
-// (not present in `apiKeys` at all) - never attributes a migration-style
-// write to a real editor's own name.
+// applyBlogSync). KISS: the name of a key in `apiKeys` IS its
+// Blog-Sync-Merger name - no second config map to keep in sync. A new data
+// admin gets their own name in the log by giving their key a name-shaped
+// one. Personal keys never get here (PERSONAL_KEY_RIGHTS). Deliberately its
+// own function (not reused from getOutstandingExportUser above, which
+// prefixes with "apikey:" for a different, unrelated purpose - see
+// notification/migrationFilter.js for why that distinction matters).
 function getBlogSyncUser(req) {
-  return { OSMUser: req.apiKey || SYNTHETIC_MIGRATION_USER_NAME };
+  return { OSMUser: req.apiKey };
 }
 
 // Parses an optional minBlogNumber/maxBlogNumber query param into a
@@ -770,8 +633,7 @@ function getSyncTrackedFields() {
 // Blog-level fields the Blog-Sync-Merger also diffs/patches, in addition
 // to categories/status (handled separately via eligibility/
 // missingCategories) and close<LANG> (getSyncTrackedCloseFields).
-// All found via the WN008/WN009 canary Hugo-export byte-diffs, 2026-09-06
-// (see CLAUDE.local.md).
+// All found via the WN008/WN009 canary Hugo-export byte-diffs, 2026-09-06.
 //
 // - startDate/endDate: the old-era prod blog rows have neither, so the
 //   Hugo renderer falls back to "now" + Hugo.DateAdjust (every old issue
@@ -1033,7 +895,7 @@ function applyBlogSync(req, res, next) {
     articleModule.find({ blog: blog.name }, function(err, articles) {
       if (err) return cb(err);
       async.eachSeries(articles, function(article, cbEach) {
-        article.setAndSave(migrationUser, { categoryEN: "--unpublished--", unpublishReason: REPLACE_UNPUBLISH_REASON, version: article.version }, function(err) {
+        article.setAndSaveFromSync(migrationUser, { categoryEN: UNPUBLISHED, unpublishReason: REPLACE_UNPUBLISH_REASON, version: article.version }, function(err) {
           if (err) {
             result.errors.push({ id: article.id, error: "trash(unpublish): " + err.message });
             return cbEach();
@@ -1043,7 +905,7 @@ function applyBlogSync(req, res, next) {
               result.errors.push({ id: article.id, error: "trash(reload): " + err.message });
               return cbEach();
             }
-            reloaded.setAndSave(migrationUser, { blog: "Trash", unpublishReason: REPLACE_UNPUBLISH_REASON, version: reloaded.version }, function(err) {
+            reloaded.setAndSaveFromSync(migrationUser, { blog: "Trash", unpublishReason: REPLACE_UNPUBLISH_REASON, version: reloaded.version }, function(err) {
               if (err) {
                 result.errors.push({ id: article.id, error: "trash(move): " + err.message });
               } else {
@@ -1099,7 +961,7 @@ function applyBlogSync(req, res, next) {
         if (err) return cbEach(err);
         fields.version = article.version;
         fields.firstCollector = SYNTHETIC_MIGRATION_USER_NAME;
-        article.setAndSave(migrationUser, fields, function(err) {
+        article.setAndSaveFromSync(migrationUser, fields, function(err) {
           if (err) {
             result.errors.push({ localId: item.localId, error: err.message });
             return cbEach();
@@ -1123,7 +985,7 @@ function applyBlogSync(req, res, next) {
         : wantedPredecessorId; // already a shared/pre-existing id, no remap needed
       articleModule.findById(createdId, function(err, article) {
         if (err) return cbEach(err);
-        article.setAndSave(migrationUser, { predecessorId: remotePredecessorId, old: { predecessorId: article.predecessorId || "" } }, function(err) {
+        article.setAndSaveFromSync(migrationUser, { predecessorId: remotePredecessorId, old: { predecessorId: article.predecessorId || "" } }, function(err) {
           if (err) result.errors.push({ localId: item.localId, error: err.message });
           cbEach();
         });
@@ -1147,7 +1009,7 @@ function applyBlogSync(req, res, next) {
           result.errors.push({ id: item.id, error: "Article not found" });
           return cbEach();
         }
-        article.setAndSave(migrationUser, { ...item.changes, old: item.old }, function(err) {
+        article.setAndSaveFromSync(migrationUser, { ...item.changes, old: item.old }, function(err) {
           if (err) {
             if (err.status === CONFLICT) {
               result.conflicts.push({ id: item.id, error: err.message, detail: err.detail });
@@ -1222,21 +1084,32 @@ function getArticleChangelog(req, res, next) {
   );
 }
 
-publicApiRouter.param("apiKey", checkApiKey);
-publicApiRouter.param("blog_id", checkBlogId);
-publicApiRouter.param("articleId", checkArticleId);
+// One router per right, so that a new route has to be put under one. The
+// key check runs before the blog_id/articleId lookups: params are resolved
+// in the order of the path.
+function createRouter(right) {
+  const router = express.Router();
+  router.param("apiKey", checkApiKey(right));
+  router.param("blog_id", checkBlogId);
+  router.param("articleId", checkArticleId);
+  return router;
+}
 
-publicApiRouter.get("/monitor/:apiKey", isServerUp);
-publicApiRouter.get("/monitorPostgres/:apiKey", isPostgresUp);
+const monitorRouter = createRouter("monitor");
+monitorRouter.get("/monitor/:apiKey", isServerUp);
+monitorRouter.get("/monitorPostgres/:apiKey", isPostgresUp);
 
-publicApiRouter.post("/collectArticle/:apiKey", collectArticle);
-publicApiRouter.get("/collect/:apiKey", collectArticleLink);
-publicApiRouter.get("/blogPreviewDownload/:apiKey/outstanding", getBlogPreviewDownloadOutstanding);
-publicApiRouter.get("/blogPreviewDownload/:apiKey/closedSince", getBlogPreviewDownloadClosedSince);
-publicApiRouter.get("/blogPreviewDownload/:apiKey/:blog_id", getBlogPreviewDownload);
-publicApiRouter.get("/blogSync/:apiKey/:blog_id", getBlogSync);
-publicApiRouter.post("/blogSync/:apiKey/:blog_id/apply", applyBlogSync);
-publicApiRouter.get("/blogSync/:apiKey/:articleId/:property/changelog", getArticleChangelog);
+const exportRouter = createRouter("export");
+exportRouter.get("/blogPreviewDownload/:apiKey/outstanding", getBlogPreviewDownloadOutstanding);
+exportRouter.get("/blogPreviewDownload/:apiKey/closedSince", getBlogPreviewDownloadClosedSince);
+exportRouter.get("/blogPreviewDownload/:apiKey/:blog_id", getBlogPreviewDownload);
+
+const syncRouter = createRouter("sync");
+syncRouter.get("/blogSync/:apiKey/:blog_id", getBlogSync);
+syncRouter.post("/blogSync/:apiKey/:blog_id/apply", applyBlogSync);
+syncRouter.get("/blogSync/:apiKey/:articleId/:property/changelog", getArticleChangelog);
+
+publicApiRouter.use(monitorRouter, exportRouter, syncRouter);
 
 // Same blogSync endpoints with the key in the `Authorization: Bearer <key>`
 // header instead of the path. Migration: both variants are served until the
@@ -1252,6 +1125,14 @@ blogSyncHeaderRouter.param("articleId", checkArticleId);
 blogSyncHeaderRouter.get("/:blog_id", getBlogSync);
 blogSyncHeaderRouter.post("/:blog_id/apply", applyBlogSync);
 blogSyncHeaderRouter.get("/:articleId/:property/changelog", getArticleChangelog);
-publicApiRouter.use("/blogSync", checkApiKeyHeader, blogSyncHeaderRouter);
+publicApiRouter.use("/blogSync", checkApiKeyHeader("sync"), blogSyncHeaderRouter);
+
+// A program must not be sent to the login page like a browser.
+publicApiRouter.use(function unknownAddress(req, res, next) {
+  const err = new Error("Not Found");
+  err.status = 404;
+  err.type = "API";
+  next(err);
+});
 
 export default publicApiRouter;

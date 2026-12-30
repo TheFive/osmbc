@@ -91,6 +91,30 @@ describe("uc/config", function() {
     should(srcs).containEql("https://weeklyosm.eu/wp-content/uploads/2016/01/xx.svg");
   });
 
+  it("[ADM-02] should render /images/ emoji config values as preview images (#1197)", async function() {
+    const lf = await configModule.getConfigObject("languageflags");
+    await lf.setAndSave({ OSMUser: "TheFive" }, {
+      version: lf.version,
+      yaml: "emoji:\n  test_images: /images/language-icons/xx.svg\nshortcut:\n  test_images: \":-)\"\n"
+    });
+    await driver.get(osmbcLink("/config/languageflags"));
+    const images = await driver.findElements(By.css("img"));
+    const srcs = await Promise.all(images.map((img) => img.getAttribute("src")));
+    should(srcs.some((src) => src.endsWith("/images/language-icons/xx.svg"))).be.true();
+  });
+
+  it("[ADM-02] should render languageflags emoji preview without crashing on a null emoji value", async function() {
+    const lf = await configModule.getConfigObject("languageflags");
+    await lf.setAndSave({ OSMUser: "TheFive" }, {
+      version: lf.version,
+      yaml: "emoji:\n  test_null:\nshortcut:\n"
+    });
+    await driver.get(osmbcLink("/config/languageflags"));
+    const source = await driver.getPageSource();
+    should(source).not.containEql("Cannot read properties of null");
+    should(source).containEql("Emoji´s Preview");
+  });
+
   it("should render calendarflags preview without crashing on a null flag value", async function() {
     const cf = await configModule.getConfigObject("calendarflags");
     await cf.setAndSave({ OSMUser: "TheFive" }, {
@@ -114,6 +138,21 @@ describe("uc/config", function() {
     const source = await driver.getPageSource();
     should(source).not.containEql("Cannot read properties of null");
     should(source).containEql("(invalid entry)");
+  });
+
+  it("should show the article notification keys of each channel (#1170)", async function() {
+    const cf = await configModule.getConfigObject("slacknotification");
+    await cf.setAndSave({ OSMUser: "TheFive" }, {
+      version: cf.version,
+      yaml: "- slack: osmde\n  channel: \"#guests\"\n  notifyNewCollection: guest\n  notifyCollectionChange: guest\n  notifyGuestTextChange: true\n" +
+        "- slack: osmde\n  channel: \"#editors\"\n  notifyNewCollection: editor\n"
+    });
+    await driver.get(osmbcLink("/config/slacknotification"));
+    const rows = await driver.findElements(By.css("#resulttable tbody tr"));
+    should(rows.length).eql(2);
+    const cells = async (row) => Promise.all((await row.findElements(By.css("td"))).map(td => td.getText()));
+    should((await cells(rows[0])).slice(0, 5)).eql(["osmde", "#guests", "guest", "guest", "true"]);
+    should((await cells(rows[1])).slice(0, 5)).eql(["osmde", "#editors", "editor", "(as New Submissions)", ""]);
   });
 
   it("should render the site header without crashing on a null helpmenu entry", async function() {
@@ -168,6 +207,27 @@ describe("uc/config", function() {
       should(await configPage.isFormTabActive()).be.true();
       should(await configPage.getFormValue(0, 1)).eql("osmbcarticle");
       should((await configModule.getConfigObject("slacknotification")).yaml).eql(before);
+    });
+
+    it("[ADM-02] should set whose changes a channel reports, not set stays not set", async function() {
+      const cf = await configModule.getConfigObject("slacknotification");
+      await cf.setAndSave({ OSMUser: "TheFive" }, {
+        version: cf.version,
+        yaml: "- slack: osmde\n  channel: \"#a\"\n  notifyNewCollection: true\n- slack: osmde\n  channel: \"#b\"\n  notifyNewCollection: guest\n"
+      });
+      const configPage = new OsmbcApp(driver).getConfigPage();
+      await configPage.open("slacknotification");
+      should(await configPage.getFormValue(0, 2)).eql("true");
+      should(await configPage.getFormValue(1, 2)).eql("guest");
+      should(await configPage.getFormValue(0, 3)).eql("");
+      await configPage.setFormValue(0, 2, "editor");
+      await configPage.setFormValue(1, 3, "false");
+      await configPage.clickSave();
+      should(await configPage.getErrors()).eql([]);
+      should(configModule.getConfig("slacknotification")).eql([
+        { slack: "osmde", channel: "#a", notifyNewCollection: "editor" },
+        { slack: "osmde", channel: "#b", notifyNewCollection: "guest", notifyCollectionChange: false }
+      ]);
     });
 
     it("should not send a form with a key used twice", async function() {

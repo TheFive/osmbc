@@ -45,6 +45,21 @@ describe("model/configSchema", function() {
       should(check("slacknotification", "- slack: osmde\n  channel: \"#c\"\n  notifyBlogLanguageClosed: all").errors).eql([]);
     });
   });
+  describe("slacknotification", function() {
+    const entry = "- slack: osmde\n  channel: \"#c\"\n";
+    it("[ADM-02] should accept the levels of article notifications", function() {
+      for (const level of ["true", "editor", "guest", "false"]) {
+        const result = check("slacknotification", entry + `  notifyNewCollection: ${level}\n  notifyCollectionChange: ${level}\n  notifyGuestTextChange: true`);
+        should(result).eql({ errors: [], warnings: [] });
+      }
+      should(check("slacknotification", entry + "  notifyNewCollection: sometimes").errors)
+        .eql(["Entry 1, notifyNewCollection: must be true, editor, guest or false"]);
+    });
+    it("[ADM-02] should report a channel that is no text and mentions that are no list", function() {
+      should(check("slacknotification", "- slack: osmde\n  channel: 5").errors).eql(["Entry 1, channel: must be a text"]);
+      should(check("slacknotification", entry + "  notifyComment: TheFive").errors).eql(["Entry 1, notifyComment: must be a list"]);
+    });
+  });
   describe("map", function() {
     it("should report numbers given as text", function() {
       should(check("eventsfilter", "DE:\n  duration: two weeks").errors).eql(["DE, duration: must be a number"]);

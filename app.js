@@ -18,20 +18,25 @@ import config from "./config.js";
 import indexRouter from "./routes/index.js";
 import { router as users } from "./routes/users.js";
 import articleRouter from "./routes/article.js";
-import slackRouter from "./routes/slack.js";
 import changesRouter from "./routes/changes.js";
 import blogRouter from "./routes/blog.js";
 import toolRouter from "./routes/tool.js";
 import publicApiRouter from "./routes/api.js";
 import layoutRouter from "./routes/layout.js";
 import configRouter from "./routes/config.js";
+import linkRouter from "./routes/link.js";
+import { createOsmbcWikiRouter } from "./routes/wiki.js";
+import helpBotRouter from "./routes/helpbot.js";
 import auth from "./routes/auth.js";
 import rateLimit from "express-rate-limit";
 
-import fileUpload from "express-fileupload";
 import _debug from "debug";
-import { createProxyMiddleware } from "http-proxy-middleware";
+import { mountMediaProxy } from "./routes/mediaProxy.js";
 import { createSessionStore } from "./routes/sessionStore.js";
+import { rememberRequest } from "./util/requestGuard.js";
+import { scriptJson } from "./util/escapeHtml.js";
+import { simpleHtml, imageOrText, helpMenuHref } from "./util/simpleHtml.js";
+import { logApiKeyProblems } from "./util/apiKeys.js";
 const debug = _debug("OSMBC:app");
 
 
@@ -41,6 +46,7 @@ const debug = _debug("OSMBC:app");
 
 // Initialise config Module and variables
 config.initialise();
+logApiKeyProblems();
 const htmlRoot = config.htmlRoot();
 config.logger.info("Express Routes set to: SERVER" + htmlRoot);
 
@@ -70,6 +76,9 @@ app.locals.stylesheet = config.getValue("style");
 // a non-production instance (beta) with a visible color/banner.
 app.locals.extraStyle = config.getValue("extraStyle");
 app.locals._path = path;
+// data in the script blocks of the views
+app.locals.scriptJson = scriptJson;
+Object.assign(app.locals, { simpleHtml, imageOrText, helpMenuHref });
 
 
 
@@ -80,7 +89,7 @@ app.use(limiter);
 // Initialise Helmet with Nonce for dynamic generated scripts
 app.use((req, res, next) => {
   res.locals.cspNonce = randomBytes(16).toString("hex");
-  if (app.get("env") === "test") res.locals.cspNonce = "Fixed Nonce for Test";
+  if (app.get("env") === "test") res.locals.cspNonce = "FixedNonceForTest";
 
   const cspMiddleware = contentSecurityPolicy({
     directives: {
@@ -89,8 +98,9 @@ app.use((req, res, next) => {
       imgSrc: ["*", "data:"],
       styleSrc: ["'self' 'unsafe-inline'"],
       upgradeInsecureRequests: [],
-      scriptSrc: ["'self'", "'unsafe-inline'"], //, `'nonce-${res.locals.cspNonce}'`
-      scriptSrcAttr: ["'self'", "'unsafe-inline'"] //, `'nonce-${res.locals.cspNonce}'`
+      // script blocks of the views carry the nonce; no inline handlers
+      scriptSrc: ["'self'", `'nonce-${res.locals.cspNonce}'`],
+      scriptSrcAttr: ["'none'"]
     }
   });
   cspMiddleware(req, res, next);
@@ -108,28 +118,11 @@ app.set("view engine", "pug");
 app.use(compression());
 app.use(favicon(join(config.getDirName(), "public", "images", "favicon.ico")));
 
-// check for media folder foreward
-
-const mediaFolder = config.getValue("media folder", { mustExist: true });
-
-if (mediaFolder["externally mirrored"] === false) {
-  const mediaProxyPrefix = mediaFolder.local;
-  app.use(mediaProxyPrefix, createProxyMiddleware({
-    target: mediaFolder.remote,
-    changeOrigin: true,
-    pathRewrite: (proxyPath) => proxyPath.startsWith(mediaProxyPrefix) ? proxyPath : mediaProxyPrefix + proxyPath
-  }));
-}
-
-
-
-
-
+mountMediaProxy(app, config.getValue("media folder", { mustExist: true }));
 
 // app.use(cookieParser());
 
 
-app.use(fileUpload({ safeFileNames: true, preserveExtension: true, abortOnLimit: true, limits: { fileSize: 50 * 1024 * 1024 } }));
 
 
 token("OSMUser", function (req) { return (req.user && req.user.OSMUser) ? req.user.OSMUser : "no user"; });
@@ -156,22 +149,27 @@ if ((app.get("env") === "test") && (process.env.MOCHA_WITH_MORGAN === "TRUE")) {
 // first register the unsecured path, with no cookie need.
 
 
+// public profiles may live outside public/ (config profile_directory)
+app.use(htmlRoot + "/profile", express.static(config.getProfileDir()));
 app.use(htmlRoot, express.static(join(config.getDirName(), "public")));
 
+
+// from here on an unexpected error in a database callback ends only the
+// request (util/requestGuard.js)
+app.use(rememberRequest);
 
 // Default express.json() limit is 100kb - too small for the Blog-Sync-
 // Merger's apply endpoint (routes/api.js), whose body carries every
 // tracked field of every article being created/patched for a blog (real
 // example: WN302, 76 articles across ~19 languages, comfortably over
-// 100kb). This is an authenticated-only surface (session or apiKey on
-// every route), so a generous but still-bounded ceiling is a reasonable
-// trade-off over raising it to effectively unlimited.
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: false }));
+// 100kb). The body is read before the access check, so only this endpoint
+// gets the generous limit; a body read here is not read again below.
+app.use(htmlRoot + "/api/blogSync", express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: false, limit: "1mb" }));
 
 
 app.use(htmlRoot + "/api", publicApiRouter);
-app.use(htmlRoot + "/slack", slackRouter);
 
 
 
@@ -179,16 +177,16 @@ app.use(htmlRoot + "/slack", slackRouter);
 
 
 
-// maxAge for not logged in user cookies is 10 minutes
+// Without a login a session lives an hour, enough to log in;
+// ensureAuthenticated (routes/auth.js) prolongs it to cookieMaxAge after the
+// login. The hour is only kept in the store, the cookie gets no end: with
+// an end so near, a browser with a wrong clock would drop it at once.
+const LOGIN_TTL = 60 * 60;
 const cookieMaxAge = config.getValue("cookieMaxAge") * 1000 * 60 * 60 * 24;
-
-
-
-
 
 config.logger.info("Set Max Age of cookies to " + ((!cookieMaxAge) ? "default" : (cookieMaxAge / (1000 * 60 * 60 * 24) + " days")));
 
-const sessionstore = createSessionStore(session);
+const sessionstore = createSessionStore(session, cookieMaxAge ? LOGIN_TTL : undefined);
 
 
 // secure: "auto" marks the cookie Secure whenever the request came in via
@@ -205,7 +203,7 @@ app.use(session(
     secret: config.getValue("SessionSecret", { mustExist: true }),
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: cookieMaxAge, secure: "auto", sameSite: "lax" }
+    cookie: { secure: "auto", sameSite: "lax" }
   }
 ));
 
@@ -231,6 +229,12 @@ app.use(htmlRoot + "/changes", changesRouter);
 app.use(htmlRoot + "/blog", blogRouter);
 app.use(htmlRoot + "/tool", toolRouter);
 app.use(htmlRoot + "/config", configRouter);
+app.use(htmlRoot + "/link", linkRouter);
+app.use(htmlRoot + "/helpbot", helpBotRouter);
+
+// editorial wiki, only if wiki.directory is configured
+const wikiRouter = createOsmbcWikiRouter();
+if (wikiRouter) app.use(htmlRoot + "/wiki", wikiRouter);
 
 
 // error handlers
@@ -258,7 +262,7 @@ app.use(function(err, req, res, next) {
     config.logger.error(err.stack);
   }
   res.status(err.status || 500);
-  if (err.type && err.type === "API") return res.send(err.message);
+  if (err.type && err.type === "API") return res.type("text/plain").send(err.message);
   const prodErr = { message: err.message, status: err.status };
   try {
     const errHtml = renderFile(join(config.getDirName(), "views", "error.pug"),
@@ -266,7 +270,7 @@ app.use(function(err, req, res, next) {
         message: err.message ?? "no err message",
         detail: err.detail ?? null,
         error: (app.get("env") !== "production") ? err : prodErr,
-        nonce: res.locals.cspNonce,
+        cspNonce: res.locals.cspNonce,
         layout: layoutRouter.layoutConst,
         getReasonPhrase: _getReasonPhrase
 

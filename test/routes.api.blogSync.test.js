@@ -2,6 +2,7 @@ import async from "async";
 import should from "should";
 import axios from "axios";
 import config from "../config.js";
+import { withReopenedBlog } from "../model/blogSync/withReopenedBlog.js";
 import blogModule from "../model/blog.js";
 import articleModule from "../model/article.js";
 import logModule from "../model/logModule.js";
@@ -19,7 +20,7 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
     baseLink = "http://localhost:" + config.getServerPort() + config.htmlRoot();
     testutil.startServerSync();
     async.series([
-      function(cb) { testutil.importData({ clear: true, user: [{ OSMUser: "TheFive", email: "simple@test.test", language: "DE", apiKey: "334433" }] }, cb); }
+      function(cb) { testutil.importData({ clear: true, user: [{ OSMUser: "TheFive", email: "simple@test.test", language: "DE", access: "full", apiKey: "334433" }] }, cb); }
     ], bddone);
   });
   afterEach(function(bddone) {
@@ -119,7 +120,7 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
       should(articles.length).eql(0);
     });
 
-    // Real batch run incident (WN302, WN362, see CLAUDE.local.md): a blog
+    // Real batch run incident (WN302, WN362): a blog
     // with many articles across many languages produces an apply body well
     // over express.json()'s 100kb default, rejected with a 413 before ever
     // reaching this route - app.js now raises that limit for the whole app.
@@ -194,7 +195,7 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
     // config.test.yaml: apiKeys["testapikey.dataadmin"] = "dataAdmin-TestUser"
     // - a data admin's own key gets their own configured apiKeys value as
     // its attribution, not the shared wp-backport fallback (see
-    // routes/api.js getBlogSyncUser, CLAUDE.local.md 2026-09-05).
+    // routes/api.js getBlogSyncUser).
     it("should attribute a write to the calling key's own configured apiKeys value", async function() {
       const response = await axios.post(
         baseLink + "/api/blogSync/testapikey.dataadmin/WN100/apply",
@@ -276,9 +277,12 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
     it("should report a conflict (not abort the batch) when the old value no longer matches the live one", async function() {
       // Simulate a real editor having changed the article after the plan
       // was computed, but before this apply call ran.
-      const liveArticle = await articleModule.findById(existingArticleId);
+      // WN100 is closed: the editor's change needs it open meanwhile
+      const liveBlog = await blogModule.findOne({ name: "WN100" });
       await new Promise((resolve, reject) => {
-        liveArticle.setAndSave({ OSMUser: "TheFive" }, { markdownDE: "* changed by a real editor meanwhile", old: { markdownDE: "* original" } }, (err) => (err ? reject(err) : resolve()));
+        withReopenedBlog(liveBlog, { OSMUser: "TheFive" }, function(done) {
+          articleModule.findById(existingArticleId, (err, liveArticle) => err ? done(err) : liveArticle.setAndSave({ OSMUser: "TheFive" }, { markdownDE: "* changed by a real editor meanwhile", old: { markdownDE: "* original" } }, done));
+        }, (err) => (err ? reject(err) : resolve()));
       });
 
       const response = await axios.post(
@@ -300,7 +304,7 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
       should(article.markdownDE).eql("* changed by a real editor meanwhile");
     });
 
-    // Real WN275 dry/commit run incident (see CLAUDE.local.md,
+    // Real WN275 dry/commit run incident (see
     // blogSyncMerger.js BASE_TRACKED_FIELDS): Article.prototype.setAndSave
     // (model/article.js) refuses to set categoryEN to "--unpublished--"
     // unless the write itself carries a non-empty unpublishReason.
@@ -504,7 +508,7 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
     });
   });
 
-  describe("POST /blogSync/apply (write endpoint) - close<LANG> flags (see render/Renderer.js's onlyClosed gate)", function() {
+  describe("POST /blogSync/apply (write endpoint) - close<LANG> flags (open languages are exported header only, see model/blog.js)", function() {
     let articleId;
 
     beforeEach(function(bddone) {
@@ -551,7 +555,7 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
     it("should recompute closeFlags against live state, not a stale client value", async function() {
       const liveBlog = await blogModule.findOne({ name: "WN100" });
       await new Promise((resolve, reject) => {
-        liveBlog.setAndSave({ OSMUser: "TheFive" }, { closeFR: true }, (err) => (err ? reject(err) : resolve()));
+        liveBlog.setAndSaveIncludingState({ OSMUser: "TheFive" }, { closeFR: true }, (err) => (err ? reject(err) : resolve()));
       });
 
       const response = await axios.post(
@@ -808,11 +812,6 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
       should(response.data.articles.length).eql(1);
     });
 
-    it("should accept a personal (usert) key", async function() {
-      const response = await axios.get(baseLink + "/api/blogSync/WN100", bearer("334433"));
-      should(response.status).eql(200);
-    });
-
     it("should reject a missing header, an incorrect key and a non-Bearer scheme", async function() {
       const missing = await axios.get(baseLink + "/api/blogSync/WN100", { validateStatus: () => true });
       should(missing.status).eql(401);
@@ -873,6 +872,48 @@ describe("router/api blogSync (Blog-Sync-Merger)", function() {
       const response = await axios.get(baseLink + "/api/blogSync/testapikey/WN100", bearer("incorrecttestapikey"));
       should(response.status).eql(200);
     });
+  });
+
+  describe("personal API key and the access level of its owner", function() {
+    const keys = { full: "key-of-full", guest: "key-of-guest", denied: "key-of-denied" };
+
+    // The same request with the key in the path and in the header.
+    async function getBlogBothWays(key) {
+      const options = { validateStatus: () => true };
+      const inPath = await axios.get(baseLink + "/api/blogSync/" + key + "/WN100", options);
+      const inHeader = await axios.get(baseLink + "/api/blogSync/WN100", { ...options, headers: { Authorization: "Bearer " + key } });
+      return { inPath, inHeader };
+    }
+
+    beforeEach(function(bddone) {
+      testutil.importData({
+        clear: false,
+        user: Object.keys(keys).map((access) => ({ OSMUser: "User " + access, access, apiKey: keys[access] })),
+        blog: [{ name: "WN100", status: "closed", categories: ["Mapping"] }]
+      }, bddone);
+    });
+
+    it("[Q-SEC-04.2] should refuse the key of a full user in path and header", async function() {
+      const { inPath, inHeader } = await getBlogBothWays(keys.full);
+      should(inPath.status).eql(403);
+      should(inHeader.status).eql(403);
+    });
+
+    for (const access of ["guest", "denied"]) {
+      it(`should answer the key of a ${access} user like an unknown key, in the path`, async function() {
+        const { inPath } = await getBlogBothWays(keys[access]);
+        const { inPath: unknown } = await getBlogBothWays("incorrecttestapikey");
+        should(inPath.status).eql(401);
+        should(inPath.data).eql(unknown.data);
+      });
+
+      it(`should answer the key of a ${access} user like an unknown key, in the header`, async function() {
+        const { inHeader } = await getBlogBothWays(keys[access]);
+        const { inHeader: unknown } = await getBlogBothWays("incorrecttestapikey");
+        should(inHeader.status).eql(401);
+        should(inHeader.data).eql(unknown.data);
+      });
+    }
   });
 
   // apiKeys is a plain object: a lookup without own-property check would

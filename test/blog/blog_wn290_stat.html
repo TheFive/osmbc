@@ -6,7 +6,37 @@
     <meta name="description" content="">
     <meta name="author" content="">
     <link rel="icon" href="/favicon.ico">
-    <title>WN290/statistic</title><!-- Bootstrap core CSS-->
+    <title>WN290/statistic</title>
+    <script nonce="">
+      // Mobile mode = below Bootstrap's lg breakpoint, like the menu panel and
+      // the save bar. The server reads the cookie; if it rendered the other
+      // mode, reload once (not again if the cookie does not stick).
+      // The "desktop view" of a phone browser (~980px, below lg) stays
+      // desktop: its viewport is much wider than the screen.
+      (function() {
+        var rendered = "desktop";
+        var desktopView = window.screen.width > 0 && window.innerWidth > window.screen.width * 1.2;
+        var wanted = (!desktopView && window.matchMedia("(max-width: 991.98px)").matches) ? "mobile" : "desktop";
+        if (document.cookie.indexOf("osmbc_view=" + wanted) < 0) {
+          document.cookie = "osmbc_view=" + wanted + "; path=/; max-age=31536000; SameSite=Lax";
+        }
+        if (wanted === rendered) {
+          // a later switch on the same page must be able to reload again
+          try {
+            window.sessionStorage.removeItem("osmbcViewReload");
+          } catch (e) {}
+          return;
+        }
+        if (document.cookie.indexOf("osmbc_view=" + wanted) < 0) return;
+        try {
+          if (window.sessionStorage.getItem("osmbcViewReload") === location.href) return;
+          window.sessionStorage.setItem("osmbcViewReload", location.href);
+        } catch (e) {
+          return;
+        }
+        location.reload();
+      })();
+    </script><!-- Bootstrap core CSS-->
     <link href="/stylesheets/bootstrap.min.css" rel="stylesheet">
     <link href="/stylesheets/bootstrap-select.min.css" rel="stylesheet">
     <link href="/stylesheets/font-awesome.min.css" rel="stylesheet">
@@ -14,56 +44,64 @@
   </head>
 
   <body><!-- Fixed navbar-->
-    <nav class="navbar navbar-light bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
-      <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-          <ul class="navbar-nav">
-            <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
-            <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-lang">2</span></a></li>
-            <li class="navbar-item active"></li>
-            <li class="navbar-item active"><a class="nav-link" href="/blog/WN290">WN290<span class="badge rounded-pill osmbc-badge-lang">1</span><span class="badge rounded-pill osmbc-badge-lang2">1</span></a></li>
-            <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
-              <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="toolsMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
-              <div class="dropdown-menu" aria-labelledby="toolsMenuDropdown">
-                <div class="dropdown-divider"></div><a class="dropdown-header">Editorial Tools</a><a class="dropdown-item" href="https://mattermost.openstreetmap.de">Mattermost for Editorial Team</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">About The Team</a><a class="dropdown-item" href="https://docs.google.com/spreadsheets/d/1LAoVqxf3GkE3a-P6zmrT7_D-Q7SMIAFXoK4MizoMThM/edit?usp=sharing">Google List of Skills</a>
-              </div>
-            </li>
-          </ul>
-          <ul class="navbar-nav ms-auto">
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">WeeklyOSM &amp; Wochennotiz</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Vision-%26-Rules">Vision &amp; rules</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Editorial-Meeting">Editorial Meetings</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/Wochennotiz">Wochennotiz in OSM Wiki</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/WeeklyOSM">Weekly in OSM Wiki</a><a class="dropdown-item" href="https://framacalc.org/WN_DEnglisch">Glossary</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">DE</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">DE</a><a class="dropdown-item" id="lang_EN" onclick="chooseLanguage('lang','EN')">EN</a><a class="dropdown-item" id="lang_ES" onclick="chooseLanguage('lang','ES')">ES</a>
-                <div class="dropdown-divider"> </div><a class="dropdown-item" id="langset_Active" onclick="chooseLanguageSet('Active' ,'set')">Active</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" onclick="chooseLanguage('lang2','none')">none</a><a class="dropdown-item disabled">DE</a><a class="dropdown-item disabled">EN</a><a class="dropdown-item" id="lang2_ES" onclick="chooseLanguage('lang2','ES')">ES</a>
-                <div class="dropdown-divider"></div>
-                <form class="p-1">
-                  <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text">
-                    <div class="btn btn-primary" id="saveNewSet" onclick="chooseLanguageSet('','save')">Add Set</div>
-                  </div>
-                </form>
-              </div>
-            </li>
-            <li><img onclick="location.href='/usert/2';" style="height:40px;width:40px"></li>
-          </ul>
+    <nav class="navbar bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
+      <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
+        <div class="offcanvas offcanvas-start" id="navbarSupportedContent" tabindex="-1" aria-labelledby="navbarSupportedContentLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="navbarSupportedContentLabel">TESTBC</h5><button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body flex-grow-1">
+            <ul class="navbar-nav align-items-lg-center">
+              <li class="nav-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
+              <li class="nav-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-lang" id="languageMentionBadge">2</span></a></li>
+              <li class="nav-item active"></li>
+              <li class="nav-item active"><a class="nav-link" href="/blog/WN290">WN290<span class="badge rounded-pill osmbc-badge-lang">1</span><span class="badge rounded-pill osmbc-badge-lang2">1</span></a></li>
+              <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
+                <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
+                  <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuGuest" href="/article/list?blog=Guest">Guest (all)</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
+                </div>
+              </li>
+              <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="toolsMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
+                <div class="dropdown-menu" aria-labelledby="toolsMenuDropdown"><a class="dropdown-header">Editorial Tools</a><a class="dropdown-item" href="https://mattermost.openstreetmap.de">Mattermost for Editorial Team</a>
+                  <div class="dropdown-divider"></div><a class="dropdown-header">About The Team</a><a class="dropdown-item" href="https://docs.google.com/spreadsheets/d/1LAoVqxf3GkE3a-P6zmrT7_D-Q7SMIAFXoK4MizoMThM/edit?usp=sharing">Google List of Skills</a>
+                </div>
+              </li>
+            </ul>
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a><a class="dropdown-item" href="https://github.com/TheFive/osmbc/blob/master/CHANGELOG.md">Changelog</a><a class="dropdown-item" href="/wiki">Wiki</a>
+                  <div class="dropdown-divider"></div><span class="dropdown-item-text text-muted small" id="osmbcVersion">OSMBC T.V.S</span>
+                </div>
+              </li>
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">DE</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">DE</a><a class="dropdown-item" id="lang_EN" href="#" data-lang-position="0" data-lang-choice="EN">EN</a><a class="dropdown-item" id="lang_ES" href="#" data-lang-position="0" data-lang-choice="ES">ES</a>
+                  <div class="dropdown-divider"></div>
+                  <h6 class="dropdown-header">Language sets</h6><a class="dropdown-item" id="langsetAllActive" href="#" data-langset="" data-langset-action="all">All active languages</a>
+                </div>
+              </li>
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" href="#" data-lang-position="1" data-lang-choice="none">none</a><a class="dropdown-item" id="lang2_DE" href="#" data-lang-position="1" data-lang-choice="DE">DE</a><a class="dropdown-item disabled">EN</a><a class="dropdown-item" id="lang2_ES" href="#" data-lang-position="1" data-lang-choice="ES">ES</a>
+                  <div class="dropdown-divider"></div>
+                  <form class="p-1">
+                    <div><input class="form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
+                      <div class="btn btn-primary" id="saveNewSet" data-langset-action="save">Save languages as set</div>
+                    </div>
+                  </form>
+                </div>
+              </li>
+              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/2" title="TheFive"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">TheFive</span></a></li>
+            </ul>
+          </div>
         </div>
       </div>
     </nav>
     <div class="container-fluid">
       <p></p>
+      <div class="row">
+        <h1>Blog Statistics for WN290</h1>
+      </div>
       <p class="row"> </p>
-      <h1>Progress Overview</h1>
+      <h2>Progress Overview</h2>
       <table>
         <tbody>
           <tr>
@@ -72,10 +110,10 @@
             </td>
             <td>
               <div class="progress">
-                <div class="progress-bar progress-bar bg-success" style="width:921%">59</div>
-                <div class="progress-bar progress-bar osmbc-automated-translation" style="width:15%">1</div>
-                <div class="progress-bar progress-bar-bg-danger" style="width:15%">1</div>
-                <div class="progress-bar progress-bar bg-info" style="width:46%">3</div>
+                <div class="progress-bar bg-success" style="width:921%">59</div>
+                <div class="progress-bar osmbc-automated-translation" style="width:15%">1</div>
+                <div class="progress-bar bg-danger" style="width:15%">1</div>
+                <div class="progress-bar bg-info" style="width:46%">3</div>
               </div>
             </td>
           </tr>
@@ -85,10 +123,10 @@
             </td>
             <td>
               <div class="progress">
-                <div class="progress-bar progress-bar bg-success" style="width:781%">50</div>
-                <div class="progress-bar progress-bar osmbc-automated-translation" style="width:0%">0</div>
-                <div class="progress-bar progress-bar-bg-danger" style="width:15%">1</div>
-                <div class="progress-bar progress-bar bg-info" style="width:203%">13</div>
+                <div class="progress-bar bg-success" style="width:781%">50</div>
+                <div class="progress-bar osmbc-automated-translation" style="width:0%">0</div>
+                <div class="progress-bar bg-danger" style="width:15%">1</div>
+                <div class="progress-bar bg-info" style="width:203%">13</div>
               </div>
             </td>
           </tr>
@@ -98,10 +136,10 @@
             </td>
             <td>
               <div class="progress">
-                <div class="progress-bar progress-bar bg-success" style="width:781%">50</div>
-                <div class="progress-bar progress-bar osmbc-automated-translation" style="width:0%">0</div>
-                <div class="progress-bar progress-bar-bg-danger" style="width:0%">0</div>
-                <div class="progress-bar progress-bar bg-info" style="width:218%">14</div>
+                <div class="progress-bar bg-success" style="width:781%">50</div>
+                <div class="progress-bar osmbc-automated-translation" style="width:0%">0</div>
+                <div class="progress-bar bg-danger" style="width:0%">0</div>
+                <div class="progress-bar bg-info" style="width:218%">14</div>
               </div>
             </td>
           </tr>
@@ -109,289 +147,290 @@
       </table>
       <p></p>
       <div class="row">
-        <h1>Blog Statistics for WN290</h1>
-      </div>
-      <div class="row">
-        <h1>Table of Collections, Edits &amp; Review Counts Full User</h1>
-        <table class="table table-header-rotated" style="width:auto">
-          <thead>
-            <tr>
-              <th></th>
-              <th class="column criterion rotate-45">
-                <div><span>Alexandre Magno</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>Katja Ulbert</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>Laura Barroso</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>Nakaner</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>Peda</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>Rogehm</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>SomeoneElse</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>TheFive</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>Ziltoidium</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>aalih</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>bogzab</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>deeplPro API Call</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>derFred</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>elpbatista</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>escada</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>jinalfoflia</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>malenki</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>mgehling</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>stephan75</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>wambacher</span></div>
-              </th>
-              <th class="column criterion rotate-45">
-                <div><span>widedangel</span></div>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th class="row-header">collection</th>
-              <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=collection%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=collection%">3</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=collection%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=collection%">8</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=collection%">9</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=collection%">10</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=collection%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=collection%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=collection%">8</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=collection%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=collection%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=collection%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=collection%">17</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=collection%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=collection%">6</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=collection%">4</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=collection%">3</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=collection%">7</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=collection%">6</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=collection%">2</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=collection%"></a></td>
-            </tr>
-            <tr>
-              <th class="row-header">comment</th>
-              <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=comment%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=comment%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=comment%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=comment%">3</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=comment%">20</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=comment%">7</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=comment%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=comment%">3</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=comment%">2</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=comment%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=comment%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=comment%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=comment%">5</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=comment%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=comment%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=comment%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=comment%">2</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=comment%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=comment%">4</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=comment%">2</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=comment%">1</a></td>
-            </tr>
-            <tr>
-              <th class="row-header">markdownDE</th>
-              <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=markdownDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=markdownDE%">3</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=markdownDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=markdownDE%">19</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=markdownDE%">32</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=markdownDE%">8</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=markdownDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=markdownDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=markdownDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=markdownDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=markdownDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=markdownDE%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=markdownDE%">10</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=markdownDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=markdownDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=markdownDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=markdownDE%">3</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=markdownDE%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=markdownDE%">8</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=markdownDE%">17</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=markdownDE%"></a></td>
-            </tr>
-            <tr>
-              <th class="row-header">reviewCommentDE</th>
-              <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=reviewCommentDE%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=reviewCommentDE%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=reviewCommentDE%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=reviewCommentDE%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=reviewCommentDE%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=reviewCommentDE%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=reviewCommentDE%"></a></td>
-            </tr>
-            <tr>
-              <th class="row-header">markdownEN</th>
-              <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=markdownEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=markdownEN%">3</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=markdownEN%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=markdownEN%">10</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=markdownEN%">16</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=markdownEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=markdownEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=markdownEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=markdownEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=markdownEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=markdownEN%">4</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=markdownEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=markdownEN%">20</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=markdownEN%">2</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=markdownEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=markdownEN%">19</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=markdownEN%">2</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=markdownEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=markdownEN%">4</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=markdownEN%">2</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=markdownEN%">6</a></td>
-            </tr>
-            <tr>
-              <th class="row-header">reviewCommentEN</th>
-              <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=reviewCommentEN%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=reviewCommentEN%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=reviewCommentEN%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=reviewCommentEN%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=reviewCommentEN%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=reviewCommentEN%"></a></td>
-            </tr>
-            <tr>
-              <th class="row-header">markdownES</th>
-              <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=markdownES%">25</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=markdownES%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=markdownES%">9</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=markdownES%">11</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=markdownES%">22</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=markdownES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=markdownES%"></a></td>
-            </tr>
-            <tr>
-              <th class="row-header">reviewCommentES</th>
-              <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=reviewCommentES%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=reviewCommentES%">1</a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=reviewCommentES%"></a></td>
-              <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=reviewCommentES%"></a></td>
-            </tr>
-          </tbody>
-        </table>
-        <h1>Table of Collections, Edits &amp; Review Counts Guests</h1>
-        <table class="table table-header-rotated" style="width:auto">
-          <thead>
-            <tr>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+        <h2>Collections, edits and reviews: full users</h2>
+        <div class="table-responsive">
+          <table class="table table-header-rotated" style="width:auto">
+            <thead>
+              <tr>
+                <th></th>
+                <th class="rotate-45" title="Alexandre Magno">
+                  <div><span>Alexandre Magno</span></div>
+                </th>
+                <th class="rotate-45" title="Katja Ulbert">
+                  <div><span>Katja Ulbert</span></div>
+                </th>
+                <th class="rotate-45" title="Laura Barroso">
+                  <div><span>Laura Barroso</span></div>
+                </th>
+                <th class="rotate-45" title="Nakaner">
+                  <div><span>Nakaner</span></div>
+                </th>
+                <th class="rotate-45" title="Peda">
+                  <div><span>Peda</span></div>
+                </th>
+                <th class="rotate-45" title="Rogehm">
+                  <div><span>Rogehm</span></div>
+                </th>
+                <th class="rotate-45" title="SomeoneElse">
+                  <div><span>SomeoneElse</span></div>
+                </th>
+                <th class="rotate-45" title="TheFive">
+                  <div><span>TheFive</span></div>
+                </th>
+                <th class="rotate-45" title="Ziltoidium">
+                  <div><span>Ziltoidium</span></div>
+                </th>
+                <th class="rotate-45" title="aalih">
+                  <div><span>aalih</span></div>
+                </th>
+                <th class="rotate-45" title="bogzab">
+                  <div><span>bogzab</span></div>
+                </th>
+                <th class="rotate-45" title="deeplPro API Call">
+                  <div><span>deeplPro API Call</span></div>
+                </th>
+                <th class="rotate-45" title="derFred">
+                  <div><span>derFred</span></div>
+                </th>
+                <th class="rotate-45" title="elpbatista">
+                  <div><span>elpbatista</span></div>
+                </th>
+                <th class="rotate-45" title="escada">
+                  <div><span>escada</span></div>
+                </th>
+                <th class="rotate-45" title="jinalfoflia">
+                  <div><span>jinalfoflia</span></div>
+                </th>
+                <th class="rotate-45" title="malenki">
+                  <div><span>malenki</span></div>
+                </th>
+                <th class="rotate-45" title="mgehling">
+                  <div><span>mgehling</span></div>
+                </th>
+                <th class="rotate-45" title="stephan75">
+                  <div><span>stephan75</span></div>
+                </th>
+                <th class="rotate-45" title="wambacher">
+                  <div><span>wambacher</span></div>
+                </th>
+                <th class="rotate-45" title="widedangel">
+                  <div><span>widedangel</span></div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th class="row-header">collection</th>
+                <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=collection%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=collection%">3</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=collection%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=collection%">8</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=collection%">9</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=collection%">10</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=collection%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=collection%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=collection%">8</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=collection%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=collection%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=collection%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=collection%">17</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=collection%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=collection%">6</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=collection%">4</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=collection%">3</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=collection%">7</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=collection%">6</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=collection%">2</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=collection%"></a></td>
+              </tr>
+              <tr>
+                <th class="row-header">comment</th>
+                <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=comment%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=comment%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=comment%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=comment%">3</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=comment%">20</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=comment%">7</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=comment%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=comment%">3</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=comment%">2</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=comment%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=comment%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=comment%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=comment%">5</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=comment%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=comment%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=comment%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=comment%">2</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=comment%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=comment%">4</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=comment%">2</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=comment%">1</a></td>
+              </tr>
+              <tr>
+                <th class="row-header">markdownDE</th>
+                <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=markdownDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=markdownDE%">3</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=markdownDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=markdownDE%">19</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=markdownDE%">32</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=markdownDE%">8</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=markdownDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=markdownDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=markdownDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=markdownDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=markdownDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=markdownDE%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=markdownDE%">10</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=markdownDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=markdownDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=markdownDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=markdownDE%">3</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=markdownDE%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=markdownDE%">8</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=markdownDE%">17</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=markdownDE%"></a></td>
+              </tr>
+              <tr>
+                <th class="row-header">reviewCommentDE</th>
+                <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=reviewCommentDE%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=reviewCommentDE%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=reviewCommentDE%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=reviewCommentDE%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=reviewCommentDE%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=reviewCommentDE%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=reviewCommentDE%"></a></td>
+              </tr>
+              <tr>
+                <th class="row-header">markdownEN</th>
+                <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=markdownEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=markdownEN%">3</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=markdownEN%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=markdownEN%">10</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=markdownEN%">16</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=markdownEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=markdownEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=markdownEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=markdownEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=markdownEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=markdownEN%">4</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=markdownEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=markdownEN%">20</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=markdownEN%">2</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=markdownEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=markdownEN%">19</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=markdownEN%">2</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=markdownEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=markdownEN%">4</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=markdownEN%">2</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=markdownEN%">6</a></td>
+              </tr>
+              <tr>
+                <th class="row-header">reviewCommentEN</th>
+                <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=reviewCommentEN%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=reviewCommentEN%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=reviewCommentEN%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=reviewCommentEN%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=reviewCommentEN%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=reviewCommentEN%"></a></td>
+              </tr>
+              <tr>
+                <th class="row-header">markdownES</th>
+                <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=markdownES%">25</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=markdownES%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=markdownES%">9</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=markdownES%">11</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=markdownES%">22</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=markdownES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=markdownES%"></a></td>
+              </tr>
+              <tr>
+                <th class="row-header">reviewCommentES</th>
+                <td><a href="/article/list?blog=WN290&amp;user=Alexandre Magno&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Katja Ulbert&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Laura Barroso&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Nakaner&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Peda&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Rogehm&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=SomeoneElse&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=TheFive&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=Ziltoidium&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=aalih&amp;property=reviewCommentES%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=bogzab&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=deeplPro API Call&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=derFred&amp;property=reviewCommentES%">1</a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=elpbatista&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=escada&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=jinalfoflia&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=malenki&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=mgehling&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=stephan75&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=wambacher&amp;property=reviewCommentES%"></a></td>
+                <td><a href="/article/list?blog=WN290&amp;user=widedangel&amp;property=reviewCommentES%"></a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>Collections, edits and reviews: guests</h2>
+        <div class="table-responsive">
+          <table class="table table-header-rotated" style="width:auto">
+            <thead>
+              <tr>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </div>
       <row>
-        <h2>Hint for the statistic table</h2>
+        <h2>About the statistics table</h2>
         <p>This table counts the number of property changes for an article in a blog.
-          The referenced links show the articles (may be less than edits), that were
-          changed by the user with the property.</p>
+          The links show the articles the user changed in that property
+          (may be fewer than the edits).</p>
       </row>
       <p></p>
     </div><!-- /container--><!-- Bootstrap core JavaScript--><!-- ==================================================--><!-- Placed at the end of the document so the pages load faster-->
@@ -402,6 +441,30 @@
     <script nonce="">
       // Init This Window with jQuery ready Callback
       window.htmlroot = "";
+    </script>
+    <script nonce="">
+      // content below the fixed navbar: fitContentBelowNavbar in osmbc_staff.js
+      (function() {
+        var navbar = document.getElementById("fixedNavbar");
+        // small screens: hide the bar when scrolling down, show it when scrolling up
+        var lastY = window.scrollY;
+        window.addEventListener("scroll", function() {
+          var y = window.scrollY;
+          var hide = window.matchMedia("(max-width: 991.98px)").matches && y > lastY && y > navbar.offsetHeight;
+          navbar.classList.toggle("osmbc-navbar-hidden", hide);
+          lastY = y;
+        }, {
+          passive: true
+        });
+        // close the side panel after choosing an entry (also for script actions)
+        var panel = document.getElementById("navbarSupportedContent");
+        panel.addEventListener("click", function(event) {
+          var entry = event.target.closest(".dropdown-item, .nav-link:not(.dropdown-toggle)");
+          if (!entry) return;
+          var instance = window.bootstrap.Offcanvas.getInstance(panel);
+          if (instance) instance.hide();
+        });
+      })();
     </script>
   </body>
 

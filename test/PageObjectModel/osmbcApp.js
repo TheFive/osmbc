@@ -12,8 +12,12 @@ import SearchAndCollectPage from "../../test/PageObjectModel/searchAndCollectPag
 import InboxPage from "../../test/PageObjectModel/inboxPage.js";
 import BlogStatisticPage from "../../test/PageObjectModel/blogStatisticPage.js";
 import ConfigPage from "../../test/PageObjectModel/configPage.js";
+import WikiPage from "../../test/PageObjectModel/wikiPage.js";
+import HelpBotPage from "../../test/PageObjectModel/helpBotPage.js";
+import GuestSubmissionsPage from "../../test/PageObjectModel/guestSubmissionsPage.js";
 import { By, until } from "selenium-webdriver";
 import util from "../../util/util.js";
+import config from "../../config.js";
 
 const osmbcLink = util.osmbcLink;
 
@@ -30,6 +34,45 @@ export default class OsmbcApp {
   async openMainPage() {
     await this._driver.get(osmbcLink("/osmbc"));
     await this._driver.wait(until.elementLocated(By.css("a.navbar-brand")), 5000);
+  }
+
+  async openUserPage(userId) {
+    await this._driver.get(osmbcLink("/usert/" + userId));
+  }
+
+  async openMailValidationLink(userId, validationKey) {
+    await this._driver.get(osmbcLink(`/usert/${userId}?validation=${validationKey}`));
+  }
+
+  // Links in mails point to the configured url (https, fixed port); the
+  // test server of this run listens on http and its own port.
+  async openLinkFromMail(link) {
+    await this._driver.get(link.replace(/^https:\/\/localhost:\d+/, "http://localhost:" + config.getServerPort()));
+  }
+
+  // wiki index without id, else the page (path may carry ?edit etc.)
+  async openWikiPage(id) {
+    await this._driver.get(osmbcLink("/wiki" + (id ? "/" + id : "")));
+  }
+
+  async openArticlePage(articleId) {
+    await this._driver.get(osmbcLink("/article/" + articleId));
+  }
+
+  async openGuestSubmissionsPage() {
+    await this._driver.get(osmbcLink("/article/guest"));
+  }
+
+  async openHelpBotPage() {
+    await this._driver.get(osmbcLink("/helpbot"));
+  }
+
+  async openBlogListPage(status) {
+    await this._driver.get(osmbcLink("/blog/list" + (status ? "?status=" + status : "")));
+  }
+
+  async openBlogDetailPage(blog) {
+    await this._driver.get(osmbcLink("/blog/edit/" + blog));
   }
 
   async openUserListPage(filter) {
@@ -85,6 +128,18 @@ export default class OsmbcApp {
 
   getInboxPage() {
     return new InboxPage(this._driver);
+  }
+
+  getWikiPage() {
+    return new WikiPage(this._driver);
+  }
+
+  getGuestSubmissionsPage() {
+    return new GuestSubmissionsPage(this._driver);
+  }
+
+  getHelpBotPage() {
+    return new HelpBotPage(this._driver);
   }
 
   getStatisticPage() {

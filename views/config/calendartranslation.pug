@@ -3,26 +3,27 @@ extends config
 block showContentOfConfig
   p
     h2= "Calendar Preview"
-    - lang = layout.user.getLang(0)
+    - lang = layout.workingLanguages[0]
     if config.json
       - table = ["town", "title", "online", "date", "country"];
       - if (config.json.table)  {table = config.json.table};
-      table#resulttable.table.table-striped.table-responsive
-        thead
-          tr
-            for c of table
-              - d = false
-              - if (["town","venue","title","date","country"].indexOf(c) >= 0) {d = true}
-              if d
-                th=(config.json[c] && config.json[c][lang]) ? config.json[c][lang] : c
-              else
-                th
-        tbody
-          tr 
-            - dataMap = {town:"Munich",title:"OpenStreetMap Default Meeting",date: "2015-12-15",country:"Germany",online:"online",venue:"Meeting Hall"}
-            for c of table
-              td= dataMap[c]
+      .table-responsive
+        table#resulttable.table.table-striped
+          thead
+            tr
+              for c of table
+                - d = false
+                - if (["town","venue","title","date","country"].indexOf(c) >= 0) {d = true}
+                if d
+                  th=(config.json[c] && config.json[c][lang]) ? config.json[c][lang] : c
+                else
+                  th
+          tbody
+            tr 
+              - dataMap = {town:"Munich",title:"OpenStreetMap Default Meeting",date: "2015-12-15",country:"Germany",online:"online",venue:"Meeting Hall"}
+              for c of table
+                td= dataMap[c]
             
       p
         if (config.json.footer)
-          |!{config.json.footer[lang]}
+          |!{simpleHtml(config.json.footer[lang])}

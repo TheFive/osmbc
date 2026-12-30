@@ -6,6 +6,7 @@ import sinon from "sinon";
 import config from "../config.js";
 import articleModule from "../model/article.js";
 import blogModule from "../model/blog.js";
+import userModule from "../model/user.js";
 import blogRenderer from "../render/BlogRenderer.js";
 import nock from "nock";
 import axios from "axios";
@@ -45,7 +46,7 @@ describe("router/api", function() {
     baseLink = "http://localhost:" + config.getServerPort() + config.htmlRoot();
     testutil.startServerSync();
     async.series([
-      function(cb) { testutil.importData({ clear: true, user: [{ OSMUser: "TheFive", email: "simple@test.test", language: "DE", apiKey: "334433" }] }, cb); }
+      function(cb) { testutil.importData({ clear: true, user: [{ OSMUser: "TheFive", email: "simple@test.test", language: "DE", access: "full", apiKey: "334433" }] }, cb); }
     ], bddone);
   });
   afterEach(function(bddone) {
@@ -64,13 +65,29 @@ describe("router/api", function() {
 
       should(body.status).eql(401);
     });
+    it("should not take an operator as a personal ApiKey (#1188)", async function () {
+      for (const key of ["%", ">", "!=x", "GE:0"]) {
+        const body = await axios.get(baseLink + "/api/monitor/" + encodeURIComponent(key), { validateStatus: (status) => true });
+        should(body.status).eql(401, key);
+      }
+    });
   });
   describe("monitor postgres functions", function() {
+    afterEach(function() {
+      sinon.restore();
+    });
     it("should give OK with correct ApiKey", async function () {
-      const body = await axios.get(baseLink + "/api/monitor/testapikey", { validateStatus: (status) => true });
+      const body = await axios.get(baseLink + "/api/monitorPostgres/testapikey", { validateStatus: (status) => true });
 
       should(body.status).eql(200);
       should(body.data).eql("OK");
+    });
+    it("should give Postgres Error (still status 200, see docs/API.md) when the query fails", async function () {
+      sinon.stub(userModule, "find").callsFake(function(_query, callback) { callback(new Error("connection refused")); });
+      const body = await axios.get(baseLink + "/api/monitorPostgres/testapikey", { validateStatus: (status) => true });
+
+      should(body.status).eql(200);
+      should(body.data).eql("Postgres Error");
     });
     it("should give unauthorised with incorrect ApiKey", async function () {
       const body = await axios.get(baseLink + "/api/monitorpostgres/incorrecttestapikey", { validateStatus: (status) => true });
@@ -78,155 +95,74 @@ describe("router/api", function() {
       should(body.status).eql(401);
     });
   });
-  describe("Collect API", function() {
-    it("should not work with incorrect APi Key", async function () {
-      const body = await axios.post(baseLink + "/api/collectArticle/incorrecttestapikey", {}, { validateStatus: (status) => true });
-
-      should(body.status).eql(401);
+  describe("collecting through the API", function() {
+    it("[Q-SEC-04.4] should not exist any more", async function () {
+      const options = { validateStatus: () => true, maxRedirects: 0 };
+      const link = await axios.get(baseLink + "/api/collect/334433?collection=simple%20text", options);
+      const form = await axios.post(baseLink + "/api/collectArticle/testapikey", { collection: "simple Text", OSMUser: "TheFive" }, options);
+      should(link.status).eql(404);
+      should(form.status).eql(404);
+      should(await articleModule.find({})).eql([]);
     });
-    it("should not work with non JSON Data", async function () {
-      const body = await axios.post(baseLink + "/api/collectArticle/testapikey.TBC", {}, { validateStatus: (status) => true });
+  });
 
-      should(body.status).eql(422);
+  describe("rights of the keys", function() {
+    const refusal = (right) => "This API key is not allowed to: " + right;
+    const calls = {
+      monitor: ["/api/monitor/KEY", "/api/monitorPostgres/KEY"],
+      export: [
+        "/api/blogPreviewDownload/KEY/BLOG?lang=DE&exportProfile=OsmbcDownload",
+        "/api/blogPreviewDownload/KEY/outstanding?exportProfile=HugoDownload&dryRun=true",
+        "/api/blogPreviewDownload/KEY/closedSince?exportProfile=HugoDownload&since=2025-01-01&dryRun=true"
+      ],
+      sync: ["/api/blogSync/KEY/BLOG", "/api/blogSync/KEY/1/title/changelog"]
+    };
+    const keys = {
+      "testapikey.monitor": ["monitor"],
+      "testapikey.export": ["export"],
+      "testapikey.dataadmin": ["sync"],
+      // old form, only a name: everything
+      testapikey: ["monitor", "export", "sync"],
+      // personal key of a full user
+      334433: ["export"]
+    };
+    async function call(path, key) {
+      return axios.get(baseLink + path.replace("KEY", key), { validateStatus: () => true });
+    }
+    beforeEach(function(bddone) {
+      testutil.importData({
+        clear: false,
+        blog: [{ name: "BLOG", status: "closed", categories: [{ EN: "Mapping", DE: "Mapping" }], closeDE: true }],
+        article: [{ blog: "BLOG", title: "Rights", markdownDE: "* Text" }]
+      }, bddone);
     });
-    it("should not work without OSMUser", async function () {
-      const body = await axios.post(baseLink + "/api/collectArticle/testapikey.TBC", { collection: "simple Text" }, { validateStatus: (status) => true });
-
-      should(body.data).eql("No OSMUser && EMail given");
-      should(body.status).eql(422);
-    });
-    it("should not work without OSMUser && wrong email", async function () {
-      const body = await axios.post(
-        baseLink + "/api/collectArticle/testapikey.TBC",
-        { collection: "simple Text", email: "Blubber" },
-        { validateStatus: (status) => true });
-
-
-
-      should(body.data).eql("No OSMUser given, could not resolve email address");
-      should(body.status).eql(422);
-    });
-    it("should work with OSMUser", async function () {
-      const body = await axios.post(
-        baseLink + "/api/collectArticle/testapikey.TBC",
-        { collection: "simple Text", OSMUser: "TheFive" },
-        { validateStatus: (status) => true });
-
-
-      should(body.data).eql("Article Collected in TBC.");
-      should(body.status).eql(200);
-      articleModule.find({}, function(err, articles) {
-        should.not.exist(err);
-        should(articles).eql([
-          {
-            id: "1",
-            version: 2,
-            categoryEN: "-- no category yet --",
-            blog: "TBC",
-            title: "NOT GIVEN",
-            collection: "simple Text",
-            firstCollector: "TheFive"
+    for (const key in keys) {
+      it(`[Q-SEC-04.1] should let ${key} do only: ${keys[key].join(", ")}`, async function () {
+        for (const right in calls) {
+          for (const path of calls[right]) {
+            const answer = await call(path, key);
+            if (keys[key].includes(right)) {
+              should(answer.status).eql(200, path);
+            } else {
+              should(answer.status).eql(403, path);
+              should(answer.data).eql(refusal(right));
+            }
           }
-        ]);
+        }
       });
+    }
+    it("[Q-SEC-04.1] should not write or read with the key in the header without the right sync", async function () {
+      for (const key of ["testapikey.export", "334433"]) {
+        const options = { validateStatus: () => true, headers: { Authorization: "Bearer " + key } };
+        const read = await axios.get(baseLink + "/api/blogSync/BLOG", options);
+        const write = await axios.post(baseLink + "/api/blogSync/BLOG/apply", { maxBlogNumber: 1 }, options);
+        should(read.status).eql(403);
+        should(write.status).eql(403);
+      }
     });
-    it("should work with alternative email", async function () {
-      nock("https://www.link.org")
-        .get("/something")
-        .reply(200, "<title>Page Title</title>");
-      const body = await axios.post(
-        baseLink + "/api/collectArticle/testapikey.TBC",
-        { collection: "simple Text with https://www.link.org/something", email: "simple@test.test" },
-        { validateStatus: (status) => true });
-
-      should(body.data).eql("Article Collected in TBC.");
-      should(body.status).eql(200);
-      articleModule.find({}, function(err, articles) {
-        should.not.exist(err);
-        should(articles).eql([
-          {
-            id: "1",
-            version: 2,
-            categoryEN: "-- no category yet --",
-            blog: "TBC",
-            title: "Page Title",
-            collection: "simple Text with https://www.link.org/something",
-            firstCollector: "TheFive"
-          }
-        ]);
-      });
-    });
-    it("should work more infos", async function () {
-      const body = await axios.post(
-        baseLink + "/api/collectArticle/testapikey.TBC",
-        { collection: "simple Text with https://www.link.ong/something", email: "simple@test.test", title: "Title", markdownDE: "Hier der erste Text", markdownEN: "Some Text in English", categoryEN: "category given" },
-        { validateStatus: (status) => true });
-
-      should(body.data).eql("Article Collected in TBC.");
-      should(body.status).eql(200);
-      articleModule.find({}, function(err, articles) {
-        should.not.exist(err);
-        should(articles).eql([
-          {
-            id: "1",
-            version: 2,
-            categoryEN: "category given",
-            markdownDE: "Hier der erste Text",
-            markdownEN: "Some Text in English",
-            blog: "TBC",
-            title: "Title",
-            collection: "simple Text with https://www.link.ong/something",
-            firstCollector: "TheFive"
-          }
-        ]);
-      });
-    });
-    it("should work more and set markdown correct", async function () {
-      const body = await axios.post(
-        baseLink + "/api/collectArticle/testapikey.TBC",
-        { collection: "simple Text with https://www.link.ong/something", email: "simple@test.test", title: "Title", markdown: "Hier der erste Text" },
-        { validateStatus: (status) => true });
-
-
-      should(body.data).eql("Article Collected in TBC.");
-      should(body.status).eql(200);
-      articleModule.find({}, function(err, articles) {
-        should.not.exist(err);
-        should(articles).eql([
-          {
-            id: "1",
-            version: 2,
-            categoryEN: "-- no category yet --",
-            markdownDE: "Hier der erste Text",
-            blog: "TBC",
-            title: "Title",
-            collection: "simple Text with https://www.link.ong/something",
-            firstCollector: "TheFive"
-          }
-        ]);
-      });
-    });
-    it("should collect with simple GET call", async function () {
-      const body = await axios.get(
-        baseLink + "/api/collect/334433?collection=simple%20text",
-        { validateStatus: (status) => true });
-
-      should(body.data).eql("https://localhost:35043/article/1");
-      should(body.status).eql(200);
-      articleModule.find({}, function(err, articles) {
-        should.not.exist(err);
-        should(articles).eql([
-          {
-            id: "1",
-            version: 2,
-            categoryEN: "-- no category yet --",
-            blog: "TBC",
-            title: "NOT GIVEN",
-            collection: "simple%20text",
-            firstCollector: "TheFive"
-          }
-        ]);
-      });
+    it("[Q-SEC-04.1] should not tell a key without the right whether a blog exists", async function () {
+      const answer = await call("/api/blogSync/KEY/NOBLOG", "testapikey.export");
+      should(answer.status).eql(403);
     });
   });
 
@@ -625,11 +561,11 @@ describe("router/api", function() {
         const blog3000 = await waitUntilExported("WN3000", "HugoDownload", "DE");
 
         await new Promise((resolve, reject) => {
-          blog3000.closeBlog({ lang: "DE", user: { OSMUser: "user" }, status: false }, (err) => (err ? reject(err) : resolve()));
+          blog3000.reopenLanguage("DE", { OSMUser: "user" }, "test correction", (err) => (err ? reject(err) : resolve()));
         });
         const reopened = await blogModule.findOne({ name: "WN3000" });
         await new Promise((resolve, reject) => {
-          reopened.closeBlog({ lang: "DE", user: { OSMUser: "user" }, status: true }, (err) => (err ? reject(err) : resolve()));
+          reopened.closeLanguage("DE", { OSMUser: "user" }, (err) => (err ? reject(err) : resolve()));
         });
 
         const response = await axios.get(
@@ -702,13 +638,13 @@ describe("router/api", function() {
             function(cb) {
               blogModule.findOne({ name: "WN3100" }, function(err, blog) {
                 if (err) return cb(err);
-                blog.closeBlog({ user: { OSMUser: "TheFive" }, lang: "DE", status: true }, cb);
+                blog.closeLanguage("DE", { OSMUser: "TheFive" }, cb);
               });
             },
             function(cb) {
               blogModule.findOne({ name: "WN3101" }, function(err, blog) {
                 if (err) return cb(err);
-                blog.closeBlog({ user: { OSMUser: "TheFive" }, lang: "DE", status: true }, cb);
+                blog.closeLanguage("DE", { OSMUser: "TheFive" }, cb);
               });
             }
           ], bddone);

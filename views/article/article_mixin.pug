@@ -7,13 +7,13 @@ mixin leftcolumn
       if block
         block
       else
-        p No Content provided
+        p No content provided
   else
     .col-md-5
       if block
         block
       else
-        p No Content provided
+        p No content provided
 
 mixin rightcolumn
   if (params.right_lang !== null)
@@ -21,13 +21,13 @@ mixin rightcolumn
       if block
         block
       else
-        p No Content provided
+        p No content provided
   else
     .col-md-5.d-none
       if block
         block
       else
-        p No Content provided
+        p No content provided
 
 mixin articleMarkdown(lang,disabled)
   - var d = disabled
@@ -42,7 +42,7 @@ mixin articleMarkdown(lang,disabled)
   textarea.markdownEdit.form-control.af(id="markdown" +lang placeholder = p spellcheck = "true" lang=lang name = "markdown" +lang rows = 6 readonly = d)=article["markdown" + lang]
   p.osmbc-help-text="'no translation' or '-' to specify no translation wanted."
   if (!d && article.categoryEN === "Upcoming Events")
-    div.btn.btn-info(onclick=`window.getEventTable("${lang}",${"markdown" + lang},this);`) (Re)Generate Calendar
+    div.btn.btn-info(data-calendar-lang=lang) (Re)Generate Calendar
   
   div.alert.markdownMessage.alert-danger(id="text"+lang lang=lang style="display:none" )="Default Error Message"
 
@@ -55,34 +55,164 @@ mixin articlePreview(lang)
 
 mixin articleTextanalyse(lang)
   if (lang === "DE") && (article["markdown" + lang])
-    a(href="#" onClick ="taform = document.getElementById('textanalyseform');taf = document.getElementById('textanalysefield');taf.value = document.getElementById('previewDE').innerText; taf.parentElement.submit();") WORTLIGA Analyse (Aufruf einer externen Seite)
+    a(href="#" class=layout.mobileView ? "osmbc-text-link" : undefined data-text-analysis) WORTLIGA Analyse (Aufruf einer externen Seite)
 
-mixin articleTranslateButton(langFrom,langTo)
-  if (article["markdown" + langFrom] && !article["markdown" + langTo] && article.isChangeAllowed("markdown" + langTo))
-    button.btn.btn-small.btn-primary(
-         class="translate"+langFrom+langTo name = "translate"+langFrom+langTo
-         onClick =`window.translate('${langFrom}','${langTo}',window.mainTranslationService);return false;`
-       ) Translate #{langFrom} -> #{langTo}
-    button.btn.btn-small.btn-warning.d-none(class="translateWait"+langFrom+langTo)
-      i.fa.fa-sync
-      span=" Please Wait"
-    button.btn.btn-small.btn-danger.d-none(class="translateError"+langFrom+langTo)
-      span="Error occured"
-
+//- Label of a control that starts a translation (data-translate-from, handled
+//- by startTranslation in article_view.js): the text, or while it runs a
+//- spinner in the same place.
+mixin translateLabel(label)
+  span.translateLabel=label
+  span.translateWait.d-none
+    i.fa.fa-spinner.fa-spin.me-1(aria-hidden="true")
+    | Translating …
 
 
 mixin saveButton
-  button.btn.btn-lg.btn-primary#saveButton(type = "button" onclick ="window.saveButton()") Save
+  button.btn.btn-lg.btn-primary#saveButton(type="button") Save
 
-mixin doublettesButton
+//- Small screens (one language): if that language is still empty, offer a
+//- translation from every language that already has text, EN first (most
+//- languages translate from English). Uses translate() in article_view.js.
+mixin mobileTranslateButtons(lang)
+  //- translating is for editors (routes /article/translate/* are full only)
+  if (layout.user.hasFullAccess() && !article["markdown" + lang] && article.isChangeAllowed("markdown" + lang))
+    - const sources = layout.languages.filter((l) => l !== lang && article["markdown" + l] && article["markdown" + l] !== "no translation")
+    - sources.sort((a, b) => (a === "EN") ? -1 : (b === "EN") ? 1 : 0)
+    - const services = layout.user.getTranslations().filter((service) => layout.user.useOneTranslation(service))
+    if (sources.length > 0)
+      div.d-flex.flex-wrap.gap-2.my-2
+        if (services.length === 0)
+          a.osmbc-help-text(href=layout.htmlroot + "/usert/" + layout.user.id)="Configure a translation service to translate from " + sources.join(", ")
+        each source in sources
+          each service in services
+            button.btn.btn-outline-primary(type="button" class="translate" + source + lang data-translate-from=source data-translate-to=lang data-service=service data-keep-focus)
+              +translateLabel("Translate from " + source + ((services.length > 1) ? " (" + service + ")" : ""))
+          each service in services
+            span.badge.text-bg-success.d-none(class="translateDone" + source + lang + " " + service)="translated from " + source
+
+//- Small screens: First Draft at the empty text field, one button per
+//- collected url (like Translate, the menu is desktop only). Click handling
+//- and status: firstDraft() in article_view.js.
+mixin mobileFirstDraftButtons(lang)
+  if (layout.firstDraftVisible && firstDraftUrls && firstDraftUrls.length > 0 && !article["markdown" + lang] && article.isChangeAllowed("markdown" + lang))
+    div.d-flex.flex-wrap.gap-2.my-2
+      each url in firstDraftUrls
+        - let shortUrl = url.replace(/^https?:\/\/(www\.)?/, "")
+        - if (shortUrl.length > 30) shortUrl = shortUrl.substring(0, 27) + "..."
+        button.btn.btn-outline-primary.firstDraftItem.text-start(type="button" data-lang=lang data-url=url data-article=article.id title=url)
+          span="First Draft "
+          small=shortUrl
+          span.ms-1.firstDraftWait.d-none
+            i.fa.fa-spinner.fa-spin
+          span.ms-1.firstDraftDone.d-none
+            i.fa.fa-check
+          span.ms-1.firstDraftError.d-none.text-danger
+            i.fa.fa-times
+
+//- Small screens: the second language of the desktop pair on demand,
+//- below the mobile language and editable (X11). "Translate → second" shows
+//- it and translates in one tap; article_view.js shows the button while the
+//- mobile language has text and the second one is empty.
+mixin mobileSecondLanguage(lang, second)
+  - const services = layout.user.getTranslations().filter((service) => layout.user.useOneTranslation(service))
+  - const canTranslate = services.length > 0 && article.isChangeAllowed("markdown" + second)
+  div.d-flex.flex-wrap.gap-2.my-2.w-100
+    //- data-keep-focus keeps the focus in the text field: losing it resizes the
+    //- field (FitToContent) and moves the button away before the tap ends
+    button.btn.btn-outline-secondary#toggleSecondLang(type="button" data-lang=second data-keep-focus)="Show " + second
+    if canTranslate
+      button.btn.btn-outline-primary.d-none#translateToSecondLang(type="button" class="translate" + lang + second data-translate-from=lang data-translate-to=second data-service=services[0] data-keep-focus)
+        +translateLabel("Translate → " + second)
+  div.col-12.d-none#secondLanguage
+    div.osmbc-language-column
+      +mobileFirstDraftButtons(second)
+      +mobileTranslateButtons(second)
+      +markdownWithPreview(second)
+
+//- Texts of the other languages for Translate on small screens: hidden and
+//- disabled, so they are never submitted with the form.
+mixin translationSources(shown)
+  each source in layout.languages
+    if (shown.indexOf(source) < 0 && article["markdown" + source])
+      textarea.d-none(id="markdown" + source disabled)=article["markdown" + source]
+      div.d-none(id="preview" + source)=article["markdown" + source]
+
+//- Below lg (phones, and the "desktop view" of phone browsers) Save and
+//- last Version sit in a bar at the bottom of the screen, wherever the user
+//- is editing. It appears only when something is changed (showModified in
+//- article_view.js, which also handles the buttons). Save is the widest
+//- button, on the right under the thumb.
+mixin saveBar
+  div.d-lg-none
+    div.osmbc-save-bar.fixed-bottom.bg-light.border-top.px-3.py-2.d-flex.d-none.gap-2
+      button.btn.btn-outline-secondary#cancelButtonBar(type = "button" data-href=`${layout.htmlroot}/article/${article.id}?edit=false`) last Version
+      button.btn.btn-primary.flex-grow-1#saveButtonBar(type = "button") Save
+    //- room for the bar below the last content
+    div.osmbc-save-bar-spacer.d-none(style="height: 4rem;")
+
+//- Step through the articles of the issue in the order of the blog overview
+//- (model/articleNavigation.js). At the ends the button stays, inactive, so
+//- the other one does not move under the finger.
+mixin articleNavigationButton(id, neighbour, label)
+  if neighbour
+    a.btn.btn-outline-secondary(id=id href=`${layout.htmlroot}/article/${neighbour.id}` title=neighbour.title class=layout.mobileView ? "px-2" : undefined)=label
+  else
+    span.btn.btn-outline-secondary.disabled(id=id aria-disabled="true" class=layout.mobileView ? "px-2" : undefined)=label
+
+mixin articleNavigationBar
+  if articleNavigation
+    //- phones: Next at the right edge, the date on a line of its own; the
+    //- narrow padding of the buttons keeps them on one line at 360 px
+    nav.d-flex.flex-wrap.align-items-center.gap-2.mb-2#articleNavigation(aria-label="Articles of this issue" class=layout.mobileView ? "justify-content-between" : undefined)
+      +articleNavigationButton("previousArticle", articleNavigation.previous, "‹ Previous")
+      span#articlePosition
+        a#articleBlog(href=layout.blogUrl(article.blog) class=layout.mobileView ? "osmbc-text-link" : undefined)=article.blog
+        | : #{articleNavigation.position} of #{articleNavigation.count}
+      +articleNavigationButton("nextArticle", articleNavigation.next, "Next ›")
+      span.small.text-muted#articleBlogDate(class=layout.mobileView ? "w-100 text-center" : undefined)=`${layout.util.dateFormat(article._blog.startDate, "EN")} - ${layout.util.dateFormat(article._blog.endDate, "EN")}`
+
+//- Phones: blog, category and predecessor as text (routes/articlePlacement.js),
+//- so the text field moves up. The pencil brings back the fields until the page
+//- is loaded again (showPlacementFields in article_view.js); hidden they stay
+//- part of the form.
+mixin placementSummary
+  div.d-flex.align-items-start.gap-2.mb-2#placementSummary
+    div.flex-grow-1.text-break
+      div
+        if articleNavigation
+          span=placement.blog
+        else
+          //- no bar above, which links the blog
+          a.osmbc-text-link#placementBlog(href=layout.blogUrl(placement.blog))=placement.blog
+        if placement.blogStatus
+          =" (" + placement.blogStatus + ")"
+      div=placement.category
+      if placement.reason
+        div="Reason: " + placement.reason
+      div="Predecessor: " + placement.predecessor
+    if placement.changeable
+      button.btn.btn-outline-secondary.osmbc-tap-square#editPlacement(type="button" aria-label="Change blog, category, predecessor")
+        i.fa.fa-pencil
+
+mixin placementFields
+  if placement
+    +placementSummary
+    div.d-none#placementFields
+      block
+  else
+    block
+
+//- A hint, no button: the list of the articles is at the end of the page
+mixin duplicateWarning
   if articleReferences.count >= 1
-    a(href="#doublettes")
-      div.button.btn.btn-lg.btn-danger=articleReferences.count + " doub."
+    .alert.alert-warning.py-2.mb-2#duplicateWarning
+      i.fa.fa-exclamation-triangle.me-1(aria-hidden="true")
+      | Links of this article are already used in #[a.alert-link(href="#doublettes" class=layout.mobileView ? "osmbc-text-link" : undefined)= articleReferences.count === 1 ? "1 other article" : articleReferences.count + " other articles"]
 
 
 
 mixin cancelButton
-  button.btn.btn-lg.btn-secondary#cancelButton(type = "button" onclick =`disableUnchanged(); location.href='${layout.htmlroot}/article/${article.id}?edit=false';`) last Version
+  button.btn.btn-lg.btn-outline-secondary#cancelButton(type="button" data-href=layout.htmlroot + "/article/" + article.id + "?edit=false") last Version
 
 
 mixin noTranslationButton
@@ -92,22 +222,24 @@ mixin noTranslationButton
       if (article["markdown" + lang] || !article.isChangeAllowed("markdown" + lang))
       else
         - open = true;
-    if open
-      p
-        button.btn.btn-small.btn-secondary#noTranslationButton(type = "button" onclick =" window.setNoTranslation(); ") no translation to rest
+    //- without any text the article would vanish from every language (ART-07.E8)
+    if open && article.hasWrittenText()
+      p.mt-2
+        button.btn.btn-secondary#noTranslationButton(type="button") no translation to rest
 
 mixin markdownWithPreview(lang)
-  - labelClass = ""
+  - labelClass = "text-bg-secondary"
   - if (params.left_lang === lang) labelClass = "osmbc-label-lang";
-  - if (params.right_lang === lang) labelClass = "osmbc-label-lang2";
-  span.badge.text-bg-secondary(
-      class=labelClass
-      draggable="true"
-      data-bs-toggle="tooltip" data-bs-placement="left" title="Drag me for copy full text"
-      ondragstart=`ondragstartLangLabel(event,'${lang}');`)="  " + lang + "  "
+  //- the second language, on phones the one opened below the first
+  - if (params.right_lang === lang || params.mobile_second_lang === lang) labelClass = "osmbc-label-lang2";
+  span.badge(class=labelClass)="  " + lang + "  "
   span.badge.text-bg-danger(style="display:none" id="markdown" + lang + "_unsaved" )="unsaved"
+  //- First Draft: which model wrote the draft (filled by firstDraft() in article_view.js)
+  span.badge.text-bg-info.ms-1.d-none(id="markdown" + lang + "_draftModel")
 
 
+  //- why a translation into this language failed (showTranslationError)
+  p.text-danger.small.mb-1.text-break.d-none(id="translateError" + lang role="alert")
   textarea.d-none.form-control(id="old_markdown" + lang, name="old_markdown" + lang,rows=1,hide=true)=article["markdown" + lang]
   +articleMarkdown(lang,!article.isChangeAllowed("markdown" + lang))
   +articlePreview(lang)
@@ -117,46 +249,44 @@ mixin articleTranslateMenu(langFrom,langTo,service)
   if (article["markdown" + langFrom] && !article["markdown" + langTo] && article.isChangeAllowed("markdown" + langTo))
     a.dropdown-item(
         class="translate" + langFrom + langTo name = "translate" + langFrom + langTo
-        onClick =`window.translate('${langFrom}',${JSON.stringify(langTo)},'${service}');return false;`
-        )="Translate " + langFrom +  "->" + langTo
-    a.dropdown-item.bg-warning.d-none(class="translateWait" + langFrom + langTo)=" Please Wait"
-    a.dropdown-item.bg-danger.d-none(class="translateError" + langFrom + langTo)="Translate " + langFrom+  "->" +langTo +" "
-        i.fa.fa-times
+        href="#" data-translate-from=langFrom data-translate-to=String(langTo) data-service=service
+        )
+      +translateLabel("Translate " + langFrom +  "->" + langTo)
     a.dropdown-item.d-none(class="translateDone" + langFrom + langTo+" "+service)="Translate " + langFrom+  "->" +langTo +" "
        i.fa.fa-check
 
 
 mixin translationMenu
-  - let emptyMenu = true
-  li.dropdown.navbar-item#translation.d-none.d-sm-block
-    a.nav-link.dropdown-toggle#articleTranslateMenu(href='#', data-bs-toggle='dropdown',role='button',aria-haspopup="true",aria-expanded="false") Translate
-    ul.dropdown-menu#articleTranslationDropdown(aria-labelledby="articleTranslateMenu" style="overflow-y: auto;")
-      - let tsList = layout.user.getTranslations()
-      each tService in tsList
-        - emptyMenu = false
-        li.dropdown-header="Use " + tService +":"
-          - list = []
-          - for ( i=0;layout.user.getLang(i);i++) {list.push(layout.user.getLang(i));}
-          - let nothingToTranslate = true
-          each a in list
-            - all = []
-            each b in list
-              if (a !== b && a !== null && b !== null)
-                if (article["markdown" + a] && !article["markdown" + b] && article.isChangeAllowed("markdown" + b))
-                  - all.push(b);
-                  if (layout.user.useOneTranslation(tService))
-                    +articleTranslateMenu(a, b, tService)
-            if (layout.scriptUser === "full" || (Array.isArray(layout.scriptUser) && layout.scriptUser.indexOf(layout.user.OSMUser)>=0))  
-              if (all.length > 1)
-                if (layout.user.useManyTranslation(tService))  
-                  +articleTranslateMenu(a, all, tService)
+  //- small screens: Translate buttons at the text field replace this menu;
+  //- translating is for editors only
+  if !layout.mobileView && layout.user.hasFullAccess()
+    - let emptyMenu = true
+    li.dropdown.nav-item#translation.d-none.d-sm-block
+      a.nav-link.dropdown-toggle#articleTranslateMenu(href='#', data-bs-toggle='dropdown',role='button',aria-haspopup="true",aria-expanded="false") Translate
+      ul.dropdown-menu#articleTranslationDropdown(aria-labelledby="articleTranslateMenu" style="overflow-y: auto;")
+        - let tsList = layout.user.getTranslations()
+        each tService in tsList
+          - emptyMenu = false
+          li.dropdown-header="Use " + tService +":"
+            - list = layout.user.getLanguages()
+            - let nothingToTranslate = true
+            each a in list
+              - all = []
+              each b in list
+                if (a !== b)
+                  if (article["markdown" + a] && !article["markdown" + b] && article.isChangeAllowed("markdown" + b))
+                    - all.push(b);
+                    if (layout.user.useOneTranslation(tService))
+                      +articleTranslateMenu(a, b, tService)
+              if (layout.manyTranslationEnabled)
+                if (all.length > 1)
+                  if (layout.user.useManyTranslation(tService))  
+                    +articleTranslateMenu(a, all, tService)
                 
 
 
-      .dropdown-divider
-      a.dropdown-item(
-        onclick="location.href='" + layout.htmlroot + "/usert/" + layout.user.id + "';"
-      )="Configure your Translation services"
+        .dropdown-divider
+        a.dropdown-item(href=layout.htmlroot + "/usert/" + layout.user.id)="Configure your Translation services"
         
 
 
@@ -164,21 +294,23 @@ mixin translationMenu
 
 mixin firstDraftMenu
   //- First Draft: one entry per displayed, empty language markdown and collected url
-  if (layout.firstDraftVisible && firstDraftUrls && firstDraftUrls.length > 0)
+  //- small screens: First Draft buttons at the text field replace this menu
+  if (!layout.mobileView && layout.firstDraftVisible && firstDraftUrls && firstDraftUrls.length > 0)
     - let fdLanguages = layout.user.getLanguages()
-    - if (layout.user.getLanguageSet() === "Active") fdLanguages = layout.activeLanguages
     - fdLanguages = fdLanguages.filter((l) => l && !article["markdown" + l] && article.isChangeAllowed("markdown" + l))
     if (fdLanguages.length > 0)
-      li.dropdown.navbar-item#firstDraft.d-none.d-sm-block
+      li.dropdown.nav-item#firstDraft.d-none.d-sm-block
         a.nav-link.dropdown-toggle#articleFirstDraftMenu(href='#', data-bs-toggle='dropdown',role='button',aria-haspopup="true",aria-expanded="false") First Draft
         ul.dropdown-menu#articleFirstDraftDropdown(aria-labelledby="articleFirstDraftMenu" style="overflow-y: auto;")
+          li
+            h6.dropdown-header#firstDraftModelName="with " + firstDraftModelName
           each lang in fdLanguages
             each url in firstDraftUrls
               - let shortUrl = url.replace(/^https?:\/\/(www\.)?/, "")
               - if (shortUrl.length > 50) shortUrl = shortUrl.substring(0, 47) + "..."
               li
-                a.dropdown-item.firstDraftItem(href="#" data-lang=lang data-url=url title=url)
-                  span.firstDraftLabel=lang + " -> "
+                a.dropdown-item.firstDraftItem(href="#" data-lang=lang data-url=url data-article=article.id title=url)
+                  span=lang + " -> "
                   small.text-body-secondary=shortUrl
                   span.ms-1.firstDraftWait.d-none
                     i.fa.fa-spinner.fa-spin
@@ -201,23 +333,18 @@ block append scripts_to_load
 block append scripts_to_execute
   script(nonce=cspNonce).
     // set Constant for Window with JADE Variables
-    googleTranslateText = JSON.parse('!{JSON.stringify(googleTranslateText)}');
-    activeLanguages = JSON.parse('!{JSON.stringify(layout.activeLanguages)}');
+    googleTranslateText = !{scriptJson(googleTranslateText)};
+    activeLanguages = !{scriptJson(layout.activeLanguages)};
     emojiShortcut = JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(languageFlags.shortcut)))}`)));
     emojiList =     JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(languageFlags.emoji)))}`)));
     linkAttributes = JSON.parse(decodeURIComponent(window.atob(`!{btoa(encodeURIComponent(JSON.stringify(linkAttributes)))}`)));
-    leftLang = "!{params.left_lang}";
-    rightLang = "!{params.right_lang}";
-    lang3 = "!{params.lang3}";
-    lang4 = "!{params.lang4}";
-    userLanguages =  JSON.parse('!{JSON.stringify(layout.user.langArray)}');
-    blogStartDate = '!{ (blog) ? blog.startDate : new Date().toISOString()}'
-    translationServices = JSON.parse('!{JSON.stringify(translationServices)}');
-    urlWoErrorWhileEdit = JSON.parse('!{JSON.stringify(urlWoErrorWhileEdit)}');
-    mainTranslationService = "!{mainTranslationService}";
-    placeholder = !{JSON.stringify(placeholder.categories)}
-    var catArray = !{JSON.stringify(categories)};
-    var articleReferences = !{JSON.stringify(articleReferences)};
+    userLanguages =  !{scriptJson([...new Set(layout.workingLanguages.concat(layout.user.getLanguages()))])};
+    blogStartDate = !{scriptJson((blog) ? blog.startDate : new Date().toISOString())};
+    translationServices = !{scriptJson(translationServices)};
+    urlWoErrorWhileEdit = !{scriptJson(urlWoErrorWhileEdit)};
+    placeholder = !{scriptJson(placeholder.categories)}
+    var catArray = !{scriptJson(categories)};
+    var articleReferences = !{scriptJson(articleReferences)};
     var noCategorie = "no categorie";
     if (catArray && catArray[0] && catArray[0].EN) noCategorie = catArray[0].EN;
     jQuery('#translation').on('show.bs.dropdown', function () {

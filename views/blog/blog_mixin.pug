@@ -1,24 +1,75 @@
 extends ../layout
 
+//- Auto Close is due but could not close a reviewed language (#1130)
+mixin autoCloseBlocked(lang)
+  - var _blockedProblems = (closeInfo && lang && closeInfo.problems[lang]) || []
+  if closeInfo && closeInfo.autoClose.due && _blockedProblems.length > 0 && blog.getClosedReviewCount(lang) >= closeInfo.autoClose.minReviews
+    .alert.alert-warning(id="autocloseblocked" + lang role="alert")
+      div= "Auto Close could not close " + blog.name + " (" + lang + "):"
+      each problem in _blockedProblems
+        div= problem
+
+//- open correction of a language: who reopened it, the reasons, and a
+//- field for a further reason (model/blogCorrection.js)
+mixin correctionNotice(lang)
+  - const _correction = blog.getOpenCorrection(lang)
+  if _correction
+    .alert.alert-warning(id="correction" + lang role="status")
+      div
+        i.fa.fa-wrench.me-1
+        = lang + " was reopened for a correction by " + _correction.openedBy + " " + layout.moment(_correction.openedAt).fromNow() + ":"
+      ul.mb-2
+        each reason in _correction.reasons
+          li= reason.text
+            span.small.text-body-secondary= " (" + reason.user + ")"
+      .d-flex.gap-1
+        input.form-control.form-control-sm(type="text" id="correctionReason" + lang required maxlength=300 placeholder="Another reason" aria-label="Another reason for the correction of " + lang)
+        button.btn.btn-sm.btn-outline-secondary.text-nowrap(type="button" id="addCorrectionReason" + lang data-lang-status="addcorrectionreason" data-lang=lang data-reason-input="correctionReason" + lang) Add reason
+
 mixin blogReviewButtons(lang)
+  if (lang !== null)
+    +correctionNotice(lang)
   if (!(blog["close"+lang])) && (lang !== null)
     - _rc = blog["reviewComment"+lang];
     if (_rc)
-      .div
+      div
         if (blog["exported"+lang] || reviewInWP.indexOf(lang)<0)
-          button.btn.btn-lg.btn-warning(id="closebutton" onclick=`window.setLangStatus("${lang}","closelang",this);`) Close #{blog.name}(#{lang})
+          //- close is blocked while articles are not written or anchors are
+          //- broken (#1137, #1130, checked again on the server)
+          - var _problems = (closeInfo && closeInfo.problems[lang]) || []
+          if (_problems.length > 0)
+            button.btn.btn-primary(id="closebutton" disabled) Close #{blog.name}(#{lang})
+            div.small.text-body-secondary(id="closeblocked")
+              div Close is blocked:
+              each problem in _problems
+                div= problem
+          else if blog.getOpenCorrection(lang)
+            - const _reasons = blog.getOpenCorrection(lang).reasons.map((r) => "- " + r.text).join("\n")
+            button.btn.btn-primary(id="closebutton" data-lang-status="closelang" data-lang=lang data-confirm=`Correction of ${blog.name} (${lang}) done?\n${_reasons}\nClose ${lang} again?`) Close correction (#{lang})
+          else
+            button.btn.btn-primary(id="closebutton" data-lang-status="closelang" data-lang=lang data-confirm=`Close ${blog.name} (${lang})?`) Close #{blog.name}(#{lang})
         else
-          button.btn.btn-lg.btn-warning(id="didexport" onclick=`window.setLangStatus("${lang}","markexported",this);`) Did Export (#{lang})
+          button.btn.btn-primary(id="didexport" data-lang-status="markexported" data-lang=lang data-confirm=`Mark ${blog.name} (${lang}) as exported?`) Did Export (#{lang})
 
       if (blog["exported"+lang])
-        .div
-          .alert.bg-danger.text-center.bold
+        div
+          .alert.bg-danger.text-center
             | <strong>Blog is exported, please do the last Review in WordPress</strong>
 
     else
       if blog.status != "open"
-        button.btn.btn-lg.btn-primary(id="readyreview" onclick=`window.setLangStatus("${lang}","startreview",this);`) Set #{blog.name}(#{lang}) ready for review
+        button.btn.btn-primary(id="readyreview" data-lang-status="startreview" data-lang=lang) Set #{blog.name}(#{lang}) ready for review
 
+
+//- Save and Cancel for the inline editors. data-keep-focus keeps the focus in
+//- the text field, so Cancel does not trigger the save on leaving it.
+//- Cancel at the start, Save at the end (under the thumb).
+//- empty: the article has no text yet. As long as the field stays empty,
+//- Save is "Open Editor" and opens the article (updateSaveLabel).
+mixin inlineEditorButtons(id, column, empty)
+  div.d-flex.gap-2.my-2
+    button.btn.btn-outline-secondary(type="button" id=column + "inlineCancel" + id data-keep-focus data-inline-cancel=id data-column=column) Cancel
+    button.btn.btn-primary.ms-auto(type="button" id=column + "inlineSave" + id data-keep-focus data-inline-save=id data-column=column)=empty ? "Open Editor" : "Save"
 
 block append scripts_to_load
   script(src=layout.htmlroot + "/javascripts/markdown-it.min.js?osmbc_v=" + layout.osmbc_version)
@@ -35,7 +86,33 @@ block append scripts_to_execute
     
      
 
+    var blogNameInUrl = encodeURIComponent(!{scriptJson(blog.name)});
+
     var openEditor = null;
+    // preview as last saved, per editor id: Cancel puts it back. Rendering
+    // the old text again would lose what the server shows for an empty
+    // text (the title)
+    var savedPreview = {};
+
+    // a tap on an article text opens its inline editor (or closes the open
+    // one); links in the text do not navigate
+    $(document).on("click", "[data-inline-editor]", function (event) {
+      event.preventDefault();
+      if (!openEditor) {
+        // review/full: the tapped text is the preview (overview: the title)
+        var preview = this.querySelector(".preview");
+        if (preview && !(this.dataset.inlineEditor in savedPreview)) {
+          savedPreview[this.dataset.inlineEditor] = preview.innerHTML;
+        }
+        openEditor = document.getElementById(this.dataset.inlineEditor);
+        openEditor.classList.toggle("d-none");
+        fitToContentIn(openEditor);
+      } else {
+        openEditor.classList.toggle("d-none");
+        openEditor = null;
+      }
+      updateToTop();
+    });
 
     window.onload = function () {
       window.mdRender = window.markdownit();
@@ -72,14 +149,193 @@ block append scripts_to_execute
 
 
 
-    function onLeaveText(id,column) {
-      if (!column) column="";
+    // Inline editors save in the background, without reloading the page.
+    // Leaving the text field saves (desktop habit), Save also closes the
+    // editor, Cancel goes back to the last saved text.
+    var inlineSaves = {};
+    var notSavedText = "not saved – please reload the page";
 
-      var oldValue = document.getElementById(column + "oldMarkdown" + id).value;
-      var newValue = document.getElementById(column + "markdown" + id).value;
-      if (oldValue === newValue) return;
-      form = document.getElementById(column + 'EditArticle' + id);
-      form.submit();
+    $(document).on("change", "[data-save-on-leave]", function () {
+      saveInlineEditor(this.dataset.saveOnLeave, this.dataset.column, false);
+    });
+    $(document).on("click", "[data-inline-save]", function () {
+      saveInlineEditor(this.dataset.inlineSave, this.dataset.column, true);
+    });
+    $(document).on("click", "[data-inline-cancel]", function () {
+      cancelInlineEditor(this.dataset.inlineCancel, this.dataset.column);
+    });
+
+    function inlineStatus(id, column, text, cls) {
+      var editor = document.getElementById(column + "div" + id);
+      var status = document.getElementById(column + "saveStatus" + id);
+      if (!status) {
+        status = document.createElement("span");
+        status.id = column + "saveStatus" + id;
+        editor.insertAdjacentElement("afterend", status);
+      }
+      status.className = "badge " + cls;
+      status.textContent = text;
+      if (cls === "text-bg-success") {
+        setTimeout(function () { if (status.textContent === text) status.className = "d-none"; }, 4000);
+      }
+    }
+
+    // the server trims a text before it stores it, so white space at the
+    // start or end is no change
+    function isTextSaved(id, column) {
+      return document.getElementById(column + "markdown" + id).value.trim() ===
+        document.getElementById(column + "oldMarkdown" + id).value.trim();
+    }
+
+    // while typing: "unsaved" label and coloured field, as on the article
+    // page. A failed save keeps its message, it says more than "unsaved".
+    function markUnsaved(id, column) {
+      var changed = !isTextSaved(id, column);
+      document.getElementById(column + "markdown" + id).classList.toggle("osmbc-field-modified", changed);
+      var status = document.getElementById(column + "saveStatus" + id);
+      if (status && status.textContent === notSavedText) return;
+      if (changed) inlineStatus(id, column, "unsaved", "text-bg-danger");
+      else if (status && status.textContent === "unsaved") inlineStatus(id, column, "", "d-none");
+    }
+
+    // how: "saved" or "cancelled" when closed by the buttons
+    function closeInlineEditor(id, column, how) {
+      var editor = document.getElementById(column + "div" + id);
+      editor.classList.add("d-none");
+      if (openEditor === editor) openEditor = null;
+      if (how && isMobile) showClosedArticle(column + "div" + id, how);
+      updateToTop();
+    }
+
+    var isMobile = document.documentElement.classList.contains("osmbc-mobile");
+
+    // phones: after Save/Cancel the article is at the top of the screen, to
+    // read it again; a short flash shows which one it was
+    function showClosedArticle(editorId, how) {
+      var text = document.querySelector("[data-inline-editor='" + editorId + "']");
+      if (!text) return;
+      // the navbar shows when scrolling up and hides when scrolling down
+      // (layout.pug), so leave room for it only when going up
+      var y = text.getBoundingClientRect().top + window.scrollY;
+      if (y < window.scrollY) y -= document.getElementById("fixedNavbar").offsetHeight;
+      window.scrollTo({ top: Math.max(0, y), behavior: "instant" });
+      text.classList.remove("osmbc-flash-saved", "osmbc-flash-cancelled");
+      void text.offsetWidth; // restarts the animation
+      text.classList.add("osmbc-flash-" + how);
+    }
+    $(document).on("animationend", ".osmbc-inline-edit", function () {
+      this.classList.remove("osmbc-flash-saved", "osmbc-flash-cancelled");
+    });
+
+    // phones: "back to top" button, bottom left, after scrolling one screen;
+    // hidden while an editor is open (it would cover its Cancel)
+    var toTop = null;
+    if (isMobile) {
+      toTop = document.createElement("button");
+      toTop.type = "button";
+      toTop.id = "toTop";
+      toTop.className = "btn btn-secondary osmbc-to-top d-none";
+      toTop.setAttribute("aria-label", "Back to top");
+      toTop.innerHTML = '<i class="fa fa-arrow-up"></i>';
+      toTop.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "instant" }); });
+      document.body.appendChild(toTop);
+      window.addEventListener("scroll", updateToTop, { passive: true });
+    }
+    function updateToTop() {
+      if (toTop) toTop.classList.toggle("d-none", window.scrollY < window.innerHeight || openEditor !== null);
+    }
+
+    function saveInlineEditor(id, column, close) {
+      if (!column) column = "";
+      var key = column + id;
+      if (inlineSaves[key]) return inlineSaves[key].then(function () { return saveInlineEditor(id, column, close); });
+      var form = document.getElementById(column + "EditArticle" + id);
+      var oldField = document.getElementById(column + "oldMarkdown" + id);
+      var field = document.getElementById(column + "markdown" + id);
+      if (isTextSaved(id, column)) {
+        // "Open Editor": no text yet, nothing to save
+        if (close && field.value === "") {
+          window.location.href = "!{layout.htmlroot}/article/" + id;
+          return Promise.resolve();
+        }
+        if (close) closeInlineEditor(id, column, "saved");
+        return Promise.resolve();
+      }
+      var value = field.value;
+      inlineStatus(id, column, "saving …", "text-bg-secondary");
+      // keepalive: the save completes even if the user leaves the page right away
+      inlineSaves[key] = fetch(form.action, {
+        method: "POST",
+        keepalive: true,
+        headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
+        body: new URLSearchParams(new FormData(form))
+      }).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }).then(function (data) {
+        oldField.value = data.markdown;
+        savedPreview[column + "div" + id] = convert(value);
+        updateMarker(id, column, data.state);
+        updateSaveLabel(id, column);
+        inlineStatus(id, column, "saved", "text-bg-success");
+        // the user may have typed on during the save
+        markUnsaved(id, column);
+        if (close) closeInlineEditor(id, column, "saved");
+      }).catch(function (err) {
+        console.error(err);
+        inlineStatus(id, column, notSavedText, "text-bg-danger");
+      }).finally(function () {
+        delete inlineSaves[key];
+      });
+      return inlineSaves[key];
+    }
+
+    // marker of the saved text; the server sends its state (model
+    // translationState), keep the classes in step with previewDiv (blogheader.pug)
+    var markerClasses = { automated: "osmbc-automated-translation", noTranslation: "hide-text", notFormulated: "osmbc-not-formulated" };
+    function updateMarker(id, column, state) {
+      var wrapper = document.querySelector("[data-inline-editor='" + column + "div" + id + "']");
+      var marker = wrapper && wrapper.firstElementChild;
+      if (marker) {
+        Object.keys(markerClasses).forEach(function (k) { marker.classList.remove(markerClasses[k]); });
+        if (markerClasses[state]) marker.classList.add(markerClasses[state]);
+      }
+      if (state === "automated") return;
+      var editor = document.getElementById(column + "div" + id);
+      var ok = editor && editor.querySelector("button[id^='reviewTranslation']");
+      if (ok) ok.remove();
+    }
+
+    function cancelInlineEditor(id, column) {
+      if (!column) column = "";
+      document.getElementById(column + "markdown" + id).value = document.getElementById(column + "oldMarkdown" + id).value;
+      var key = column + "div" + id;
+      if (key in savedPreview) {
+        var pv = document.getElementById(column + "preview" + id);
+        pv.innerHTML = savedPreview[key];
+        $(pv).trigger("change");
+      } else {
+        onchangeMarkdown(id, column);
+      }
+      updateSaveLabel(id, column);
+      markUnsaved(id, column);
+      closeInlineEditor(id, column, "cancelled");
+    }
+
+    // preview, save label and unsaved mark; input, not keyup: also for text that phone
+    // keyboards change without a key (word suggestions, long press paste)
+    $(document).on("input", "form[id*='EditArticle'] textarea[name='markdown']", function () {
+      var m = this.form.id.match(/^(.*)EditArticle(\d+)$/);
+      if (!m) return;
+      onchangeMarkdown(m[2], m[1]);
+      markUnsaved(m[2], m[1]);
+    });
+
+    // "Open Editor" while there is no text, neither saved nor typed
+    function updateSaveLabel(id, column) {
+      var empty = document.getElementById(column + "oldMarkdown" + id).value === "" &&
+        document.getElementById(column + "markdown" + id).value === "";
+      document.getElementById(column + "inlineSave" + id).textContent = empty ? "Open Editor" : "Save";
     }
 
 
@@ -108,11 +364,18 @@ block append scripts_to_execute
 
       pv.innerHTML = convert(md);
       $(pv).trigger("change");
+      updateSaveLabel(id, column);
 
     }
 
+    // vote labels (voteLabel in mixins.pug)
+    $(document).on("click", ".osmbc-vote-label[data-call]", function (event) {
+      event.preventDefault();
+      callAndRedraw(this.dataset.call, this.dataset.redraw);
+    });
+
     function callAndRedraw(call, redraw) {
-      $.get("!{layout.htmlroot}" + call, function (data) {
+      $.post("!{layout.htmlroot}" + call, function (data) {
         let j = $.getJSON("!{layout.htmlroot}" + redraw, function (json) {
           for (k in json) {
             var el = document.createElement("div");
@@ -128,34 +391,59 @@ block append scripts_to_execute
 
     }
 
-    function translate(langFrom, langTo, service) {
-      $(".translate" + langFrom + langTo).addClass("d-none");
-      $(".translateWait" + langFrom + langTo).removeClass("d-none");
-      var from =  langFrom.toLowerCase();
-      var to = langTo.toLowerCase();
+    // review comments (blogheader.pug): edit an own comment, Review only with
+    // a text, stop the personal review
+    $(document).on("click", "[data-edit-review]", function () {
+      const key = this.dataset.editReview;
+      document.getElementById("editReview" + key).classList.remove("d-none");
+      document.getElementById("reviewLeftText" + key).classList.add("d-none");
+      fitToContentIn("#editReview" + key);
+    });
+    $(document).on("input", "[data-review-text]", function () {
+      document.getElementById("reviewButton" + this.dataset.reviewText).disabled = (this.value === "");
+    });
+    // a frequent comment goes into the text field (on a new line after what
+    // is already there), the "input" event enables Review and fits the field
+    $(document).on("change", "[data-review-suggestions]", function () {
+      if (this.value === "") return;
+      const field = document.getElementById("reviewComment" + this.dataset.reviewSuggestions);
+      const typed = field.value.trimEnd();
+      field.value = typed === "" ? this.value : typed + "\n" + this.value;
+      this.value = "";
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
 
-      let url =window.htmlroot + "/blog/!{blog.name}/translate/" + service + "/" + from + "/" + to;
-
-
-
-      jQuery.post(window.htmlroot + "/blog/!{blog.name}/translate/" + service + "/" + from + "/" + to, function (data) {
+    // status buttons of a language (blogReviewButtons); Close and Did Export
+    // ask first
+    // Reopen and Add reason send the text of their reason field
+    $(document).on("click", "[data-lang-status]", function () {
+      const button = $(this);
+      const data = { action: button.data("lang-status"), lang: button.data("lang") };
+      if (button.data("reason-input")) {
+        const reasonField = document.getElementById(button.data("reason-input"));
+        data.reason = reasonField.value.trim();
+        if (data.reason === "") {
+          reasonField.focus();
+          reasonField.reportValidity();
+          return;
+        }
+      }
+      if (button.data("confirm") && !window.confirm(button.data("confirm"))) return;
+      const label = button.text();
+      button.prop("disabled", true);
+      button.text("wait ...");
+      jQuery.post(window.htmlroot + "/blog/" + blogNameInUrl + "/setLangStatus", data, function () {
         location.reload();
       }).fail(function (err) {
-        console.error("Translation failed");
-        console.error(err);
-        $(".translateWait" + langFrom + langTo).addClass("d-none");
-        $(".translateError" + langFrom + langTo).removeClass("d-none");
-      });
-    } 
-        
-    function setLangStatus(lang, status,button) {
-      $(button).prop('disabled', true);
-      $(button).prop('html', "wait ...");
-      jQuery.post(window.htmlroot + "/blog/!{blog.name}/setLangStatus",{action:status,lang:lang}, function (data) {
-        location.reload();
-      }).fail(function (err) {
+        // 409/400: refused with a message for the editor, e.g. articles not
+        // written yet, reason missing
+        if (err.status === 409 || err.status === 400) {
+          window.alert(err.responseText);
+          button.prop("disabled", false);
+          button.text(label);
+          return;
+        }
         console.error("Trouble setting Language Status");
         console.error(err);
       });
-    
-    }
+    });

@@ -5,34 +5,38 @@ block additionalMenuRight
 
 mixin userTable(userList)
 
-    table.table.table-header-rotated(style="width:auto")
-      thead
-        tr
-          th
-          each u in userList
-            th.column.criterion.rotate-45
-              div
-                span=u
-      tbody
-        for v in field
-          - rowNeeded = false;
-          each u in userList
-            - if (logs[v]) rowNeeded = true;
-          if rowNeeded
-            tr
-              th.row-header=v
-              each u in userList
-                if logs[v]
-                  td
-                    a(href=`${layout.htmlroot}/article/list?blog=${blog.name}&user=${u}&property=${v}%`)=logs[v][u]
-                else
-                  td=""
+    .table-responsive
+      table.table.table-header-rotated(style="width:auto")
+        thead
+          tr
+            th
+            each u in userList
+              th.rotate-45(title=u)
+                div
+                  span=u
+        tbody
+          for v in field
+            - rowNeeded = false;
+            each u in userList
+              - if (logs[v]) rowNeeded = true;
+            if rowNeeded
+              tr
+                th.row-header=v
+                each u in userList
+                  if logs[v]
+                    td
+                      a(href=`${layout.htmlroot}/article/list?blog=${blog.name}&user=${u}&property=${v}%`)=logs[v][u]
+                  else
+                    td=""
 
 
 block content
 
+  .row
+    h1=`Blog Statistics for ${blog.name}`
+
   p.row 
-    h1
+    h2
       | Progress Overview
 
     table
@@ -49,15 +53,12 @@ block content
             div.badge.text-bg-secondary=l
           td
             div.progress
-              div.progress-bar.progress-bar.bg-success(style=`width:${parseInt(1000*ready/total)}%`)=ready
-              div.progress-bar.progress-bar.osmbc-automated-translation(style=`width:${parseInt(1000*autoTranslate/total)}%`)=autoTranslate
-              div.progress-bar.progress-bar-bg-danger(style=`width:${parseInt(1000*unedited/total)}%`)=unedited
-              div.progress-bar.progress-bar.bg-info(style=`width:${parseInt(1000*notranslate/total)}%`)=notranslate
+              div.progress-bar.bg-success(style=`width:${parseInt(1000*ready/total)}%`)=ready
+              div.progress-bar.osmbc-automated-translation(style=`width:${parseInt(1000*autoTranslate/total)}%`)=autoTranslate
+              div.progress-bar.bg-danger(style=`width:${parseInt(1000*unedited/total)}%`)=unedited
+              div.progress-bar.bg-info(style=`width:${parseInt(1000*notranslate/total)}%`)=notranslate
 
 
-  .row
-    h1=`Blog Statistics for ${blog.name}`
- 
 
   .row
     - var field = ["collection","comment"]
@@ -74,9 +75,9 @@ block content
         -   if (ul.indexOf(u)<0) ul.push(u)
     - userListFull.sort()
     - userListGuest.sort();
-    h1="Table of Collections, Edits & Review Counts Full User"
+    h2="Collections, edits and reviews: full users"
     +userTable(userListFull)
-    h1="Table of Collections, Edits & Review Counts Guests"
+    h2="Collections, edits and reviews: guests"
     +userTable(userListGuest)
 
 
@@ -84,11 +85,11 @@ block content
 
   row
     h2
-      | Hint for the statistic table
+      | About the statistics table
     p
       | This table counts the number of property changes for an article in a blog. 
-      | The referenced links show the articles (may be less than edits), that were
-      | changed by the user with the property.
+      | The links show the articles the user changed in that property
+      | (may be fewer than the edits).
 
  
 

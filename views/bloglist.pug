@@ -6,34 +6,35 @@ block additionalMenuRight
 
 
 block content
+  //- phones: only the mobile language, no service column (closing is desktop only)
+  - var listLanguages = layout.mobileView ? [layout.mobileLang] : layout.activeLanguages
 
 
 
 
   .row
-    div
-      table.table.table-striped.table-responsive.text-
+    +listPaging(paging, "blogs")
+    .table-responsive
+      table.table.table-striped(class=layout.mobileView ? "osmbc-bloglist" : undefined)
         thead
           tr 
             th name
             th status
-            for lang in layout.activeLanguages
+            for lang in listLanguages
               th= lang
-            th service
+            if !layout.mobileView
+              th service
         tbody
-          - var onlyhelp = true
           each blog in blogs
-            if blog.status != help
-              -onlyhelp = false
-
-          each blog, i in blogs
             tr
-              if (onlyhelp || blog.status != "help")
+              td
+                a(href=layout.htmlroot+'/blog/' + blog.name)=blog.name
+              td= blog.status
+              for lang in listLanguages
                 td
-                  a(href=layout.htmlroot+'/blog/' + blog.name)=blog.name
-                td= blog.status
-                for lang in layout.activeLanguages
-                  td
+                  if blog.getOpenCorrection(lang)
+                    +correctionBadge(blog, lang)
+                  else
                     if blog["close"+lang]
                       - labeltype = "osmbc-label-closedblog"
                       - urlblog = layout.htmlroot+"/blog/"+blog.name
@@ -48,7 +49,8 @@ block content
                           - labeltype = "osmbc-label-editblog"
                         else
                           - labeltype = "osmbc-label-openblog"
-                        - urlblog = layout.htmlroot+"/article/list?markdown"+lang+"=&category=!=--unpublished--&blog="+blog.name
+                        //- same filter as the start page status table (Article.textStatus)
+                        - urlblog = layout.htmlroot+"/article/list?blog="+blog.name+"&unwrittenLang="+lang
 
                     if (blogNumberNotFormulated(blog,lang) > 0)
                       a(href=urlblog)
@@ -61,14 +63,16 @@ block content
                     a(href=urlblog)
                       span.badge(class=labeltype)
                         |#{blogCount(blog,lang)}
-                    if blog._timeToClose[lang]
-                      bold.span=" (+"+blog._timeToClose[lang]+"d)"
+                  if blog._timeToClose[lang]
+                    span=" (+"+blog._timeToClose[lang]+"d)"
 
+              if !layout.mobileView
                 td
-                  if blog.status != "closed"
-                    a(href=layout.htmlroot+"/blog/" + blog.name +"?setStatus=closed") Close Blog
+                  if blog.getStatusActions().includes("closeBlog")
+                    +blogStatusButton(blog, "closeBlog")
                   else
                     |-
+    +listPaging(paging, "blogs")
   .row
     p
       | Click on any label to edit the articles or view the blog.
@@ -99,7 +103,7 @@ block content
       |  Open Blog
 
 
-  p=" (+3d): The number in brackets shows the blog closing for that language in days"
+  p=" (+3d): the number in brackets shows in how many days the issue closes for that language."
     p
       | More bloglists
     p
@@ -107,10 +111,6 @@ block content
        a(href=layout.htmlroot+"/blog/list?status=edit")="(edit) "
        a(href=layout.htmlroot+"/blog/list?status=closed")="(closed) "
        a(href=layout.htmlroot+"/blog/list?status=trash")="(trash) "
-  .row.d-none.d-sm-flex
-    div(id="additionalText")
-      if additionalText
-        |!{additionalText}
 
 
           

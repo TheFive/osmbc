@@ -12,14 +12,10 @@ import pretty from "pretty";
 
 import http from "http";
 import axios from "axios";
-import { execFileSync } from "child_process";
 
-import LoginPage from "../test/PageObjectModel/loginPage.js";
-import LoginChooserPage from "../test/PageObjectModel/loginChooserPage.js";
+import { getNewDriver, safeQuit } from "./browser.js";
 
-import { Builder, Browser } from "selenium-webdriver";
-import chrome from "selenium-webdriver/chrome.js";
-// import safari from "selenium-webdriver/safari.js";
+
 
 import util from "../util/util.js";
 
@@ -29,33 +25,21 @@ import app from "../app.js";
 
 import pgMap from "../model/pgMap.js";
 import db from "../model/db.js";
+import { reportTableWrite } from "../model/tableWrites.js";
 import blogModule from "../model/blog.js";
 import articleModule from "../model/article.js";
 import logModule from "../model/logModule.js";
 import userModule from "../model/user.js";
 import session from "../model/session.js";
+import { flushKnownUserNames } from "../model/mentions.js";
 import configModule from "../model/config.js";
+import linkModule from "../model/link.js";
+import translationRuns from "../model/translationRuns.js";
 
 import { initialiseMailReceiver, mailReceiverUpdateUser } from "../notification/mailReceiver.js";
 import messageCenter from "../notification/messageCenter.js";
 const osmbcLink = util.osmbcLink;
 const debug = _debug("OSMBC:test:testutil");
-
-function readVersionCommand(command, args = []) {
-  try {
-    return execFileSync(command, args, { encoding: "utf8" }).trim();
-  } catch (_err) {
-    return "not found";
-  }
-}
-
-function readChromeVersion() {
-  if (process.platform === "darwin") {
-    return readVersionCommand("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--version"]);
-  }
-  return readVersionCommand("google-chrome", ["--version"]);
-}
-
 
 // set Test Standard to ignore prototypes for should
 should.config.checkProtoEql = false;
@@ -113,6 +97,7 @@ function clearDB(done) {
     should.exist(messageCenter.global);
 
     initialiseMailReceiver([]);
+    flushKnownUserNames();
 
     const pgOptions = { dropTables: true, createTables: true, dropIndex: true, createIndex: true, dropView: true, createView: true };
     async.series([
@@ -122,7 +107,9 @@ function clearDB(done) {
       function(done) { pgMap.createTables(logModule.pg, pgOptions, done); },
       function(done) { pgMap.createTables(userModule.pg, pgOptions, done); },
       function(done) { pgMap.createTables(session.pg, pgOptions, done); },
-      function(done) { pgMap.createTables(configModule.pg, pgOptions, done); }
+      function(done) { pgMap.createTables(configModule.pg, pgOptions, done); },
+      function(done) { pgMap.createTables(linkModule.pg, pgOptions, done); },
+      function(done) { pgMap.createTables(translationRuns.pg, pgOptions, done); }
 
     ], function(err) {
       if (err) {
@@ -175,7 +162,11 @@ function importData(data, callback) {
             db.query.bind(null, "ALTER SEQUENCE blog_id_seq RESTART WITH 1;"),
             db.query.bind(null, "ALTER SEQUENCE article_id_seq RESTART WITH 1;"),
             db.query.bind(null, "ALTER SEQUENCE changes_id_seq RESTART WITH 1;")
-          ], cb0a);
+          ], function(err) {
+            // direct SQL bypasses pgMap: tell the caches (model/tableWrites.js)
+            ["usert", "blog", "article", "changes", "config"].forEach(reportTableWrite);
+            cb0a(err);
+          });
         } else return cb0a();
       },
       function importAllUsers(cb1) {
@@ -630,6 +621,10 @@ function getWrappedAxiosClient(options) {
 
   return {
     request: request,
+    // e.g. the osmbc_view cookie the browser sets for the phone view
+    setCookie(name, value) {
+      cookieStore.set(name, value);
+    },
     get(url, config) {
       return request({ ...(config || {}), method: "get", url: url });
     },
@@ -643,91 +638,17 @@ function getWrappedAxiosClient(options) {
   };
 }
 
-async function getNewDriver(username) {
-  const chromeOptions = new chrome.Options();
-  const isHeadless = process.env.TEST_HEADLESS === "TRUE";
-  const isLinux = process.platform === "linux";
-
-  if (isHeadless) chromeOptions.addArguments("headless=new");
-  chromeOptions.addArguments("window-size=1920,1080");
-  chromeOptions.addArguments("disable-search-engine-choice-screen");
-  chromeOptions.addArguments("disable-infobars");
-
-  // try to disable passwort Manager Popup
-  // https://stackoverflow.com/questions/69799196/chrome-arguments-to-disable-save-password-prompt
-  chromeOptions.addArguments("guest");
-  // End try disable passwort Manager Popup
-
-  // Linux CI often needs these flags; on macOS headed mode they can crash renderer startup.
-  if (isLinux) {
-    chromeOptions.addArguments("no-sandbox");
-    chromeOptions.addArguments("disable-dev-shm-usage");
-  }
-  if (isHeadless && isLinux) {
-    chromeOptions.addArguments("disable-gpu");
-  }
-
-  // Disable popup dialogs
-  chromeOptions.addArguments("disable-blink-features=AutomationControlled");
+// selenium's driver.wait measures its timeout with Date.now(). The UI tests
+// freeze Date with mockdate, so every wait(condition, timeout) polled until
+// the mocha timeout instead of failing after its own timeout. Measure the
+// timeout with a real timer instead (setTimeout is not mocked).
 
 
-
-  let driver;
-  try {
-    driver = await new Builder().forBrowser(Browser.CHROME).setChromeOptions(chromeOptions).build();
-  } catch (err) {
-    const diagnostics = [
-      `platform=${process.platform}`,
-      `arch=${process.arch}`,
-      `TEST_HEADLESS=${process.env.TEST_HEADLESS || "unset"}`,
-      `chrome=${readChromeVersion()}`,
-      `chromedriver=${readVersionCommand("chromedriver", ["--version"])}`
-    ].join(", ");
-
-    const webdriverMessage = (err && err.message) ? err.message : String(err);
-    const improvedError = new Error(`Failed to create WebDriver (${webdriverMessage}). Diagnostics: ${diagnostics}`);
-    console.error(improvedError.message);
-    throw improvedError;
-  }
-  // const driver = await new Builder().forBrowser(Browser.SAFARI).setChromeOptions(chromeOptions).build();
-  const loginPage = new LoginPage(driver);
-  const loginChooserPage = new LoginChooserPage(driver);
-  await driver.manage().setTimeouts({ implicit: 700, script: 700 });
-  try {
-    await driver.get(osmbcLink("/osmbc"));
-    await loginChooserPage.clickHtAccessLogin();
-
-
-
-    await loginPage.assertPage();
-    await loginPage.typeUsername(username);
-    await loginPage.typePassword(username);
-    await loginPage.clickOK();
-  } catch (err) {
-    console.error(err);
-    // Ensure driver is properly closed on error
-    if (driver) {
-      try {
-        await driver.quit();
-      } catch (quitErr) {
-        console.error("Error quitting driver:", quitErr.message);
-      }
-    }
-    throw err;
-  }
-  return driver;
+// forget all stored link check results (table link), e.g. between tests
+// that answer the same url differently
+function clearLinks() {
+  return new Promise((resolve, reject) => db.query("DELETE FROM link", (err) => err ? reject(err) : resolve()));
 }
-
-async function safeQuit(driver) {
-  if (!driver) return;
-  try {
-    await driver.quit();
-  } catch (err) {
-    const quitMessage = (err && err.message) ? err.message : String(err);
-    debug(`safeQuit ignored quit error: ${quitMessage}`);
-  }
-}
-
 
 const testutil = {
   getNewDriver: getNewDriver,
@@ -738,6 +659,7 @@ const testutil = {
   getJsonWithId: getJsonWithId,
   findJSON: findJSON,
   clearDB: clearDB,
+  clearLinks: clearLinks,
   importData: importData,
   checkData: checkData,
   generateTests: generateTests,

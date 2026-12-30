@@ -8,10 +8,80 @@ import config from "../config.js";
 
 import { diffChars, diffWordsWithSpace, diffLines } from "diff";
 import _debug from "debug";
+import { createHash } from "node:crypto";
+import { promisify } from "util";
+import { reportTableWrite } from "./tableWrites.js";
+import { escapeHtml } from "../util/escapeHtml.js";
 const debug = _debug("OSMBC:model:logModule");
 
 
 const maxDiffLength = config.getValue("MaxDiffLength", { mustExist: true });
+
+// htmlDiffText results per content hash, least recently used first
+const DIFF_CACHE_SIZE = 5000;
+const diffCache = new Map();
+
+function diffCacheKey(change, maxChars) {
+  const hash = createHash("sha1");
+  for (const part of [change.table, change.from, change.to, maxChars]) {
+    hash.update(String(part ?? ""));
+    hash.update("\u0000");
+  }
+  return hash.digest("base64");
+}
+
+const stripSpaces = (text) => text.replace(/\s+/g, "");
+
+// "only spaces added" / "only spaces removed", or null. Such a change keeps
+// the text without white space, so for any other change the expensive
+// character diff is not needed (same answer, see htmlDiffText).
+function onlySpacesNote(change, from, to) {
+  if (stripSpaces(from) !== stripSpaces(to)) return null;
+  const diffTool = (change.table === "config") ? diffLines : diffChars;
+  let onlySpacesAdd = true;
+  let onlySpacesDel = true;
+  diffTool(from, to).forEach(function (part) {
+    const partOnlySpace = (part.value.trim() === "");
+    if (part.removed) {
+      onlySpacesAdd = false;
+      if (!partOnlySpace) onlySpacesDel = false;
+    }
+    if (part.added) {
+      onlySpacesDel = false;
+      if (!partOnlySpace) onlySpacesAdd = false;
+    }
+  });
+  if (onlySpacesAdd) return '<span class="osmbc-inserted">ONLY SPACES ADDED</span>';
+  if (onlySpacesDel) return '<span class="osmbc-deleted">Only spaces removed</span>';
+  return null;
+}
+
+function htmlDiff(change, maxChars) {
+  const from = change.from ? String(change.from) : "";
+  const to = change.to ? String(change.to) : "";
+
+  if (from.length > maxDiffLength || to.length > maxDiffLength) {
+    return "Disabled for texts longer than " + maxDiffLength.toString() + " chars.";
+  }
+  if (from === to) return "<span>no change</span>";
+  const note = onlySpacesNote(change, from, to);
+  if (note) return note;
+
+  let result = "";
+  let chars = (maxChars === undefined) ? 9999999 : maxChars;
+  diffWordsWithSpace(from, to).forEach(function (part) {
+    // green for additions, red for deletions, grey for common parts
+    let styleColor = 'style="color:grey"';
+    if (part.added) styleColor = 'class="osmbc-inserted"';
+    if (part.removed) styleColor = 'class="osmbc-deleted"';
+    let partstr = part.value;
+    if (!(part.added || part.removed)) partstr = "…";
+    partstr = partstr.substring(0, chars);
+    chars -= Math.max(0, partstr.length);
+    result += "<span " + styleColor + ">" + escapeHtml(partstr) + "</span>\n";
+  });
+  return result;
+}
 
 class Change {
   constructor(proto) {
@@ -22,70 +92,44 @@ class Change {
     }
   }
 
+  /**
+   * The change as coloured HTML (inserted / deleted words, common parts as
+   * "…"), at most `maxChars` characters of changed text; "only spaces"
+   * changes and texts longer than MaxDiffLength get a short note instead.
+   * The result depends only on table, texts and `maxChars`, so it is kept
+   * under a hash of these (DIFF_CACHE_SIZE entries, least recently used
+   * dropped) — not under the id, which a restored or test database reuses.
+   * Diffing long texts is the most expensive part of an article page with
+   * a long history.
+   * @param {number} [maxChars] limit of the shown changed text
+   * @returns {string} HTML
+   */
   htmlDiffText(maxChars) {
     debug("htmlDiffText");
-    let from = "";
-    let to = "";
-
-    if (this.from) from = String(this.from);
-    if (this.to) to = String(this.to);
-
-    if (from.length > maxDiffLength || to.length > maxDiffLength) {
-      return "Disabled for texts longer than " + maxDiffLength.toString() + " chars.";
+    const key = diffCacheKey(this, maxChars);
+    let result = diffCache.get(key);
+    if (result === undefined) {
+      result = htmlDiff(this, maxChars);
+      if (diffCache.size >= DIFF_CACHE_SIZE) diffCache.delete(diffCache.keys().next().value);
+    } else {
+      diffCache.delete(key); // re-insert below: most recently used last
     }
-
-    // first check on only spaces
-    let diffTool = diffChars;
-    if (this.table === "config") {
-      diffTool = diffLines;
-    }
-    let diff = diffTool(from, to);
-    let onlySpacesAdd = true;
-    let onlySpacesDel = true;
-    if (from === to) {
-      return "<span>no change</span>";
-    }
-    diff.forEach(function (part) {
-      const partOnlySpace = (part.value.trim() === "");
-      if (part.removed) {
-        onlySpacesAdd = false;
-        if (!partOnlySpace) onlySpacesDel = false;
-      }
-
-      if (part.added) {
-        onlySpacesDel = false;
-        if (!partOnlySpace) onlySpacesAdd = false;
-      }
-    });
-    if (onlySpacesAdd) {
-      return '<span class="osmbc-inserted">ONLY SPACES ADDED</span>';
-    }
-    if (onlySpacesDel) {
-      return '<span class="osmbc-deleted">Only spaces removed</span>';
-    }
-    diff = diffWordsWithSpace(from, to);
-
-    let result = "";
-    let chars = maxChars;
-    if (chars === undefined) chars = 9999999;
-    diff.forEach(function (part) {
-      // green for additions, red for deletions
-      // grey for common parts
-      let styleColor = 'style="color:grey"';
-      if (part.added) {
-        styleColor = 'class="osmbc-inserted"';
-      }
-      if (part.removed) {
-        styleColor = 'class="osmbc-deleted"';
-      }
-      let partstr = part.value;
-      if (!(part.added || part.removed)) partstr = "…";
-      partstr = partstr.substring(0, chars);
-      chars -= Math.max(0, partstr.length);
-      result += "<span " + styleColor + ">" + partstr + "</span>\n";
-    });
-    return result;
+    diffCache.set(key, result);
+    return this.deletedNote() + result;
   }
+
+  /**
+   * A deleted review comment is stored as "old text -> empty"; says so in
+   * front of its coloured text.
+   * @returns {string} HTML, empty for every other change
+   */
+  deletedNote() {
+    const isReviewComment = this.table === "blog" && String(this.property).startsWith("reviewComment");
+    // "Add" -> empty: an empty comment written before 2026-12, nothing deleted
+    if (!isReviewComment || this.to !== "" || !this.from || this.from === "Add") return "";
+    return "<span>deleted: </span>";
+  }
+
 
   getTable() {
     return "changes";
@@ -104,6 +148,7 @@ function log(object, callback) {
   function _log(object, callback) {
     if (typeof (object.timestamp) === "undefined") object.timestamp = new Date();
     db.query("insert into changes (data) values ($1) ", [object], function(err) {
+      reportTableWrite("changes");
       return callback(err);
     });
   }
@@ -204,13 +249,17 @@ function countLogsForUser(user, callback) {
 }
 
 const pgObject = {};
-pgObject.createString = "CREATE TABLE changes (  id bigserial NOT NULL,  data json,  \
+pgObject.createString = "CREATE TABLE changes (  id bigserial NOT NULL,  data jsonb,  \
                   CONSTRAINT changes_pkey PRIMARY KEY (id) ) WITH (  OIDS=FALSE);";
 pgObject.indexDefinition = {
   changes_table_oid_idx: "CREATE INDEX changes_table_oid_idx ON changes USING btree (((data ->> 'table'::text)), ((data ->> 'oid'::text)))",
   changes_blog_to_idx: "CREATE INDEX changes_blog_to_idx ON changes USING btree (((data ->> 'blog'::text)))",
   changes_user_to_idx: "CREATE INDEX changes_user_to_idx ON changes USING btree (((data ->> 'user'::text)))",
-  changes_timestamp_idx: "CREATE INDEX changes_timestamp_idx ON changes USING btree (((data ->> 'timestamp'::text)))"
+  changes_timestamp_idx: "CREATE INDEX changes_timestamp_idx ON changes USING btree (((data ->> 'timestamp'::text)))",
+  // first change of a user (new users on the start page, model/user.js getNewUsers)
+  changes_user_timestamp_idx: "CREATE INDEX changes_user_timestamp_idx ON changes USING btree (((data ->> 'user'::text)), ((data ->> 'timestamp'::text)))",
+  // article changes per user (user list column "OSMBC Changes", getCountsForUsers)
+  changes_article_user_idx: "CREATE INDEX changes_article_user_idx ON changes USING btree (((data ->> 'user'::text))) WHERE ((data ->> 'table'::text) = 'article'::text)"
 };
 
 pgObject.viewDefinition = {};
@@ -253,8 +302,132 @@ function getCountsForUsers(userNames, callback) {
   });
 }
 
+/**
+ * Last change per language-related property of a blog, leaving out the given
+ * users (translation services, automatic rules). Looks at article texts
+ * (`markdownXX`) and the blog's review comments and close/reopen
+ * (`reviewCommentXX`, `closeXX`).
+ * @param {string} blogName e.g. "WN851"
+ * @param {string[]} ignoredUsers OSMUser names whose changes don't count
+ * @param {function(Error|null, Array<{table: string, property: string, last: string}>=)} callback
+ *   one row per table/property, `last` is the ISO timestamp of the newest change
+ */
+function findLastChangesForBlog(blogName, ignoredUsers, callback) {
+  debug("findLastChangesForBlog");
+  const sqlQuery = `
+    SELECT data->>'table' AS table, data->>'property' AS property, MAX(data->>'timestamp') AS last
+    FROM changes
+    WHERE data->>'blog' = $1
+    AND NOT (data->>'user' = ANY($2::text[]))
+    AND ((data->>'table' = 'article' AND data->>'property' LIKE 'markdown%')
+      OR (data->>'table' = 'blog' AND (data->>'property' LIKE 'reviewComment%' OR data->>'property' LIKE 'close%')))
+    GROUP BY 1, 2`;
+  db.query(sqlQuery, [blogName, ignoredUsers], function(err, result) {
+    if (err) return callback(err);
+    callback(null, (result && result.rows) ? result.rows : []);
+  });
+}
+
+/**
+ * Who changed which property of the given articles, without the texts.
+ * One row per article, property and user with the user's latest change,
+ * ordered by article, property and that timestamp (newest first), so the
+ * first row of a property is its last author.
+ * Callback style, or a promise without callback.
+ * @param {Array<string|number>} oids article ids
+ * @param {Function} [callback] (err, rows) with rows {oid, property, user, timestamp}
+ * @returns {Promise<Array>|undefined} rows, if no callback is given
+ */
+function findAuthorSummary(oids, callback) {
+  debug("findAuthorSummary");
+  function _findAuthorSummary(oids, callback) {
+    if (!oids || oids.length === 0) return callback(null, []);
+    const sqlQuery = `
+      SELECT data->>'oid' AS oid, data->>'property' AS property, data->>'user' AS user,
+        MAX(data->>'timestamp') AS timestamp
+      FROM changes
+      WHERE data->>'table' = 'article' AND data->>'oid' = ANY($1::text[])
+      GROUP BY 1, 2, 3
+      ORDER BY 1, 2, 4 DESC`;
+    db.query(sqlQuery, [oids.map(String)], function(err, result) {
+      if (err) return callback(err);
+      callback(null, (result && result.rows) ? result.rows : []);
+    });
+  }
+  if (callback) return _findAuthorSummary(oids, callback);
+  return new Promise((resolve, reject) => {
+    _findAuthorSummary(oids, (err, rows) => (err) ? reject(err) : resolve(rows));
+  });
+}
+
+/**
+ * Which of the given articles were ever changed by one of the users.
+ * @param {Array<string|number>} oids article ids
+ * @param {string[]} users OSM user names
+ * @returns {Promise<string[]>} the article ids, each once
+ */
+async function findArticlesChangedBy(oids, users) {
+  debug("findArticlesChangedBy");
+  if (oids.length === 0 || users.length === 0) return [];
+  const sqlQuery = `
+    SELECT DISTINCT data->>'oid' AS oid
+    FROM changes
+    WHERE data->>'table' = 'article' AND data->>'oid' = ANY($1::text[]) AND data->>'user' = ANY($2::text[])`;
+  const result = await promisify(db.query)(sqlQuery, [oids.map(String), users]);
+  return result.rows.map((row) => row.oid);
+}
+
+/**
+ * When the languages of the given blogs were closed or reopened last.
+ * @param {string[]} blogNames blog names
+ * @returns {Promise<Array<{blog: string, property: string, timestamp: string}>>}
+ *   one row per blog and property, e.g. "closeDE"
+ */
+async function findCloseTimes(blogNames) {
+  debug("findCloseTimes");
+  const sqlQuery = `
+    SELECT data->>'blog' AS blog, data->>'property' AS property, MAX(data->>'timestamp') AS timestamp
+    FROM changes
+    WHERE data->>'blog' = ANY($1::text[]) AND data->>'property' LIKE 'close%'
+    GROUP BY 1, 2`;
+  return (await promisify(db.query)(sqlQuery, [blogNames])).rows;
+}
+
+/**
+ * Find condition on `timestamp` for a date filter of the history log:
+ * "2026", "2026-11" or "2026-11-21" become the time range of that year,
+ * month or day (timestamps are ISO strings in UTC, so text comparison is
+ * time comparison, and the timestamp index is used — a LIKE prefix
+ * search reads the whole changes table). Any other text keeps the old
+ * meaning, a prefix match.
+ * @param {string} date date filter as typed in the URL
+ * @returns {string|Array} value for find({ timestamp: … })
+ */
+function timestampCondition(date) {
+  const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(date);
+  if (!m) return date + "%";
+  const [, y, mo, d] = m;
+  const year = Number(y);
+  let end;
+  if (d) {
+    const next = new Date(Date.UTC(year, Number(mo) - 1, Number(d) + 1));
+    end = next.toISOString().substring(0, 10);
+  } else if (mo) {
+    const next = new Date(Date.UTC(year, Number(mo), 1));
+    end = next.toISOString().substring(0, 7);
+  } else {
+    end = String(year + 1);
+  }
+  return ["GE:" + date, "<" + end];
+}
+
 const logModule = {
   table: "changes",
+  timestampCondition: timestampCondition,
+  findAuthorSummary: findAuthorSummary,
+  findArticlesChangedBy: findArticlesChangedBy,
+  findCloseTimes: findCloseTimes,
+  findLastChangesForBlog: findLastChangesForBlog,
   countLogsForBlog: countLogsForBlog,
   create: create,
   countLogsForUser: countLogsForUser,

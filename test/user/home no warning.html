@@ -6,7 +6,37 @@
     <meta name="description" content="">
     <meta name="author" content="">
     <link rel="icon" href="/favicon.ico">
-    <title>TESTBC</title><!-- Bootstrap core CSS-->
+    <title>TESTBC</title>
+    <script nonce="">
+      // Mobile mode = below Bootstrap's lg breakpoint, like the menu panel and
+      // the save bar. The server reads the cookie; if it rendered the other
+      // mode, reload once (not again if the cookie does not stick).
+      // The "desktop view" of a phone browser (~980px, below lg) stays
+      // desktop: its viewport is much wider than the screen.
+      (function() {
+        var rendered = "desktop";
+        var desktopView = window.screen.width > 0 && window.innerWidth > window.screen.width * 1.2;
+        var wanted = (!desktopView && window.matchMedia("(max-width: 991.98px)").matches) ? "mobile" : "desktop";
+        if (document.cookie.indexOf("osmbc_view=" + wanted) < 0) {
+          document.cookie = "osmbc_view=" + wanted + "; path=/; max-age=31536000; SameSite=Lax";
+        }
+        if (wanted === rendered) {
+          // a later switch on the same page must be able to reload again
+          try {
+            window.sessionStorage.removeItem("osmbcViewReload");
+          } catch (e) {}
+          return;
+        }
+        if (document.cookie.indexOf("osmbc_view=" + wanted) < 0) return;
+        try {
+          if (window.sessionStorage.getItem("osmbcViewReload") === location.href) return;
+          window.sessionStorage.setItem("osmbcViewReload", location.href);
+        } catch (e) {
+          return;
+        }
+        location.reload();
+      })();
+    </script><!-- Bootstrap core CSS-->
     <link href="/stylesheets/bootstrap.min.css" rel="stylesheet">
     <link href="/stylesheets/bootstrap-select.min.css" rel="stylesheet">
     <link href="/stylesheets/font-awesome.min.css" rel="stylesheet">
@@ -14,59 +44,65 @@
   </head>
 
   <body><!-- Fixed navbar-->
-    <nav class="navbar navbar-light bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
-      <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-          <ul class="navbar-nav">
-            <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
-            <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox </a></li>
-            <li class="navbar-item active"></li>
-            <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
-              <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="toolsMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
-              <div class="dropdown-menu" aria-labelledby="toolsMenuDropdown">
-                <div class="dropdown-divider"></div><a class="dropdown-header">Editorial Tools</a><a class="dropdown-item" href="https://mattermost.openstreetmap.de">Mattermost for Editorial Team</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">About The Team</a><a class="dropdown-item" href="https://docs.google.com/spreadsheets/d/1LAoVqxf3GkE3a-P6zmrT7_D-Q7SMIAFXoK4MizoMThM/edit?usp=sharing">Google List of Skills</a>
-              </div>
-            </li>
-          </ul>
-          <ul class="navbar-nav ms-auto">
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">WeeklyOSM &amp; Wochennotiz</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Vision-%26-Rules">Vision &amp; rules</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Editorial-Meeting">Editorial Meetings</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/Wochennotiz">Wochennotiz in OSM Wiki</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/WeeklyOSM">Weekly in OSM Wiki</a><a class="dropdown-item" href="https://framacalc.org/WN_DEnglisch">Glossary</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">DE</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">DE</a>
-                <div class="dropdown-divider"> </div><a class="dropdown-item" id="langset_Active" onclick="chooseLanguageSet('Active' ,'set')">Active</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">--</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" onclick="chooseLanguage('lang2','none')">none</a><a class="dropdown-item disabled">DE</a>
-                <div class="dropdown-divider"></div>
-                <form class="p-1">
-                  <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text">
-                    <div class="btn btn-primary" id="saveNewSet" onclick="chooseLanguageSet('','save')">Add Set</div>
-                  </div>
-                </form>
-              </div>
-            </li>
-            <li><img onclick="location.href='/usert/1';" style="height:40px;width:40px"></li>
-          </ul>
+    <nav class="navbar bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
+      <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
+        <div class="offcanvas offcanvas-start" id="navbarSupportedContent" tabindex="-1" aria-labelledby="navbarSupportedContentLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="navbarSupportedContentLabel">TESTBC</h5><button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body flex-grow-1">
+            <ul class="navbar-nav align-items-lg-center">
+              <li class="nav-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
+              <li class="nav-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox </a></li>
+              <li class="nav-item active"></li>
+              <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
+                <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
+                  <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuGuest" href="/article/list?blog=Guest">Guest (all)</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
+                </div>
+              </li>
+              <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="toolsMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
+                <div class="dropdown-menu" aria-labelledby="toolsMenuDropdown"><a class="dropdown-header">Editorial Tools</a><a class="dropdown-item" href="https://mattermost.openstreetmap.de">Mattermost for Editorial Team</a>
+                  <div class="dropdown-divider"></div><a class="dropdown-header">About The Team</a><a class="dropdown-item" href="https://docs.google.com/spreadsheets/d/1LAoVqxf3GkE3a-P6zmrT7_D-Q7SMIAFXoK4MizoMThM/edit?usp=sharing">Google List of Skills</a>
+                </div>
+              </li>
+            </ul>
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a><a class="dropdown-item" href="https://github.com/TheFive/osmbc/blob/master/CHANGELOG.md">Changelog</a><a class="dropdown-item" href="/wiki">Wiki</a>
+                  <div class="dropdown-divider"></div><span class="dropdown-item-text text-muted small" id="osmbcVersion">OSMBC T.V.S</span>
+                </div>
+              </li>
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">EN</a>
+                  <div class="dropdown-divider"></div>
+                  <h6 class="dropdown-header">Language sets</h6><a class="dropdown-item" id="langsetAllActive" href="#" data-langset="" data-langset-action="all">All active languages</a>
+                </div>
+              </li>
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">--</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item disabled">EN</a>
+                  <div class="dropdown-divider"></div>
+                  <form class="p-1">
+                    <div><input class="form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
+                      <div class="btn btn-primary" id="saveNewSet" data-langset-action="save">Save languages as set</div>
+                    </div>
+                  </form>
+                </div>
+              </li>
+              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/1" title="TheFive"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">TheFive</span></a></li>
+            </ul>
+          </div>
         </div>
       </div>
     </nav>
     <div class="container-fluid">
       <p><!-- Full Access Index Page--></p>
-      <div class="div">
+      <div>
         <div class="row align-items-start">
           <div class="col-12 col-xl-6">
-            <h2 class="d-none d-sm-block">Welcome to OSM BC</h2>
-            <p class="osmbc-help-text d-none d-sm-block">See recent blogs to work on below. If you just want to collect an article or an idea, use the collect menu on in the navbar.</p>
-            <h3>Blogs to work on <a href="/blog/list?status=IN(open,edit)">(more)</a></h3>
+            <h1 class="d-none d-sm-block">Welcome to OSMBC</h1>
+            <p class="osmbc-help-text d-none d-sm-block">Below are the current issues to work on. If you just want to submit a link or an idea, use "Submit a link" in the menu bar.
+              In OSMBC every issue is a blog (e.g. WN855); TBC, Future, Guest and Trash are blogs for articles outside an issue.</p>
+            <h2>Blogs to work on <a href="/blog/list?status=IN(open,edit)">(more)</a></h2>
             <div>
               <div class="table-responsive">
                 <table class="table table-sm blog-status-table blog-status-table-compact">
@@ -75,7 +111,10 @@
                       <td class="blog-status-lang-head"></td>
                     </tr>
                     <tr class="blog-status-row">
-                      <td class="text-center blog-status-lang-head">DE</td>
+                      <td class="text-center blog-status-lang-head">EN</td>
+                    </tr>
+                    <tr>
+                      <td></td>
                     </tr>
                   </tbody>
                 </table>
@@ -108,74 +147,52 @@
                     <td class="text-center align-middle"><span class="badge osmbc-label-closedblog"><i class="fa fa-check"></i></span></td>
                     <td class="text-start align-middle osmbc-help-text"><span class="osmbc-help-text">language is closed</span></td>
                   </tr>
+                  <tr>
+                    <td class="text-center align-middle"><span class="badge osmbc-label-correctionblog"><i class="fa fa-wrench"></i></span></td>
+                    <td class="text-start align-middle osmbc-help-text"><span class="osmbc-help-text">language is reopened for a correction</span></td>
+                  </tr>
                 </tbody>
               </table>
             </div>
-            <h4>Current Users</h4>
-            <p></p>
+          </div>
+          <div class="col-12 col-xl-6">
+            <h3 class="mt-3">Current Users</h3>
             <table class="table">
               <tbody>
                 <tr>
-                  <td><img style="height:25px;width:25px"></td>
+                  <td><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:25px;width:25px"></td>
                   <td>TheFive </td>
                   <td class="text-body-secondary">a few seconds ago</td>
                 </tr>
               </tbody>
             </table>
-            <p></p>
-            <h4>Full Visitors Today</h4>
-            <p></p>
+            <h3 class="mt-3">Editors Today</h3>
             <table class="table">
               <tbody>
                 <tr>
-                  <td><span><a href="/usert/TheFive">TheFive</a><span>, </span></span></td>
+                  <td><a href="/usert/TheFive">TheFive</a></td>
                 </tr>
               </tbody>
             </table>
-            <p></p>
-            <div class="row">
-              <h4>Welcome To The Team</h4>
-              <p></p>
-              <table class="table">
-                <tbody>
-                  <tr>
-                    <td><img style="height:25px;width:25px"></td>
-                    <td><a href="/usert/TheFive">TheFive</a></td>
-                    <td><a href="/changes/log?user=TheFive">edits</a></td>
-                    <td><a href="https://www.openstreetmap.org/user/TheFive"><i class="fa fa-map text-body-secondary"></i></a></td>
-                    <td><a href="https://hdyc.neis-one.org/?TheFive"><i class="fa fa-line-chart text-body-secondary"></i></a></td>
-                    <td>full</td>
-                  </tr>
-                </tbody>
-              </table>
-              <p></p>
-            </div>
-            <p class="row"></p>
-            <h4>Admin View</h4>
-            <p><a id="adminlink" href="/osmbc/admin">click here</a><span> to go to the Admin Section of OSMBC</span></p>
-            <p></p>
-          </div>
-          <div class="col-12 col-xl-6 d-none d-lg-block">
-            <h4>Last Changes <a href="/changes/log?date=2015-11"> (more)</a></h4>
-            <table class="table table-striped table-sm">
-              <thead>
+            <h3 class="mt-3">Welcome to the team</h3>
+            <table class="table">
+              <tbody>
                 <tr>
-                  <th></th>
-                  <th>blog</th>
-                  <th>user</th>
-                  <th>table</th>
-                  <th>what</th>
-                  <th>Change</th>
-                  <th>when</th>
+                  <td><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:25px;width:25px"></td>
+                  <td><a href="/usert/TheFive">TheFive</a></td>
+                  <td><a href="/changes/log?user=TheFive">edits</a></td>
+                  <td><a href="https://www.openstreetmap.org/user/TheFive"><i class="fa fa-map text-body-secondary"></i></a></td>
+                  <td><a href="https://hdyc.neis-one.org/?TheFive"><i class="fa fa-line-chart text-body-secondary"></i></a></td>
+                  <td>full</td>
                 </tr>
-              </thead>
-              <tbody></tbody>
+              </tbody>
             </table>
-            <p class="osmbc-help-text"><span>only displaying changes: </span><span class="osmbc-inserted">This is inserted text</span><span> </span><span class="osmbc-deleted">and this is removed text</span></p>
+            <h3 class="mt-3">Admin View</h3>
+            <p><a id="adminlink" href="/osmbc/admin">click here</a> to go to the admin section of OSMBC</p>
           </div>
         </div>
       </div>
-      <div class="footer"></div>
+      <div></div>
       <p></p>
     </div><!-- /container--><!-- Bootstrap core JavaScript--><!-- ==================================================--><!-- Placed at the end of the document so the pages load faster-->
     <script src="/javascripts/jquery.min.js"></script>
@@ -185,6 +202,30 @@
     <script nonce="">
       // Init This Window with jQuery ready Callback
       window.htmlroot = "";
+    </script>
+    <script nonce="">
+      // content below the fixed navbar: fitContentBelowNavbar in osmbc_staff.js
+      (function() {
+        var navbar = document.getElementById("fixedNavbar");
+        // small screens: hide the bar when scrolling down, show it when scrolling up
+        var lastY = window.scrollY;
+        window.addEventListener("scroll", function() {
+          var y = window.scrollY;
+          var hide = window.matchMedia("(max-width: 991.98px)").matches && y > lastY && y > navbar.offsetHeight;
+          navbar.classList.toggle("osmbc-navbar-hidden", hide);
+          lastY = y;
+        }, {
+          passive: true
+        });
+        // close the side panel after choosing an entry (also for script actions)
+        var panel = document.getElementById("navbarSupportedContent");
+        panel.addEventListener("click", function(event) {
+          var entry = event.target.closest(".dropdown-item, .nav-link:not(.dropdown-toggle)");
+          if (!entry) return;
+          var instance = window.bootstrap.Offcanvas.getInstance(panel);
+          if (instance) instance.hide();
+        });
+      })();
     </script>
   </body>
 

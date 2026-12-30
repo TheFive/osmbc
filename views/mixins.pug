@@ -17,7 +17,7 @@ mixin voteButton(vote,article)
   - if (vb_listVotes && vb_listVotes.length>0)  vb_displayClass = "osmbc-btn-voted"
   - if (vb_voted)  {vb_displayClass = "osmbc-btn-voted";vb_voteStyle = "color:"+vote.color+";"}
   - if (vb_voted)  vb_voteAction = "unsetVote"
-  button.btn(type="button" class = vb_displayClass onclick="callAndRedraw('/article/" + article.id + "/" + vb_voteAction +"." + vote.name + "','/article/" + article.id +"/votes')" style=vb_voteStyle)
+  button.btn(type="button" class = vb_displayClass data-call="/article/" + article.id + "/" + vb_voteAction + "." + vote.name data-redraw="/article/" + article.id + "/votes" style=vb_voteStyle)
     i(class=vote.iconClass)
     if (!vote.iconClass)
       span=vote.name
@@ -37,94 +37,97 @@ mixin voteLabel(vote,article)
   - if (vb_listVotes && vb_listVotes.length>0)  vb_displayClass = "osmbc-btn-voted"
   - if (vb_voted)  {vb_displayClass = "osmbc-btn-voted";vb_voteStyle = "color:"+vote.color+";"}
   - if (vb_voted)  vb_voteAction = "unsetVote"
-  span.badge(id = "vote_" + vote.name + "_"  + article.id class = vb_displayClass onclick="callAndRedraw('/article/" + article.id +"/" + vb_voteAction +"." + vote.name +"','/article/" + article.id +"/" + vote.name +"')" style=vb_voteStyle)
+  //- a tap votes (or takes the vote back) and redraws the label (blog_mixin.pug)
+  span.badge.osmbc-vote-label(id = "vote_" + vote.name + "_"  + article.id class = vb_displayClass role="button" title=vote.name data-call="/article/" + article.id + "/" + vb_voteAction + "." + vote.name data-redraw="/article/" + article.id + "/" + vote.name style=vb_voteStyle)
     i(class=vote.iconClass)
     if (!vote.iconClass)
       span=vote.name
     span="  "+vb_numVotes
 
 
+//- labeled* (user page): label, field and explanation side by side from md
+//- on, below md the label above the field
 mixin labeledInput(label,name,value,explanation)
   - if (!value) value =""
-  div.row.mb-3
-    div.col
+  div.row.mb-2
+    div.col-12.col-md
       label.col-form-label(for=name)=label
-    div.col-5
+    div.col-12.col-md-5
       input.form-control(name=name,id=name,value = value)
-    div.col
-      label.d-none.d-md-block.form-text=explanation
+    div.col-12.col-md
+      label.d-none.d-md-block.osmbc-help-text=explanation
 
 mixin labeledTextarea(label,name,value,explanation)
   - if (!value) value =""
-  div.row.mb-3
-    div.col
+  div.row.mb-2
+    div.col-12.col-md
       label.col-form-label(for=name)=label
-    div.col-5
+    div.col-12.col-md-5
       textarea.form-control(name=name,id=name)=value
-    div.col
-      label.d-none.d-md-block.form-text=explanation
+    div.col-12.col-md
+      label.d-none.d-md-block.osmbc-help-text=explanation
 
 mixin labeledSelect(label,name,value,values,displayValues,explanation)
   - if (!value) value =""
-  div.row.mb-3
-    label.col.col-form-label(for=name)=label
-    div.col-5
-      select(id=name,name=name).form-control
+  div.row.mb-2
+    label.col-12.col-md.col-form-label(for=name)=label
+    div.col-12.col-md-5
+      select(id=name,name=name).form-select
         each v,i in values
             if (value ==v)
                 option(value=v selected)=displayValues[i]
             else
                 option(value=v )=displayValues[i]
                     
-    label.col.d-none.d-md-block.form-text=explanation
+    label.col-12.col-md.d-none.d-md-block.osmbc-help-text=explanation
 
 mixin labeledMultiSelect(label,name,value,values,displayValues,explanation)
   - if (!value) value =""
-  div.row.mb-3
-    label.col.col-form-label(for=name)=label
-    div.col-5
-      select.selectpicker(name=name id=name multiple)
+  div.row.mb-2
+    label.col-12.col-md.col-form-label(for=name)=label
+    div.col-12.col-md-5
+      //- as wide as the column (bootstrap-select's default is 220px) and with
+      //- the look of the other select fields
+      select.selectpicker(name=name id=name multiple data-width="100%" data-style-base="form-select" data-style="")
         each v,i in values
           if (value.indexOf(v)>=0)
               option(selected id = name + "_" + v value = v)=displayValues[i]
           else 
               option(id = name + "_" + v value = v)=displayValues[i]
-    label.col.d-none.d-md-block.form-text=explanation
+    label.col-12.col-md.d-none.d-md-block.osmbc-help-text=explanation
 
 
 mixin labeledText(label,name,value,explanation)
     - if (!value) value =""
-    div.row.mb-3
-      div.col
-        label.col-sm-4.col-form-label( for=name)=label
-      div.col-5
+    div.row.mb-2
+      div.col-12.col-md
+        label.col-form-label( for=name)=label
+      div.col-12.col-md-5
         input.form-control(name=name,id=name,value = value readonly)
-      div.col
-        label.col-sm-4.d-none.d-md-block.form-text=explanation
+      div.col-12.col-md
+        label.d-none.d-md-block.osmbc-help-text=explanation
 
 
 
 mixin languageDisplay(article,options)
   div.d-flex.flex-wrap.gap-1
     - langList = layout.activeLanguages
-    - onClick = ""
     - if (options && options.short) {
-    -  langList = layout.user.getLanguages()
+    -  langList = layout.mobileView ? layout.workingLanguages : layout.user.getLanguages()
     - }
     each lang in langList
-      - if (options && options.func) onClick = options.func+"('"+lang+"')"
       - var style = ""
       - if (!article.isChangeAllowed("markdown"+lang)) style="color:black"
       if (article && article["markdown" + lang])
           if (article["markdown" + lang] !== "no translation")
-              span.badge.osmbc-label-markdown(onclick=onClick style=style)=lang
+              span.badge.osmbc-label-markdown(style=style)=lang
           else
-              span.badge.osmbc-label-no-translation(onclick=onClick style=style)=lang
+              span.badge.osmbc-label-no-translation(style=style)=lang
       else
         if (article && article.collection)
-          span.badge.osmbc-label-collect(onclick=onClick style=style)=lang
+          span.badge.osmbc-label-collect(style=style)=lang
         else
-          span.badge.osmbc-not-formulated(onclick=onClick style=style)=lang
+          span.badge.osmbc-not-formulated(style=style)=lang
 
 mixin voteDisplay(article,options)
   div.d-flex.flex-nowrap
@@ -133,38 +136,80 @@ mixin voteDisplay(article,options)
         +voteLabel(vote ,article)
 
 
-mixin articleIcons(a,options)
+//- Open the article, as a tap target (blog views in mobile mode, at the end
+//- of the article's row)
+mixin articleOpenButton(a)
+  a.btn.btn-link.osmbc-tap-square.ms-auto.osmbc-article-open(href=layout.htmlroot + "/article/" + a.id aria-label="Open article")
+    i.fa.fa-edit
+
+mixin commentIcons(a)
+  - shown = false
+  if a.isMentioned(layout.user.OSMUser)
+      i.fa.fa-comment.small-margin.osmbc-color-user
+      - shown=true
+  if a.isMentioned(layout.workingLanguages[0])
+      i.fa.fa-comment.small-margin.osmbc-color-lang
+      - shown=true
+  if layout.workingLanguages[1] && a.isMentioned(layout.workingLanguages[1])
+      i.fa.fa-comment.small-margin.osmbc-color-lang2
+      - shown=true
+  if !shown
+    i.fa.fa-comment.small-margin.osmbc-color-other
+  if !a.getCommentRead(layout.user.OSMUser)
+    i.fa.fa-envelope.small-margin
+
+//- Icons in front of an article: the inbox, and the blog views on a desktop
+//- (and TBC on every screen, it has no articleOpenButton). The blog views'
+//- show options come from the user's settings of that view.
+mixin articleIconsInbox(a)
   div.d-flex.flex-nowrap
-    - numCol = 0;
-    - if (a.author && a.author.collection) numCol = a.author.collection.split(",").length;
-    - numEd = 0;
-    - if (a.author && a.author["markdown"+lang]) numEd = a.author["markdown"+lang].split(",").length;
-    if (a.author && options.showNumbers)
-      span.d-none.d-sm-inline.badge.osmbc-label-collect.small-margin=numCol
-      span.d-none.d-sm-inline.badge.osmbc-label-markdown.small-margin=numEd
-    if options.showMail
+    if a.getCommentMention()
+      +commentIcons(a)
+    +articleEditIcon(a)
+
+mixin articleIconsBlog(a, lang, predecessorId, showNumbers, showMail)
+  div.d-flex.flex-nowrap
+    if showNumbers
+      +authorNumbers(a, lang)
+    if showMail && a.getCommentMention()
+      +commentIcons(a)
+    +articleEditIcon(a)
+    +predecessorIcon(a, predecessorId)
+
+//- Blog views in mobile mode: the article opens with articleOpenButton at
+//- the end of the row, the comment icons open its comments; an empty
+//- placeholder keeps the votes of all rows in line.
+mixin articleIconsBlogPhone(a, lang, predecessorId, showNumbers, showMail)
+  div.d-flex.flex-nowrap
+    if showNumbers
+      +authorNumbers(a, lang)
+    if showMail
       if a.getCommentMention()
-        - shown = false
-        if a.isMentioned(layout.user.OSMUser)
-            i.fa.fa-comment.small-margin.osmbc-color-user
-            - shown=true
-        if a.isMentioned(layout.user.getMainLang())
-            i.fa.fa-comment.small-margin.osmbc-color-lang
-            - shown=true
-        if layout.user.getSecondLang() && a.isMentioned(layout.user.getSecondLang())
-            i.fa.fa-comment.small-margin.osmbc-color-lang2
-            - shown=true
-        if !shown
-          i.fa.fa-comment.small-margin(style="color:grey")
-        if !a.getCommentRead(layout.user.OSMUser)
-          i.fa.fa-envelope.small-margin
-    a(href=layout.htmlroot+"/article/" + a.id)
-      i.fa.fa-edit.small-margin
-    if a.predecessorId
-      if (a.predecessorId === options.predecessorId)
-        span.d-none.d-sm-inline.fa.fa-thumbtack.small-margin
+        a.btn.btn-link.text-decoration-none.osmbc-article-comments(href=layout.htmlroot + "/article/" + a.id + "#commentArea" aria-label="Open comments")
+          +commentIcons(a)
       else
-        span.d-none.d-sm-inline.fa.fa-stop.small-margin.text-warning
+        span.osmbc-article-comments
+    +predecessorIcon(a, predecessorId)
+
+mixin articleEditIcon(a)
+  a(href=layout.htmlroot + "/article/" + a.id)
+    i.fa.fa-edit.small-margin
+
+//- how many users collected / edited the text in lang (not on phones)
+mixin authorNumbers(a, lang)
+  if a.author
+    span.d-none.d-sm-inline.badge.osmbc-label-collect.small-margin=a.getCollectors().length
+    span.d-none.d-sm-inline.badge.osmbc-label-markdown.small-margin=a.getEditors(lang).length
+
+//- predecessorId: the article shown just before this one. Thumbtack: the
+//- article follows its predecessor (not on phones). Stop: its predecessor
+//- link does not work - a warning, so on every screen.
+mixin predecessorIcon(a, predecessorId)
+  if a.predecessorId
+    if a.predecessorId === predecessorId
+      span.d-none.d-sm-inline.fa.fa-thumb-tack.small-margin
+    else
+      span.fa.fa-stop.small-margin.text-warning
 
 
 mixin navbutton(tab,activetab,addClass)
@@ -176,71 +221,81 @@ mixin navbutton(tab,activetab,addClass)
       a.nav-link(href=layout.htmlroot+"/blog/" + blog.name +"/"+ tab)=tab
 
 
+//- Explains the symbols of the blog lists, with the classes the lists use
+//- (commentIcons, authorNumbers, predecessorIcon): what a list hides on
+//- phones is hidden here too.
 mixin articleIconLegend(view)
   h2="Symbol Legend"
-  p
+  p.d-none.d-sm-block
     span.badge.osmbc-label-collect.small-margin="X"
     span=" = number of collectors "
   p
     span.badge.osmbc-label-collect.small-margin="username"
     span=" = collector of article "
-  p
+  p.d-none.d-sm-block
     span.badge.osmbc-label-markdown.small-margin="X"
     span=" = number of editors in shown language"
   p
     span.badge.osmbc-label-markdown.small-margin="username"
     span=" = Editor of article"
   p
-    i.fa.fa-comment.small-margin(style="color:blue")
-    span=" = there is a comment in the article"
+    i.fa.fa-comment.small-margin.osmbc-color-user
+    span=" = an open comment mentions you"
   p
-    i.fa.fa-comment.small-margin(style="color:red")
-    span=" = there is a comment with personal mention in the article"
+    i.fa.fa-comment.small-margin.osmbc-color-lang
+    span=" = an open comment mentions " + layout.workingLanguages[0]
+  if layout.workingLanguages[1]
+    p
+      i.fa.fa-comment.small-margin.osmbc-color-lang2
+      span=" = an open comment mentions " + layout.workingLanguages[1]
   p
-    i.fa.fa-comment.small-margin(style="color:orange")
-    span=" = there is a comment with language mention in the article"
+    i.fa.fa-comment.small-margin.osmbc-color-other
+    span=" = there are open comments, none of them mentions you or these languages"
   p
-    a(href="#" target="_blank")
-      i.fa.fa-edit.small-margin
-    span=" open the article in a new tab"
+    i.fa.fa-envelope.small-margin
+    span=" = there are comments you have not marked as read"
   p
-    i.fa.fa-thumbtack.small-margin
-    span=" this article is successfully linked to predecessor"
+    i.fa.fa-edit.small-margin
+    span=" = open the article"
+  p.d-none.d-sm-block
+    i.fa.fa-thumb-tack.small-margin
+    span=" = this article is successfully linked to predecessor"
   p
     i.fa.fa-stop.small-margin.text-warning
-    span=" this article contains a non working predecessor link."
+    span=" = this article contains a predecessor link that does not work."
   p
     span="(*)"
-    span=" Number of unsolved comments for a language (ignoring no translation comments)"
+    span=" = Number of unsolved comments for a language (ignoring no translation comments)"
   h2="Filter Explanation"
-  h4="Disable Written Articles"
+  h3="Hide written articles"
   p
-    |This filter disables all articles, that have already a text in the main (=left) language.
-    |Use this filter to come quick to the articles, that needs to be written to be published.
-  h4="Disable More Actual Edits"
+    |This filter hides all articles that already have a text in the main (left) language.
+    |Use it to get quickly to the articles that still need to be written.
+  h3="Hide newer left texts"
   p
-    |This filter disables all articles, where the markdown on the left hand is newer than the markdown on the right hand.
-    |Use this, to check wether there are relevant changes in the markdown on the right column during translation.
-  h4="Disable Own Collections"
+    |This filter hides all articles whose text on the left is newer than the text on the right.
+    |Use it to check during translation whether the text on the right still needs changes.
+  h3="Hide own collections"
   p
-    |Use this to disable all collections, where you have contributed to.
-  h4="Disable Other Collections"
+    |Use this to hide all collections you contributed to.
+  h3="Hide other collections"
   p
-    |This can be used to focus on your own collections, so that you can easily add your
-    |Ideas from collection process.
+    |Use this to focus on your own collections, so that you can easily add your
+    |ideas from collecting.
 
 
 
 mixin userConfigOption(view,option,variable,userdesc)
+  - const checkboxId = "option_" + view + "_" + option
   span(style="white-space: nowrap")
     if variable
-      div.form-group.form-check(name="choose_"+option,onclick=`window.setUserConfig({view:'${view}',option:'${option}',value:'false'});`)
-        input.form-check-input#exampleCheck1(type="checkbox" checked)
-        label.form-check-label(for="exampleCheck1")=userdesc
+      div.form-check(name="choose_"+option,data-user-config=option,data-view=view,data-value="false")
+        input.form-check-input(id=checkboxId type="checkbox" checked)
+        label.form-check-label(for=checkboxId)=userdesc
     else
-      div.form-group.form-check(name="choose_"+option,onclick=`window.setUserConfig({view:'${view}',option:'${option}',value:'true'});`)
-        input.form-check-input#exampleCheck1(type="checkbox" )
-        label.form-check-label(for="exampleCheck1")=userdesc
+      div.form-check(name="choose_"+option,data-user-config=option,data-view=view,data-value="true")
+        input.form-check-input(id=checkboxId type="checkbox")
+        label.form-check-label(for=checkboxId)=userdesc
     
 
 
@@ -255,29 +310,85 @@ mixin blogSelection(list,missingList,blogtype,readonly)
 
 mixin blogSelector(article,readonly)
     - if (readonly !== true) readonly = false
-    select(id="blog",name="blog" ).form-control.af
+    select(id="blog",name="blog" ).form-select.af
       - var missingList = []
       - if (article) missingList = [{name:article.blog}]
       +blogSelection(layout.listOfOpenBlog,missingList,"",readonly)
       if (layout.user.access === "full")
         +blogSelection(layout.listOfEditBlog,missingList,"(Edit)",readonly)
-        +blogSelection(layout.listOfReviewBlog,missingList,"(Review "+layout.user.getLang(0)+")",readonly)
+        +blogSelection(layout.listOfReviewBlog,missingList,"(Review "+layout.workingLanguages[0]+")",readonly)
       +blogSelection([{name: "Future"}],missingList,"",readonly)
-      if (article && article.categoryEN === "--unpublished--")
+      if (article && article.isUnpublished())
         +blogSelection([{name: "Trash"}],missingList,"",readonly)
       if layout.appName == "TheFiveBC"
         +blogSelection([{name: "TBC"}],missingList,"",readonly)
       +blogSelection(missingList,missingList,"",readonly)
 
 mixin voteButtonList(votes)
-  for vote,i in votes
-    if (vote.displayAtTop)
-      +voteButton(vote,article)
+  div.d-flex.flex-wrap.gap-2
+    for vote,i in votes
+      if (vote.displayAtTop)
+        +voteButton(vote,article)
+
+//- One button of a blog status action (blog.getStatusActions(), POST
+//- /blog/<name>/setStatus, routes/blog.js changeBlogStatus). Close, trash
+//- and back to collecting ask first (osmbc_staff.js form[data-confirm]);
+//- reopening needs a reason.
+mixin blogStatusButton(blog, action)
+  - const _labels = { startEdit: "Start edit", backToCollect: "Back to collecting", closeBlog: "Close blog", reopenBlog: "Reopen blog", trashBlog: "Move to trash", restoreBlog: "Restore from trash" }
+  - const _confirm = { backToCollect: "Set " + blog.name + " back to collecting?", closeBlog: "Close " + blog.name + "?", trashBlog: "Move " + blog.name + " to the trash?" }
+  form.d-inline-flex.gap-1.me-2.mb-2(method="post" action=layout.htmlroot + "/blog/" + blog.name + "/setStatus" data-confirm=_confirm[action])
+    input(type="hidden" name="action" value=action)
+    if action === "reopenBlog"
+      input.form-control.form-control-sm(type="text" name="reason" id="reopenBlogReason_" + blog.name required maxlength=300 placeholder="Reason for reopening" aria-label="Reason for reopening")
+    button.btn.btn-outline-secondary.btn-sm.text-nowrap(type="submit" id="blogStatus_" + action + "_" + blog.name)=_labels[action]
+
+//- badge of a language reopened for a correction (wrench), links to the blog
+mixin correctionBadge(blog, lang)
+  if layout.user.access === "full"
+    a(href=layout.htmlroot + '/blog/' + blog.name title="reopened for a correction")
+      div.badge.osmbc-label-correctionblog(aria-label=lang + " reopened for a correction")
+        i.fa.fa-wrench
+  else
+    div.badge.osmbc-label-correctionblog(aria-label=lang + " reopened for a correction")
+      i.fa.fa-wrench
+
+//- start page cell of a blog in edit, or of a closed blog with a correction:
+//- closed = only the check, reopened for a correction = only the wrench
+mixin blogLanguageCell(blog, l)
+  - const _state = blog.getLanguageState(l)
+  if _state === "correction"
+    +correctionBadge(blog, l)
+  else if _state === "closed"
+    div.badge.osmbc-label-closedblog
+      i.fa.fa-check
+  else if blog.status !== "closed"
+    - showUneditedFrom = 0
+    if (blog.isReviewStarted(l))
+      div.badge.osmbc-label-reviewblog=(blog.getClosedReviewCount(l))
+      - showUneditedFrom = 1
+    - unedited = blog.getUnEdited(l)
+    if (unedited >= showUneditedFrom )
+      if (layout.user.access === "full")
+        a(href=layout.htmlroot+'/article/list?blog=' + blog.name + '&unwrittenLang=' + l)
+          div.badge.osmbc-not-formulated=unedited
+      else
+        div.badge.osmbc-not-formulated=unedited
+    - autoTranslate = blog.getAutoTranslate(l)
+    if (autoTranslate > 0)
+      div.badge.osmbc-automated-translation=autoTranslate
+    - written = blog.getWritten(l)
+    if (written > 0)
+      if (layout.user.access === "full")
+        a(href=layout.htmlroot+'/article/list?blog=' + blog.name + '&writtenLang=' + l)
+          div.badge.osmbc-label-closedblog=written
+      else
+        div.badge.osmbc-label-closedblog=written
 
 mixin blogStatusTable(blogWithLink, compactView)
   - if (compactView !== true) compactView = false
   - const openBlogs = layout.listOfOpenBlog.slice(0).reverse()
-  - const editBlogs = layout.editBlog.slice(0).reverse()
+  - const editBlogs = layout.editBlog.slice(0).reverse().concat((layout.correctionBlog || []).slice(0).reverse())
   .table-responsive
     table.table.table-sm.blog-status-table(class=compactView ? 'blog-status-table-compact' : '')
       tr.blog-status-header
@@ -292,11 +403,14 @@ mixin blogStatusTable(blogWithLink, compactView)
           if (blogWithLink)
             td.blog-status-blog-head
               a(href=layout.htmlroot+'/blog/' + editBlog.name)=editBlog.name
+              if editBlog.status === "closed"
+                i.fa.fa-wrench.ms-1(title="closed, reopened for a correction" aria-label="closed, reopened for a correction")
           else
             td.blog-status-blog-head=editBlog.name
 
       for l in layout.activeLanguages
-        tr.blog-status-row
+        //- phones: the row of the mobile language is the one to tap (style.css)
+        tr.blog-status-row(class=(layout.mobileView && l === layout.mobileLang) ? "osmbc-mobile-lang-row" : undefined)
           td.text-center.blog-status-lang-head=l
           for openBlog in openBlogs
             td.text-center.blog-status-value
@@ -317,31 +431,14 @@ mixin blogStatusTable(blogWithLink, compactView)
                   div.badge.osmbc-label-closedblog=written
           for editBlog in editBlogs
             td.text-center.blog-status-value
-              if (editBlog["close" + l])
-                div.badge.osmbc-label-closedblog
-                  i.fa.fa-check
-              else
-                - showUneditedFrom = 0
-                if (editBlog.isReviewStarted(l))
-                  div.badge.osmbc-label-reviewblog=(editBlog.getClosedReviewCount(l))
-                  - showUneditedFrom = 1
-                - unedited = editBlog.getUnEdited(l)
-                if (unedited >= showUneditedFrom )
-                  if (layout.user.access === "full")
-                    a(href=layout.htmlroot+'/article/list?blog=' + editBlog.name + '&unwrittenLang=' + l)
-                      div.badge.osmbc-not-formulated=unedited
-                  else
-                    div.badge.osmbc-not-formulated=unedited
-                - autoTranslate = editBlog.getAutoTranslate(l)
-                if (autoTranslate > 0)
-                  div.badge.osmbc-automated-translation=autoTranslate
-                - written = editBlog.getWritten(l)
-                if (written > 0)
-                  if (layout.user.access === "full")
-                    a(href=layout.htmlroot+'/article/list?blog=' + editBlog.name + '&writtenLang=' + l)
-                      div.badge.osmbc-label-closedblog=written
-                  else
-                    div.badge.osmbc-label-closedblog=written
+              +blogLanguageCell(editBlog, l)
+      //- last row: the blog details page (status buttons, categories, corrections)
+      if (blogWithLink && layout.user.access === "full")
+        tr
+          td
+          for b in openBlogs.concat(editBlogs)
+            td.text-center
+              a.small(href=layout.htmlroot + '/blog/edit/' + b.name id='manageBlog_' + b.name aria-label='Manage ' + b.name) Manage
 
 mixin helpMenu(configarray)
   li.dropdown.nav-item
@@ -353,102 +450,152 @@ mixin helpMenu(configarray)
           if item == "---"
             div.dropdown-divider
           else if item && item[0] && item[1]
+            //- "~/path" is a path inside this OSMBC (below htmlroot)
+            - const href = helpMenuHref(item[1], layout.htmlroot)
+            //- links into the wiki only for users who may read it
+            - const isWikiLink = href !== undefined && (href === layout.htmlroot + "/wiki" || href.startsWith(layout.htmlroot + "/wiki/"))
+            //- the admin configuration help only for full users
+            - const isAdminHelp = href === layout.htmlroot + "/help/admin-config"
+            - const isFullUser = !!layout.user && layout.user.access === "full"
             if item[1] == "header"
               a.dropdown-header=item[0]
-            else
-              a.dropdown-item(href=item[1])=item[0]
+            else if href === undefined
+              //- neither http(s) nor "~/": shown without a link
+              span.dropdown-item-text=item[0]
+            else if (!isWikiLink || layout.wikiReadable) && (!isAdminHelp || isFullUser)
+              a.dropdown-item(href=href)=item[0]
+      //- the running version (from package.json), to check a deploy
+      if layout && layout.osmbc_version
+        div.dropdown-divider
+        span.dropdown-item-text.text-muted.small#osmbcVersion="OSMBC " + layout.osmbc_version
 
 mixin homeButton(addclass)
   a(href=htmlroot+'/osmbc.html' class=addclass)=appName
 
-mixin langDropdownList(langNamedPosition,langlist,choosenLangs)
+//- entries of the menu at a position (0 = first): a click shows the language
+//- there (osmbc_staff.js); one that is already displayed changes places. The
+//- languages in disabled have no action.
+mixin langDropdownList(position, langlist, disabled)
+  - const idPrefix = "lang" + ((position > 0) ? position + 1 : "")
   each litem in langlist
-    - if (choosenLangs.indexOf(litem) < 0)
-      a.dropdown-item(id=langNamedPosition+"_"+litem onclick = "chooseLanguage('" + langNamedPosition +"','" + litem +"')")=litem   
-    - else
-      a.dropdown-item.disabled()=litem 
+    if disabled.includes(litem)
+      a.dropdown-item.disabled=litem
+    else
+      a.dropdown-item(id=idPrefix + "_" + litem href="#" data-lang-position=position data-lang-choice=litem)=litem
 
-mixin langSetDropdownList(setList)
-  if typeof(setList) === "string"
-    a.dropdown-item(id="langset_"+setList onclick = "chooseLanguageSet('" + setList +"' ,'set')")=setList
-  else 
-    each litem in setList
-      a.dropdown-item(id="langset_"+litem onclick = "chooseLanguageSet('" + litem +"' ,'set')")=litem 
-    a.dropdown-item(id="langset_Active" onclick = "chooseLanguageSet('Active' ,'set')")="Active" 
-  
+//- the language sets: a click on a saved set makes it the user's language
+//- list; the set that equals the current list is marked and can be deleted.
+//- "All active languages" (fixed, not deletable) adds every active language
+//- to the list, marked while none is missing
+mixin langSetDropdownList(setList, activeSet, allActive)
+  h6.dropdown-header Language sets
+  a.dropdown-item#langsetAllActive(class=(allActive ? "active" : undefined) href="#" data-langset="" data-langset-action="all") All active languages
+  each litem in setList
+    a.dropdown-item(id="langset_"+litem class=(litem === activeSet ? "active" : undefined) href="#" data-langset=litem data-langset-action="set")=litem
+  if activeSet
+    a.dropdown-item#deleteLangSet(href="#" data-langset=activeSet data-langset-action="delete")="Delete set " + activeSet
 
 
-mixin langChooser(choosenLang,cssClass,langString,languages,choosenLangs)
-  
-  - let langNumber = parseInt(langString.substr(4,2))
 
+mixin langChooser(position, shown, cssClass, languages, disabled)
+  - const id = "language" + ((position > 0) ? position + 1 : "")
   li.dropdown.nav-item
-    - label_temp = "language" + ((langNumber > 0 ) ? langNumber : "")
-    a.nav-link.dropdown-toggle(id=label_temp, class=cssClass, href='#', style="color:white", data-bs-toggle='dropdown',aria-haspopup="true",aria-expanded="false")=choosenLang
-    div.dropdown-menu.dropdown-menu-end(aria-labelledby=label_temp)
-      +langDropdownList(langString,languages, choosenLangs)
-      if block 
+    a.nav-link.dropdown-toggle(id=id class=cssClass href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false")=shown
+    div.dropdown-menu.dropdown-menu-end(aria-labelledby=id)
+      +langDropdownList(position, languages, disabled)
+      if block
         block
 
 mixin saveLangSet
   .dropdown-divider
   form.p-1
-    .form-group
-      input.input.form-control#newSetToBeSaved(type="text")
-      div.btn.btn-primary#saveNewSet(onclick = "chooseLanguageSet('','save')")="Add Set"
-
-mixin deleteLangSet
-  .dropdown-divider
-  form.p-1
-    .form-group
-      div.btn.btn-primary(onclick = "chooseLanguageSet('" + layout.user.languageSet + "','delete')")="Delete Set"
+    div
+      input.form-control#newSetToBeSaved(type="text" placeholder="Name of the set")
+      div.btn.btn-primary#saveNewSet(data-langset-action="save")="Save languages as set"
 
 
+//- the displayed languages, one menu each, at most size
 mixin langMenu(size)
-  - const u = layout.user
-  if (u.languageSet)
-    li.dropdown.nav-item
-      a.nav-link.dropdown-toggle(id="languageSetMenu", href='#',  data-bs-toggle='dropdown',aria-haspopup="true",aria-expanded="false")
-        span.badge.rounded-pill.osmbc-badge-lang=u.getLang(0)
-        if (u.getLang(1))
-          span.badge.rounded-pill.osmbc-badge-lang2=u.getLang(1)
-        span.p-1=layout.user.languageSet
-      div.dropdown-menu(aria-labelledby="languageSetMenu")
-        +langSetDropdownList(layout.user.getLanguageSets())
-        div.dropdown-divider
-        +langSetDropdownList("Individual")
-        +deleteLangSet
+  //- small screens: the mobile language is chosen in the header (layout.pug);
+  //- language sets are an editor tool, guests write in their profile language
+  if !layout.mobileView && layout.user.hasFullAccess()
+    - const cssClasses = ["osmbc-badge-lang", "osmbc-badge-lang2"]
+    - const displayed = layout.user.getLanguages()
+    - const offered = layout.activeLanguages
+    - const activeSet = layout.user.getActiveLanguageSet()
+    - const allActive = layout.user.hasAllLanguages(layout.usedLanguages)
+    each lang, position in displayed.slice(0, size)
+      +langChooser(position, lang, cssClasses[position] || "bg-secondary", (position === 0) ? offered : ["none"].concat(offered), [lang])
+        if position === 0
+          .dropdown-divider
+          +langSetDropdownList(layout.user.getLanguageSets(), activeSet, allActive)
+        else if size === 2
+          +saveLangSet
+    if displayed.length < size
+      +langChooser(displayed.length, "--", cssClasses[displayed.length] || "bg-secondary", offered, displayed)
+        +saveLangSet
+    if activeSet || allActive
+      li.nav-item
+        span.navbar-text.small.px-1#activeLanguageSet(title="Language set")=(activeSet || "All active languages")
 
+//- the one language of a guest: leads to the profile, where it is changed
+mixin guestLanguage
+  a.btn.badge.rounded-pill.osmbc-badge-lang.fs-6#guestLanguage(href=layout.htmlroot + "/usert/self#language" title="Your language, change it in your profile")=layout.workingLanguages[0]
 
-  else
-    - let languages = layout.activeLanguages.slice()
-    - let i = 0
-    - let choosenLangs = []
-    - choosenLangs.push(u.getLang(0))
-    +langChooser((u.getLang(0)) ? u.getLang(0):"--","osmbc-badge-lang","lang",languages,choosenLangs)
-      .dropdown-divider 
-      +langSetDropdownList(layout.user.getLanguageSets())
-      
-    - languages.unshift("none")       
-    - for (i = 1;  u.getLang(i) && i < size ; i++)
-      - choosenLangs.push(u.getLang(i))
-      +langChooser((u.getLang(i)),(i == 1) ? "osmbc-badge-lang2" : "bg-secondary","lang"+(i+1),languages,choosenLangs)
-        if (size === 2)
-            + saveLangSet
-      
-    if (i < size)  
-      +langChooser( "--",(i == 1) ? "osmbc-badge-lang2" : "bg-secondary","lang"+(i+1),languages,choosenLangs)
-        + saveLangSet
-
-
-          
 mixin userAvatar
   if layout && layout.user && layout.user
+    //- a link instead of a click on the picture; in the side panel (below lg)
+    //- the name says that it leads to the user page
     li
-      img(src=layout.user.getAvatar() onclick="location.href='" + layout.htmlroot + "/usert/" + layout.user.id + "';" style="height:40px;width:40px")
+      a.nav-link.d-flex.align-items-center.gap-2#userAvatar(href=layout.htmlroot + "/usert/" + layout.user.id title=layout.user.OSMUser)
+        img.osmbc-avatar(src=layout.user.getAvatar() alt="" style="height:40px;width:40px")
+        span.d-lg-none=layout.user.OSMUser
   else
     li
       a(href='./') Anonymous
       
       
       
+
+
+//- Card "Links to check" on blog and article page (model/link.js): links
+//- that are not known to exist, with Exists / Missing / Undo, and collapsed
+//- the links that are ok. Filled by osmbc_staff.js showLinkCheckCard,
+//- hidden while the page has no checked links (guests).
+mixin linkCheckCard
+  div#linkCheckCard.card.mb-3.d-none
+    div.card-header.d-flex.flex-wrap.align-items-center.gap-2
+      span.fw-bold(data-link-card-title="")
+      span.small.text-body-secondary(data-link-card-count="")
+      a.ms-auto.small(href=layout.htmlroot + "/link" class=layout.mobileView ? "osmbc-text-link" : undefined) All checked links
+    div.card-body.py-2.small.text-body-secondary(data-link-card-hint="")
+      | Open the link in the browser, then say whether it exists. A link marked missing is shown as broken.
+      | The answer counts for every article with this link.
+    ul.list-group.list-group-flush(data-link-list="check")
+    div.card-footer.py-1
+      button.btn.btn-link.px-0(type="button" data-link-toggle-ok="")
+    ul.list-group.list-group-flush.d-none(data-link-list="ok")
+
+//- Results the server already knows for the links of the page, so the
+//- browser only asks for the others (osmbc_staff.js checkAllLinks).
+mixin knownLinkResults(results)
+  if results
+    script(nonce=cspNonce)!= "window.cacheLink = " + scriptJson(results) + ";"
+
+//- within the coming week the weekday is enough, day and month only from the next week on (or when past); noZone leaves out the timezone name when the caller shows it once
+mixin upcomingTime(ts, tz, noZone)
+  - var m = layout.moment(ts).tz(tz)
+  - var days = m.clone().startOf("day").diff(layout.moment().tz(tz).startOf("day"), "days")
+  - var z = noZone ? "" : " z"
+  - var text = (days === 0) ? m.format("[today] HH:mm" + z) : (days > 0 && days < 7) ? m.format("ddd HH:mm" + z) : m.format("ddd D MMM HH:mm" + z)
+  time(datetime=new Date(ts).toISOString(), data-localtime="", data-tz=tz)= text
+
+//- previous / next page of a long list (routes/listPaging.js), nothing if one page holds all; noun is the word for the counted entries, e.g. "users"
+mixin listPaging(paging, noun)
+  if paging.previousUrl || paging.nextUrl
+    div.d-flex.flex-wrap.gap-2.align-items-center.my-2
+      if paging.previousUrl
+        a.btn.btn-outline-secondary#previousPage(href=paging.previousUrl) « Previous
+      span="Page " + paging.page + (paging.pages ? " of " + paging.pages + " (" + paging.total + " " + noun + ")" : "")
+      if paging.nextUrl
+        a.btn.btn-outline-secondary#nextPage(href=paging.nextUrl) Next »

@@ -9,6 +9,7 @@ import configModule from "../model/config.js";
 
 import messageCenter from "../notification/messageCenter.js";
 import ConfigFilter from "../notification/ConfigFilter.js";
+import { classifyArticleChange } from "../notification/articleChangeFilter.js";
 import IteratorReceiver from "../notification/IteratorReceiver.js";
 import { suppressMigrationNotifications } from "../notification/migrationFilter.js";
 
@@ -23,7 +24,9 @@ config.initialise();
 const botName = config.getValue("AppName").toLowerCase();
 
 const osmbcUrl = config.getValue("url") + config.htmlRoot();
-const iconUrl = osmbcUrl + "/images/osmbc_im_logo.png";
+// not in public/images: a reverse proxy may serve /images/ from another site
+// (the media folder, e.g. flags), only favicon.ico stays there
+const iconUrl = osmbcUrl + "/osmbc-images/osmbc_im_logo.png";
 
 export class SlackReceiver {
   constructor(name, slack, channel) {
@@ -31,19 +34,19 @@ export class SlackReceiver {
 
     assert(typeof (name) === "string");
     assert(typeof (slack) === "string");
-    // If privat channels should be adressed to,
-    // please change condition to
-    // (channel.substring(0,1)==="#")||(channel.substring(0,1)==="@")
-    assert((channel.substring(0, 1) === "#"));
+    // "#channel" for a channel, "@user" for a direct message to a
+    // Mattermost user (user notifications, issue #1170)
+    assert((channel.substring(0, 1) === "#") || (channel.substring(0, 1) === "@"));
     this.name = name;
     this.slackName = slack;
+    if (!slackhook) slackhook = config.getValue("slacktool") || {};
     this.hook = slackhook[this.slackName];
     if (this.hook) this.slack = new Slack(this.hook); else this.slack = null;
 
     this.channel = channel;
     debug("Name: %s", this.name);
     debug("Slack: %s", this.slackName);
-    debug("hook: %s", this.hook);
+    debug("hook: %s", util.originOf(this.hook));
     debug("channel: %s", this.channel);
   }
 
@@ -62,43 +65,94 @@ export class SlackReceiver {
     let subject = blogNameSlack(blog.name);
 
 
-    let reviewChangesLink = "";
-    let reviewChangesWithUserLink = "";
-
-    if (blog["reviewComment" + lang] && blog["reviewComment" + lang][0]) {
-      const baselink = osmbcUrl + "/changes/log?blog=" + blog.name + "&table=article&property=markdown" + lang + "&date=GE:" + blog["reviewComment" + lang][0].timestamp;
-      reviewChangesLink = "<" + baselink + "|Full Review>";
-      reviewChangesWithUserLink = "<" + baselink + "&user=" + user.OSMUser + "|User Review>";
-    }
-
+    const links = this._reviewChangesLinks(user, blog, lang);
 
     if (status === "startreview") {
-      subject += "(" + lang + ") review has been started (" + reviewChangesLink + ")";
+      subject += "(" + lang + ") review has been started (" + links.all + ")";
     } else if (status === "markexported") {
       subject += "(" + lang + ") is exported to WordPress";
-    } else if (status === "" || status === null) {
-      subject += "(" + lang + ") review comment deleted.";
     } else if (status === "reviewing...") {
       subject = "has started Review for: " + subject + "(" + lang + ")";
     } else {
-      subject += "(" + lang + ") has been reviewed: " + status + " (" + reviewChangesWithUserLink + ", " + reviewChangesLink + ")";
+      subject += "(" + lang + ") has been reviewed: " + status + " (" + links.ofUser + ", " + links.all + ")";
     }
-    const username = botName + "(" + user.OSMUser + ")";
+    this._sendReviewMessage(user, subject);
+    return callback();
+  }
 
+  /**
+   * A review comment of a language was written, changed or deleted.
+   * @param {object} user who did it
+   * @param {object} blog the blog
+   * @param {string} lang language id
+   * @param {{from: (string|undefined), to: string}} change old text
+   *   (undefined = new comment) and new text (empty = deleted)
+   * @param {function(Error=)} callback called when done
+   */
+  sendReviewCommentChange(user, blog, lang, change, callback) {
+    debug("SlackReceiver::sendReviewCommentChange %s", this.name);
+    const links = this._reviewChangesLinks(user, blog, lang);
+    let action = "has been reviewed: ";
+    if (change.from !== undefined) action = "review comment changed: ";
+    let text = action + change.to + " (" + links.ofUser + ", " + links.all + ")";
+    if (change.to === "") text = "review comment deleted.";
+    this._sendReviewMessage(user, blogNameSlack(blog.name) + "(" + lang + ") " + text);
+    return callback();
+  }
+
+  /**
+   * Links to the text changes of a language since its review start.
+   * @param {object} user whose changes `ofUser` shows
+   * @param {object} blog the blog
+   * @param {string} lang language id
+   * @returns {{all: string, ofUser: string}} empty texts without a review
+   */
+  _reviewChangesLinks(user, blog, lang) {
+    const first = (blog["reviewComment" + lang] ?? [])[0];
+    if (!first) return { all: "", ofUser: "" };
+    const baselink = osmbcUrl + "/changes/log?blog=" + blog.name + "&table=article&property=markdown" + lang + "&date=GE:" + first.timestamp;
+    return { all: "<" + baselink + "|Full Review>", ofUser: "<" + baselink + "&user=" + user.OSMUser + "|User Review>" };
+  }
+
+  /**
+   * Sends a review message; does not wait for the answer, a failure is
+   * only logged.
+   * @param {object} user who did it, shown as sender
+   * @param {string} text the message
+   */
+  _sendReviewMessage(user, text) {
+    if (!this.slack) return;
+    this.slack.send({
+      text: text,
+      channel: this.channel,
+      username: botName + "(" + user.OSMUser + ")",
+      icon_url: iconUrl
+    }, function(_unused, sendErr) {
+      if (!sendErr) return;
+      config.logger.error("sendReviewStatus notification failed");
+      config.logger.error(JSON.stringify(util.summarizeError(sendErr, { hook: util.originOf(this.hook) })));
+    }.bind(this));
+  }
+
+  /**
+   * Auto Close could not close a reviewed language (issue #1130).
+   * @param {object} user actor of the rule
+   * @param {object} blog the blog
+   * @param {string} lang language id
+   * @param {string[]} problems messages for the editors
+   * @param {function(Error=)} callback called when done
+   */
+  sendCloseBlocked(user, blog, lang, problems, callback) {
+    debug("SlackReceiver::sendCloseBlocked %s", this.name);
+    const text = blogNameSlack(blog.name) + "(" + lang + ") could not be closed automatically: " + problems.join(" ");
     if (this.slack) {
       this.slack.send({
-        text: subject,
+        text: text,
         channel: this.channel,
-        username: username,
+        username: botName + "(" + user.OSMUser + ")",
         icon_url: iconUrl
-      }, function (_unused, sendErr) {
-        if (sendErr) {
-          config.logger.error("sendReviewStatus notification failed");
-          config.logger.error(JSON.stringify(util.summarizeError(sendErr, { hook: this.hook })));
-        }
-      }.bind(this));
-    }
-    return callback();
+      }, callback);
+    } else return callback();
   }
 
   sendCloseStatus(user, blog, lang, status, callback) {
@@ -144,6 +198,11 @@ export class SlackReceiver {
     if (article.collection && change.collection) {
       text += articleTitle + " changed collection" + "\n";
     }
+    const kind = classifyArticleChange(user, article, change);
+    if (kind.textLangs.length > 0 && kind.byGuest) {
+      text += articleTitle + " text (" + kind.textLangs.join(", ") + ") changed by guest " + user.OSMUser + "\n";
+    }
+    if (text === "") return callback();
     debug("Sending subject " + text);
     const username = botName + "(" + user.OSMUser + ")";
 
@@ -179,7 +238,7 @@ export class SlackReceiver {
   }
 
   editComment(user, article, index, comment, callback) {
-    debug("SlackReceiver.prototype.editComment");
+    debug("SlackReceiver::editComment");
 
 
     const articleTitle = articleNameSlack(article, article.title);

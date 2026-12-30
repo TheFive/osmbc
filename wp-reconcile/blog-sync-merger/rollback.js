@@ -24,7 +24,7 @@ import async from "async";
 import articleModule from "../../model/article.js";
 import blogModule from "../../model/blog.js";
 import logModule from "../../model/logModule.js";
-import { withReopenedBlog } from "./withReopenedBlog.js";
+import { withReopenedBlog } from "../../model/blogSync/withReopenedBlog.js";
 import { SYNTHETIC_MIGRATION_USER_NAME } from "../../notification/migrationFilter.js";
 import syncState from "./syncState.js";
 
@@ -80,7 +80,7 @@ function revertArticleFields(articleId, callback) {
         changes[property] = summary.earliestFrom[property];
         changes.old[property] = summary.latestTo[property];
       }
-      article.setAndSave(migrationUser, changes, function(err) {
+      article.setAndSaveFromSync(migrationUser, changes, function(err) {
         if (err) {
           return callback(null, { articleId, reverted: [], conflict: true, error: err.message, detail: err.detail });
         }
@@ -149,11 +149,11 @@ function trashArticle(articleId, callback) {
   articleModule.findById(articleId, function(err, article) {
     if (err) return callback(err);
     if (!article) return callback(null, { articleId, error: "Article not found" });
-    article.setAndSave({ OSMUser: SYNTHETIC_MIGRATION_USER_NAME }, { categoryEN: "--unpublished--", unpublishReason: ROLLBACK_REPLACE_UNPUBLISH_REASON, version: article.version }, function(err) {
+    article.setAndSaveFromSync({ OSMUser: SYNTHETIC_MIGRATION_USER_NAME }, { categoryEN: "--unpublished--", unpublishReason: ROLLBACK_REPLACE_UNPUBLISH_REASON, version: article.version }, function(err) {
       if (err) return callback(null, { articleId, error: err.message });
       articleModule.findById(articleId, function(err, reloaded) {
         if (err) return callback(null, { articleId, error: err.message });
-        reloaded.setAndSave({ OSMUser: SYNTHETIC_MIGRATION_USER_NAME }, { blog: "Trash", unpublishReason: ROLLBACK_REPLACE_UNPUBLISH_REASON, version: reloaded.version }, function(err) {
+        reloaded.setAndSaveFromSync({ OSMUser: SYNTHETIC_MIGRATION_USER_NAME }, { blog: "Trash", unpublishReason: ROLLBACK_REPLACE_UNPUBLISH_REASON, version: reloaded.version }, function(err) {
           if (err) return callback(null, { articleId, error: err.message });
           callback(null, { articleId, trashed: true });
         });

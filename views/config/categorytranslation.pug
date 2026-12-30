@@ -1,16 +1,17 @@
 extends config
 
 block showContentOfConfig
-  - lang = layout.user.getLang(0)
+  - lang = layout.workingLanguages[0]
   if config.json
-    - lang = layout.user.getLang(0)
-    table#resulttable.table.table-striped.table-responsive
-      thead
-        tr
-          th="Category"
-          th="Translated Category"
-      tbody
-        each category in config.json
+    - lang = layout.workingLanguages[0]
+    .table-responsive
+      table#resulttable.table.table-striped
+        thead
           tr
-            td=category.EN
-            td=category[lang]
+            th="Category"
+            th="Translated Category"
+        tbody
+          each category in config.json
+            tr
+              td=category.EN
+              td=category[lang]

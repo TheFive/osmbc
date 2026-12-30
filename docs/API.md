@@ -23,23 +23,47 @@ also accept the key in a request header instead (see "Key in the request
 header" below). Either way it is checked in one of two ways (see
 `verifyApiKey` in `routes/api.js`):
 
-1. **Shared/label key** — configured under `apiKeys` in `config.<env>.yaml`:
+1. **Shared key** — configured under `apiKeys` in `config.<env>.yaml`,
+   with a name and what it may do:
    ```yaml
    apiKeys:
-     testapikey: monitor
-     testapikey.TBC: TBC Collections
+     <a-random-key>: { name: monitor, allow: [monitor] }
+     <another-key>: { name: hugoPipeline, allow: [export] }
+     <a-third-key>: { name: dataAdmin-Alice, allow: [sync] }
    ```
-   The value (`monitor`, `TBC Collections`, ...) is a human-readable label,
-   not a secret — it identifies *what the key is for*, not *who* is calling.
-   Requests authenticated this way do not carry a real OSM user identity —
-   **except** for the blogSync `apply` endpoint, which
-   attributes its writes using this same label as the OSMUser (see that
-   endpoint's own section below) - give a key meant for that endpoint a
-   name-shaped value rather than a free-text description.
+   | `allow` | Endpoints |
+   |---|---|
+   | `monitor` | `/api/monitor`, `/api/monitorPostgres` |
+   | `export` | `/api/blogPreviewDownload/…` |
+   | `sync` | `/api/blogSync/…` (reads and **writes** articles of closed issues) |
 
-2. **Personal key** — a key stored on a `usert` record (`data->>'apiKey'`,
-   manageable per-user in the web UI). Requests authenticated this way carry
-   the calling user's identity (`OSMUser`).
+   Give every caller its own key with only the right it needs.
+
+   With `key` the key can stand outside the config file; the name of the
+   entry is then a label and no key, and also the name if `name` is missing:
+   ```yaml
+   apiKeys:
+     hugo: { key: !secret api_key_hugo, name: hugoPipeline, allow: [export] }
+   ```
+   See [config.md](config.md#secrets-in-files-of-their-own).
+
+   The name identifies *what the key is for*, not *who* is calling, and is
+   no secret. Requests with a shared key carry no real OSM user — **except**
+   for the blogSync `apply` endpoint, which writes under this name (see that
+   endpoint's own section below): give a key with `sync` a name-shaped value.
+
+   The old form, only a name (`<key>: monitor`), still works. Such a key may
+   do everything; OSMBC warns about it in the log at the start. The start log
+   also names entries with an unknown right (not granted) or without a name
+   (the key is not accepted).
+
+2. **Personal key** — a key stored on a `usert` record (`data->>'apiKey'`).
+   Existing keys stay valid, new ones are not created any more. It may only
+   `export`. Requests authenticated this way carry
+   the calling user's identity (`OSMUser`). The key is valid only while its
+   owner has `full` access; with any other access level (`guest`, `denied`)
+   it is answered like an unknown key. This also applies while a full user
+   has temporarily switched to guest.
 
 An unknown key returns:
 
@@ -47,6 +71,21 @@ An unknown key returns:
 HTTP 401
 Not Authorised
 ```
+
+A known key without the right for the endpoint returns, before anything is
+looked up:
+
+```
+HTTP 403
+This API key is not allowed to: sync
+```
+
+An address that does not exist below `/api` returns `404` `Not Found`.
+
+### Size of the request
+
+A request body may have up to 1 MB, for the `blogSync` endpoints 10 MB;
+a larger one is answered with `413`. `blogSync` copies texts of any length.
 
 ### Key in the request header (`blogSync` only)
 
@@ -79,14 +118,14 @@ curl -H "Authorization: Bearer $OSMBC_BLOGSYNC_APIKEY" "https://<host>/api/blogS
 
 With the key in the request path, it shows up in the target server's HTTP
 access logs. Keep it out of the *caller's* shell history and
-process list too: both `wp-reconcile/blog-sync-merger/syncBlog.js` and
-`wp-reconcile/blog-sync-merger/dataAdminTemplate.py` accept the key from
+process list too: both `tools/dataAdminTemplate.py` and the migration
+runner `wp-reconcile/blog-sync-merger/syncBlog.js` accept the key from
 the `OSMBC_BLOGSYNC_APIKEY` environment variable instead of `--api-key`:
 
 ```sh
 read -rs OSMBC_BLOGSYNC_APIKEY && export OSMBC_BLOGSYNC_APIKEY
-NODE_ENV=prodcopie node wp-reconcile/blog-sync-merger/syncBlog.js WN300 \
-  --remote-url https://<host><htmlroot> --max-blog-number 271
+python3 tools/dataAdminTemplate.py --remote-url https://<host><htmlroot> \
+  --min-blog-number 300 --max-blog-number 320
 ```
 
 An explicit `--api-key` still wins if both are set.
@@ -110,7 +149,7 @@ endpoint's dry-run mode is the one JSON response in this API.
 ## `GET /api/monitor/:apiKey`
 
 Liveness check. Always responds `200 OK` with body `OK` if the process is up
-and the API key is valid (any configured key works, shared or personal).
+and the API key is valid and has the right `monitor`.
 
 Used by uptime/monitoring tooling.
 
@@ -131,63 +170,6 @@ Postgres Error   → Postgres query failed
 
 Monitoring integrations must check the response **body**, not just the HTTP
 status.
-
----
-
-## `POST /api/collectArticle/:apiKey`
-
-Collects a new article into the `TBC` ("to be categorized") blog. Intended
-for programmatic/bot submission (e.g. browser extensions, scripts) — compare
-with `GET /api/collect/:apiKey` below, which is the lightweight GET variant
-for bookmarklets.
-
-### Body (`application/x-www-form-urlencoded` or JSON)
-
-| Field | Required | Description |
-|---|---|---|
-| `collection` | yes | Free text / URL(s) to collect. If `title` is omitted, the first URL found inside `collection` is fetched to auto-derive a title. |
-| `OSMUser` | one of `OSMUser`/`email` | Existing OSMBC user name to attribute the collection to. |
-| `email` | one of `OSMUser`/`email` | Alternative to `OSMUser`; resolved to a user via `email`. |
-| `title` | no | Article title. Auto-fetched from the first URL in `collection` if omitted (falls back to `"NOT GIVEN"` if no URL is found). |
-| `categoryEN` | no | Defaults to `"-- no category yet --"`. |
-| `markdown{LANG}` | no | Per-language markdown body, e.g. `markdownDE`, `markdownEN` (one field per configured language). |
-| `markdown` | no | Un-suffixed markdown; assigned to the resolved user's own language. |
-
-### Responses
-
-- `200` — plain text: `Article Collected in TBC.`
-- `422` — missing `collection`, or neither `OSMUser` nor `email` resolves to
-  an existing user (`Missing Collection`, `No OSMUser && EMail given`, `No
-  OSMUser given, could not resolve email address`).
-
----
-
-## `GET /api/collect/:apiKey`
-
-Lightweight GET variant of article collection, meant for simple integrations
-(bookmarklets, `<a href>` links) where a form POST isn't practical.
-
-**Requires a personal API key** (must resolve to `req.user`). A shared/label
-key passes `checkApiKey` (which doesn't distinguish per-route), but this
-handler then rejects it — since there is no `OSMUser` to attribute the
-collection to — with a generic **HTML** error page and `HTTP 500` (this
-error isn't marked `type: "API"`, so it doesn't get the plain-text format
-described above). Use a personal key here, not a shared one.
-
-### Query parameters
-
-| Param | Required | Description |
-|---|---|---|
-| `collection` | yes | Same semantics as in `collectArticle`. |
-| `title` | no | Same as `collectArticle`. |
-
-### Responses
-
-- `200` — plain text: the full URL of the newly created article
-  (`<config.url><htmlroot>/article/<id>`). Also sets
-  `Access-Control-Allow-Origin: *` (safe to call cross-origin from a
-  bookmarklet).
-- `422` — `Missing Collection` if `collection` is absent.
 
 ---
 
@@ -457,6 +439,61 @@ curl -o closedSince.zip \
   "https://<host>/api/blogPreviewDownload/<apiKey>/closedSince?exportProfile=HugoDownload&since=2026-01-01"
 ```
 
+## Bulk corrections through the API (data admin)
+
+The three `blogSync` endpoints below let a script change article data of
+**closed** issues from outside, e.g. "go through all issues and fix a
+broken link syntax in every language". They were built for the
+WordPress migration and are kept as a general tool.
+
+How a correction run works:
+
+1. `GET /api/blogSync/<blog>` — one call per issue returns every article
+   with the raw markdown of every language.
+2. The script decides which fields need a fix.
+3. `POST /api/blogSync/<blog>/apply` with one patch per article: the new
+   values (`changes`) and the values the script saw (`old`). With
+   `dryRun: true` nothing is written, the answer only counts.
+
+What protects the data:
+
+* Only issues with `status: "closed"` are accepted. Issues editors are
+  still working on are refused (`409`).
+* Every patch carries `old`. If an editor changed the field in the
+  meantime, that patch is reported under `conflicts` and not written; the
+  rest of the batch goes on.
+* Every change goes through `setAndSave`, so it is in the article's
+  history under the **name of the API key** (see setup below). Mail and
+  Mattermost/Slack notifications are suppressed for these names
+  (`notification/migrationFilter.js`).
+* A change can be reverted: `GET .../changelog` returns the history of one
+  field, and a second `apply` writes the old value back.
+
+Setup: the instance admin adds a key with the right `sync` and a
+name-shaped name to `apiKeys` in the config; that name becomes the author in
+the history:
+
+```yaml
+apiKeys:
+  <a-fresh-random-key>: { name: dataAdmin-Alice, allow: [sync] }
+```
+
+Starting point for your own script: [`tools/dataAdminTemplate.py`](../tools/dataAdminTemplate.py)
+(Python, needs `requests`). It walks a range of issues, fixes one example
+markdown pattern (`](( url ))` → `](url)`), runs as a dry run unless
+`--commit` is given, and contains `rollback_property()` for the revert
+flow. Copy it and replace `compute_patches()` with your own check.
+
+The server code is in `routes/api.js` (`getBlogSync`, `applyBlogSync`,
+`getArticleChangelog`) and `model/blogSync/` (tracked fields, diff and
+merge planning, reopening a closed blog for the write).
+
+> Migration-only parts, to be removed after the final WordPress data
+> reconciliation: `mode: "replace"` (with the `blogSyncReplaceMaxBlogNumber`
+> config key) and the local-DB sync runner
+> `wp-reconcile/blog-sync-merger/syncBlog.js` with its state file and
+> `rollback.js`. Data admin scripts don't need them.
+
 ## `GET /api/blogSync/:apiKey/:blog_id`
 
 **Deprecated path variant** — use `GET /api/blogSync/:blog_id` with `Authorization: Bearer <key>`
@@ -464,11 +501,11 @@ instead (see "Key in the request header"); this `:apiKey` form will be
 removed. Both behave the same otherwise; the `apiKey` route parameter
 below exists only in the old form.
 
-Blog-Sync-Merger read endpoint (see `CLAUDE.local.md` in the `osmbc-develop`
-worktree for the full design). Unlike every `blogPreviewDownload` route
-above, this does **not** go through a renderer — it returns the raw,
-unrendered field values for a blog and all of its articles, which a local
-merge tool needs to compute a diff against another OSMBC instance.
+Read endpoint for bulk corrections (see "Bulk corrections through the
+API" above). Unlike every `blogPreviewDownload` route above, this does
+**not** go through a renderer — it returns the raw, unrendered field
+values for a blog and all of its articles, which a correction script (or
+the migration's merge tool) needs to compute its changes.
 
 ### Route parameter
 
@@ -489,7 +526,7 @@ merge tool needs to compute a diff against another OSMBC instance.
   }
   ```
   An article field OSMBC has no value for is serialized as `""`, never
-  omitted — `wp-reconcile/blog-sync-merger/blogSyncMerger.js`'s diff logic and `setAndSave`'s own
+  omitted — `model/blogSync/blogSyncMerger.js`'s diff logic and `setAndSave`'s own
   optimistic-concurrency check both rely on this sentinel rather than a
   JSON-dropped key.
 - `401` — invalid `apiKey`.
@@ -503,22 +540,22 @@ removed. Both behave the same otherwise; the `apiKey` route parameter
 below exists only in the old form.
 
 Blog-Sync-Merger write endpoint. Applies a merge plan (as computed by
-`wp-reconcile/blog-sync-merger/blogSyncMerger.js` against a local copy and a prior `GET
+`model/blogSync/blogSyncMerger.js` against a local copy and a prior `GET
 /blogSync` download) to this blog. Every write is attributed to a
-migration-style user: the calling API key's own `apiKeys` value
-(`routes/api.js` `getBlogSyncUser`) - KISS, that value is the identity,
+migration-style user: the calling API key's own name in `apiKeys`
+(`routes/api.js` `getBlogSyncUser`) - KISS, that name is the identity,
 nothing else to configure. `notification/migrationFilter.js` recognizes
-every configured `apiKeys` value and keeps it out of editor mail/Slack
+every name configured in `apiKeys` and keeps it out of editor mail/Slack
 notifications while it remains fully visible in the Postgres changes-log
 audit trail. This is how a different data admin's own automated-change
-script (see `wp-reconcile/blog-sync-merger/dataAdminTemplate.py` for a
+script (see `tools/dataAdminTemplate.py` for a
 starting point) gets its own name in that audit trail instead of
 everything showing up as `wp-backport` - just give that admin their own
 entry in `apiKeys` (needed for authentication anyway) with a name-shaped
-value instead of a free-text description:
+name instead of a free-text description:
 ```yaml
 apiKeys:
-  <a-fresh-random-key>: dataAdmin-Alice
+  <a-fresh-random-key>: { name: dataAdmin-Alice, allow: [sync] }
 ```
 The existing Blog-Sync-Merger flow (`syncBlog.js`) keeps attributing to
 the synthetic `wp-backport` user simply because ITS key
@@ -531,7 +568,7 @@ same value - not because of any special-casing here.
 |---|---|---|
 | `maxBlogNumber` | yes | Safety net: re-checked server-side against this blog's WN number — never trusted from a client-computed plan alone. |
 | `dryRun` | no | `true` → only re-validates eligibility and reports counts (`wouldCreate`/`wouldPatch`); no write of any kind happens. |
-| `creates` | no | `Array<{ localId, fields }>`. `fields.predecessorId`, if present, may reference another entry's `localId` in the same batch — resolved once real ids are known (two-phase create, see `wp-reconcile/blog-sync-merger/blogSyncMerger.js` `remapPredecessorIds`). |
+| `creates` | no | `Array<{ localId, fields }>`. `fields.predecessorId`, if present, may reference another entry's `localId` in the same batch — resolved once real ids are known (two-phase create, see `model/blogSync/blogSyncMerger.js` `remapPredecessorIds`). |
 | `patches` | no | `Array<{ id, changes, old }>`. `old` is passed straight through to `setAndSave`'s optimistic-concurrency check. |
 | `mode` | no | `"replace"` → old-era wholesale replace instead of a merge (see `blogSyncMerger.js` `planReplace`): every current live article of this blog is moved to `Trash` first, then `creates` is applied as the full replacement set, and `categories` is replaced unconditionally (no subsequence check). Only accepted for a blog at or below the `blogSyncReplaceMaxBlogNumber` config value (default `271`, i.e. the old era `wp-oldimport` rebuilt from scratch with fresh article ids so there is nothing to merge against) — rejected with `409` otherwise, never trusted from the client's own choice. `patches` is expected empty in this mode. |
 
@@ -547,7 +584,7 @@ check.
 Because `categoryEN`/`predecessorId`/`title` are themselves locked by
 `Article.prototype.isChangeAllowed` while the blog is closed, applying a
 non-dry-run batch temporarily reopens the blog and restores it (including
-`exported{LANG}`) once the batch finishes — see `wp-reconcile/blog-sync-merger/withReopenedBlog.js`.
+`exported{LANG}`) once the batch finishes — see `model/blogSync/withReopenedBlog.js`.
 
 ### Responses
 
@@ -580,7 +617,7 @@ point — by timestamp, by user, or by whatever the problem at hand calls
 for — rather than relying on a fixed server-side heuristic. One call also
 covers what a subsequent `apply` patch needs for its `old` claim, no
 separate `GET /blogSync` round-trip required. See
-`wp-reconcile/blog-sync-merger/dataAdminTemplate.py` `rollback_property()`
+`tools/dataAdminTemplate.py` `rollback_property()`
 for a full runnable example of the fetch-changelog → pick-revert-point →
 apply flow (or any other data admin's own automation against the `apply`
 endpoint above).

@@ -1,49 +1,54 @@
 import should from "should";
 import sinon from "sinon";
-import nock from "nock";
 import config from "../config.js";
+import initialiseModules from "../util/initialise.js";
+
+import osmcalLoader from "../model/osmcalLoader.js";
 
 import testutil from "./testutil.js";
-import initialiseModules from "../util/initialise.js";
-import globApi from "../util/globApi.js";
 
 const baseLink = "http://localhost:" + config.getServerPort() + config.htmlRoot();
 
-describe("routes/tool", function() {
-  let client;
 
-  before(async function() {
+describe("router/tool", function() {
+  this.timeout(this.timeout() * 10);
+  let stub;
+
+  before(async function () {
     await testutil.clearDB();
     await initialiseModules();
+    await new Promise((resolve, reject) => testutil.importData({ user: [{ OSMUser: "TestUser", access: "full" }] }, (err) => err ? reject(err) : resolve()));
     testutil.startServerSync();
   });
-
-  after(function(bddone) {
-    nock.cleanAll();
-    sinon.restore();
+  after(function () {
     testutil.stopServer();
-    bddone();
+  });
+  afterEach(function () {
+    if (stub) stub.restore();
+    stub = null;
   });
 
-  beforeEach(function(bddone) {
-    config.initialise();
-    sinon.restore();
-    client = testutil.getWrappedAxiosClient();
-    testutil.importData(
-      {
-        user: [{ OSMUser: "TestUser", access: "full", version: "1" }],
-        clear: true
-      }, bddone);
-  });
-
-  it("should render script log list with mocked glob", async function() {
-    sinon.stub(globApi, "match").resolves(["/tmp/script_logs/b.log", "/tmp/script_logs/a.log"]);
-
+  async function getEventTable(missing) {
+    stub = sinon.stub(osmcalLoader, "getEventCalendarCb").callsFake(function (lang, start, cb) {
+      cb(null, { md: "|Where|What|\n|-|-|\n|Milano|Mapping|\n", missing: missing });
+    });
+    const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
     await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
-    const body = await client.get(baseLink + "/tool/scripts/log");
+    return client.post(baseLink + "/tool/getEventTable?lang=EN", { blogStartDate: "2026-11-26" }, { responseType: "text" });
+  }
 
-    should(body.status).eql(200);
-    body.data.should.containEql("a.log");
-    body.data.should.containEql("b.log");
+  describe("route POST /tool/getEventTable", function() {
+    it("should send the calendar and a hint header when places are missing", async function () {
+      const response = await getEventTable(["Field mapping"]);
+      should(response.data).match(/Milano/);
+      should(response.data).not.match(/Nominatim/);
+      should(decodeURIComponent(response.headers["x-osmbc-calendar-hint"])).eql(
+        "Calendar: town and flag missing for 1 event(s) (Field mapping), Nominatim did not answer (busy or not reachable). Regenerate the calendar later.");
+    });
+    it("should send no hint header when all places are known", async function () {
+      const response = await getEventTable([]);
+      should(response.data).match(/Milano/);
+      should(response.headers["x-osmbc-calendar-hint"]).be.undefined();
+    });
   });
 });

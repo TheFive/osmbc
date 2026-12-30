@@ -11,6 +11,19 @@ block content
   if schema && schema.description
     p.text-body-secondary= schema.description
 
+  if firstDraftSettings
+    p#firstDraftSettings
+      | Model: #{firstDraftSettings.name} (#{firstDraftSettings.model}), effort #{firstDraftSettings.effort}.
+      | Set in FirstDraftConfig of the configuration file; the model that answered is named in the log and in the change history of each draft.
+  //- this config's section of docs/admin-config.md
+  if helpText
+    details.mb-3#configHelp
+      summary="Help for this configuration"
+      div.card.card-body.mt-2
+        |!{helpText}
+        p
+          a(href=layout.htmlroot + "/help/admin-config") All admin configurations
+
   if check.errors.length > 0
     ul#configErrors.alert.alert-danger.list-unstyled
       for e in check.errors
@@ -36,10 +49,10 @@ block content
             input(type="hidden", name="version", value=version)
             input#configFormJson(type="hidden", name="json")
             #configFormRoot
-            script#configFormData(type="application/json")!= editorJSON
-            .d-flex.align-items-center.gap-3.mt-2
-              button#configFormOK.btn.btn-primary(type="submit") Save
+            script(id="configFormData", type="application/json", nonce=cspNonce)!= scriptJson(editor)
+            .d-flex.align-items-center.justify-content-end.gap-3.mt-2
               span.text-body-secondary.small Saving the form rewrites the YAML, comments in it are lost.
+              button#configFormOK.btn.btn-primary(type="submit") Save
     div(id=editor ? "tabYaml" : undefined, class=editor ? "tab-pane" + (activeTab === "yaml" ? " show active" : "") : "", role=editor ? "tabpanel" : undefined)
       form(name="input", action=`${layout.htmlroot}/config/${config.name}`, method="post")
         input(type="hidden", name="version", value=version)
@@ -49,11 +62,11 @@ block content
         if config.type == "text"
           textarea.form-control(name="text",id="text", rows=14, wrap="off" style="font-family:monospace")=input
           p.text-body-secondary.small.mt-1 Plain text.
-        .d-flex.gap-2
-          input(name="OK" type="submit", class="btn btn-primary",value="OK")
+        .d-flex.justify-content-end.gap-2
           if defaultContent !== null
             button#loadDefault.btn.btn-outline-secondary(type="button", data-target=config.type) Load default
             textarea#defaultContent.d-none(readonly)=defaultContent
+          input(name="OK" type="submit", class="btn btn-primary",value="OK")
 
   .row.mt-4
     p
@@ -65,8 +78,8 @@ block content
     if changes
       h2
         | History
-      div
-        table.table.table-striped.table-responsive
+      .table-responsive
+        table.table.table-striped
           thead
             tr 
               th

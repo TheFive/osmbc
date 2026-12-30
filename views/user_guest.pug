@@ -1,71 +1,55 @@
-extends adminlayout
+extends layout
 
 
 
 
 block content
-
-  h1="Edit OSMBC User "+ usershown.OSMUser
-  if (usershown.temporaryGuest === true)
-    h1
-      .badge.text-bg-secondary="You are testing guest feature"
-  form(name="input", action=`${layout.htmlroot}/usert/${usershown.id}`, method="post")
-      +labeledInput("OSMUser","OSMUser",usershown.OSMUser,"The OpenStreetMap user name")
-      +labeledInput("EMail","email",usershown.email,"This mail is used for information about changes. To delete the email just submit a space for this field.")
-
-      if (usershown.emailInvalidation)
-        div.form-group
-          div.col-sm-offset-2.col-sm-4
-            p
-              span
-                |Waiting for validation of EMail
-              span.bg-info=usershown.emailInvalidation
-          div.col-sm-6
-            button.btn.btn-secondary(onclick="javascript:window.document.getElementById('email').value='resend';document.input.submit()") resend
-            button.btn.btn-secondary(onclick="javascript:window.document.getElementById('email').value='none';document.input.submit()") delete email
-
-
-
-
-      +labeledSelect("Language",
-                    "language",
-                     usershown.language,
-                     langlist,
-                     langlist,
-                     "Main Language for the user, used for default values.")
-
-
-
-
-
-
-
-
-
-      form-group
-        div.col-sm-offset-2.col-sm-10
-          input(name="OK" type="submit", class="btn btn-primary",value="OK")
-
-
-
-
-
-
-  .row
-    h1=usershown.OSMUser + " Heatmap"
-    p#heatmap
-
-  .row
-    .col-md-10
-    .col-md-2
-      if (usershown.OSMUser === layout.user.OSMUser)
+  //- profile of a guest: name, mail, language; no editor settings
+  .row.justify-content-center
+    .col-lg-8
+      h1 Your profile
+      if (usershown.temporaryGuest === true)
         p
-          a(href=layout.htmlroot+"/logout") [logout user]
-        if (layout.user.temporaryGuest)
-          p
-            a(href=layout.htmlroot + "/usert/self?becomeFull=true") [Switch back to full]
+          span.badge.text-bg-secondary You are testing guest feature
+      form(name="input", action=`${layout.htmlroot}/usert/${usershown.id}`, method="post")
+        input(type="hidden" name="OSMUser" value=usershown.OSMUser)
+        div.row.mb-2
+          div.col-12.col-md
+            span.col-form-label OpenStreetMap name
+          div.col-12.col-md-5
+            p.form-control-plaintext#guestOSMUser=usershown.OSMUser
+          div.col-12.col-md
+        +labeledInput("EMail","email",usershown.email,"For mails about your submissions. To delete the email just submit a space for this field.")
+        if (usershown.emailInvalidation)
+          div.row.mb-2
+            div.col-12
+              p
+                | Waiting for validation of EMail
+                |
+                span.bg-info=usershown.emailInvalidation
+              div.d-flex.flex-wrap.gap-2
+                button.btn.btn-outline-secondary(type="submit" data-email-action="resend") resend
+                button.btn.btn-outline-secondary(type="submit" data-email-action="none") delete email
+        +labeledSelect("Language",
+                      "language",
+                       usershown.getMainLanguage() || usershown.getFirstLang(),
+                       langlist,
+                       langlist,
+                       "The language you write your texts in.")
+        div.d-flex.flex-wrap.gap-2.justify-content-end
+          if (usershown.OSMUser === layout.user.OSMUser)
+            a.btn.btn-outline-secondary#logout(href=layout.htmlroot + "/logout") Log out
+            if (layout.user.temporaryGuest)
+              //- own form: Enter in a field of the profile form must not press it
+              button.btn.btn-outline-secondary(type="submit" form="endGuestMode") Switch back to full
+          input.btn.btn-primary#save(name="OK" type="submit" value="Save")
 
+      if (layout.user.temporaryGuest)
+        form#endGuestMode(method="post" action=layout.htmlroot + "/usert/self/endGuestMode")
 
+      h2.mt-4 Your activity
+      //- wider than a phone: scrolls by itself, not the page
+      p#heatmap.overflow-x-auto
 
 
 block append scripts_to_load
@@ -76,8 +60,12 @@ block append scripts_to_load
 
 block append scripts_to_execute
   script(nonce=cspNonce).
+    // resend / delete email: the button puts its action into the mail field
+    $(document).on("click", "[data-email-action]", function () {
+      $("#email").val($(this).data("emailAction"));
+    });
     // chart data example
-    var chartData = JSON.parse('!{JSON.stringify(userHeatMapArray)}');
+    var chartData = !{scriptJson(userHeatMapArray)};
     let heatmapData = [];
     for (let i=0;i<chartData.length;i++) {
       let date = new Date(chartData[i].date)
@@ -88,11 +76,5 @@ block append scripts_to_execute
     $("#heatmap").github_graph({
       data:heatmapData,
       startDate: startDate,
-      texts: ["changes","change"],
-      color:[
-         "#218380", "#268583", "#2A8885", "#2F8A88", "#338D8A", "#388F8D", "#3C928F", "#419492", "#469795", "#4A9997",
-         "#4F9C9A", "#539E9C", "#58A19F", "#5CA3A1", "#61A6A4", "#66A8A7", "#6AABA9", "#6FADAC", "#73B0AE", "#78B2B1",
-         "#7DB5B4", "#81B7B6", "#86B9B9", "#8ABCBB", "#8FBEBE", "#93C1C0", "#98C3C3", "#9DC6C6", "#A1C8C8", "#A6CBCB",
-         "#AACDCD", "#AFD0D0", "#B3D2D2", "#B8D5D5", "#BDD7D8", "#C1DADA", "#C6DCDD", "#CADFDF", "#CFE1E2", "#D3E4E4",
-         "#D8E6E7"]
+      texts: ["change","changes"]
     });

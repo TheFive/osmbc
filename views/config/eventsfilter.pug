@@ -18,7 +18,7 @@ mixin countryRow(country)
       if li
         if li.excludeCountries && li.excludeCountries.toLowerCase().indexOf(country.toLowerCase())>=0
           td
-            i.fa.fa-mins-circle
+            i.fa.fa-minus-circle
         else if li.includeCountries && li.includeCountries.toLowerCase().indexOf(country.toLowerCase())>=0
           td
             i.fa.fa-plus-circle
@@ -29,7 +29,7 @@ mixin countryRow(country)
 
 
 block showContentOfConfig
-  - lang = layout.user.getLang(0)
+  - lang = layout.workingLanguages[0]
   - var countries = {}
   if config.getJSON()
 
@@ -42,20 +42,21 @@ block showContentOfConfig
           - countries[c]="include"
 
   .row
-      table#resulttable.table.table-sm
-        thead
-          tr
-            th="Value"
-            each lang in layout.activeLanguages
-              th=lang
-        tbody
+      .table-responsive
+        table#resulttable.table.table-sm
+          thead
+            tr
+              th="Value"
+              each lang in layout.activeLanguages
+                th=lang
+          tbody
 
-          +fieldRow("daysAfterBlogStart")
-          +fieldRow("duration")
-          +fieldRow("big_duration")
-          +fieldRow("enableCountryFlags")
-          each l,c in countries
-            +countryRow(c)
+            +fieldRow("daysAfterBlogStart")
+            +fieldRow("duration")
+            +fieldRow("big_duration")
+            +fieldRow("enableCountryFlags")
+            each l,c in countries
+              +countryRow(c)
   h2="Hint"
   p="'daysAfterBlogStart' is added to the blog start date. Events should end after this date."
   p="'duration' is the length of the timeframe, events are shown in. It is added to the daysAfterBlogStart date. Events should not start after this date."

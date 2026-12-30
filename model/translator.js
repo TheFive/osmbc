@@ -28,12 +28,12 @@ async function deeplTranslate(url, params) {
       });
     return response.data;
   } catch (err) {
-    let message = err.messsage;
+    let message = err.message;
     if (err.response && err.response.data && err.response.data.message) {
       message = message + "\n" + err.response.data.message;
     }
     if (typeof message === "undefined") throw err;
-    message.replaceAll(deeplConfig.authKey, "APIKEY");
+    message = message.replaceAll(deeplConfig.authKey, "APIKEY");
     throw (new Error(message));
   }
 }
@@ -81,10 +81,10 @@ function translateDeeplPro(options, callback) {
   debug("translateDeeplPro");
 
   if (typeof deeplConfig.authKey === "undefined") {
-    return new Error("No Deepl Key registered");
+    return callback(new Error("No Deepl Key registered"));
   }
   if (typeof deeplConfig.url === "undefined") {
-    return new Error("No Deepl Url registered configured");
+    return callback(new Error("No Deepl Url registered configured"));
   }
 
 
@@ -109,8 +109,8 @@ function translateDeeplPro(options, callback) {
 
   deeplTranslate(deeplConfig.url, deeplParams)
     .then(result => {
-      if (result && result.message) return callback(null, result.message);
-      if (!result || !result.translations) return callback(null, "Something went wrong with translation in this article.");
+      if (result && result.message) return callback(new Error(result.message));
+      if (!result || !result.translations) return callback(new Error("DeepL sent no translation"));
       const htmlresult = result.translations[0].text;
       const td = turndownService();
       let mdresult = td.turndown(htmlresult);

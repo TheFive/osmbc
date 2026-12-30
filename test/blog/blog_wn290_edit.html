@@ -6,7 +6,37 @@
     <meta name="description" content="">
     <meta name="author" content="">
     <link rel="icon" href="/favicon.ico">
-    <title>TESTBC</title><!-- Bootstrap core CSS-->
+    <title>TESTBC</title>
+    <script nonce="">
+      // Mobile mode = below Bootstrap's lg breakpoint, like the menu panel and
+      // the save bar. The server reads the cookie; if it rendered the other
+      // mode, reload once (not again if the cookie does not stick).
+      // The "desktop view" of a phone browser (~980px, below lg) stays
+      // desktop: its viewport is much wider than the screen.
+      (function() {
+        var rendered = "desktop";
+        var desktopView = window.screen.width > 0 && window.innerWidth > window.screen.width * 1.2;
+        var wanted = (!desktopView && window.matchMedia("(max-width: 991.98px)").matches) ? "mobile" : "desktop";
+        if (document.cookie.indexOf("osmbc_view=" + wanted) < 0) {
+          document.cookie = "osmbc_view=" + wanted + "; path=/; max-age=31536000; SameSite=Lax";
+        }
+        if (wanted === rendered) {
+          // a later switch on the same page must be able to reload again
+          try {
+            window.sessionStorage.removeItem("osmbcViewReload");
+          } catch (e) {}
+          return;
+        }
+        if (document.cookie.indexOf("osmbc_view=" + wanted) < 0) return;
+        try {
+          if (window.sessionStorage.getItem("osmbcViewReload") === location.href) return;
+          window.sessionStorage.setItem("osmbcViewReload", location.href);
+        } catch (e) {
+          return;
+        }
+        location.reload();
+      })();
+    </script><!-- Bootstrap core CSS-->
     <link href="/stylesheets/bootstrap.min.css" rel="stylesheet">
     <link href="/stylesheets/bootstrap-select.min.css" rel="stylesheet">
     <link href="/stylesheets/font-awesome.min.css" rel="stylesheet">
@@ -14,49 +44,54 @@
   </head>
 
   <body><!-- Fixed navbar-->
-    <nav class="navbar navbar-light bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
-      <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-          <ul class="navbar-nav">
-            <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
-            <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-lang">2</span></a></li>
-            <li class="navbar-item active"></li>
-            <li class="navbar-item active"><a class="nav-link" href="/blog/WN290">WN290<span class="badge rounded-pill osmbc-badge-lang">1</span><span class="badge rounded-pill osmbc-badge-lang2">1</span></a></li>
-            <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
-              <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="toolsMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
-              <div class="dropdown-menu" aria-labelledby="toolsMenuDropdown">
-                <div class="dropdown-divider"></div><a class="dropdown-header">Editorial Tools</a><a class="dropdown-item" href="https://mattermost.openstreetmap.de">Mattermost for Editorial Team</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">About The Team</a><a class="dropdown-item" href="https://docs.google.com/spreadsheets/d/1LAoVqxf3GkE3a-P6zmrT7_D-Q7SMIAFXoK4MizoMThM/edit?usp=sharing">Google List of Skills</a>
-              </div>
-            </li>
-          </ul>
-          <ul class="navbar-nav ms-auto">
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">WeeklyOSM &amp; Wochennotiz</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Vision-%26-Rules">Vision &amp; rules</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Editorial-Meeting">Editorial Meetings</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/Wochennotiz">Wochennotiz in OSM Wiki</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/WeeklyOSM">Weekly in OSM Wiki</a><a class="dropdown-item" href="https://framacalc.org/WN_DEnglisch">Glossary</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">DE</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">DE</a><a class="dropdown-item" id="lang_EN" onclick="chooseLanguage('lang','EN')">EN</a><a class="dropdown-item" id="lang_ES" onclick="chooseLanguage('lang','ES')">ES</a>
-                <div class="dropdown-divider"> </div><a class="dropdown-item" id="langset_Active" onclick="chooseLanguageSet('Active' ,'set')">Active</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" onclick="chooseLanguage('lang2','none')">none</a><a class="dropdown-item disabled">DE</a><a class="dropdown-item disabled">EN</a><a class="dropdown-item" id="lang2_ES" onclick="chooseLanguage('lang2','ES')">ES</a>
-                <div class="dropdown-divider"></div>
-                <form class="p-1">
-                  <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text">
-                    <div class="btn btn-primary" id="saveNewSet" onclick="chooseLanguageSet('','save')">Add Set</div>
-                  </div>
-                </form>
-              </div>
-            </li>
-            <li><img onclick="location.href='/usert/2';" style="height:40px;width:40px"></li>
-          </ul>
+    <nav class="navbar bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
+      <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
+        <div class="offcanvas offcanvas-start" id="navbarSupportedContent" tabindex="-1" aria-labelledby="navbarSupportedContentLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="navbarSupportedContentLabel">TESTBC</h5><button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body flex-grow-1">
+            <ul class="navbar-nav align-items-lg-center">
+              <li class="nav-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
+              <li class="nav-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-lang" id="languageMentionBadge">2</span></a></li>
+              <li class="nav-item active"></li>
+              <li class="nav-item active"><a class="nav-link" href="/blog/WN290">WN290<span class="badge rounded-pill osmbc-badge-lang">1</span><span class="badge rounded-pill osmbc-badge-lang2">1</span></a></li>
+              <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
+                <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
+                  <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuGuest" href="/article/list?blog=Guest">Guest (all)</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
+                </div>
+              </li>
+              <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="toolsMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
+                <div class="dropdown-menu" aria-labelledby="toolsMenuDropdown"><a class="dropdown-header">Editorial Tools</a><a class="dropdown-item" href="https://mattermost.openstreetmap.de">Mattermost for Editorial Team</a>
+                  <div class="dropdown-divider"></div><a class="dropdown-header">About The Team</a><a class="dropdown-item" href="https://docs.google.com/spreadsheets/d/1LAoVqxf3GkE3a-P6zmrT7_D-Q7SMIAFXoK4MizoMThM/edit?usp=sharing">Google List of Skills</a>
+                </div>
+              </li>
+            </ul>
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a><a class="dropdown-item" href="https://github.com/TheFive/osmbc/blob/master/CHANGELOG.md">Changelog</a><a class="dropdown-item" href="/wiki">Wiki</a>
+                  <div class="dropdown-divider"></div><span class="dropdown-item-text text-muted small" id="osmbcVersion">OSMBC T.V.S</span>
+                </div>
+              </li>
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">DE</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">DE</a><a class="dropdown-item" id="lang_EN" href="#" data-lang-position="0" data-lang-choice="EN">EN</a><a class="dropdown-item" id="lang_ES" href="#" data-lang-position="0" data-lang-choice="ES">ES</a>
+                  <div class="dropdown-divider"></div>
+                  <h6 class="dropdown-header">Language sets</h6><a class="dropdown-item" id="langsetAllActive" href="#" data-langset="" data-langset-action="all">All active languages</a>
+                </div>
+              </li>
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" href="#" data-lang-position="1" data-lang-choice="none">none</a><a class="dropdown-item" id="lang2_DE" href="#" data-lang-position="1" data-lang-choice="DE">DE</a><a class="dropdown-item disabled">EN</a><a class="dropdown-item" id="lang2_ES" href="#" data-lang-position="1" data-lang-choice="ES">ES</a>
+                  <div class="dropdown-divider"></div>
+                  <form class="p-1">
+                    <div><input class="form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
+                      <div class="btn btn-primary" id="saveNewSet" data-langset-action="save">Save languages as set</div>
+                    </div>
+                  </form>
+                </div>
+              </li>
+              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/2" title="TheFive"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">TheFive</span></a></li>
+            </ul>
+          </div>
         </div>
       </div>
     </nav>
@@ -68,10 +103,10 @@
           <p>Name</p>
         </div>
         <div class="col-sm-3">
-          <h2>WN290</h2>
+          <h1>WN290</h1>
         </div>
         <div class="col-sm-3"></div>
-        <div class="col-sm-5 text-end"><a class="btn btn-primary" id="edit" href="/blog/edit/WN290?edit=true" role="button">Edit</a><a class="btn btn-secondary" href="/article/list?blog=WN290">List of all articles</a></div>
+        <div class="col-sm-5 d-flex flex-wrap gap-2 justify-content-end align-items-start"><a class="btn btn-outline-secondary" id="viewBlog" href="/blog/WN290">View WN290</a><a class="btn btn-primary" id="edit" href="/blog/edit/WN290?edit=true" role="button">Edit</a></div>
       </div>
       <div class="row">
         <div class="col-sm-1">
@@ -90,301 +125,231 @@
           <p>Status</p>
         </div>
         <div class="col-sm-3">
-          <p>edit</p>
+          <p id="blogStatus">edit</p>
         </div>
-        <div class="col-sm-3"></div>
-        <div class="col-sm-5"> </div>
+        <div class="col-sm-8">
+          <form class="d-inline-flex gap-1 me-2 mb-2" method="post" action="/blog/WN290/setStatus" data-confirm="Set WN290 back to collecting?"><input type="hidden" name="action" value="backToCollect"><button class="btn btn-outline-secondary btn-sm text-nowrap" type="submit" id="blogStatus_backToCollect_WN290">Back to collecting</button></form>
+          <form class="d-inline-flex gap-1 me-2 mb-2" method="post" action="/blog/WN290/setStatus" data-confirm="Close WN290?"><input type="hidden" name="action" value="closeBlog"><button class="btn btn-outline-secondary btn-sm text-nowrap" type="submit" id="blogStatus_closeBlog_WN290">Close blog</button></form>
+          <form class="d-inline-flex gap-1 me-2 mb-2" method="post" action="/blog/WN290/setStatus" data-confirm="Move WN290 to the trash?"><input type="hidden" name="action" value="trashBlog"><button class="btn btn-outline-secondary btn-sm text-nowrap" type="submit" id="blogStatus_trashBlog_WN290">Move to trash</button></form>
+        </div>
       </div>
       <div class="row">
-        <table class="table">
-          <tbody>
-            <tr>
-              <th>Language</th>
-              <th>Status</th>
-              <th>Review Start by</th>
-              <th>Review Start Time</th>
-              <th>Review</th>
-              <th>Download</th>
-              <th>Action</th>
-              <th>Special</th>
-            </tr>
-            <tr>
-              <td><span class="badge text-bg-secondary">DE</span></td>
-              <td>
-                <div class="badge rounded-pill osmbc-label-reviewblog">5</div>
-              </td>
-              <td><span class="badge small-margin osmbc-label-reviewblog">wambacher</span></td>
-              <td>
-                <div>02/10/2016</div>
-              </td>
-              <td><span class="badge small-margin osmbc-label-reviewblog">wambacher</span><span class="badge small-margin osmbc-label-reviewblog">derFred</span><span class="badge small-margin osmbc-label-reviewblog">Peda</span><span class="badge small-margin osmbc-label-reviewblog">Nakaner</span><span class="badge small-margin osmbc-label-reviewblog">TheFive</span><span class="badge small-margin osmbc-label-reviewblog">Nakaner</span></td>
-              <td><i class="fa fa-download" onclick="location.href='/blog/WN290/preview?download=true&amp;lang=DE';"></i><span> </span><i class="fa fa-exclamation-triangle"></i></td>
-              <td>
-                <div class="div"><button class="btn btn-lg btn-warning" id="didexport" onclick="window.setLangStatus(&quot;DE&quot;,&quot;markexported&quot;,this);">Did Export (DE)</button></div>
-              </td>
-              <td><button class="btn btn-warning" id="deletereviewbutton" onclick="window.setLangStatus(&quot;DE&quot;,&quot;deleteallreviews&quot;,this);">Delete Review</button></td>
-            </tr>
-            <tr>
-              <td><span class="badge text-bg-secondary">EN</span></td>
-              <td>
-                <div class="badge rounded-pill osmbc-label-reviewblog">4</div>
-              </td>
-              <td><span class="badge small-margin osmbc-label-reviewblog">bogzab</span></td>
-              <td>
-                <div>02/10/2016</div>
-              </td>
-              <td><span class="badge small-margin osmbc-label-reviewblog">bogzab</span><span class="badge small-margin osmbc-label-reviewblog">elpbatista</span><span class="badge small-margin osmbc-label-reviewblog">derFred</span><span class="badge small-margin osmbc-label-reviewblog">jinalfoflia</span></td>
-              <td><i class="fa fa-download" onclick="location.href='/blog/WN290/preview?download=true&amp;lang=EN';"></i><span> </span><i class="fa fa-exclamation-triangle"></i></td>
-              <td>
-                <div class="div"><button class="btn btn-lg btn-warning" id="closebutton" onclick="window.setLangStatus(&quot;EN&quot;,&quot;closelang&quot;,this);">Close WN290(EN)</button></div>
-              </td>
-              <td><button class="btn btn-warning" id="deletereviewbutton" onclick="window.setLangStatus(&quot;EN&quot;,&quot;deleteallreviews&quot;,this);">Delete Review</button></td>
-            </tr>
-            <tr>
-              <td><span class="badge text-bg-secondary">ES</span></td>
-              <td>
-                <div class="badge rounded-pill osmbc-label-reviewblog">2</div>
-              </td>
-              <td><span class="badge small-margin osmbc-label-reviewblog">aalih</span></td>
-              <td>
-                <div>02/10/2016</div>
-              </td>
-              <td><span class="badge small-margin osmbc-label-reviewblog">aalih</span><span class="badge small-margin osmbc-label-reviewblog">derFred</span></td>
-              <td><i class="fa fa-download" onclick="location.href='/blog/WN290/preview?download=true&amp;lang=ES';"></i></td>
-              <td>
-                <div class="div"><button class="btn btn-lg btn-warning" id="closebutton" onclick="window.setLangStatus(&quot;ES&quot;,&quot;closelang&quot;,this);">Close WN290(ES)</button></div>
-              </td>
-              <td><button class="btn btn-warning" id="deletereviewbutton" onclick="window.setLangStatus(&quot;ES&quot;,&quot;deleteallreviews&quot;,this);">Delete Review</button></td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-responsive">
+          <table class="table">
+            <tbody>
+              <tr>
+                <th>Language</th>
+                <th>Status</th>
+                <th>Review Start by</th>
+                <th>Review Start Time</th>
+                <th>Review</th>
+                <th>Download</th>
+                <th>Action</th>
+                <th>Special</th>
+              </tr>
+              <tr>
+                <td><span class="badge text-bg-secondary">DE</span></td>
+                <td>
+                  <div class="badge rounded-pill osmbc-label-reviewblog">5</div>
+                </td>
+                <td><span class="badge small-margin osmbc-label-reviewblog">wambacher</span></td>
+                <td>02/10/2016</td>
+                <td><span class="badge small-margin osmbc-label-reviewblog">wambacher</span><span class="badge small-margin osmbc-label-reviewblog">derFred</span><span class="badge small-margin osmbc-label-reviewblog">Peda</span><span class="badge small-margin osmbc-label-reviewblog">Nakaner</span><span class="badge small-margin osmbc-label-reviewblog">TheFive</span><span class="badge small-margin osmbc-label-reviewblog">Nakaner</span></td>
+                <td><a class="text-reset" href="/blog/WN290/preview?download=true&amp;lang=DE" title="Download DE" aria-label="Download DE"><i class="fa fa-download"></i></a><span> </span><i class="fa fa-exclamation-triangle"></i></td>
+                <td>
+                  <div><button class="btn btn-primary" id="didexport" data-lang-status="markexported" data-lang="DE" data-confirm="Mark WN290 (DE) as exported?">Did Export (DE)</button></div>
+                </td>
+                <td><button class="btn btn-danger" id="deletereviewbutton" data-lang-status="deleteallreviews" data-lang="DE" data-confirm="Delete all reviews of WN290 (DE)?">Delete Review</button></td>
+              </tr>
+              <tr>
+                <td><span class="badge text-bg-secondary">EN</span></td>
+                <td>
+                  <div class="badge rounded-pill osmbc-label-reviewblog">4</div>
+                </td>
+                <td><span class="badge small-margin osmbc-label-reviewblog">bogzab</span></td>
+                <td>02/10/2016</td>
+                <td><span class="badge small-margin osmbc-label-reviewblog">bogzab</span><span class="badge small-margin osmbc-label-reviewblog">elpbatista</span><span class="badge small-margin osmbc-label-reviewblog">derFred</span><span class="badge small-margin osmbc-label-reviewblog">jinalfoflia</span></td>
+                <td><a class="text-reset" href="/blog/WN290/preview?download=true&amp;lang=EN" title="Download EN" aria-label="Download EN"><i class="fa fa-download"></i></a><span> </span><i class="fa fa-exclamation-triangle"></i></td>
+                <td>
+                  <div><button class="btn btn-primary" id="closebutton" disabled="disabled">Close WN290(EN)</button>
+                    <div class="small text-body-secondary" id="closeblocked">
+                      <div>Close is blocked:</div>
+                      <div>1 article is not written yet. Write a text or "no translation", or give it a category.</div>
+                    </div>
+                  </div>
+                </td>
+                <td><button class="btn btn-danger" id="deletereviewbutton" data-lang-status="deleteallreviews" data-lang="EN" data-confirm="Delete all reviews of WN290 (EN)?">Delete Review</button></td>
+              </tr>
+              <tr>
+                <td><span class="badge text-bg-secondary">ES</span></td>
+                <td>
+                  <div class="badge rounded-pill osmbc-label-reviewblog">2</div>
+                </td>
+                <td><span class="badge small-margin osmbc-label-reviewblog">aalih</span></td>
+                <td>02/10/2016</td>
+                <td><span class="badge small-margin osmbc-label-reviewblog">aalih</span><span class="badge small-margin osmbc-label-reviewblog">derFred</span></td>
+                <td><a class="text-reset" href="/blog/WN290/preview?download=true&amp;lang=ES" title="Download ES" aria-label="Download ES"><i class="fa fa-download"></i></a></td>
+                <td>
+                  <div><button class="btn btn-primary" id="closebutton" data-lang-status="closelang" data-lang="ES" data-confirm="Close WN290 (ES)?">Close WN290(ES)</button></div>
+                </td>
+                <td><button class="btn btn-danger" id="deletereviewbutton" data-lang-status="deleteallreviews" data-lang="ES" data-confirm="Delete all reviews of WN290 (ES)?">Delete Review</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
       <div class="row">
-        <div class="col">Categories</div>
-        <div class="col"><pre>- DE: -- noch keine Kategorie --
-  EN: -- no category yet --
-  ES: -- no category yet --
-  PT: -- no category yet --
-  TR: -- no category yet --
-  RU: -- no category yet --
-  CZ: -- no category yet --
-  JP: -- no category yet --
-  FR: -- no category yet --
-  ID: -- no category yet --
-- DE: Bild
-  EN: Picture
-  ES: Picture
-  PT: Picture
-  TR: Picture
-  RU: Picture
-  CZ: Picture
-  JP: Picture
-  FR: Picture
-  ID: Picture
-- DE: '[Aktuelle Kategorie]'
-  EN: '[Actual Category]'
-  ES: '[Corriente]'
-  PT: '[Categoria atual]'
-  TR: '[Actual Category]'
-  RU: '[Текущая категория]'
-  CZ: '[Actual Category]'
-  JP: '[Actual Category]'
-  FR: '[Actual Category]'
-  ID: '[Actual Category]'
-- DE: In eigener Sache
-  EN: About us
-  ES: Acerca de nosotros
-  PT: Sobre nós
-  TR: Hakkımızda
-  RU: О нас
-  CZ: About us
-  JP: 私たちについて
-  FR: About us
-  ID: About us
-- DE: Wochenaufruf
-  EN: 'Weekly exerciseEN:'
-  ES: Not Translated
-  PT: Não traduzido
-  TR: Not Translated
-  RU: Еженедельные заданияАнгл
-  CZ: Not Translated
-  JP: Not Translated
-  FR: 'Weekly exerciseEN:'
-  ID: 'Weekly exerciseEN:'
-- DE: Mapping
-  EN: Mapping
-  ES: Mapeando
-  PT: Mapeamento
-  TR: Haritalama
-  RU: Картографирование
-  CZ: Mapování
-  JP: マッピング
-  FR: Mapping
-  ID: Mapping
-- DE: Community
-  EN: Community
-  ES: Comunidad
-  PT: Comunidade
-  TR: Topluluk
-  RU: Сообщество
-  CZ: Komunita
-  JP: コミュニティ
-  FR: Community
-  ID: Community
-- DE: Importe
-  EN: Imports
-  ES: Importaciones
-  PT: Importações
-  TR: ' İçe Aktarımlar'
-  RU: Импорты
-  CZ: Imports
-  JP: インポート
-  FR: Imports
-  ID: Imports
-- DE: OpenStreetMap Foundation
-  EN: OpenStreetMap Foundation
-  ES: Fundación OpenStreetMap
-  PT: Fundação OpenStreetMap
-  TR: OpenStreetMap Foundation
-  RU: Фонд OpenStreetMap
-  CZ: OpenStreetMap Foundation
-  JP: OpenStreetMap Foundation
-  FR: OpenStreetMap Foundation
-  ID: OpenStreetMap Foundation
-- DE: Veranstaltungen
-  EN: Events
-  ES: Eventos
-  PT: Eventos
-  TR: Etkinlikler
-  RU: События
-  CZ: Události
-  JP: イベント
-  FR: Events
-  ID: Events
-- DE: Humanitarian OSM
-  EN: Humanitarian OSM
-  ES: OSM Humanitario
-  PT: OSM Humanitário
-  TR: İnsani OSM
-  RU: Гуманитарный OSM
-  CZ: Humanitární OSM
-  JP: OSM人道支援
-  FR: Humanitarian OSM
-  ID: Humanitarian OSM
-- DE: Karten
-  EN: Maps
-  ES: Mapas
-  PT: Mapas
-  TR: Haritalar
-  RU: Карты
-  CZ: Mapy
-  JP: 地図
-  FR: Maps
-  ID: Maps
-- DE: switch2OSM
-  EN: switch2OSM
-  ES: switch2OSM
-  PT: switch2OSM
-  TR: switch2OSM
-  RU: switch2OSM
-  CZ: switch2OSM
-  JP: switch2OSM
-  FR: switch2OSM
-  ID: switch2OSM
-- DE: Open-Data
-  EN: Open Data
-  ES: Datos Abiertos
-  PT: Dados abertos
-  TR: Özgür Veri
-  RU: Открытые данные
-  CZ: Otevřená Data
-  JP: オープンデータ
-  FR: Open Data
-  ID: Open Data
-- DE: Lizenzen
-  EN: Licences
-  ES: Licencias
-  PT: Licenças
-  TR: Lisanslar
-  RU: Лицензии
-  CZ: Licences
-  JP: ライセンス
-  FR: Licences
-  ID: Licences
-- DE: Programme
-  EN: Software
-  ES: Software
-  PT: Software
-  TR: Yazılım
-  RU: Программы
-  CZ: Software
-  JP: ソフトウェア
-  FR: Software
-  ID: Software
-- DE: Programmierung
-  EN: Programming
-  ES: Software
-  PT: Desenvolvimento
-  TR: Programlama
-  RU: Программирование
-  CZ: Programming
-  JP: ソフトウェア
-  FR: Programming
-  ID: Programming
-- DE: Releases
-  EN: Releases
-  ES: Releases
-  PT: Releases
-  TR: Releases
-  RU: Releases
-  CZ: Releases
-  JP: Releases
-  FR: Releases
-  ID: Releases
-- DE: Kennst Du schon …
-  EN: Did you know …
-  ES: Sabías que …
-  PT: Você sabia...
-  TR: Biliyor muydunuz?…
-  RU: 'А вы знаете … '
-  CZ: Věděli jste …
-  JP: …ご存知でしたか？
-  FR: Did you know …
-  ID: Did you know …
-- DE: Weitere Themen mit Geo-Bezug
-  EN: Other “geo” things
-  ES: Otras cosas “geo”
-  PT: Outras coisas “geo”
-  TR: Diğer “yersel” şeyler
-  RU: Другие “гео” события
-  CZ: Ostatní “geo” záležitosti
-  JP: その他の “ジオ” な事柄
-  FR: Other “geo” things
-  ID: Other “geo” things
-- DE: Wochenvorschau
-  EN: Upcoming Events
-  ES: Próximos eventos
-  PT: Próximos eventos
-  TR: Gelecek etkinlikler
-  RU: Предстоящие события
-  CZ: blížící se akce
-  JP: Upcoming Events
-  FR: Upcoming Events
-  ID: Upcoming Events
-- DE: --unpublished--
-  EN: --unpublished--
-  ES: --unpublished--
-  PT: --não publicado--
-  TR: --unpublished--
-  RU: --не опубликовано--
-  CZ: --unpublished--
-  JP: --unpublished--
-  FR: --unpublished--
-  ID: --unpublished--
-</pre>
+        <div class="col-sm-1">
+          <p>Categories</p>
         </div>
-        <div class="col"></div>
-        <div class="col"> </div>
+        <div class="col-sm-11">
+          <div class="table-responsive">
+            <table class="table table-sm" id="categoryTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>EN</th>
+                  <th>DE</th>
+                  <th>ES</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td>-- no category yet --</td>
+                  <td>-- noch keine Kategorie --</td>
+                  <td>-- no category yet --</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>Picture</td>
+                  <td>Bild</td>
+                  <td>Picture</td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td>[Actual Category]</td>
+                  <td>[Aktuelle Kategorie]</td>
+                  <td>[Corriente]</td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td>About us</td>
+                  <td>In eigener Sache</td>
+                  <td>Acerca de nosotros</td>
+                </tr>
+                <tr>
+                  <td>5</td>
+                  <td>Weekly exerciseEN:</td>
+                  <td>Wochenaufruf</td>
+                  <td>Not Translated</td>
+                </tr>
+                <tr>
+                  <td>6</td>
+                  <td>Mapping</td>
+                  <td>Mapping</td>
+                  <td>Mapeando</td>
+                </tr>
+                <tr>
+                  <td>7</td>
+                  <td>Community</td>
+                  <td>Community</td>
+                  <td>Comunidad</td>
+                </tr>
+                <tr>
+                  <td>8</td>
+                  <td>Imports</td>
+                  <td>Importe</td>
+                  <td>Importaciones</td>
+                </tr>
+                <tr>
+                  <td>9</td>
+                  <td>OpenStreetMap Foundation</td>
+                  <td>OpenStreetMap Foundation</td>
+                  <td>Fundación OpenStreetMap</td>
+                </tr>
+                <tr>
+                  <td>10</td>
+                  <td>Events</td>
+                  <td>Veranstaltungen</td>
+                  <td>Eventos</td>
+                </tr>
+                <tr>
+                  <td>11</td>
+                  <td>Humanitarian OSM</td>
+                  <td>Humanitarian OSM</td>
+                  <td>OSM Humanitario</td>
+                </tr>
+                <tr>
+                  <td>12</td>
+                  <td>Maps</td>
+                  <td>Karten</td>
+                  <td>Mapas</td>
+                </tr>
+                <tr>
+                  <td>13</td>
+                  <td>switch2OSM</td>
+                  <td>switch2OSM</td>
+                  <td>switch2OSM</td>
+                </tr>
+                <tr>
+                  <td>14</td>
+                  <td>Open Data</td>
+                  <td>Open-Data</td>
+                  <td>Datos Abiertos</td>
+                </tr>
+                <tr>
+                  <td>15</td>
+                  <td>Licences</td>
+                  <td>Lizenzen</td>
+                  <td>Licencias</td>
+                </tr>
+                <tr>
+                  <td>16</td>
+                  <td>Software</td>
+                  <td>Programme</td>
+                  <td>Software</td>
+                </tr>
+                <tr>
+                  <td>17</td>
+                  <td>Programming</td>
+                  <td>Programmierung</td>
+                  <td>Software</td>
+                </tr>
+                <tr>
+                  <td>18</td>
+                  <td>Releases</td>
+                  <td>Releases</td>
+                  <td>Releases</td>
+                </tr>
+                <tr>
+                  <td>19</td>
+                  <td>Did you know …</td>
+                  <td>Kennst Du schon …</td>
+                  <td>Sabías que …</td>
+                </tr>
+                <tr>
+                  <td>20</td>
+                  <td>Other “geo” things</td>
+                  <td>Weitere Themen mit Geo-Bezug</td>
+                  <td>Otras cosas “geo”</td>
+                </tr>
+                <tr>
+                  <td>21</td>
+                  <td>Upcoming Events</td>
+                  <td>Wochenvorschau</td>
+                  <td>Próximos eventos</td>
+                </tr>
+                <tr>
+                  <td>22</td>
+                  <td>--unpublished--</td>
+                  <td>--unpublished--</td>
+                  <td>--unpublished--</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
       <p></p>
       <p></p>
@@ -397,6 +362,30 @@
       // Init This Window with jQuery ready Callback
       window.htmlroot = "";
     </script>
+    <script nonce="">
+      // content below the fixed navbar: fitContentBelowNavbar in osmbc_staff.js
+      (function() {
+        var navbar = document.getElementById("fixedNavbar");
+        // small screens: hide the bar when scrolling down, show it when scrolling up
+        var lastY = window.scrollY;
+        window.addEventListener("scroll", function() {
+          var y = window.scrollY;
+          var hide = window.matchMedia("(max-width: 991.98px)").matches && y > lastY && y > navbar.offsetHeight;
+          navbar.classList.toggle("osmbc-navbar-hidden", hide);
+          lastY = y;
+        }, {
+          passive: true
+        });
+        // close the side panel after choosing an entry (also for script actions)
+        var panel = document.getElementById("navbarSupportedContent");
+        panel.addEventListener("click", function(event) {
+          var entry = event.target.closest(".dropdown-item, .nav-link:not(.dropdown-toggle)");
+          if (!entry) return;
+          var instance = window.bootstrap.Offcanvas.getInstance(panel);
+          if (instance) instance.hide();
+        });
+      })();
+    </script>
     <script src="/javascripts/markdown-it.min.js"></script>
     <script src="/javascripts/markdown-it-emoji.min.js"></script>
     <script src="/javascripts/markdown-it-sup.min.js"></script>
@@ -407,7 +396,33 @@
 
 
 
+      var blogNameInUrl = encodeURIComponent("WN290");
+
       var openEditor = null;
+      // preview as last saved, per editor id: Cancel puts it back. Rendering
+      // the old text again would lose what the server shows for an empty
+      // text (the title)
+      var savedPreview = {};
+
+      // a tap on an article text opens its inline editor (or closes the open
+      // one); links in the text do not navigate
+      $(document).on("click", "[data-inline-editor]", function(event) {
+        event.preventDefault();
+        if (!openEditor) {
+          // review/full: the tapped text is the preview (overview: the title)
+          var preview = this.querySelector(".preview");
+          if (preview && !(this.dataset.inlineEditor in savedPreview)) {
+            savedPreview[this.dataset.inlineEditor] = preview.innerHTML;
+          }
+          openEditor = document.getElementById(this.dataset.inlineEditor);
+          openEditor.classList.toggle("d-none");
+          fitToContentIn(openEditor);
+        } else {
+          openEditor.classList.toggle("d-none");
+          openEditor = null;
+        }
+        updateToTop();
+      });
 
       window.onload = function() {
         window.mdRender = window.markdownit();
@@ -450,14 +465,218 @@
 
 
 
-      function onLeaveText(id, column) {
-        if (!column) column = "";
+      // Inline editors save in the background, without reloading the page.
+      // Leaving the text field saves (desktop habit), Save also closes the
+      // editor, Cancel goes back to the last saved text.
+      var inlineSaves = {};
+      var notSavedText = "not saved – please reload the page";
 
-        var oldValue = document.getElementById(column + "oldMarkdown" + id).value;
-        var newValue = document.getElementById(column + "markdown" + id).value;
-        if (oldValue === newValue) return;
-        form = document.getElementById(column + 'EditArticle' + id);
-        form.submit();
+      $(document).on("change", "[data-save-on-leave]", function() {
+        saveInlineEditor(this.dataset.saveOnLeave, this.dataset.column, false);
+      });
+      $(document).on("click", "[data-inline-save]", function() {
+        saveInlineEditor(this.dataset.inlineSave, this.dataset.column, true);
+      });
+      $(document).on("click", "[data-inline-cancel]", function() {
+        cancelInlineEditor(this.dataset.inlineCancel, this.dataset.column);
+      });
+
+      function inlineStatus(id, column, text, cls) {
+        var editor = document.getElementById(column + "div" + id);
+        var status = document.getElementById(column + "saveStatus" + id);
+        if (!status) {
+          status = document.createElement("span");
+          status.id = column + "saveStatus" + id;
+          editor.insertAdjacentElement("afterend", status);
+        }
+        status.className = "badge " + cls;
+        status.textContent = text;
+        if (cls === "text-bg-success") {
+          setTimeout(function() {
+            if (status.textContent === text) status.className = "d-none";
+          }, 4000);
+        }
+      }
+
+      // the server trims a text before it stores it, so white space at the
+      // start or end is no change
+      function isTextSaved(id, column) {
+        return document.getElementById(column + "markdown" + id).value.trim() ===
+          document.getElementById(column + "oldMarkdown" + id).value.trim();
+      }
+
+      // while typing: "unsaved" label and coloured field, as on the article
+      // page. A failed save keeps its message, it says more than "unsaved".
+      function markUnsaved(id, column) {
+        var changed = !isTextSaved(id, column);
+        document.getElementById(column + "markdown" + id).classList.toggle("osmbc-field-modified", changed);
+        var status = document.getElementById(column + "saveStatus" + id);
+        if (status && status.textContent === notSavedText) return;
+        if (changed) inlineStatus(id, column, "unsaved", "text-bg-danger");
+        else if (status && status.textContent === "unsaved") inlineStatus(id, column, "", "d-none");
+      }
+
+      // how: "saved" or "cancelled" when closed by the buttons
+      function closeInlineEditor(id, column, how) {
+        var editor = document.getElementById(column + "div" + id);
+        editor.classList.add("d-none");
+        if (openEditor === editor) openEditor = null;
+        if (how && isMobile) showClosedArticle(column + "div" + id, how);
+        updateToTop();
+      }
+
+      var isMobile = document.documentElement.classList.contains("osmbc-mobile");
+
+      // phones: after Save/Cancel the article is at the top of the screen, to
+      // read it again; a short flash shows which one it was
+      function showClosedArticle(editorId, how) {
+        var text = document.querySelector("[data-inline-editor='" + editorId + "']");
+        if (!text) return;
+        // the navbar shows when scrolling up and hides when scrolling down
+        // (layout.pug), so leave room for it only when going up
+        var y = text.getBoundingClientRect().top + window.scrollY;
+        if (y < window.scrollY) y -= document.getElementById("fixedNavbar").offsetHeight;
+        window.scrollTo({
+          top: Math.max(0, y),
+          behavior: "instant"
+        });
+        text.classList.remove("osmbc-flash-saved", "osmbc-flash-cancelled");
+        void text.offsetWidth; // restarts the animation
+        text.classList.add("osmbc-flash-" + how);
+      }
+      $(document).on("animationend", ".osmbc-inline-edit", function() {
+        this.classList.remove("osmbc-flash-saved", "osmbc-flash-cancelled");
+      });
+
+      // phones: "back to top" button, bottom left, after scrolling one screen;
+      // hidden while an editor is open (it would cover its Cancel)
+      var toTop = null;
+      if (isMobile) {
+        toTop = document.createElement("button");
+        toTop.type = "button";
+        toTop.id = "toTop";
+        toTop.className = "btn btn-secondary osmbc-to-top d-none";
+        toTop.setAttribute("aria-label", "Back to top");
+        toTop.innerHTML = '<i class="fa fa-arrow-up"></i>';
+        toTop.addEventListener("click", function() {
+          window.scrollTo({
+            top: 0,
+            behavior: "instant"
+          });
+        });
+        document.body.appendChild(toTop);
+        window.addEventListener("scroll", updateToTop, {
+          passive: true
+        });
+      }
+
+      function updateToTop() {
+        if (toTop) toTop.classList.toggle("d-none", window.scrollY < window.innerHeight || openEditor !== null);
+      }
+
+      function saveInlineEditor(id, column, close) {
+        if (!column) column = "";
+        var key = column + id;
+        if (inlineSaves[key]) return inlineSaves[key].then(function() {
+          return saveInlineEditor(id, column, close);
+        });
+        var form = document.getElementById(column + "EditArticle" + id);
+        var oldField = document.getElementById(column + "oldMarkdown" + id);
+        var field = document.getElementById(column + "markdown" + id);
+        if (isTextSaved(id, column)) {
+          // "Open Editor": no text yet, nothing to save
+          if (close && field.value === "") {
+            window.location.href = "/article/" + id;
+            return Promise.resolve();
+          }
+          if (close) closeInlineEditor(id, column, "saved");
+          return Promise.resolve();
+        }
+        var value = field.value;
+        inlineStatus(id, column, "saving …", "text-bg-secondary");
+        // keepalive: the save completes even if the user leaves the page right away
+        inlineSaves[key] = fetch(form.action, {
+          method: "POST",
+          keepalive: true,
+          headers: {
+            "X-Requested-With": "XMLHttpRequest",
+            "Accept": "application/json"
+          },
+          body: new URLSearchParams(new FormData(form))
+        }).then(function(res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        }).then(function(data) {
+          oldField.value = data.markdown;
+          savedPreview[column + "div" + id] = convert(value);
+          updateMarker(id, column, data.state);
+          updateSaveLabel(id, column);
+          inlineStatus(id, column, "saved", "text-bg-success");
+          // the user may have typed on during the save
+          markUnsaved(id, column);
+          if (close) closeInlineEditor(id, column, "saved");
+        }).catch(function(err) {
+          console.error(err);
+          inlineStatus(id, column, notSavedText, "text-bg-danger");
+        }).finally(function() {
+          delete inlineSaves[key];
+        });
+        return inlineSaves[key];
+      }
+
+      // marker of the saved text; the server sends its state (model
+      // translationState), keep the classes in step with previewDiv (blogheader.pug)
+      var markerClasses = {
+        automated: "osmbc-automated-translation",
+        noTranslation: "hide-text",
+        notFormulated: "osmbc-not-formulated"
+      };
+
+      function updateMarker(id, column, state) {
+        var wrapper = document.querySelector("[data-inline-editor='" + column + "div" + id + "']");
+        var marker = wrapper && wrapper.firstElementChild;
+        if (marker) {
+          Object.keys(markerClasses).forEach(function(k) {
+            marker.classList.remove(markerClasses[k]);
+          });
+          if (markerClasses[state]) marker.classList.add(markerClasses[state]);
+        }
+        if (state === "automated") return;
+        var editor = document.getElementById(column + "div" + id);
+        var ok = editor && editor.querySelector("button[id^='reviewTranslation']");
+        if (ok) ok.remove();
+      }
+
+      function cancelInlineEditor(id, column) {
+        if (!column) column = "";
+        document.getElementById(column + "markdown" + id).value = document.getElementById(column + "oldMarkdown" + id).value;
+        var key = column + "div" + id;
+        if (key in savedPreview) {
+          var pv = document.getElementById(column + "preview" + id);
+          pv.innerHTML = savedPreview[key];
+          $(pv).trigger("change");
+        } else {
+          onchangeMarkdown(id, column);
+        }
+        updateSaveLabel(id, column);
+        markUnsaved(id, column);
+        closeInlineEditor(id, column, "cancelled");
+      }
+
+      // preview, save label and unsaved mark; input, not keyup: also for text that phone
+      // keyboards change without a key (word suggestions, long press paste)
+      $(document).on("input", "form[id*='EditArticle'] textarea[name='markdown']", function() {
+        var m = this.form.id.match(/^(.*)EditArticle(\d+)$/);
+        if (!m) return;
+        onchangeMarkdown(m[2], m[1]);
+        markUnsaved(m[2], m[1]);
+      });
+
+      // "Open Editor" while there is no text, neither saved nor typed
+      function updateSaveLabel(id, column) {
+        var empty = document.getElementById(column + "oldMarkdown" + id).value === "" &&
+          document.getElementById(column + "markdown" + id).value === "";
+        document.getElementById(column + "inlineSave" + id).textContent = empty ? "Open Editor" : "Save";
       }
 
 
@@ -487,11 +706,18 @@
 
         pv.innerHTML = convert(md);
         $(pv).trigger("change");
+        updateSaveLabel(id, column);
 
       }
 
+      // vote labels (voteLabel in mixins.pug)
+      $(document).on("click", ".osmbc-vote-label[data-call]", function(event) {
+        event.preventDefault();
+        callAndRedraw(this.dataset.call, this.dataset.redraw);
+      });
+
       function callAndRedraw(call, redraw) {
-        $.get("" + call, function(data) {
+        $.post("" + call, function(data) {
           let j = $.getJSON("" + redraw, function(json) {
             for (k in json) {
               var el = document.createElement("div");
@@ -507,40 +733,67 @@
 
       }
 
-      function translate(langFrom, langTo, service) {
-        $(".translate" + langFrom + langTo).addClass("d-none");
-        $(".translateWait" + langFrom + langTo).removeClass("d-none");
-        var from = langFrom.toLowerCase();
-        var to = langTo.toLowerCase();
+      // review comments (blogheader.pug): edit an own comment, Review only with
+      // a text, stop the personal review
+      $(document).on("click", "[data-edit-review]", function() {
+        const key = this.dataset.editReview;
+        document.getElementById("editReview" + key).classList.remove("d-none");
+        document.getElementById("reviewLeftText" + key).classList.add("d-none");
+        fitToContentIn("#editReview" + key);
+      });
+      $(document).on("input", "[data-review-text]", function() {
+        document.getElementById("reviewButton" + this.dataset.reviewText).disabled = (this.value === "");
+      });
+      // a frequent comment goes into the text field (on a new line after what
+      // is already there), the "input" event enables Review and fits the field
+      $(document).on("change", "[data-review-suggestions]", function() {
+        if (this.value === "") return;
+        const field = document.getElementById("reviewComment" + this.dataset.reviewSuggestions);
+        const typed = field.value.trimEnd();
+        field.value = typed === "" ? this.value : typed + "\n" + this.value;
+        this.value = "";
+        field.dispatchEvent(new Event("input", {
+          bubbles: true
+        }));
+      });
 
-        let url = window.htmlroot + "/blog/WN290/translate/" + service + "/" + from + "/" + to;
-
-
-
-        jQuery.post(window.htmlroot + "/blog/WN290/translate/" + service + "/" + from + "/" + to, function(data) {
+      // status buttons of a language (blogReviewButtons); Close and Did Export
+      // ask first
+      // Reopen and Add reason send the text of their reason field
+      $(document).on("click", "[data-lang-status]", function() {
+        const button = $(this);
+        const data = {
+          action: button.data("lang-status"),
+          lang: button.data("lang")
+        };
+        if (button.data("reason-input")) {
+          const reasonField = document.getElementById(button.data("reason-input"));
+          data.reason = reasonField.value.trim();
+          if (data.reason === "") {
+            reasonField.focus();
+            reasonField.reportValidity();
+            return;
+          }
+        }
+        if (button.data("confirm") && !window.confirm(button.data("confirm"))) return;
+        const label = button.text();
+        button.prop("disabled", true);
+        button.text("wait ...");
+        jQuery.post(window.htmlroot + "/blog/" + blogNameInUrl + "/setLangStatus", data, function() {
           location.reload();
         }).fail(function(err) {
-          console.error("Translation failed");
-          console.error(err);
-          $(".translateWait" + langFrom + langTo).addClass("d-none");
-          $(".translateError" + langFrom + langTo).removeClass("d-none");
-        });
-      }
-
-      function setLangStatus(lang, status, button) {
-        $(button).prop('disabled', true);
-        $(button).prop('html', "wait ...");
-        jQuery.post(window.htmlroot + "/blog/WN290/setLangStatus", {
-          action: status,
-          lang: lang
-        }, function(data) {
-          location.reload();
-        }).fail(function(err) {
+          // 409/400: refused with a message for the editor, e.g. articles not
+          // written yet, reason missing
+          if (err.status === 409 || err.status === 400) {
+            window.alert(err.responseText);
+            button.prop("disabled", false);
+            button.text(label);
+            return;
+          }
           console.error("Trouble setting Language Status");
           console.error(err);
         });
-
-      }
+      });
     </script>
   </body>
 

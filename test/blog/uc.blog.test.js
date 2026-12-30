@@ -20,11 +20,24 @@ import OsmbcApp from "../../test/PageObjectModel/osmbcApp.js";
 
 import initialiseModules from "../../util/initialise.js";
 import userModule from "../../model/user.js";
+import articleModule from "../../model/article.js";
 
 
 
 
 
+
+// The editors finish a language: every empty article gets "no translation".
+// Closing a language needs every article written (#1137).
+async function finishLanguage(blogName, lang) {
+  const articles = await articleModule.find({ blog: blogName });
+  for (const article of articles) {
+    if (article["markdown" + lang]) continue;
+    const change = { version: article.version };
+    change["markdown" + lang] = "no translation";
+    await new Promise((resolve, reject) => article.setAndSave({ OSMUser: "TheFive" }, change, (err) => err ? reject(err) : resolve()));
+  }
+}
 
 describe("uc/blog", function() {
   this.timeout(2000 * 10);
@@ -67,8 +80,8 @@ describe("uc/blog", function() {
       await testutil.importData({
         clear: true,
         blog: [],
-        user: [{ OSMUser: "TheFive", access: "full", mainLang: "DE", email: "a@b.c" },
-          { OSMUser: "User1", access: "full", mainLang: "EN", email: "d@e.f" }]
+        user: [{ OSMUser: "TheFive", access: "full", langArray: ["DE"], email: "a@b.c" },
+          { OSMUser: "User1", access: "full", langArray: ["EN"], email: "d@e.f" }]
       });
       nock("https://osmcal.org").get("/api/v2/events/").times(10).reply(200, []);
     });
@@ -90,9 +103,7 @@ describe("uc/blog", function() {
 
       const blogDetailPage = osmbcAppTheFive.getBlogDetailPage();
 
-      await blogDetailPage.clickEdit();
-      await blogDetailPage.selectStatus("edit");
-      await blogDetailPage.clickOK();
+      await blogDetailPage.clickStatusAction("WN251", "startEdit");
 
       await blogDetailPage.clickBlogMenu("WN251");
 
@@ -124,6 +135,10 @@ describe("uc/blog", function() {
 
 
       await testutil.expectHtml(driverTheFive, errors, "blog", "WN251Reviewed");
+
+      // the editors finish German and English, so both can be closed later
+      await finishLanguage("WN251", "DE");
+      await finishLanguage("WN251", "EN");
 
       // view review count on start page
       await osmbcAppTheFive.openMainPage();
@@ -188,11 +203,66 @@ describe("uc/blog", function() {
       await testutil.safeQuit(driverUser1);
     });
   });
+  describe("blog status buttons", function() {
+    beforeEach(async function() {
+      await testutil.importData({
+        clear: true,
+        blog: [{ name: "WN260", status: "edit", startDate: "2016-05-10T00:00:00Z", endDate: "2016-05-17T00:00:00Z" }],
+        user: [{ OSMUser: "TheFive", access: "full", langArray: ["DE"], email: "a@b.c" }]
+      });
+      nock("https://osmcal.org").get("/api/v2/events/").times(10).reply(200, []);
+    });
+    it("should close a blog in the blog list and reopen it with a reason", async function() {
+      const driver = await testutil.getNewDriver("TheFive");
+      const app = new OsmbcApp(driver);
+
+      await app.openBlogListPage("edit");
+      await app.getBlogListPage().clickCloseBlog("WN260");
+
+      await app.openBlogDetailPage("WN260");
+      const detail = app.getBlogDetailPage();
+      should(await detail.getStatus()).eql("closed");
+      await detail.clickStatusAction("WN260", "reopenBlog", { reason: "Title of an article was wrong" });
+      should(await detail.getStatus()).eql("edit");
+      should(await detail.getStatusReason()).eql("Reopened: Title of an article was wrong");
+      await testutil.safeQuit(driver);
+    });
+    it("should reopen a language of a closed blog for a correction and show it on the start page", async function() {
+      await testutil.importData({
+        clear: false,
+        blog: [{ name: "WN259", status: "closed", closeDE: true, closeEN: true, startDate: "2016-05-03T00:00:00Z", endDate: "2016-05-10T00:00:00Z" }],
+        // the languages in use come from the blogs in edit
+        article: [{ blog: "WN260", title: "t", markdownDE: "Text", markdownEN: "Text", categoryEN: "Mapping" }]
+      });
+      const driver = await testutil.getNewDriver("TheFive");
+      const app = new OsmbcApp(driver);
+
+      await app.openBlogDetailPage("WN259");
+      const detail = app.getBlogDetailPage();
+      await detail.reopenLanguage("DE", "Link in the first article is wrong");
+      const notice = await detail.getCorrectionNotice("DE");
+      should(notice).containEql("DE was reopened for a correction by TheFive");
+      should(notice).containEql("Link in the first article is wrong");
+      should(await detail.getCorrectionNotice("EN")).eql("");
+
+      // the next step is the article: "View WN259" leads to the blog page
+      await detail.clickViewBlog();
+      await app.getBlogPage().assertPage();
+      should(await driver.getCurrentUrl()).endWith("/blog/WN259");
+
+      await app.openMainPage();
+      should(await app.getMainPage().getCorrectionBadges()).eql(["DE reopened for a correction"]);
+      await testutil.safeQuit(driver);
+    });
+  });
+
   describe("Test with Blog Data", function() {
     let driver;
     beforeEach(async function() {
       await testutil.importData("blog/DataWN290.json");
-      await userModule.createNewUser({ OSMUser: "TheFive", access: "full", mainLang: "DE", secondLang: "EN", email: "a@b.c", translationServices: ["deeplPro"] });
+      // the snapshots must not depend on links an earlier test checked
+      await testutil.clearLinks();
+      await userModule.createNewUser({ OSMUser: "TheFive", access: "full", langArray: ["DE", "EN"], email: "a@b.c", translationServices: ["deeplPro"] });
       driver = await testutil.getNewDriver("TheFive");
     });
     afterEach(async function() {
@@ -204,7 +274,6 @@ describe("uc/blog", function() {
         await osmbcApp.getMainPage().clickBlogInList("WN290");
         const blogPage = osmbcApp.getBlogPage();
         await blogPage.cickMode("Full");
-        await blogPage.waitForPageReload();
 
         await testutil.expectHtml(driver, "blog", "blog_wn290_full");
 
@@ -213,7 +282,7 @@ describe("uc/blog", function() {
         await blogPage.clickOnArticle(previousText);
 
         await blogPage.typeEditForm(previousText, "Changed Text in full review");
-        await blogPage.clickOnArticle("Digitalcourage suggests");
+        await blogPage.clickOnArticleToSaveEdit("Digitalcourage suggests");
         should(await blogPage.getEditFormContent("Changed Text")).eql("Changed Text in full review");
       });
       it("should show Overview and Edit Article", async function() {
@@ -225,17 +294,11 @@ describe("uc/blog", function() {
         await testutil.expectHtml(driver, errors, "blog", "blog_wn290_overview");
 
         await blogPage.clickShowVisibleLanguagesCheckbox();
-        await blogPage.waitForPageReload();
         await blogPage.clickShowNumbersCheckbox();
-        await blogPage.waitForPageReload();
         await blogPage.clickShowCollectorCheckbox();
-        await blogPage.waitForPageReload();
         await blogPage.clickShowEditorCheckbox();
-        await blogPage.waitForPageReload();
         await blogPage.clickShowColoredUserCheckbox();
-        await blogPage.waitForPageReload();
         await blogPage.clickShowLanguagesCheckbox();
-        await blogPage.waitForPageReload();
 
         await testutil.expectHtml(driver, errors, "blog", "blog_wn290_overview_withglab");
 
@@ -248,7 +311,7 @@ describe("uc/blog", function() {
         await blogPage.typeEditForm("jeden Tag...", "Changed Text");
 
 
-        await blogPage.clickOnArticle("jeden Tag...");
+        await blogPage.clickOnArticleToSaveEdit("jeden Tag...");
 
 
         await blogPage.clickBlogMenu("WN290");
@@ -265,7 +328,6 @@ describe("uc/blog", function() {
         await osmbcApp.getMainPage().clickBlogInList("WN290");
         const blogPage = osmbcApp.getBlogPage();
         await blogPage.cickMode("Review");
-        await blogPage.waitForPageReload();
 
         await testutil.expectHtml(driver, errors, "blog", "blog_wn290_review");
 
@@ -276,7 +338,7 @@ describe("uc/blog", function() {
         await blogPage.clickOnArticle(previousText);
 
         await blogPage.typeEditForm(previousText, "Changed Text in Review review");
-        await blogPage.clickOnArticle("Im Forum wird darüber");
+        await blogPage.clickOnArticleToSaveEdit("Im Forum wird darüber");
 
         should(await blogPage.getEditFormContent("Changed Text")).eql("Changed Text in Review review");
         should(errors).eql([]);
@@ -299,7 +361,6 @@ describe("uc/blog", function() {
         await osmbcApp.getMainPage().clickBlogInList("WN290");
         const blogPage = osmbcApp.getBlogPage();
         await blogPage.clickEditView();
-        await blogPage.waitForPageReload();
         await testutil.expectHtml(driver, "blog", "blog_wn290_edit");
       });
       it("should show the Blog List", async function() {

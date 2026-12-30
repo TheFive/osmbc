@@ -6,6 +6,7 @@ import _debug from "debug";
 import async from "async";
 import should from "should";
 import nock from "nock";
+import sinon from "sinon";
 
 
 import testutil from "./testutil.js";
@@ -15,6 +16,8 @@ import articleModule from "../model/article.js";
 import logModule from "../model/logModule.js";
 import blogModule from "../model/blog.js";
 import messageCenter from "../notification/messageCenter.js";
+import pgMap from "../model/pgMap.js";
+import db from "../model/db.js";
 const debug = _debug("OSMBC:test:article.test");
 
 
@@ -90,6 +93,17 @@ describe("model/article", function() {
       should(a.getCommentMention("User", "ES")).eql("other");
     });
 
+    it("should not select language if a mixed case user name starts with it (#986)", function() {
+      const a = createArticleWithComment("@derFred please check");
+      should(a.getCommentMention("Other", "DE")).eql("other");
+      should(a.isMentioned("DE")).be.false();
+      should(a.isMentioned("derFred")).be.true();
+    });
+    it("should match user names with regex characters literally", function() {
+      const a = createArticleWithComment("ping @a.b(c please");
+      should(a.isMentioned("a.b(c")).be.true();
+      should(a.isMentioned("axb(c")).be.false();
+    });
     it("should select user with space", function() {
       const a = createArticleWithComment("should to something @user name", "Test more");
       should(a.getCommentMention("user name", "ES")).eql("user");
@@ -211,9 +225,75 @@ describe("model/article", function() {
       });
     });
   });
+  describe("setNoTranslationForEmpty", function() {
+    const user = { OSMUser: "test", langArray: ["DE"] };
+    let article;
+    beforeEach(async function () {
+      await testutil.clearDB();
+      article = await articleModule.createNewArticle({ blog: "TEST", markdownDE: "", markdownEN: "text", markdownES: "   " });
+    });
+    it("[ART-07] should set every empty language, keep texts, whatever the user's main language", function (bddone) {
+      article.setNoTranslationForEmpty(user, ["DE", "EN", "ES", "FR"], function (err) {
+        should.not.exist(err);
+        articleModule.findById(article.id, function (err, result) {
+          should.not.exist(err);
+          should(result.markdownDE).eql("no translation");
+          should(result.markdownEN).eql("text");
+          should(result.markdownES).eql("no translation");
+          should(result.markdownFR).eql("no translation");
+          bddone();
+        });
+      });
+    });
+    it("[ART-07.E5] should keep a text written after the page was opened", function (bddone) {
+      article.setAndSave({ OSMUser: "other" }, { version: article.version, markdownFR: "new text" }, function (err) {
+        should.not.exist(err);
+        articleModule.findById(article.id, function (err, fresh) {
+          should.not.exist(err);
+          fresh.setNoTranslationForEmpty(user, ["FR"], function (err) {
+            should.not.exist(err);
+            articleModule.findById(article.id, function (err, result) {
+              should.not.exist(err);
+              should(result.markdownFR).eql("new text");
+              bddone();
+            });
+          });
+        });
+      });
+    });
+    it("[ART-07.E6] should answer 400 for an unknown language", function (bddone) {
+      article.setNoTranslationForEmpty(user, ["EN", "XX"], function (err) {
+        should(err.status).eql(400);
+        should(err.message).eql("Unknown language >XX<");
+        bddone();
+      });
+    });
+    it("[ART-07.E6] should answer 400 when the languages are not a list", function (bddone) {
+      article.setNoTranslationForEmpty(user, { EN: true }, function (err) {
+        should(err.status).eql(400);
+        bddone();
+      });
+    });
+    it("[ART-07.E8] should answer 400 and save nothing when no language has a text", async function () {
+      const empty = await articleModule.createNewArticle({ blog: "TEST", markdownDE: " ", markdownEN: "no translation" });
+      const error = await new Promise((resolve) => empty.setNoTranslationForEmpty(user, ["DE", "EN", "ES"], resolve));
+      should(error.status).eql(400);
+      should(error.message).startWith("No language has a text yet.");
+      const result = await articleModule.findById(empty.id);
+      should(result.version).eql(empty.version);
+      should(result.markdownDE).eql(" ");
+      should(result.markdownES).be.undefined();
+    });
+  });
   describe("setAndSave", function() {
     beforeEach(function (bddone) {
-      testutil.clearDB(bddone);
+      // the blogs the articles below move to; the tests count the history
+      // entries of the article only, so the blogs' entries are dropped
+      async.series([
+        (cb) => testutil.importData({ clear: true, blog: ["Reference", "TESTNEW", "TESTALTERNATIVE"].map((name) => ({ name: name, status: "edit" })) }, cb),
+        (cb) => db.query("delete from changes;", cb),
+        (cb) => db.query("ALTER SEQUENCE changes_id_seq RESTART WITH 1;", cb)
+      ], (err) => bddone(err));
     });
     it("should set only the one Value in the database", function (bddone) {
       let newArticle;
@@ -490,12 +570,12 @@ describe("model/article", function() {
         newArticle = result;
         articleModule.findById(newArticle.id, function(err, result) {
           should.not.exist(err);
-          result.setAndSave({ OSMUser: "test" }, { categoryEN: "--unpublished--", unpublishReason: "doublette", version: 1 }, function (err) {
+          result.setAndSave({ OSMUser: "test" }, { categoryEN: "--unpublished--", unpublishReason: "duplicate", version: 1 }, function (err) {
             should.not.exist(err);
             articleModule.findById(newArticle.id, function(err, result) {
               should.not.exist(err);
               should(result.commentStatus).eql("solved");
-              should(result.commentList[0].text).eql("#solved because set to --unpublished--.\n\nReason: doublette");
+              should(result.commentList[0].text).eql("#solved because set to --unpublished--.\n\nReason: duplicate");
               bddone();
             });
           });
@@ -516,6 +596,320 @@ describe("model/article", function() {
             bddone();
           });
         });
+      });
+    });
+  });
+  describe("setAndSave with a comment (#914)", function() {
+    const user = { OSMUser: "commenter" };
+    function setAndSave(article, data) {
+      return new Promise((resolve) => article.setAndSave(user, data, (err) => resolve(err)));
+    }
+    function load(id) {
+      return new Promise((resolve, reject) => articleModule.findById(id, (err, a) => err ? reject(err) : resolve(a)));
+    }
+    async function newArticle(blog, props) {
+      await new Promise((resolve, reject) => testutil.importData({ initialise: true, blog: [blog] }, (err) => err ? reject(err) : resolve()));
+      return new Promise((resolve, reject) => articleModule.createNewArticle(Object.assign({ blog: blog.name, markdownDE: "text" }, props), (err, a) => err ? reject(err) : resolve(a)));
+    }
+
+    it("should store the comment and the changes with one save", async function () {
+      const created = await newArticle({ name: "WN1" });
+      const article = await load(created.id);
+      should.not.exist(await setAndSave(article, { title: "new title", addComment: "please check", version: article.version }));
+      const stored = await load(created.id);
+      should(stored.title).eql("new title");
+      should(stored.version).eql(created.version + 1);
+      should(stored.commentList).have.length(1);
+      should(stored.commentList[0]).have.properties({ user: "commenter", text: "please check" });
+      should(stored.commentRead).eql({ commenter: 0 });
+      should(stored.commentStatus).eql("open");
+    });
+    it("should store a comment without other changes", async function () {
+      const created = await newArticle({ name: "WN1" });
+      const article = await load(created.id);
+      should.not.exist(await setAndSave(article, { addComment: "only a comment", old: {} }));
+      should((await load(created.id)).commentList).have.length(1);
+    });
+    it("should store no comment when the unpublish reason is missing", async function () {
+      const created = await newArticle({ name: "WN1" });
+      const article = await load(created.id);
+      const err = await setAndSave(article, { categoryEN: "--unpublished--", addComment: "lost?", version: article.version });
+      should(err.message).eql("Missing reason for unpublishing article.");
+      const stored = await load(created.id);
+      should.not.exist(stored.commentList);
+      should(stored.version).eql(created.version);
+    });
+    it("should store no comment on a version conflict", async function () {
+      const created = await newArticle({ name: "WN1" });
+      const article = await load(created.id);
+      const err = await setAndSave(article, { title: "x", addComment: "lost?", version: article.version + 1 });
+      should(err.message).eql("Version Number Differs");
+      should.not.exist((await load(created.id)).commentList);
+    });
+    it("should store no unpublish comment when the change is not allowed", async function () {
+      const created = await newArticle({ name: "WN1", exportedEN: true }, { categoryEN: "Mapping" });
+      const article = await load(created.id);
+      const err = await setAndSave(article, { categoryEN: "--unpublished--", unpublishReason: "old", version: article.version });
+      should(err.message).eql("categoryEN can not be edited. Blog is already exported.");
+      should.not.exist((await load(created.id)).commentList);
+    });
+    it("should store the own comment before the unpublish comment", async function () {
+      const created = await newArticle({ name: "WN1" });
+      const article = await load(created.id);
+      should.not.exist(await setAndSave(article, { categoryEN: "--unpublished--", unpublishReason: "duplicate", addComment: "same as the other one", version: article.version }));
+      const stored = await load(created.id);
+      should(stored.commentList.map((c) => c.text)).eql(["same as the other one", "#solved because set to --unpublished--.\n\nReason: duplicate"]);
+      should(stored.commentStatus).eql("solved");
+      should(stored.version).eql(created.version + 1);
+    });
+  });
+  describe("setAndSave into a blog with closed languages (#1133)", function() {
+    beforeEach(function (bddone) {
+      testutil.importData({
+        clear: true,
+        blog: [{ name: "WN1", status: "edit", closeEN: true, exportedFR: true },
+          { name: "WN2", status: "edit" }]
+      }, bddone);
+    });
+    function reload(id, cb) {
+      testutil.getJsonWithId("article", id, cb);
+    }
+    it("should set no translation for closed and exported languages of a new article", function (bddone) {
+      articleModule.createNewArticle(function(err, article) {
+        should.not.exist(err);
+        article.setAndSave(testUser, { version: article.version, blog: "WN1", title: "new", markdownDE: "Text" }, function(err) {
+          should.not.exist(err);
+          reload(article.id, function(err, result) {
+            should.not.exist(err);
+            should(result.markdownDE).eql("Text");
+            should(result.markdownEN).eql("no translation");
+            should(result.markdownFR).eql("no translation");
+            should(result.markdownES).be.undefined();
+            bddone();
+          });
+        });
+      });
+    });
+    it("should keep a text written in a closed language", function (bddone) {
+      articleModule.createNewArticle(function(err, article) {
+        should.not.exist(err);
+        article.setAndSave(testUser, { version: article.version, blog: "WN1", markdownEN: "English" }, function(err) {
+          should.not.exist(err);
+          reload(article.id, function(err, result) {
+            should.not.exist(err);
+            should(result.markdownEN).eql("English");
+            should(result.markdownFR).eql("no translation");
+            bddone();
+          });
+        });
+      });
+    });
+    it("should set no translation when an article is moved into the blog", function (bddone) {
+      articleModule.createNewArticle({ blog: "WN2", markdownDE: "Text", markdownEN: "  " }, function(err, article) {
+        should.not.exist(err);
+        article.setAndSave(testUser, { version: article.version, blog: "WN1" }, function(err) {
+          should.not.exist(err);
+          reload(article.id, function(err, result) {
+            should.not.exist(err);
+            should(result.blog).eql("WN1");
+            should(result.markdownEN).eql("no translation");
+            should(result.markdownFR).eql("no translation");
+            should(result.markdownES).be.undefined();
+            logModule.find({ oid: article.id, property: "markdownEN" }, function(err, logs) {
+              should.not.exist(err);
+              should(logs.length).eql(1);
+              should(logs[0].to).eql("no translation");
+              should(logs[0].user).eql("user");
+              bddone();
+            });
+          });
+        });
+      });
+    });
+    it("should change nothing for a blog without closed languages", function (bddone) {
+      articleModule.createNewArticle(function(err, article) {
+        should.not.exist(err);
+        article.setAndSave(testUser, { version: article.version, blog: "WN2", title: "new" }, function(err) {
+          should.not.exist(err);
+          reload(article.id, function(err, result) {
+            should.not.exist(err);
+            should(result.markdownEN).be.undefined();
+            should(result.markdownFR).be.undefined();
+            bddone();
+          });
+        });
+      });
+    });
+  });
+  // The article page offers blog, category, position and unpublish reason
+  // as choices; a hand-made request with another value is refused in the
+  // model too. Blog sync (setAndSaveFromSync) copies values of another
+  // instance and is not checked.
+  describe("choices the page offers", function() {
+    const editor = { OSMUser: "Editor", access: "full" };
+    const save = (article, data, method = "setAndSave") => new Promise((resolve) => article[method](editor, Object.assign({ version: article.version }, data), (err) => resolve(err || null)));
+    beforeEach(async function() {
+      await testutil.importData({
+        clear: true,
+        blog: [{ name: "WN1", status: "open" }, { name: "WN2", status: "edit" }, { name: "WN3", status: "closed" },
+          { name: "WN4", status: "trash" }, { name: "WNexported", status: "edit", exportedEN: true }],
+        article: [
+          { id: 1, blog: "WN1", categoryEN: "Mapping", title: "to change", predecessorId: "2" },
+          { id: 2, blog: "WN1", categoryEN: "Mapping", title: "other article in WN1" },
+          { id: 3, blog: "WN2", categoryEN: "Mapping", title: "article in WN2" },
+          { id: 4, blog: "WNexported", categoryEN: "Mapping", title: "exported", markdownEN: "text" },
+          { id: 5, blog: "WN1", categoryEN: "Old Category", title: "category from an older list" },
+          { id: 6, blog: "WN1", categoryEN: "Mapping", title: "third article in WN1" }
+        ]
+      });
+    });
+    const refused = [
+      { id: "ART-05.E8", change: { blog: "WN3" }, status: 409, message: "Blog WN3 is closed, articles can not be moved there." },
+      { id: "ART-05.E8", change: { blog: "WN4" }, status: 409, message: "Blog WN4 is trash, articles can not be moved there." },
+      { id: "ART-05.E8", change: { blog: "NoSuchBlog" }, status: 400, message: "Unknown blog >NoSuchBlog<." },
+      { id: "ART-05.E8", change: { blog: "Guest" }, status: 409, message: "Articles can not be moved into the guest submissions." },
+      { id: "ART-05.E9", change: { categoryEN: "Invented" }, status: 400, message: "Unknown category >Invented<." },
+      { id: "ART-05.E10", change: { predecessorId: "999" }, status: 400, message: "Unknown predecessor >999<." },
+      { id: "ART-05.E10", change: { predecessorId: "abc" }, status: 400, message: "Unknown predecessor >abc<." },
+      { id: "ART-05.E10", change: { predecessorId: "3" }, status: 400, message: "Unknown predecessor >3<." },
+      { id: "ART-05.E10", change: { predecessorId: "1" }, status: 400, message: "Unknown predecessor >1<." },
+      { id: "ART-06.E6", change: { unpublishReason: "invented" }, status: 400, message: "Unknown reason >invented<." },
+      { id: "ART-02.E12", change: { markdownXX: "text" }, status: 400, message: "Unknown language >XX<" }
+    ];
+    for (const c of refused) {
+      it(`[${c.id}] should refuse ${JSON.stringify(c.change)} with ${c.status}`, async function() {
+        const article = await articleModule.findById(1);
+        should(await save(article, c.change)).have.properties({ status: c.status, message: c.message });
+        should(await articleModule.findById(1)).have.properties({ blog: "WN1", categoryEN: "Mapping", version: article.version });
+      });
+    }
+    const accepted = [
+      { change: { blog: "WN2" } }, { change: { blog: "Future" } }, { change: { blog: "TBC" } },
+      { change: { categoryEN: "Community" } }, { change: { categoryEN: "--unpublished--", unpublishReason: "old" } },
+      { change: { predecessorId: "0" } }, { change: { predecessorId: "6" } }, { change: { predecessorId: "" } }
+    ];
+    for (const c of accepted) {
+      it(`[ART-05] should save ${JSON.stringify(c.change)}`, async function() {
+        const article = await articleModule.findById(1);
+        should(await save(article, c.change)).be.null();
+        should(await articleModule.findById(1)).have.properties(c.change);
+      });
+    }
+    it("[ART-05.E9] should keep a category no longer in the list when another field changes", async function() {
+      const article = await articleModule.findById(5);
+      should(await save(article, { title: "new title", categoryEN: "Old Category" })).be.null();
+      should(await articleModule.findById(5)).have.properties({ title: "new title", categoryEN: "Old Category" });
+    });
+    it("[R-LOCK.11] should refuse a new unpublish reason when the main fields are locked", async function() {
+      const article = await articleModule.findById(4);
+      should(await save(article, { unpublishReason: "old" })).have.properties({ status: 409 });
+    });
+    it("should let the blog sync write values of another instance", async function() {
+      const article = await articleModule.findById(1);
+      should(await save(article, { categoryEN: "Category of another instance", unpublishReason: "superseded by rebuild" }, "setAndSaveFromSync")).be.null();
+    });
+    it("[ART-02.E12] should refuse an unknown language for the blog sync too", async function() {
+      const article = await articleModule.findById(1);
+      should(await save(article, { markdownXX: "text" }, "setAndSaveFromSync")).have.properties({ status: 400 });
+    });
+    it("[ART-02.E12] should refuse an unknown language in reviewChanges", async function() {
+      const article = await articleModule.findById(1);
+      const err = await new Promise((resolve) => article.reviewChanges(editor, { markdownXX: "" }, (err) => resolve(err || null)));
+      should(err).have.properties({ status: 400, message: "Unknown language >XX<" });
+    });
+  });
+  // Refusals carry the status the user gets (docs/architecture.md
+  // "Checking input: in the model"): 400 for bad input, 409 for a request
+  // the article's current state does not allow. Nothing is stored.
+  describe("refusals with a status", function() {
+    const editor = { OSMUser: "Editor", access: "full" };
+    const call = (object, method, ...args) => new Promise((resolve) => object[method](...args, (err) => resolve(err || null)));
+    const reload = (id) => articleModule.findById(id);
+    let article;
+    beforeEach(async function() {
+      await testutil.importData({
+        clear: true,
+        blog: [{ name: "WN1", status: "open" }, { name: "WNexported", status: "edit", exportedEN: true }],
+        article: [
+          { id: 1, blog: "WN1", categoryEN: "Mapping", title: "Published", commentList: [{ user: "Editor", text: "first" }] },
+          { id: 2, blog: "WNexported", categoryEN: "Mapping", title: "Exported", markdownEN: "text" }
+        ]
+      });
+      article = await reload(1);
+    });
+    it("[ART-20.E2] should refuse an outdated version with 409", async function() {
+      const err = await call(article, "setAndSave", editor, { version: article.version + 1, title: "new" });
+      should(err).have.properties({ message: "Version Number Differs", status: 409 });
+      should((await reload(1)).title).eql("Published");
+    });
+    it("[ART-02.E8] should refuse a change without version and old value with 400", async function() {
+      const err = await call(article, "setAndSave", editor, { title: "new" });
+      should(err).have.property("status", 400);
+    });
+    it("[ART-06.E1] should refuse unpublishing without a reason with 400", async function() {
+      const err = await call(article, "setAndSave", editor, { version: article.version, categoryEN: "--unpublished--" });
+      should(err).have.properties({ message: "Missing reason for unpublishing article.", status: 400 });
+      should((await reload(1)).categoryEN).eql("Mapping");
+    });
+    it("[R-BLOGFIELD.7, ART-06.E2] should refuse moving a published article to trash with 409", async function() {
+      const err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash", unpublishReason: "duplicate" });
+      should(err).have.properties({ message: "Only unpublished articles can be moved to trash.", status: 409 });
+      should((await reload(1)).blog).eql("WN1");
+    });
+    it("[R-BLOGFIELD.7] should move an unpublished article to trash", async function() {
+      let err = await call(article, "setAndSave", editor, { version: article.version, categoryEN: "--unpublished--", unpublishReason: "duplicate" });
+      should(err).be.null();
+      article = await reload(1);
+      err = await call(article, "setAndSave", editor, { version: article.version, blog: "Trash" });
+      should(err).be.null();
+      should((await reload(1)).blog).eql("Trash");
+    });
+    it("[R-LOCK.10] should refuse a text of an exported language with 409", async function() {
+      const exported = await reload(2);
+      const err = await call(exported, "setAndSave", editor, { version: exported.version, markdownEN: "changed" });
+      should(err).have.properties({ message: "markdownEN can not be edited. Blog is already exported.", status: 409 });
+      should((await reload(2)).markdownEN).eql("text");
+    });
+    it("should refuse copying an article twice into the same blog with 409", async function() {
+      should(await call(article, "copyToBlog", "WNexported", [])).be.null();
+      const err = await call(article, "copyToBlog", "WNexported", []);
+      should(err).have.property("status", 409);
+      should(err.message).match(/already copied to <WNexported>/);
+    });
+    for (const index of [-1, 1, "1", "abc", "", 0.5]) {
+      it(`[ART-09.E3] should refuse editing comment number ${JSON.stringify(index)} with 400`, async function() {
+        const err = await call(article, "editComment", editor, index, "changed");
+        should(err).have.properties({ message: "There is no comment with this number.", status: 400 });
+        should((await reload(1)).commentList[0].text).eql("first");
+      });
+    }
+    it("should edit a comment given by a number string from the request", async function() {
+      should(await call(article, "editComment", editor, "0", "changed")).be.null();
+      should((await reload(1)).commentList[0].text).eql("changed");
+    });
+    for (const index of [-2, "-2", "abc", "", null]) {
+      it(`[ART-09.E4] should refuse marking comments read up to ${JSON.stringify(index)} with 400`, async function() {
+        const err = await call(article, "markCommentRead", editor, index);
+        should(err).have.property("status", 400);
+      });
+    }
+    it("[ART-09.E4] should mark all comments read for an index past the last one", async function() {
+      should(await call(article, "markCommentRead", editor, "7")).be.null();
+      should((await reload(1)).commentRead).eql({ Editor: 0 });
+    });
+  });
+  describe("findById with a database error", function() {
+    afterEach(function() { sinon.restore(); });
+    it("should call the callback only once, with the error", function(bddone) {
+      sinon.stub(pgMap, "findById").callsFake(function(id, module, callback) {
+        callback(new Error("db down"));
+      });
+      const calls = [];
+      articleModule.findById(1, function(...args) { calls.push(args); });
+      setImmediate(function() {
+        should(calls.length).eql(1);
+        should(calls[0][0].message).eql("db down");
+        bddone();
       });
     });
   });
@@ -593,42 +987,65 @@ describe("model/article", function() {
       });
     });
   });
+  // "My Empty Collections": articles the user collected that still need
+  // their text in the user's language. Every article has a category, so
+  // each one is left out for exactly the reason in its title.
   describe("findEmptyUserCollectedArticles", function() {
+    const collected = (oid, blog, user = "test") => ({ blog, property: "collection", user, oid, table: "article" });
     before(function (bddone) {
       testutil.importData({
         clear: true,
-        blog: [{ name: "WN1", exportedDE: true, status: "edit" },
+        blog: [{ name: "WNexportedDE", exportedDE: true, status: "edit" },
           { name: "WNclosed", status: "closed" },
-          { name: "WN2", status: "open" },
-          { name: "WrongBlog", status: "open" }],
-        article: [{ blog: "WN1", title: "first", id: 1 },
-          { blog: "WN2", title: "second", categoryEN: "cat", markdownEN: "Hallole", id: 2 },
-          { blog: "WNclosed", title: "third", id: 3 },
-          { blog: "WN1", title: "forth", id: 4 },
-          { blog: "WrongBlog", title: "fifth", categoryEN: "cat", id: 5 }],
-        change: [{ blog: "WN1", property: "collection", user: "test", oid: 1, table: "article" },
-          { blog: "WN2", property: "collection", user: "test", oid: 2, table: "article" },
-          { blog: "WN2", property: "collection", user: "test", oid: 2, table: "article" },
-          { blog: "WN2", property: "collection", user: "test", oid: 2, table: "article" },
-          { blog: "WNclosed", property: "collection", user: "test", oid: 3, table: "article" },
-          { blog: "WN2", property: "collection", user: "test2", oid: 4, table: "article" },
-          { blog: "WrongBlog", property: "markdownDE", user: "test", oid: 5, table: "article" }]
+          { name: "WN2", status: "open" }],
+        article: [
+          { id: 1, blog: "WN2", categoryEN: "Mapping", title: "empty" },
+          { id: 2, blog: "WN2", categoryEN: "Mapping", title: "empty text", markdownDE: "" },
+          { id: 3, blog: "WN2", categoryEN: "Mapping", title: "DE written", markdownDE: "Text" },
+          { id: 4, blog: "WNexportedDE", categoryEN: "Mapping", title: "DE exported" },
+          { id: 5, blog: "WNclosed", categoryEN: "Mapping", title: "blog closed" },
+          { id: 6, blog: "WN2", categoryEN: "Mapping", title: "collected by another user" },
+          { id: 7, blog: "WN2", categoryEN: "Mapping", title: "only text changed by the user" },
+          { id: 8, blog: "Trash", categoryEN: "Mapping", title: "in trash" },
+          { id: 9, blog: "WN2", categoryEN: "--unpublished--", title: "unpublished" }],
+        change: [collected(1, "WN2"), collected(1, "WN2"),
+          collected(2, "WN2"),
+          collected(3, "WN2"),
+          collected(4, "WNexportedDE"),
+          collected(5, "WNclosed"),
+          collected(6, "WN2", "test2"),
+          { blog: "WN2", property: "markdownDE", user: "test", oid: 7, table: "article" },
+          collected(8, "WN2"),
+          collected(9, "WN2")]
       }, bddone);
     });
-    it("should find all empty article for a user (DE)", function(bddone) {
-      articleModule.findEmptyUserCollectedArticles("DE", "test", function(err, result) {
-        should.not.exist(err);
-        should(result.length).eql(1);
-        should(result[0].title).eql("second");
-        bddone();
-      });
+    function titles(lang) {
+      return new Promise((resolve, reject) => articleModule.findEmptyUserCollectedArticles(lang, "test", (err, result) => {
+        if (err) return reject(err);
+        resolve(result.map((a) => a.title).sort());
+      }));
+    }
+    it("should list only articles without text in the language, once each (DE)", async function() {
+      should(await titles("DE")).eql(["empty", "empty text"]);
     });
-    it("should find all empty article for a user (EN)", function(bddone) {
-      articleModule.findEmptyUserCollectedArticles("EN", "test", function(err, result) {
-        should.not.exist(err);
-        should(result.length).eql(0);
-        bddone();
-      });
+    it("should leave out nothing language specific for another language (EN)", async function() {
+      should(await titles("EN")).eql(["DE exported", "DE written", "empty", "empty text"]);
+    });
+  });
+  describe("category states", function() {
+    it("should tell an unpublished article", function() {
+      should(articleModule.create({ categoryEN: "--unpublished--" }).isUnpublished()).be.true();
+      should(articleModule.create({ categoryEN: "Mapping" }).isUnpublished()).be.false();
+    });
+    it("should tell an article without category", function() {
+      should(articleModule.create({}).hasNoCategoryYet()).be.true();
+      should(articleModule.create({ categoryEN: "-- no category yet --" }).hasNoCategoryYet()).be.true();
+      should(articleModule.create({ categoryEN: "Mapping" }).hasNoCategoryYet()).be.false();
+    });
+    it("should explain the unpublish reason in words", function() {
+      should(articleModule.create({ unpublishReason: "duplicate" }).unpublishReasonText()).eql("already submitted (duplicate)");
+      should(articleModule.create({ unpublishReason: "own words" }).unpublishReasonText()).eql("own words");
+      should(articleModule.create({}).unpublishReasonText()).eql("");
     });
   });
   describe("displayTitle", function() {
@@ -914,7 +1331,7 @@ describe("model/article", function() {
           should.exist(article);
           article.addCommentFunction({ OSMUser: "" }, "", function checkErr(err) {
             should.exist(err);
-            should(err).eql(new Error("Empty Comment Added"));
+            should(err).have.properties({ message: "Empty Comment Added", status: 400 });
             cb();
           });
         });
@@ -1093,7 +1510,7 @@ describe("model/article", function() {
           should.not.exist(err);
           article.editComment({ OSMUser: "Test" }, 0, " ", function checkErr(err) {
             should.exist(err);
-            should(err).eql(new Error("Empty Comment Added"));
+            should(err).have.properties({ message: "Empty Comment Added", status: 400 });
             cb();
           }
           );
@@ -1125,7 +1542,7 @@ describe("model/article", function() {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           article.editComment({ OSMUser: "Test2" }, 0, "a changed comment", function (err) {
-            const e = new Error("Only Writer is allowed to change a commment");
+            const e = new Error("Only the writer is allowed to change a comment");
             e.status = 409;
             should(err).eql(e);
             return cb();
@@ -1135,7 +1552,7 @@ describe("model/article", function() {
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
     });
   });
-  describe("tags & votes", function() {
+  describe("votes", function() {
     before(function (bddone) {
       mockdate.set(new Date("2016-05-25T20:00"));
 
@@ -1157,14 +1574,14 @@ describe("model/article", function() {
           title: "test",
           id: "1",
           version: 2,
-          votes: { testtag: ["Test"] }
+          votes: { pro: ["Test"] }
         }]
       };
       const testFunction = function testFunction(cb) {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           should.exist(article);
-          article.setVote({ OSMUser: "Test" }, "testtag", cb);
+          article.setVote({ OSMUser: "Test" }, "pro", cb);
         });
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
@@ -1172,21 +1589,21 @@ describe("model/article", function() {
     it("should not add a already set vote", function(bddone) {
       const dataBefore = {
         clear: true,
-        article: [{ blog: "WN1", collection: "something", title: "test", votes: { testtag: ["Test"] } }]
+        article: [{ blog: "WN1", collection: "something", title: "test", votes: { pro: ["Test"] } }]
       };
       const dataAfter = {
         article: [{
           blog: "WN1",
           collection: "something",
           title: "test",
-          votes: { testtag: ["Test"] }
+          votes: { pro: ["Test"] }
         }]
       };
       const testFunction = function testFunction(cb) {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           should.exist(article);
-          article.setVote({ OSMUser: "Test" }, "testtag", cb);
+          article.setVote({ OSMUser: "Test" }, "pro", cb);
         });
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
@@ -1198,7 +1615,7 @@ describe("model/article", function() {
           blog: "WN1",
           collection: "something",
           title: "test",
-          votes: { testtag: ["Test"] }
+          votes: { pro: ["Test"] }
         }]
       };
       const dataAfter = {
@@ -1208,14 +1625,14 @@ describe("model/article", function() {
           title: "test",
           id: "1",
           version: 2,
-          votes: { testtag: [] }
+          votes: { pro: [] }
         }]
       };
       const testFunction = function testFunction(cb) {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           should.exist(article);
-          article.unsetVote({ OSMUser: "Test" }, "testtag", cb);
+          article.unsetVote({ OSMUser: "Test" }, "pro", cb);
         });
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
@@ -1227,7 +1644,7 @@ describe("model/article", function() {
           blog: "WN1",
           collection: "something",
           title: "test",
-          votes: { testtag: ["Test"] }
+          votes: { pro: ["Test"] }
         }]
       };
       const dataAfter = {
@@ -1235,169 +1652,70 @@ describe("model/article", function() {
           blog: "WN1",
           collection: "something",
           title: "test",
-          votes: { testtag: ["Test"] }
+          votes: { pro: ["Test"] }
         }]
       };
       const testFunction = function testFunction(cb) {
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
           should.exist(article);
-          article.unsetVote({ OSMUser: "Test" }, "testtag2", cb);
+          article.unsetVote({ OSMUser: "Test" }, "fav", cb);
         });
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
     });
 
-    it("should add a tag", function(bddone) {
-      const dataBefore = {
-        clear: true,
-        article: [{ blog: "WN1", collection: "something", title: "test" }]
-      };
-      const dataAfter = {
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          id: "1",
-          version: 2,
-          tags: ["testtag"]
-        }]
-      };
-      const testFunction = function testFunction(cb) {
+    it("[ART-10.E5] should refuse a vote name that is not configured", function(bddone) {
+      testutil.importData({ clear: true, article: [{ blog: "WN1", collection: "something", title: "test" }] }, function(err) {
+        should.not.exist(err);
         articleModule.findById(1, function(err, article) {
           should.not.exist(err);
-          should.exist(article);
-          article.setTag({ OSMUser: "Test" }, "testtag", cb);
+          article.setVote({ OSMUser: "Test" }, "invented", function(err) {
+            should(err).have.properties({ status: 400, message: "Unknown vote >invented<." });
+            article.unsetVote({ OSMUser: "Test" }, "invented", function(err) {
+              should(err).have.properties({ status: 400 });
+              articleModule.findById(1, function(err, reloaded) {
+                should.not.exist(err);
+                should(reloaded.votes).be.undefined();
+                bddone();
+              });
+            });
+          });
         });
-      };
-      testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
-    });
-    it("should not add an added tag", function(bddone) {
-      const dataBefore = {
-        clear: true,
-        article: [{ blog: "WN1", collection: "something", title: "test", tags: ["testtag"] }]
-      };
-      const dataAfter = {
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          tags: ["testtag"]
-        }]
-      };
-      const testFunction = function testFunction(cb) {
-        articleModule.findById(1, function(err, article) {
-          should.not.exist(err);
-          should.exist(article);
-          article.setTag({ OSMUser: "Test" }, "testtag", cb);
-        });
-      };
-      testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
-    });
-    it("should remove a tag", function(bddone) {
-      const dataBefore = {
-        clear: true,
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          tags: ["testtag"]
-        }]
-      };
-      const dataAfter = {
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          id: "1",
-          version: 2,
-          tags: []
-        }]
-      };
-      const testFunction = function testFunction(cb) {
-        articleModule.findById(1, function(err, article) {
-          should.not.exist(err);
-          should.exist(article);
-          article.unsetTag({ OSMUser: "Test" }, "testtag", cb);
-        });
-      };
-      testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
-    });
-    it("should not remove a removed tag", function(bddone) {
-      const dataBefore = {
-        clear: true,
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          tags: ["testtag"]
-        }]
-      };
-      const dataAfter = {
-        article: [{
-          blog: "WN1",
-          collection: "something",
-          title: "test",
-          tags: ["testtag"]
-        }]
-      };
-      const testFunction = function testFunction(cb) {
-        articleModule.findById(1, function(err, article) {
-          should.not.exist(err);
-          should.exist(article);
-          article.unsetTag({ OSMUser: "Test" }, "testtag2", cb);
-        });
-      };
-      testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
+      });
     });
   });
+  // What an editor may still change in an article, by the state of its
+  // blog (Article.isChangeAllowed). The article page shows locked fields
+  // readonly (routes.article.locks.test.js), setAndSave refuses them.
   describe("isChangeAllowed", function() {
-    it("should forbid editing of main attributes with one exported language", function(bddone) {
-      const blog = blogModule.create({ name: "blog", exportedEN: true });
-      const article =  articleModule.create({ blog: "blog", _blog: blog });
-      should(article.isChangeAllowed("title")).be.false();
-      should(article.isChangeAllowed("predecessorId")).be.false();
-      should(article.isChangeAllowed("categoryEN")).be.false();
-      bddone();
-    });
-    it("should forbid editing of main attributes with one closed language", function(bddone) {
-      const blog =  blogModule.create({ name: "blog", closeEN: true });
-      const article = articleModule.create({ blog: "blog", _blog: blog });
-      should(article.isChangeAllowed("title")).be.false();
-      should(article.isChangeAllowed("categoryEN")).be.false();
-      should(article.isChangeAllowed("predecessorId")).be.false();
-      bddone();
-    });
-    it("should forbid editing of markdown attributes with one closed language", function(bddone) {
-      const blog =  blogModule.create({ name: "blog", closeEN: true });
-      const article = articleModule.create({ blog: "blog", _blog: blog });
-      should(article.isChangeAllowed("markdownEN")).be.false();
-      should(article.isChangeAllowed("markdownDE")).be.true();
-      should(article.isChangeAllowed("markdownES")).be.true();
-      bddone();
-    });
-    it("should allow editing if language is closed, but article is no translation", function(bddone) {
-      const blog =  blogModule.create({ name: "blog", closeEN: true, exportedDE: true });
-      const article = articleModule.create({ blog: "blog", _blog: blog, markdownEN: "no translation", markdownDE: "no translation" });
-      should(article.isChangeAllowed("markdownEN")).be.false();
-      should(article.isChangeAllowed("markdownDE")).be.false();
-      should(article.isChangeAllowed("markdownES")).be.true();
-      should(article.isChangeAllowed("title")).be.true();
-      should(article.isChangeAllowed("blog")).be.true();
-      should(article.isChangeAllowed("predecessorId")).be.true();
-      should(article.isChangeAllowed("categoryEN")).be.true();
-      bddone();
-    });
-    it("should allow editing if nothing is closed / exported", function(bddone) {
-      const blog = blogModule.create({ name: "blog" });
-      const article =  articleModule.create({ blog: "blog", _blog: blog });
-      should(article.isChangeAllowed("title")).be.true();
-      should(article.isChangeAllowed("predecessor")).be.true();
-      should(article.isChangeAllowed("categoryEN")).be.true();
-      should(article.isChangeAllowed("markdownEN")).be.true();
-      should(article.isChangeAllowed("markdownDE")).be.true();
-      should(article.isChangeAllowed("markdownES")).be.true();
-      bddone();
+    const MAIN_FIELDS = ["title", "blog", "predecessorId", "collection", "categoryEN", "unpublishReason", "unpublishReference"];
+    const correctionDE = [{ lang: "DE", reasons: [{ text: "typo", user: "a" }], openedBy: "a", openedAt: "2026-12-01" }];
+    // case ID of docs/use-cases.md, blog state, article texts, then what may change: the main fields
+    // (all of MAIN_FIELDS) and the texts DE / EN
+    const cases = [
+      { id: "R-LOCK.1", state: "nothing closed", blog: { status: "edit" }, main: true, DE: true, EN: true },
+      { id: "R-LOCK.2", state: "EN exported", blog: { status: "edit", exportedEN: true }, main: false, DE: true, EN: false },
+      { id: "R-LOCK.3", state: "EN closed", blog: { status: "edit", closeEN: true }, main: false, DE: true, EN: false },
+      { id: "R-LOCK.4", state: "blog closed", blog: { status: "closed" }, main: false, DE: false, EN: false },
+      { id: "R-LOCK.5", state: "blog closed, DE reopened for a correction", blog: { status: "closed", corrections: correctionDE }, main: true, DE: true, EN: false },
+      // "no translation" in the closed language does not lock the main fields
+      { id: "R-LOCK.6", state: "EN closed, article has no translation in EN", blog: { status: "edit", closeEN: true }, article: { markdownEN: "no translation" }, main: true, DE: true, EN: false }
+    ];
+    for (const c of cases) {
+      it(`[${c.id}] should lock what a blog with ${c.state} does not allow`, function() {
+        const blog = blogModule.create(Object.assign({ name: "blog" }, c.blog));
+        const article = articleModule.create(Object.assign({ blog: "blog", _blog: blog }, c.article));
+        const allowed = {};
+        for (const field of [...MAIN_FIELDS, "markdownDE", "markdownEN"]) allowed[field] = article.isChangeAllowed(field);
+        const expected = { markdownDE: c.DE, markdownEN: c.EN };
+        for (const field of MAIN_FIELDS) expected[field] = c.main;
+        should(allowed).eql(expected);
+      });
+    }
+    it("[R-LOCK.7] should allow everything for an article without blog record (special blogs)", function() {
+      const article = articleModule.create({ blog: "Future", _blog: null });
+      for (const field of [...MAIN_FIELDS, "markdownDE"]) should(article.isChangeAllowed(field)).be.true(field);
     });
   });
   describe("isMarkdown", function() {
@@ -1416,6 +1734,141 @@ describe("model/article", function() {
       bddone();
     });
   });
+  describe("derived values from the change log", function() {
+    const deepl = "deeplPro API Call";
+    let a, b, c;
+    function log(oid, property, user, minute, table) {
+      return logModule.log({ table: table || "article", oid: oid, blog: "DERIVED", property: property, user: user, to: "x", timestamp: "2026-11-20T10:" + String(minute).padStart(2, "0") + ":00.000Z" });
+    }
+    beforeEach(async function () {
+      await testutil.clearDB();
+      a = await articleModule.createNewArticle({ blog: "DERIVED", markdownDE: "DE", markdownEN: "EN", collection: "c" });
+      b = await articleModule.createNewArticle({ blog: "DERIVED", markdownDE: "DE" });
+      c = await articleModule.createNewArticle({ blog: "DERIVED", markdownEN: "EN" });
+      await log(a.id, "collection", "bob", 1);
+      await log(a.id, "markdownDE", deepl, 2);
+      await log(a.id, "markdownDE", "alice", 3);
+      await log(a.id, "markdownDE", deepl, 4);
+      await log(a.id, "collection", "alice", 5);
+      await log(a.id, "markdownEN", "alice", 6);
+      await log(a.id, "markdownEN", deepl, 7);
+      await log(a.id, "markdownEN", "carol", 8);
+      // same oid in another table must not count
+      await log(a.id, "markdownDE", "blogUser", 9, "blog");
+      await log(c.id, "markdownEN", deepl, 10);
+    });
+    function checkDerived() {
+      should(a.author).eql({ collection: "alice,bob", markdownDE: deepl + ",alice", markdownEN: "carol," + deepl + ",alice" });
+      should(a._lastChange).eql({ collection: "2026-11-20T10:05:00.000Z", markdownDE: "2026-11-20T10:04:00.000Z", markdownEN: "2026-11-20T10:08:00.000Z" });
+      should(a.isTranslatedAutomated("DE")).be.true();
+      should(a.isTranslatedAutomated("EN")).be.false();
+      should(b.author).be.undefined();
+      should(b._lastChange).be.undefined();
+      should(b.isTranslatedAutomated("DE")).be.false();
+      should(c.author).eql({ markdownEN: deepl });
+      should(c.isTranslatedAutomated("EN")).be.true();
+
+      should(a.getCollectors()).eql(["alice", "bob"]);
+      should(a.getEditors("DE")).eql([deepl, "alice"]);
+      should(a.isCollectedBy("bob")).be.true();
+      should(a.isCollectedBy("carol")).be.false();
+      should(b.getCollectors()).eql([]);
+      should(b.getEditors("DE")).eql([]);
+      should(c.getCollectors()).eql([]);
+    }
+    it("should calculate authors and last changes per article", async function () {
+      for (const article of [a, b, c]) {
+        await new Promise((resolve, reject) => article.calculateDerivedFromChanges((err) => err ? reject(err) : resolve()));
+      }
+      checkDerived();
+    });
+    it("should calculate authors and last changes for a list with one query", async function () {
+      await new Promise((resolve, reject) => articleModule.calculateDerivedFromChangesForList([a, b, c], (err) => err ? reject(err) : resolve()));
+      checkDerived();
+    });
+    it("should count automated translations of a blog", async function () {
+      await blogModule.createNewBlog(testUser, { name: "DERIVED", status: "edit" }, true);
+      const blog = await blogModule.findOne({ name: "DERIVED" });
+      await new Promise((resolve, reject) => blog.calculateDerived(testUser, (err) => err ? reject(err) : resolve()));
+      should(blog.getAutoTranslate("DE")).eql(1);
+      should(blog.getAutoTranslate("EN")).eql(1);
+      should(blog.getUnEdited("DE")).eql(1);
+      should(blog.getUnEdited("EN")).eql(1);
+    });
+  });
+  describe("inbox mentions of a blog (#986)", function() {
+    it("should not count a mixed case user name as language mention", async function () {
+      await testutil.clearDB();
+      await articleModule.createNewArticle({
+        blog: "MENTIONS",
+        commentStatus: "open",
+        commentList: [{ user: "x", timestamp: "2026-11-20T10:00:00.000Z", text: "@derFred please check" }]
+      });
+      await articleModule.createNewArticle({
+        blog: "MENTIONS",
+        commentStatus: "open",
+        commentList: [{ user: "x", timestamp: "2026-11-20T10:00:00.000Z", text: "@de please check" }]
+      });
+      await blogModule.createNewBlog(testUser, { name: "MENTIONS", status: "edit" }, true);
+      const blog = await blogModule.findOne({ name: "MENTIONS" });
+      const reader = { OSMUser: "reader", langArray: ["DE", "EN"] };
+      await new Promise((resolve, reject) => blog.calculateDerived(reader, (err) => err ? reject(err) : resolve()));
+      should(blog._userMention.length).eql(0);
+      const de = blog._languageMentions.find((g) => g.lang === "DE").articles;
+      should(de.length).eql(1);
+      should(de[0].commentList[0].text).eql("@de please check");
+    });
+  });
+  describe("setAndSave keeps the automated translation marker (#1187)", function() {
+    const deepl = { OSMUser: "deeplPro API Call" };
+    const editor = { OSMUser: "editor" };
+    let article;
+    function setAndSave(user, data) {
+      return new Promise((resolve, reject) => article.setAndSave(user, data, (err) => err ? reject(err) : resolve()));
+    }
+    async function reload() {
+      article = await articleModule.findById(article.id);
+      await new Promise((resolve, reject) => article.calculateDerivedFromChanges((err) => err ? reject(err) : resolve()));
+    }
+    beforeEach(async function () {
+      await testutil.clearDB();
+      article = await articleModule.createNewArticle({ blog: "MARK", categoryEN: "Mapping", markdownDE: "Zeile 1\nZeile 2" });
+      // like "Translate whole blog": the service text has \n line breaks
+      await setAndSave(deepl, { markdownEN: "Line 1\nLine 2", old: { markdownEN: "" } });
+      await reload();
+      should(article.isTranslatedAutomated("EN")).be.true();
+    });
+    it("should keep it when only the category changes (browser sends \\r\\n)", async function () {
+      await setAndSave(editor, { version: article.version, categoryEN: "Software", markdownDE: "Zeile 1\r\nZeile 2", markdownEN: "Line 1\r\nLine 2" });
+      await reload();
+      should(article.categoryEN).eql("Software");
+      should(article.markdownEN).eql("Line 1\nLine 2");
+      should(article.isTranslatedAutomated("EN")).be.true();
+    });
+    it("should keep it when another language changes (#1018)", async function () {
+      await setAndSave(editor, { version: article.version, markdownDE: "Zeile 1\r\nZeile 2 korrigiert", markdownEN: "Line 1\r\nLine 2" });
+      await reload();
+      should(article.markdownDE).eql("Zeile 1\nZeile 2 korrigiert");
+      should(article.isTranslatedAutomated("EN")).be.true();
+    });
+    it("should not log a change for a text stored with \\r\\n before #1187", async function () {
+      await setAndSave(editor, { version: article.version, markdownDE: "Alt 1\r\nAlt 2" });
+      // simulate an old row: write \r\n directly, bypassing the normalisation
+      article.markdownDE = "Alt 1\r\nAlt 2";
+      await new Promise((resolve, reject) => article.save((err) => err ? reject(err) : resolve()));
+      await reload();
+      const before = await logModule.find({ oid: article.id, property: "markdownDE" });
+      should(before.length).be.above(0);
+      await setAndSave(deepl, { version: article.version, markdownDE: "Alt 1\r\nAlt 2 " });
+      const after = await logModule.find({ oid: article.id, property: "markdownDE" });
+      should(after.length).eql(before.length);
+    });
+    it("should drop it when the translated text itself changes", async function () {
+      await setAndSave(editor, { version: article.version, markdownEN: "Line 1\r\nLine 2 edited" });
+      await reload();
+      should(article.isTranslatedAutomated("EN")).be.false();
+    });
+  });
   describe("Copy Articles", function() {
     before(function (bddone) {
       testutil.importData({
@@ -1423,7 +1876,8 @@ describe("model/article", function() {
         blog: [{ name: "WN1", exportedDE: true, status: "edit" },
           { name: "WNclosed", status: "closed" },
           { name: "WN2", status: "open" },
-          { name: "CopyToBlog", status: "open" }],
+          { name: "CopyToBlog", status: "open" },
+          { name: "CopyToClosedES", status: "edit", closeES: true, exportedEN: true }],
         article: [{ blog: "WN1", title: "first", id: 1 },
           { blog: "WN2", title: "second", categoryEN: "cat", markdownEN: "ENMarkdown", markdownDE: "DEMarkdown", markdownES: "ESMarkdown", id: 2 },
           { blog: "WNclosed", title: "third", id: 3 },
@@ -1455,6 +1909,22 @@ describe("model/article", function() {
               markdownEN: "Former Text:\n\nENMarkdown",
               version: 1
             });
+            bddone();
+          });
+        });
+      });
+    });
+    it("should set no translation for empty closed languages of the target blog", function(bddone) {
+      articleModule.findById(2, function(err, article) {
+        should.not.exist(err);
+        article.copyToBlog("CopyToClosedES", ["DE"], function(err) {
+          should.not.exist(err);
+          articleModule.findOne({ blog: "CopyToClosedES" }, function(err, copy) {
+            should.not.exist(err);
+            should(copy.markdownDE).eql("Former Text:\n\nDEMarkdown");
+            should(copy.markdownEN).eql("no translation");
+            should(copy.markdownES).eql("no translation");
+            should(copy.markdownFR).be.undefined();
             bddone();
           });
         });

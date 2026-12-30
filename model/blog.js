@@ -1,9 +1,10 @@
 
 // Exported Functions and prototypes are defined at end of file
 
-import { series, eachOfSeries, each, eachLimit, eachSeries } from "async";
+import { series, eachOfSeries, each, eachSeries } from "async";
 import language from "../model/language.js";
 import util from "../util/util.js";
+import { escapeHtml } from "../util/escapeHtml.js";
 import { FORBIDDEN, CONFLICT, BAD_REQUEST } from "http-status-codes";
 import config from "../config.js";
 
@@ -18,25 +19,32 @@ import logModule from "../model/logModule.js";
 import messageCenter from "../notification/messageCenter.js";
 import userModule from "../model/user.js";
 import translator from "../model/translator.js";
-import { getKnownMigrationUserNames } from "../notification/migrationFilter.js";
+import { isServiceUser } from "../model/serviceUsers.js";
 import osmcalLoader from "../model/osmcalLoader.js";
+import { normaliseWeeklyTime, nextWeeklyTimeAtOrAfter } from "../util/weeklyTime.js";
+import { parseCommentIndex } from "../util/commentIndex.js";
+import { checkAnchor, findAnchors } from "../util/anchorCheck.js";
 
 import pgMap from "./pgMap.js";
+import db from "./db.js";
 import _debug from "debug";
 import _markdownIt from "markdown-it";
 import { ZipArchive } from "archiver";
 import blogRenderer from "../render/BlogRenderer.js";
+import { UNPUBLISHED } from "./specialCategories.js";
+import { isSpecialBlog, GUEST } from "./specialBlogs.js";
+import { checkBlogFields } from "./blogFields.js";
+import { mentionsUser } from "./mentions.js";
+import { checkCategoryList, checkRemovedCategories } from "./blogCategories.js";
+import { BLOG_STATUS, statusActionsFor, planStatusAction, checkReason, isStateField } from "./blogStatus.js";
+import { REVIEW_STARTED, REVIEW_RUNNING, checkReviewComment, checkOwnReviewComment, isEmptyReviewComment, frequentComments, FREQUENT_COMMENT_MONTHS } from "./blogReview.js";
+import { articlesToTranslate, checkBlogTranslation } from "./blogTranslate.js";
+import { openCorrectionOf, languagesInCorrection, correctionsForLanguage, openCorrection, addReason, closeCorrection } from "./blogCorrection.js";
 const markdown = _markdownIt();
 const debug = _debug("OSMBC:model:blog");
 
-// The only values blog.status may take. Code all over checks for these exact
-// strings (e.g. "closed" in isEditable / findBlogsForOutstandingExport and the
-// article SQL filters), so an unknown value silently behaves like an open blog.
-// setAndSave rejects anything else; views/blog/blog_edit.pug builds its
-// dropdown from this list.
-export const BLOG_STATUS = ["open", "edit", "closed", "trash"];
-
-
+// Status values and transitions: model/blogStatus.js
+export { BLOG_STATUS };
 
 
 const wpExpressTitle = config.getValue("Blog Title For Export", { mustExist: true });
@@ -48,14 +56,67 @@ function getGlobalCategories() {
 
 function sanitizeBlogKey(blog) {
   if (blog === undefined || blog === null) return blog;
-  if (blog === "TBC" || blog === "Trash" || blog === "Future") return blog;
+  if (isSpecialBlog(blog)) return blog;
   const str = blog.replace(/[^WN0-9]/gim, "");
   return str.trim();
 }
 
 
+const SAVE_ATTEMPTS = 3;
+
+// Translates one article of a blog and saves the text as the user of the
+// service. The article is read again right before saving, because an editor
+// may have saved it during the call of the service; their texts stay.
+// callback(null, { translated: true }), { problem: text } or {} if there is
+// nothing to do any more.
+function translateArticle(blogName, articleId, job, callback) {
+  const { fromLang, toLang, service } = job;
+  const serviceUser = { OSMUser: translator[service].user };
+  // source text and its translation, so a second attempt costs nothing
+  let done = null;
+
+  function attempt(number) {
+    articleModule.findById(articleId, function (err, article) {
+      if (err) return callback(null, { problem: err.message });
+      if (!article || article.blog !== blogName) return callback(null, {});
+      if (articlesToTranslate([article], fromLang, toLang).length === 0) return callback(null, {});
+      const source = article["markdown" + fromLang];
+      if (!done || done.source !== source) return callService(article, source, number);
+
+      const data = { old: {} };
+      data["markdown" + toLang] = done.text;
+      data.old["markdown" + toLang] = "";
+      article.setAndSave(serviceUser, data, function (err) {
+        if (!err) return callback(null, { translated: true });
+        if (number < SAVE_ATTEMPTS) return attempt(number + 1);
+        return callback(null, { problem: err.message });
+      });
+    });
+  }
+
+  function callService(article, source, number) {
+    translator[service].translate({ fromLang: fromLang, toLang: toLang, text: source }, function (err, text) {
+      if (!err) {
+        done = { source: source, text: text };
+        return attempt(number);
+      }
+      article.addCommentFunction(serviceUser, "Problem with translation", function (commentError) {
+        if (commentError) config.logger.error(commentError);
+        return callback(null, { problem: err.message });
+      });
+    });
+  }
+
+  attempt(1);
+}
+
+
 class Blog {
   #statusCount = null;
+  // automated translations per language, see calculateAutoTranslate
+  #autoTranslateCount = null;
+  // articles of the blog, loaded by calculateStatus
+  #articles = null;
 
   constructor(proto) {
     debug("Blog");
@@ -81,7 +142,7 @@ class Blog {
   }
 
   getAutoTranslate(l) {
-    if (this.#statusCount !== null) return this.#statusCount[l].autoTranslate;
+    if (this.#autoTranslateCount !== null) return this.#autoTranslateCount[l];
     return "?";
   }
 
@@ -119,7 +180,7 @@ class Blog {
   // unlike Article.prototype.setAndSave (model/article.js), which
   // *requires* `old`/`version` for every changed key, this stays backward
   // compatible with every existing Blog caller (none of which ever set
-  // `data.old` - verified 2026-09-03, see CLAUDE.local.md): a key with no
+  // `data.old` - verified 2026-09-03): a key with no
   // corresponding `data.old[key]` is written exactly as before,
   // unconditionally. Only keys the caller *does* make a claim about get
   // checked against the current in-memory value; a mismatch means someone
@@ -130,8 +191,63 @@ class Blog {
   // present in `data` unconditionally (see notification/messageCenter.js),
   // so a lingering `old` key would otherwise turn into a bogus "property:
   // old" changes-log row, in addition to corrupting the blog's own data.
+  //
+  // State fields (status, close<LANG>, exported<LANG>, see
+  // model/blogStatus.js isStateField) can't be changed here: use the status
+  // actions (startEdit, closeBlog, ...) or closeLanguage / reopenLanguage.
+  // A state field sent with its current value is ignored (forms opened
+  // before this rule still send `status`).
   setAndSave(user, data, callback) {
     debug("setAndSave");
+    util.requireTypes([user, data, callback], ["object", "object", "function"]);
+    for (const key of Object.keys(data)) {
+      if (!isStateField(key)) continue;
+      if (data[key] === this[key]) {
+        delete data[key];
+        continue;
+      }
+      const error = new Error("Blog field " + key + " can only be changed with the status buttons");
+      error.status = BAD_REQUEST;
+      return callback(error);
+    }
+    this.setAndSaveIncludingState(user, data, callback);
+  }
+
+  /**
+   * Replaces the category list of the blog (order = order in the issue).
+   * Checks the form (400, see model/blogCategories.js) and refuses to
+   * remove or rename a category that articles of this blog use (409).
+   * An unchanged list is no change.
+   * @param {object} user acting user (OSMUser)
+   * @param {Array} categories new list, entries `{ EN, DE, ... }`
+   * @param {function(Error=)} callback
+   */
+  changeCategories(user, categories, callback) {
+    debug("changeCategories");
+    if (util.sameJson(categories, this.categories)) return callback();
+    const formError = checkCategoryList(categories, this.categories);
+    if (formError) return callback(formError);
+    const self = this;
+    articleModule.find({ blog: this.name }, function(err, articles) {
+      if (err) return callback(err);
+      const used = articles.map((a) => a.categoryEN);
+      const inUseError = checkRemovedCategories(self.categories, categories, used);
+      if (inUseError) return callback(inUseError);
+      self.setAndSave(user, { categories: categories }, callback);
+    });
+  }
+
+  /**
+   * setAndSave that also writes state fields (status, close<LANG>,
+   * exported<LANG>) without any transition rule. Only for blog sync
+   * (model/blogSync/withReopenedBlog.js, routes/api.js), which mirrors
+   * another instance's state, and for the status actions in this class.
+   * @param {object} user acting user (OSMUser), for log and notifications
+   * @param {object} data changed fields, optional `old` claims (see setAndSave)
+   * @param {function(Error=)} callback
+   */
+  setAndSaveIncludingState(user, data, callback) {
+    debug("setAndSaveIncludingState");
     util.requireTypes([user, data, callback], ["object", "object", "function"]);
     const self = this;
 
@@ -148,6 +264,8 @@ class Blog {
       error.status = BAD_REQUEST;
       return callback(error);
     }
+    const fieldError = checkBlogFields(self, data);
+    if (fieldError) return callback(fieldError);
 
     if (data.old) {
       for (const key in data) {
@@ -182,6 +300,7 @@ class Blog {
     delete self.lock;
     assert.notEqual(typeof self.id, "undefined");
     series([
+      (cb) => checkNameIsFree(previousBlogState, data.name, cb),
       messageCenter.global.updateBlog.bind(messageCenter.global, user, previousBlogState, data),
       function copyDataToBlog(cb) {
         assert.notEqual(self.id, 0);
@@ -198,10 +317,10 @@ class Blog {
           // createTeamString return "" (no footer), whereas undefined
           // makes it auto-generate a "produced by ." credit from the
           // synthetic-only changelog (see routes/api.js applyBlogSync,
-          // blogSyncMerger.planReplace, CLAUDE.local.md WN009 canary).
+          // blogSyncMerger.planReplace; found in the WN009 canary run).
           if (value === "" && typeof (self[key]) === "undefined" && !explicitOldKeys.includes(key)) continue;
           if (typeof (value) === "object") {
-            if (JSON.stringify(value) === JSON.stringify(self[key])) continue;
+            if (util.sameJson(value, self[key])) continue;
           }
           self[key] = value;
         }
@@ -216,7 +335,6 @@ class Blog {
       }
     ], function (err) {
       if (err) return callback(err);
-      self.startCloseTimer();
       self.save(callback);
     });
   }
@@ -230,72 +348,224 @@ class Blog {
     }
     const users = new Set();
     for (const review of self[rc]) {
-      if ((review.text !== "startreview") && (review.text !== "reviewing...")) users.add(review.user);
+      if ((review.text !== REVIEW_STARTED) && (review.text !== REVIEW_RUNNING)) users.add(review.user);
     }
     return users.size;
   }
 
-  setReviewComment(lang, user, data, callback) {
-    debug("reviewComment");
+  /**
+   * Shared steps of every review change of a language: check the
+   * language, tell the message center, apply the change, save.
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {function(function(Error=))} notify sends the event
+   * @param {function(Array, function(Error=))} applyChange gets the review
+   *   list of the language (created if missing)
+   * @param {function(Error=)} callback
+   */
+  _changeReview(lang, user, notify, applyChange, callback) {
+    const languageError = language.checkLanguage(lang);
+    if (languageError) return callback(languageError);
+    assert(typeof (user) === "object");
+    assert.notEqual(typeof this.id, "undefined");
+    assert(this.id !== 0);
     const self = this;
     const rc = "reviewComment" + lang;
-    const exported = "exported" + lang;
-    assert(typeof (user) === "object");
-    assert.notEqual(typeof self.id, "undefined");
-    assert(self.id !== 0);
-    if (typeof (data) === "undefined") return callback();
-    if (typeof (self[rc]) === "undefined" || self[rc] === null) {
-      self[rc] = [];
-    }
-    for (let i = 0; i < self[rc].length; i++) {
-      if (self[rc][i].user === user && self[rc][i].text === data) return callback();
-    }
+    if (!Array.isArray(self[rc])) self[rc] = [];
     series([
-      function logInformation(cb) {
-        debug("setReviewComment->logInformation");
-        messageCenter.global.sendReviewStatus(user, self, lang, data, cb);
-      },
-      function checkSpecialCommands(cb) {
-        debug("setReviewComment->checkSpecialCommands");
-        const date = new Date();
-        if (data === "startreview") {
-          // Start Review, check wether review is done in WP or not
-          if (self[rc].length === 0) {
-            self[rc].push({ user: user.OSMUser, text: data, timestamp: date });
-          }
-          // check Event articles (async with no real callback)
-          return self.fillEventArticle(lang, cb);
-        }
-        if (data === "markexported") {
-          self[exported] = true;
-          // nothing has to be written to review Comment
-          return cb();
-        }
-        if (data === "deleteallreviews") {
-          // review moduls has to be canceled.
-          // delete all reviews done
-          delete self[rc];
-          return cb();
-        }
-        for (let i = 0; i < self[rc].length; i++) {
-          if (self[rc][i].text === "reviewing..." && self[rc][i].user === user.OSMUser) {
-            if (data === "delete") {
-              self[rc].splice(i, 1);
-            } else {
-              self[rc][i].text = data;
-              self[rc][i].editstamp = date;
-            }
-            return cb();
-          }
-        }
-        self[rc].push({ user: user.OSMUser, text: data, timestamp: date });
-        return cb();
-      }
+      notify,
+      (cb) => applyChange(self[rc], cb)
     ], function (err) {
-      debug("setReviewComment->FinalFunction");
       if (err) return callback(err);
       self.save(callback);
     });
+  }
+
+  /**
+   * _changeReview for a state (review started, running, exported …).
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {string} status value for sendReviewStatus
+   * @param {function(Array, function(Error=))} applyChange see _changeReview
+   * @param {function(Error=)} callback
+   */
+  _changeReviewState(lang, user, status, applyChange, callback) {
+    this._changeReview(lang, user, (cb) => messageCenter.global.sendReviewStatus(user, this, lang, status, cb), applyChange, callback);
+  }
+
+  /**
+   * _changeReview for a review comment (written, changed, deleted).
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {{from: (string|undefined), to: string}} change value for
+   *   sendReviewCommentChange
+   * @param {function(Array, function(Error=))} applyChange see _changeReview
+   * @param {function(Error=)} callback
+   */
+  _changeReviewComment(lang, user, change, applyChange, callback) {
+    this._changeReview(lang, user, (cb) => messageCenter.global.sendReviewCommentChange(user, this, lang, change, cb), applyChange, callback);
+  }
+
+  /**
+   * @param {Array} [reviews] review list of a language
+   * @param {object} user user (OSMUser)
+   * @returns {number} index of the running personal review of `user`, or -1
+   */
+  static _personalReviewIndex(reviews, user) {
+    return (reviews || []).findIndex((r) => r.text === REVIEW_RUNNING && r.user === user.OSMUser);
+  }
+
+  /**
+   * @param {string} lang language id
+   * @param {object} user user (OSMUser)
+   * @returns {boolean} true while the personal review of `user` is running
+   *   and can still be ended with a comment (language not closed)
+   */
+  isPersonalReviewRunning(lang, user) {
+    return !this["close" + lang] && Blog._personalReviewIndex(this["reviewComment" + lang], user) >= 0;
+  }
+
+  /**
+   * Start the review of a language (status button "Start Review", Auto
+   * Review Start): adds the "startreview" marker if there is no review
+   * entry yet and fills the upcoming events article.
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback
+   */
+  startReview(lang, user, callback) {
+    debug("startReview");
+    const self = this;
+    this._changeReviewState(lang, user, REVIEW_STARTED, function(reviews, cb) {
+      if (reviews.length === 0) reviews.push({ user: user.OSMUser, text: REVIEW_STARTED, timestamp: new Date() });
+      self.fillEventArticle(lang, cb);
+    }, callback);
+  }
+
+  /**
+   * Mark a language as exported (status button "Did Export").
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback
+   */
+  markExported(lang, user, callback) {
+    debug("markExported");
+    const self = this;
+    this._changeReviewState(lang, user, "markexported", function(reviews, cb) {
+      self["exported" + lang] = true;
+      cb();
+    }, callback);
+  }
+
+  /**
+   * Cancel the review of a language: removes every review entry,
+   * comments and markers alike.
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback
+   */
+  deleteAllReviews(lang, user, callback) {
+    debug("deleteAllReviews");
+    const self = this;
+    this._changeReviewState(lang, user, "deleteallreviews", function(reviews, cb) {
+      delete self["reviewComment" + lang];
+      cb();
+    }, callback);
+  }
+
+  /**
+   * Start the personal review of `user` ("... is reviewing since"). Does
+   * nothing if it is already running.
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user reviewing user (OSMUser)
+   * @param {function(Error=)} callback
+   */
+  startPersonalReview(lang, user, callback) {
+    debug("startPersonalReview");
+    if (Blog._personalReviewIndex(this["reviewComment" + lang], user) >= 0) return callback();
+    this._changeReviewState(lang, user, REVIEW_RUNNING, function(reviews, cb) {
+      reviews.push({ user: user.OSMUser, text: REVIEW_RUNNING, timestamp: new Date() });
+      cb();
+    }, callback);
+  }
+
+  /**
+   * End the personal review of `user` without a comment ("Stop review").
+   * Does nothing if none is running.
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user reviewing user (OSMUser)
+   * @param {function(Error=)} callback
+   */
+  stopPersonalReview(lang, user, callback) {
+    debug("stopPersonalReview");
+    if (Blog._personalReviewIndex(this["reviewComment" + lang], user) < 0) return callback();
+    this._changeReviewState(lang, user, "delete", function(reviews, cb) {
+      reviews.splice(Blog._personalReviewIndex(reviews, user), 1);
+      cb();
+    }, callback);
+  }
+
+  /**
+   * Add the review comment `text` of `user`. A running personal review of
+   * the user ends with it (its marker becomes the comment). The text is
+   * only a comment, never a command.
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user reviewing user (OSMUser)
+   * @param {string} text the comment; undefined does nothing, an empty or
+   *   reserved text is refused (400), as is a closed language (409)
+   * @param {function(Error=)} callback
+   */
+  addReviewComment(lang, user, text, callback) {
+    debug("addReviewComment");
+    if (typeof text === "undefined") return callback();
+    const error = checkReviewComment(this, lang, text);
+    if (error) return callback(error);
+    if (isEmptyReviewComment(text)) return callback(Object.assign(new Error("Empty review comment"), { status: BAD_REQUEST }));
+    this._changeReviewComment(lang, user, { to: text }, function(reviews, cb) {
+      const running = Blog._personalReviewIndex(reviews, user);
+      if (running >= 0) {
+        reviews[running].text = text;
+        reviews[running].editstamp = new Date();
+      } else {
+        reviews.push({ user: user.OSMUser, text: text, timestamp: new Date() });
+      }
+      cb();
+    }, callback);
+  }
+
+  /**
+   * Change the own review comment number `index`; an empty text deletes it
+   * (the old text stays in the change history).
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser), must be the writer (403)
+   * @param {number|string} index index in the review list; 400 if there is
+   *   no comment
+   * @param {{text: string, old: (string|undefined)}} change the new text
+   *   (undefined does nothing; rules as in addReviewComment) and the text the
+   *   user saw (409 if it is no longer that; undefined = not checked)
+   * @param {function(Error=)} callback
+   */
+  editReviewComment(lang, user, index, change, callback) {
+    debug("editReviewComment");
+    const text = change.text;
+    if (typeof text === "undefined") return callback();
+    const reviews = this["reviewComment" + lang];
+    const error = language.checkLanguage(lang) || checkReviewComment(this, lang, text) ||
+      checkOwnReviewComment(reviews, user, index, change.old);
+    if (error) return callback(error);
+
+    const review = reviews[parseCommentIndex(index)];
+    if (review.text === text) return callback();
+    const remove = isEmptyReviewComment(text);
+    this._changeReviewComment(lang, user, { from: review.text, to: remove ? "" : text }, function(list, cb) {
+      if (remove) {
+        list.splice(list.indexOf(review), 1);
+      } else {
+        review.text = text;
+        review.editstamp = new Date();
+      }
+      cb();
+    }, callback);
   }
 
   fillEventArticle(lang, callback) {
@@ -306,126 +576,436 @@ class Blog {
     if (typeof oldMd === "undefined") oldMd = "";
     if (oldMd && eventArticle["markdown" + lang].length > 10) return callback();
 
-    osmcalLoader.getEventMdCb(lang, this.startDate, function (err, result) {
+    osmcalLoader.getEventCalendarCb(lang, this.startDate, function (err, result) {
       if (err) return callback(err);
       const data = { old: {} };
-      data["markdown" + lang] = result;
+      data["markdown" + lang] = result.md;
       data.old["markdown" + lang] = oldMd;
+      // places Nominatim did not give: tell the editors, outside the exported text
+      const hint = osmcalLoader.missingPlacesHint(result.missing);
+      if (hint) data.addComment = hint;
       eventArticle.setAndSave({ OSMUser: "OSMCAL" }, data, callback);
     });
   }
 
-  editReviewComment(lang, user, index, data, callback) {
-    debug("reviewComment");
+  /**
+   * Problems that keep a language from being closed, each a sentence for the
+   * editor: articles not written yet (no text and not "no translation", or
+   * in `-- no category yet --`; `--unpublished--` doesn't count, issue #1137)
+   * and footnote anchors (`#wn<issue>_<id>`) that point to a missing,
+   * unpublished or other-issue article, which break the Hugo export (#1130).
+   * @param {string} lang language id, e.g. "DE"
+   * @param {object} user user for calculateDerived (only OSMUser needed)
+   * @param {function(Error|null, string[]=)} callback empty list if the
+   *   language can be closed
+   */
+  getCloseProblems(lang, user, callback) {
+    this._getCloseProblems(lang, user, {}, callback);
+  }
+
+  /**
+   * getCloseProblems for several languages at once; anchors used in more
+   * than one language are looked up only once.
+   * @param {string[]} langs language ids; closed languages are left out
+   * @param {object} user user for calculateDerived (only OSMUser needed)
+   * @param {function(Error|null, object=)} callback `{ lang: [message, ...] }`
+   */
+  getCloseProblemsAll(langs, user, callback) {
     const self = this;
-    const rc = "reviewComment" + lang;
-    assert(typeof (user) === "object");
-    assert(self.id);
-    assert(self.id !== 0);
-    if (typeof (data) === "undefined") return callback();
-    if (typeof (self[rc]) === "undefined" || self[rc] === null) {
-      self[rc] = [];
-    }
-    // Index out of range, just
-    if (index < 0 || index >= self[rc].length) return callback(new Error("Edit Review Comment, Index out of Range"));
+    const anchorCache = {};
+    const result = {};
+    eachSeries(langs, function(lang, cb) {
+      if (self["close" + lang] === true) return cb();
+      self._getCloseProblems(lang, user, anchorCache, function(err, problems) {
+        if (err) return cb(err);
+        result[lang] = problems;
+        cb();
+      });
+    }, function(err) {
+      callback(err, result);
+    });
+  }
 
+  /**
+   * getCloseProblems with a cache of anchor results shared between languages.
+   * @param {string} lang language id
+   * @param {object} user user for calculateDerived
+   * @param {object} anchorCache anchor -> "OK" or message, filled here
+   * @param {function(Error|null, string[]=)} callback problems of the language
+   */
+  _getCloseProblems(lang, user, anchorCache, callback) {
+    debug("getCloseProblems");
+    const self = this;
+    self.calculateDerived(user, function(err) {
+      if (err) return callback(err);
+      const problems = [];
+      const unwritten = self.getUnEdited(lang);
+      if (unwritten > 0) {
+        problems.push(unwritten + (unwritten === 1 ? " article is" : " articles are") +
+          " not written yet. Write a text or \"no translation\", or give it a category.");
+      }
+      const anchors = new Set();
+      (self.#articles || []).forEach(function(article) {
+        if (article.categoryEN === UNPUBLISHED) return;
+        findAnchors(article["markdown" + lang]).forEach((anchor) => anchors.add(anchor));
+      });
+      eachSeries(Array.from(anchors), function(anchor, cb) {
+        function addStatus(status) {
+          anchorCache[anchor] = status;
+          if (status !== "OK") problems.push(status + ".");
+          cb();
+        }
+        if (anchorCache[anchor]) return addStatus(anchorCache[anchor]);
+        checkAnchor(anchor, self.name, function(err, status) {
+          if (err) return cb(err);
+          addStatus(status);
+        });
+      }, function(err) {
+        callback(err, problems);
+      });
+    });
+  }
 
-    if (self[rc][index].user !== user.OSMUser) {
-      const error = new Error(">" + user.OSMUser + "< is not allowed to change review");
-      error.status = FORBIDDEN;
+  /**
+   * Check that a language may be closed, see getCloseProblems.
+   * @param {string} lang language id, e.g. "DE"
+   * @param {object} user user for calculateDerived (only OSMUser needed)
+   * @param {function(Error=)} callback error with status 409 (CONFLICT) and a
+   *   message for the editor if the language has problems
+   */
+  checkClosable(lang, user, callback) {
+    debug("checkClosable");
+    const self = this;
+    self.getCloseProblems(lang, user, function(err, problems) {
+      if (err) return callback(err);
+      if (problems.length > 0) {
+        const error = new Error(self.name + " (" + lang + ") can not be closed: " + problems.join(" "));
+        error.status = CONFLICT;
+        return callback(error);
+      }
+      callback();
+    });
+  }
+
+  /**
+   * Close one language of the blog (status button "Close", Auto Close).
+   * Refused with 409 (CONFLICT) while the language has close problems
+   * (see getCloseProblems). The whole blog is closed by setting its
+   * `status` to "closed" with setAndSave.
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback
+   */
+  closeLanguage(lang, user, callback) {
+    debug("closeLanguage");
+    this._changeCloseState(lang, user, true, {
+      check: (cb) => this.checkClosable(lang, user, cb),
+      apply: () => closeCorrection(this, lang, user.OSMUser, new Date().toISOString())
+    }, callback);
+  }
+
+  /**
+   * Reopen a closed language for a correction (status button "Reopen").
+   * The reason starts a correction (model/blogCorrection.js), shown until
+   * the language is closed again and kept in the history. The language has
+   * to be exported again, a review that was only started is dropped; real
+   * review comments stay. Does nothing if the language is neither closed
+   * nor exported.
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {string} reason why, required (model/blogStatus.js checkReason, 400)
+   * @param {function(Error=)} callback
+   */
+  reopenLanguage(lang, user, reason, callback) {
+    debug("reopenLanguage");
+    const languageError = language.checkLanguage(lang);
+    if (languageError) return callback(languageError);
+    const checked = checkReason(reason);
+    if (checked.error) return callback(checked.error);
+    // nothing to correct in a language that is neither closed nor exported
+    if (this["close" + lang] !== true && this["exported" + lang] !== true) return callback();
+    let opened = false;
+    this._changeCloseState(lang, user, false, {
+      apply: () => {
+        this._dropReviewIfOnlyStarted(lang);
+        this._resetExportState(lang);
+        openCorrection(this, lang, user.OSMUser, checked.text, new Date().toISOString());
+        opened = true;
+      }
+    }, (err) => {
+      if (err || !opened) return callback(err);
+      this._logCorrectionReason(lang, user, checked.text, callback);
+    });
+  }
+
+  /**
+   * Add a further reason to the open correction of a language (a second
+   * problem found while the correction is still open).
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {string} reason required (checkReason, 400)
+   * @param {function(Error=)} callback 409 if the language has no open correction
+   */
+  addCorrectionReason(lang, user, reason, callback) {
+    debug("addCorrectionReason");
+    const languageError = language.checkLanguage(lang);
+    if (languageError) return callback(languageError);
+    const checked = checkReason(reason);
+    if (checked.error) return callback(checked.error);
+    if (!addReason(this, lang, user.OSMUser, checked.text, new Date().toISOString())) {
+      const error = new Error(this.name + " (" + lang + ") has no open correction");
+      error.status = CONFLICT;
       return callback(error);
     }
-
-    // nothing to change.
-    if (self[rc][index].text === data) return callback();
-
-    series([
-      function logInformation(cb) {
-        debug("editReviewComment->logInformation");
-        messageCenter.global.sendReviewStatus(user, self, lang, data, cb);
-        // This is the old log and has to be moved to the messageCenter (logReceiver)
-        // messageCenter.global.sendInfo({oid:self.id,blog:self.name,user:user,table:"blog",property:rc,from:"Add",to:data},callback);
-      },
-      function setValues(cb) {
-        debug("editReviewComment->setValues");
-        const date = new Date();
-
-        self[rc][index].text = data;
-        self[rc][index].editstamp = date;
-        return cb();
-      }
-    ], function (err) {
-      debug("setReviewComment->FinalFunction");
+    this.save((err) => {
       if (err) return callback(err);
-      self.save(callback);
+      this._logCorrectionReason(lang, user, checked.text, callback);
     });
   }
 
-  closeBlog(options, callback) {
-    debug("closeBlog");
-    assert(typeof (options.user) === "object");
-    assert(typeof (options.lang) === "string");
-    assert(typeof (options.status) === "boolean");
+  /**
+   * History entry "correction<LANG>" with the reason (blog history).
+   * @param {string} lang language id
+   * @param {object} user acting user (OSMUser)
+   * @param {string} text checked reason
+   * @param {function(Error=)} callback
+   */
+  _logCorrectionReason(lang, user, text, callback) {
+    logModule.log({
+      oid: this.id,
+      blog: this.name,
+      user: user.OSMUser,
+      table: "blog",
+      property: "correction" + lang,
+      to: text,
+      timestamp: new Date()
+    }, callback);
+  }
 
+  /**
+   * The open correction of a language, or null.
+   * @param {string} lang language id
+   * @returns {{lang: string, reasons: object[], openedBy: string, openedAt: string}|null}
+   */
+  getOpenCorrection(lang) {
+    return openCorrectionOf(this, lang);
+  }
+
+  /**
+   * All corrections of a language (open and closed), oldest first.
+   * @param {string} lang language id
+   * @returns {object[]}
+   */
+  getCorrections(lang) {
+    return correctionsForLanguage(this, lang);
+  }
+
+  /**
+   * Languages with an open correction.
+   * @returns {string[]}
+   */
+  getLanguagesInCorrection() {
+    return languagesInCorrection(this);
+  }
+
+  /**
+   * Whether texts of `lang` are locked: the language is closed or exported,
+   * or the whole blog is closed and the language has no open correction.
+   * @param {string} lang language id
+   * @returns {boolean}
+   */
+  isLanguageLocked(lang) {
+    if (this["exported" + lang] || this["close" + lang]) return true;
+    return this.status === "closed" && !this.getOpenCorrection(lang);
+  }
+
+  /**
+   * Whether an open correction lifts the lock of title, collection,
+   * category and blog of the articles (see Article.isChangeAllowed).
+   * @returns {boolean}
+   */
+  hasOpenCorrection() {
+    return languagesInCorrection(this).length > 0;
+  }
+
+  /**
+   * State of one language for the views: "correction" (reopened to fix
+   * something), "closed", "exported", "review", or the blog status
+   * ("open", "edit", ...).
+   * @param {string} lang language id
+   * @returns {string}
+   */
+  getLanguageState(lang) {
+    if (this.getOpenCorrection(lang)) return "correction";
+    if (this["close" + lang]) return "closed";
+    if (this["exported" + lang]) return "exported";
+    if (this.isReviewStarted(lang)) return "review";
+    return this.status;
+  }
+
+  /**
+   * Frame of closeLanguage / reopenLanguage: does nothing if `close<lang>`
+   * is already `closed`; otherwise `steps.check` (may refuse), broadcast,
+   * set the field, `steps.apply`, save.
+   * @param {string} lang configured language id, else error 400
+   * @param {object} user acting user (OSMUser)
+   * @param {boolean} closed new value of `close<lang>`
+   * @param {{check: function(function(Error=))=, apply: function()=}} steps
+   * @param {function(Error=)} callback
+   */
+  _changeCloseState(lang, user, closed, steps, callback) {
+    const languageError = language.checkLanguage(lang);
+    if (languageError) return callback(languageError);
+    assert(typeof (user) === "object");
+    if (this["close" + lang] === closed) return callback();
+    assert(this.id);
     const self = this;
-    const closeField = "close" + options.lang;
-    const reviewField = "reviewComment" + options.lang;
-
-    if (self[closeField] === options.status) return callback();
-    assert(self.id);
-    assert(self.id !== 0);
     series([
-      function logEntry(callback) {
-        messageCenter.global.sendCloseStatus(options.user, self, options.lang, options.status, callback);
-      },
-      function setCloseField(callback) {
-        self[closeField] = options.status;
-        callback();
-      },
-      function removeReview(callback) {
-        // Blog is reopened, so delete any review information
-        // e.g. that review is started.
-        // if there is some "substantial" review information (a review comment),
-        // keep it and do not delete anythingx
-        if (options.status === false) {
-          if (self[reviewField] && self[reviewField].length === 0) {
-            delete self[reviewField];
-          }
-          if (self[reviewField] && self[reviewField].length === 1) {
-            if (self[reviewField][0].text === "startreview") {
-              delete self[reviewField];
-            }
-          }
-          self["exported" + options.lang] = false;
-          // Clear exportedBy marker for this language across all export profiles
-          if (self.exportedBy && typeof self.exportedBy === "object") {
-            for (const profile of Object.keys(self.exportedBy)) {
-              if (self.exportedBy[profile] && typeof self.exportedBy[profile] === "object") {
-                delete self.exportedBy[profile][options.lang];
-              }
-            }
-          }
-        }
-        callback();
-      }
-    ], function finalFunction(err) {
+      (cb) => (steps.check ? steps.check(cb) : cb()),
+      (cb) => messageCenter.global.sendCloseStatus(user, self, lang, closed, cb)
+    ], function(err) {
       if (err) return callback(err);
+      self["close" + lang] = closed;
+      if (steps.apply) steps.apply();
       self.save(callback);
     });
   }
 
-  autoClose(cb) {
-    debug("autoClose");
+  /**
+   * Remove the review list of `lang` if it holds nothing but the
+   * "review started" marker (or nothing at all).
+   * @param {string} lang language id
+   */
+  _dropReviewIfOnlyStarted(lang) {
+    const reviews = this["reviewComment" + lang];
+    if (!Array.isArray(reviews)) return;
+    const onlyStarted = reviews.length === 1 && reviews[0].text === REVIEW_STARTED;
+    if (reviews.length === 0 || onlyStarted) delete this["reviewComment" + lang];
+  }
+
+  /**
+   * Mark `lang` as not exported: `exported<lang>` and the per-profile
+   * markers in `exportedBy`.
+   * @param {string} lang language id
+   */
+  _resetExportState(lang) {
+    this["exported" + lang] = false;
+    if (!this.exportedBy || typeof this.exportedBy !== "object") return;
+    for (const markers of Object.values(this.exportedBy)) {
+      if (markers && typeof markers === "object") delete markers[lang];
+    }
+  }
+
+  /**
+   * Switch an open blog whose endDate has passed to "edit" (Auto Edit
+   * Mode); does nothing before endDate or without one.
+   * @param {function(Error=)} cb
+   */
+  startEditModeIfEnded(cb) {
+    debug("startEditModeIfEnded");
     if (!this.endDate) return cb();
 
     const time = new Date().getTime();
     const endDateBlog = (new Date(this.endDate)).getTime();
     if (endDateBlog <= time) {
-      const changes = { status: "edit" };
-      this.setAndSave({ OSMUser: "autoclose" }, changes, function (err) {
-        cb(err);
-      });
+      this.startEdit({ OSMUser: "autoclose" }, cb);
     } else cb();
+  }
+
+  /**
+   * Status actions possible in the blog's current status (names as in
+   * model/blogStatus.js), for the status buttons.
+   * @returns {string[]}
+   */
+  getStatusActions() {
+    const actions = statusActionsFor(this);
+    if (!this.hasOpenCorrection()) return actions;
+    return actions.filter((action) => action !== "closeBlog");
+  }
+
+  /**
+   * Collecting has ended: open -> edit (button or Auto Edit).
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if the blog is not open
+   */
+  startEdit(user, callback) {
+    this._changeStatus("startEdit", user, {}, callback);
+  }
+
+  /**
+   * Back to collecting: edit -> open (e.g. Auto Edit ran too early).
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if the blog is not in edit
+   */
+  backToCollect(user, callback) {
+    this._changeStatus("backToCollect", user, {}, callback);
+  }
+
+  /**
+   * Close the whole blog: edit -> closed (button or Auto Blog Close).
+   * Languages keep their own close state. A reason given when the blog was
+   * reopened is cleared.
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if the blog is not in edit or
+   *   a language has an open correction
+   */
+  closeBlog(user, callback) {
+    if (this.hasOpenCorrection()) {
+      const error = new Error(this.name + " can not be closed: correction open in " + this.getLanguagesInCorrection().join(", "));
+      error.status = CONFLICT;
+      return callback(error);
+    }
+    const extra = this.statusReason ? { statusReason: "" } : {};
+    this._changeStatus("closeBlog", user, extra, callback);
+  }
+
+  /**
+   * Reopen a closed blog: closed -> edit, with the editor's reason (kept in
+   * `statusReason` until the blog is closed again, and in the history).
+   * Export markers (exportedBy) are cleared, languages stay closed.
+   * @param {object} user acting user (OSMUser)
+   * @param {string} reason required, see model/blogStatus.js checkReason (400)
+   * @param {function(Error=)} callback 409 if the blog is not closed
+   */
+  reopenBlog(user, reason, callback) {
+    const checked = checkReason(reason);
+    if (checked.error) return callback(checked.error);
+    this._changeStatus("reopenBlog", user, { statusReason: checked.text }, callback);
+  }
+
+  /**
+   * Move the blog to the trash; its status is kept for restoreBlog.
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if it is in the trash already
+   */
+  trashBlog(user, callback) {
+    this._changeStatus("trashBlog", user, { statusBeforeTrash: this.status }, callback);
+  }
+
+  /**
+   * Take the blog out of the trash, back to the status it had before
+   * (edit if that is not known).
+   * @param {object} user acting user (OSMUser)
+   * @param {function(Error=)} callback 409 if it is not in the trash
+   */
+  restoreBlog(user, callback) {
+    this._changeStatus("restoreBlog", user, { statusBeforeTrash: "" }, callback);
+  }
+
+  /**
+   * Frame of the status actions: check the transition, then write the new
+   * status with `extra` fields through setAndSaveIncludingState (log,
+   * notifications).
+   * @param {string} action name in model/blogStatus.js
+   * @param {object} user acting user (OSMUser)
+   * @param {object} extra further state fields to write
+   * @param {function(Error=)} callback
+   */
+  _changeStatus(action, user, extra, callback) {
+    debug("_changeStatus %s", action);
+    const plan = planStatusAction(this, action);
+    if (plan.error) return callback(plan.error);
+    this.setAndSaveIncludingState(user, Object.assign({}, extra, { status: plan.to }), callback);
   }
 
   createTeamString(lang, callback) {
@@ -510,29 +1090,39 @@ class Blog {
     ], callback);
   }
 
-  translateAllArticles(user, fromLang, toLang, service, callback) {
+  /**
+   * Translate all texts still missing in a language, one article after the
+   * other (articlesToTranslate). A problem with one article does not stop
+   * the others. Started through model/translationRuns.js, which keeps the
+   * result and lets only one run per blog work at a time.
+   * @param {object} user who started it, for the change log of the blog
+   * @param {{fromLang: string, toLang: string, service: string, onProgress: Function=}} job
+   *   service: key of model/translator.js; onProgress(result) is called after
+   *   every article
+   * @param {function(Error|null, {total: number, translated: number, failed: number, problems: object[]}=)} callback
+   *   problems: { articleId, title, message }; error with status 400
+   *   (unknown language, service not available) or 409 (language closed) if
+   *   it did not start
+   */
+  translateAllArticles(user, job, callback) {
     debug("translateAllArticles");
     const self = this;
     assert(typeof user === "object");
-    assert(typeof fromLang === "string");
-    assert(typeof toLang === "string");
-    assert(typeof service === "string");
     assert(typeof callback === "function");
+    const { fromLang, toLang, service, onProgress = () => {} } = job;
 
-    fromLang = fromLang.toUpperCase();
-    toLang = toLang.toUpperCase();
+    const problem = checkBlogTranslation(self, fromLang, toLang, service);
+    if (problem) return callback(problem);
 
-    if (!this.isEditable(toLang)) return callback(new Error(toLang + " can not be edited"));
-
-    const blogName = this.name;
+    const result = { total: 0, translated: 0, failed: 0, problems: [] };
     let articleList = [];
 
     series([
-      function readArticlesWithCollector(cb) {
-        debug("readArticlesWithCollector");
-        articleModule.find({ blog: blogName }, { column: "title" }, function (err, result) {
+      function readArticles(cb) {
+        articleModule.find({ blog: self.name }, { column: "title" }, function (err, articles) {
           if (err) return cb(err);
-          articleList = result;
+          articleList = articlesToTranslate(articles, fromLang, toLang);
+          result.total = articleList.length;
           return cb();
         });
       },
@@ -542,40 +1132,34 @@ class Blog {
         messageCenter.global.updateBlog(user, self, data, cb);
       },
       function translateArticles(cb) {
-        debug("translateArticles");
-        eachLimit(articleList, 1, function (article, cb2) {
-          debug("translateArticles.forEach");
-          if (article.categoryEN === "Upcoming Events") return cb2();
-
-          // to lang already defined
-          if (article["markdown" + toLang] && article["markdown" + toLang].length > 0) return cb2();
-
-          if (!article["markdown" + fromLang]) return cb2();
-
-          const source = article["markdown" + fromLang];
-
-          if (source === "no translation") return cb2();
-
-
-          const options = { fromLang: fromLang, toLang: toLang, text: source };
-
-          if (translator[service] && translator[service].active) {
-            const fakeUser = { OSMUser: translator[service].user };
-            translator[service].translate(options, function (err, text) {
-              if (err) {
-                return article.addCommentFunction(fakeUser, "Problem with translation", cb2);
-              }
-              const data = {};
-              data["markdown" + toLang] = text;
-              data.old = {};
-              data.old["markdown" + toLang] = "";
-              debug("copyArticles.forEach.setAndSave");
-              article.setAndSave(fakeUser, data, cb2);
-            });
-          } else return cb2();
+        eachSeries(articleList, function (article, cb2) {
+          translateArticle(self.name, article.id, job, function (err, outcome) {
+            if (err) return cb2(err);
+            if (outcome.translated) result.translated += 1;
+            if (outcome.problem) {
+              result.failed += 1;
+              result.problems.push({ articleId: article.id, title: article.title, message: outcome.problem });
+            }
+            onProgress(result);
+            return cb2();
+          });
         }, cb);
       }
-    ], callback);
+    ], function (err) {
+      if (err) return callback(err);
+      return callback(null, result);
+    });
+  }
+
+  /**
+   * How many texts translateAllArticles would write now. Needs
+   * calculateStatus first.
+   * @param {string} fromLang source language id
+   * @param {string} toLang target language id
+   * @returns {number} number of articles
+   */
+  countToTranslate(fromLang, toLang) {
+    return articlesToTranslate(this.#articles, fromLang, toLang).length;
   }
 
   // Generate Articles and Category for rendering a preview by a JADE Template
@@ -609,7 +1193,16 @@ class Blog {
         articleModule.find({ blog: self }, { column: "title" }, function (err, result) {
           if (err) return cb(err);
           if (options.collectors) {
-            each(result, calculateDependend, function finalFunction(err) {
+            // calculateDerived (e.g. from the blog route) already read the
+            // change log for these articles, reuse it instead of a second query
+            const known = {};
+            for (const a of (self.#articles || [])) if (a._lastChange) known[a.id] = a;
+            for (const a of result) {
+              if (!known[a.id]) continue;
+              a._lastChange = known[a.id]._lastChange;
+              a.author = known[a.id].author;
+            }
+            articleModule.calculateDerivedFromChangesForList(result, function finalFunction(err) {
               if (err) return cb(err);
               articleList = result;
               return cb();
@@ -659,7 +1252,7 @@ class Blog {
             }
             r.predecessorId = pid;
           }
-          if (options.warningOnEmptyMarkdown && r.categoryEN !== "--unpublished--" &&
+          if (options.warningOnEmptyMarkdown && r.categoryEN !== UNPUBLISHED &&
             (!r["markdown" + options.lang] || r["markdown" + options.lang].trim() === "")) {
             containsEmptyArticlesWarning = true;
           }
@@ -917,8 +1510,11 @@ class Blog {
           // Use profile-specified options or default to production for HTML
           const resolvedOptions = rendererOptions || ((rendererType === "HTML") ? { target: "production" } : undefined);
           const renderer = blogRenderer.createRenderer(rendererType, self, resolvedOptions);
-          const createEmptyForOpenLanguage = exportAllLanguagesInMarkdown && self["close" + exportLang] !== true;
-          const result = renderer.renderBlog(exportLang, data, createEmptyForOpenLanguage);
+          // all languages as Markdown: a still open language gets a file
+          // with the header only, its articles are not ready yet
+          const result = (exportAllLanguagesInMarkdown && !isClosed(exportLang))
+            ? renderer.renderHeaderOnly(exportLang, data)
+            : renderer.renderBlog(exportLang, data);
 
           if (asMarkdown && multiExport) {
             bundleWriter.append(result, { fileName: markdownExportFileName(exportLang) });
@@ -974,6 +1570,42 @@ class Blog {
     });
   }
 
+  // markAsAutoTranslated(user, lang, callback)
+  // Notes that the scheduler rule Transition.AutoTranslate has translated lang,
+  // so it runs only once per blog and language. Operational field like
+  // exportedBy (see markAsExported below): not in the changes log, the
+  // "translation with ..." blog log entry is the editor facing trace.
+  markAsAutoTranslated(user, lang, callback) {
+    debug("markAsAutoTranslated");
+    const updated = Object.assign({}, (this.autoTranslated && typeof this.autoTranslated === "object") ? this.autoTranslated : {});
+    updated[lang] = new Date().toISOString();
+    this.setAndSave(user, { autoTranslated: updated }, callback);
+  }
+
+  /**
+   * Tell the language team once per blog that Auto Close could not close
+   * its reviewed language, and why (issue #1130): sends `sendCloseBlocked`
+   * to the message center (Mattermost channels of that language) and notes
+   * the language in `closeBlockedNotified`. Like `autoTranslated` an
+   * operational field, not written to the change history.
+   * @param {object} user actor, e.g. { OSMUser: "autoclose-review" }
+   * @param {string} lang language id
+   * @param {string[]} problems from getCloseProblems
+   * @param {function(Error=)} callback called when done (also if already reported)
+   */
+  reportCloseBlocked(user, lang, problems, callback) {
+    debug("reportCloseBlocked");
+    const self = this;
+    const notified = (self.closeBlockedNotified && typeof self.closeBlockedNotified === "object") ? self.closeBlockedNotified : {};
+    if (notified[lang]) return callback();
+    messageCenter.global.sendCloseBlocked(user, self, lang, problems, function(err) {
+      if (err) return callback(err);
+      const updated = Object.assign({}, notified);
+      updated[lang] = new Date().toISOString();
+      self.setAndSave(user, { closeBlockedNotified: updated }, callback);
+    });
+  }
+
   // markAsExported(user, exportProfile, lang, callback)
   // Sets the export marker for the given exportProfile and lang.
   // Goes through setAndSave, same as every other blog mutation - "every
@@ -1004,116 +1636,181 @@ class Blog {
     debug("Blog.prototype.calculateTimeToClose");
     if (this._timeToClose) return callback();
     const self = this;
-    self._timeToClose = {};
-    logModule.find(" where data->>'blog' ='" + self.name + "' and data->>'property' like 'close%'", function (err, result) {
+    const query = { sql: "where data->>'blog' = $1 and data->>'property' like 'close%'", params: [self.name] };
+    logModule.find(query, function (err, result) {
       if (err) return callback(err);
-      if (!result) return callback();
-      const endDate = moment(self.endDate);
-      for (let i = 0; i < result.length; i++) {
-        const lang = (result[i].property).substring(5, 7);
-        const time = moment(result[i].timestamp);
-        const timeToClose = time.diff(endDate, "days");
-        if (!self._timeToClose[lang] || timeToClose > self._timeToClose[lang]) self._timeToClose[lang] = timeToClose;
-      }
+      self.#setTimeToClose(result || []);
       return callback();
     });
   }
 
+  // days from the end date to the last closing of each language, from the
+  // changes of the properties closeDE, closeEN …
+  #setTimeToClose(changes) {
+    this._timeToClose = {};
+    const endDate = moment(this.endDate);
+    for (const change of changes) {
+      const lang = change.property.substring("close".length, 7);
+      const timeToClose = moment(change.timestamp).diff(endDate, "days");
+      if (!this._timeToClose[lang] || timeToClose > this._timeToClose[lang]) this._timeToClose[lang] = timeToClose;
+    }
+  }
+
+  /**
+   * Sets the numbers the blog list shows from data loaded for many blogs at
+   * once (model/blogListCounts.js). Keeps nothing of the articles, so
+   * mentions are not available afterwards.
+   * @param {Article[]} articles all articles of the blog; id, categoryEN and
+   *   the start of the texts are enough, plus `author` for texts of a
+   *   translation service
+   * @param {Array<{property: string, timestamp: string}>} closeChanges
+   *   changes of the properties closeDE, closeEN …
+   */
+  setListCounts(articles, closeChanges) {
+    const statusCount = {};
+    const autoTranslateCount = {};
+    for (const l in language.getLanguages()) {
+      statusCount[l] = countLanguage(articles, l).status;
+      autoTranslateCount[l] = countAutoTranslate(articles, l);
+    }
+    this.#statusCount = statusCount;
+    this.#autoTranslateCount = autoTranslateCount;
+    this.#setTimeToClose(closeChanges);
+  }
+
+  /**
+   * Derived data of the blog for `user`: everything calculateStatus
+   * computes, plus the user's mentions as `_userMention`,
+   * `_languageMentions` and `_tbcOwnArticleNumber` (see mentionsFor).
+   * The articles are loaded only once per blog object.
+   * @param {object} user a User or a plain object with OSMUser (and
+   *   optionally langArray, e.g. the actor of an automatic rule)
+   * @param {Function} callback (err)
+   */
   calculateDerived(user, callback) {
     debug("calculateDerived");
     assert(user);
-    // already done, nothing to do.
-    if (this.#statusCount !== null) return callback();
     const self = this;
-    self.#statusCount = {};
-
-    self._userMention = [];
-    self._mainLangMention = [];
-    self._secondLangMention = [];
-
-    self._tbcOwnArticleNumber = 0;
-
-    self._unsolvedComments = {};
-
-    self._usedLanguages = {};
-    self._upcomingEvents = null;
-    const mainLang = user.mainLang;
-    const secondLang = user.secondLang;
-    let i, j;
-
-    articleModule.find({ blog: self }, function (err, result) {
+    self.calculateStatus(function(err) {
       if (err) return callback(err);
-      assert(Array.isArray(result));
-      each(result, calculateDependend, function(err) {
+      self.calculateAutoTranslate(function(err) {
         if (err) return callback(err);
-        for (const l in language.getLanguages()) {
-          const statusLang = {};
-
-          statusLang.unedited = 0;
-          statusLang.expected = 0;
-          statusLang.autoTranslate = 0;
-          statusLang.noTranslate = 0;
-          self._unsolvedComments[l] = 0;
-          for (j = 0; j < result.length; j++) {
-            const article = result[j];
-            const c = article.categoryEN;
-            if (c === "Upcoming Events") self._upcomingEvents = article;
-            if (c === "--unpublished--") continue;
-            statusLang.expected += 1;
-            const m = article["markdown" + l];
-            if (m === "no translation") {
-              statusLang.noTranslate += 1;
-            } else {
-              if (!m || m === "" || c === "-- no category yet --") {
-                statusLang.unedited += 1;
-              } else {
-                if (article.isTranslatedAutomated(l)) {
-                  statusLang.autoTranslate += 1;
-                }
-              }
-            }
-            // check, wether language is used in blog
-            if (m && m !== "no translation") self._usedLanguages[l] = true;
-            if (article.commentList && article.commentStatus === "open") {
-              if (!m || m !== "no translation") self._unsolvedComments[l] += 1;
-            }
-          }
-          self.#statusCount[l] = statusLang;
-        }
-        if (!result) return callback();
-        for (i = 0; i < result.length; i++) {
-          if (self.name === "TBC") {
-            if (result[i].firstCollector === user.OSMUser) {
-              self._tbcOwnArticleNumber += 1;
-            }
-          }
-          if (result[i].commentList) {
-            if (result[i].commentStatus === "solved") continue;
-            for (j = 0; j < result[i].commentList.length; j++) {
-              const comment = result[i].commentList[j].text;
-
-              if (comment.search(new RegExp("@" + user.OSMUser, "i")) >= 0) {
-                self._userMention.push(result[i]);
-                break;
-              }
-              if ((comment.search(new RegExp("@" + mainLang, "i")) >= 0) ||
-                (comment.search(/@all/i) >= 0) ||
-                (comment.search(/@all/i) >= 0)) {
-                self._mainLangMention.push(result[i]);
-                break;
-              }
-              if ((comment.search(new RegExp("@" + secondLang, "i")) >= 0) ||
-                (comment.search(/@all/i) >= 0) ||
-                (comment.search(/@all/i) >= 0)) {
-                self._secondLangMention.push(result[i]);
-                break;
-              }
-            }
-          }
-        }
+        self.#setMentions(user);
         return callback();
       });
     });
+  }
+
+  #setMentions(user) {
+    const mentions = this.mentionsFor(user);
+    this._userMention = mentions.userMention;
+    this._languageMentions = mentions.languageMentions;
+    this._tbcOwnArticleNumber = mentions.tbcOwnArticleNumber;
+  }
+
+  /**
+   * The part of the derived data that is the same for every user: text
+   * status counts per language (getUnEdited, getExpected, getWritten …),
+   * `_usedLanguages`, `_unsolvedComments`, `_upcomingEvents`. Loads the
+   * articles once; a second call does nothing. Automated translations
+   * (getAutoTranslate) need calculateAutoTranslate in addition.
+   * @param {Function} callback (err)
+   */
+  calculateStatus(callback) {
+    debug("calculateStatus");
+    if (this.#statusCount !== null) return callback();
+    const self = this;
+    articleModule.find({ blog: self }, function (err, result) {
+      if (err) return callback(err);
+      assert(Array.isArray(result));
+      const statusCount = {};
+      self._unsolvedComments = {};
+      self._usedLanguages = {};
+      self._upcomingEvents = null;
+      for (const article of result) {
+        if (article.categoryEN === "Upcoming Events") self._upcomingEvents = article;
+      }
+      for (const l in language.getLanguages()) {
+        const counted = countLanguage(result, l);
+        statusCount[l] = counted.status;
+        self._unsolvedComments[l] = counted.unsolvedComments;
+        if (counted.used) self._usedLanguages[l] = true;
+      }
+      self.#articles = result;
+      self.#statusCount = statusCount;
+      return callback();
+    });
+  }
+
+  /**
+   * Count the texts per language whose last author is a translation
+   * service (getAutoTranslate). Reads the authors of all articles from the
+   * changes table, the most expensive part of the derived data, so only
+   * pages that show these counts call it. Runs calculateStatus first if
+   * needed; a second call does nothing.
+   * @param {Function} callback (err)
+   */
+  calculateAutoTranslate(callback) {
+    debug("calculateAutoTranslate");
+    if (this.#autoTranslateCount !== null) return callback();
+    const self = this;
+    self.calculateStatus(function(err) {
+      if (err) return callback(err);
+      const articles = self.#articles;
+      articleModule.calculateDerivedFromChangesForList(articles, function(err) {
+        if (err) return callback(err);
+        const counts = {};
+        for (const l in language.getLanguages()) counts[l] = countAutoTranslate(articles, l);
+        self.#autoTranslateCount = counts;
+        return callback();
+      });
+    });
+  }
+
+  /**
+   * Articles of the blog with an unsolved comment for `user`, and for the
+   * TBC blog the number of articles the user collected. Each article is
+   * listed once: in `userMention` if a comment mentions the user directly,
+   * else in the group of the first of the user's languages (in the order
+   * of the user's language list) that a comment mentions, else in the
+   * group "all" for `@all`. `languageMentions` holds one group per
+   * language of the user plus "all", empty groups included, in that order.
+   * Needs calculateStatus first; the result is new for every call and may
+   * be kept by the caller.
+   * @param {object} user a User or a plain object with OSMUser
+   * @returns {{userMention: Array, languageMentions: Array<{lang: string, articles: Array}>, tbcOwnArticleNumber: number}} mentions
+   */
+  mentionsFor(user) {
+    const languages = inboxLanguages(user);
+    const groups = new Map(languages.concat([ALL_MENTION]).map((lang) => [lang, []]));
+    const result = { userMention: [], tbcOwnArticleNumber: 0 };
+    for (const article of (this.#articles || [])) {
+      if (this.name === "TBC" && article.firstCollector === user.OSMUser) result.tbcOwnArticleNumber += 1;
+      const kind = mentionKind(article, user.OSMUser, languages);
+      if (kind === USER_MENTION) result.userMention.push(article);
+      else if (kind) groups.get(kind).push(article);
+    }
+    result.languageMentions = [...groups].map(([lang, articles]) => ({ lang, articles }));
+    return result;
+  }
+
+  /**
+   * mentionsFor for a closed blog with an open correction (inbox): direct
+   * mentions of the user always count; a language group only while that
+   * language is reopened for a correction, `@all` only while one of the
+   * user's languages is, so old unsolved language comments of the closed
+   * issue stay out of everybody else's inbox.
+   * @param {object} user a User or a plain object with OSMUser
+   * @returns {{userMention: Array, languageMentions: Array<{lang: string, articles: Array}>, tbcOwnArticleNumber: number}} mentions
+   */
+  correctionMentionsFor(user) {
+    const result = this.mentionsFor(user);
+    const anyInCorrection = inboxLanguages(user).some((lang) => this.getOpenCorrection(lang));
+    for (const group of result.languageMentions) {
+      const open = (group.lang === ALL_MENTION) ? anyInCorrection : !!this.getOpenCorrection(group.lang);
+      if (!open) group.articles = [];
+    }
+    return result;
   }
 
   getCategories() {
@@ -1129,22 +1826,7 @@ class Blog {
   }
 
   isEditable(lang) {
-    debug("isEditabe");
-    let result = true;
-    if (this["exported" + lang]) {
-      result = false;
-    }
-    const closeLANG = this["close" + lang];
-    if (typeof (closeLANG) !== "undefined") {
-      if (closeLANG) result = false;
-    }
-    if (this.status === "closed") result = false;
-    return result;
-  }
-
-  startCloseTimer() {
-    debug("startCloseTimer");
-    // Legacy no-op: timer orchestration is handled centrally in blogTransitionScheduler.
+    return !this.isLanguageLocked(lang);
   }
 
   getBlogName(lang) {
@@ -1162,6 +1844,75 @@ class Blog {
 }
 
 
+// text status of one language over the articles of a blog (calculateStatus);
+// the rule per article is Article.textStatus
+function countLanguage(articles, l) {
+  const status = { unedited: 0, expected: 0, noTranslate: 0 };
+  let unsolvedComments = 0;
+  let used = false;
+  for (const article of articles) {
+    const textStatus = article.textStatus(l);
+    if (textStatus === "unpublished") continue;
+    status.expected += 1;
+    if (textStatus === "noTranslation") status.noTranslate += 1;
+    if (textStatus === "unwritten") status.unedited += 1;
+    if (article.isFormulated(l)) used = true;
+    if (article.commentList && article.commentStatus === "open" && textStatus !== "noTranslation") unsolvedComments += 1;
+  }
+  return { status, unsolvedComments, used };
+}
+
+// written texts in language l whose last author is a translation service
+function countAutoTranslate(articles, l) {
+  let count = 0;
+  for (const article of articles) {
+    if (article.textStatus(l) === "written" && article.isTranslatedAutomated(l)) count += 1;
+  }
+  return count;
+}
+
+const USER_MENTION = "@user";
+const ALL_MENTION = "all";
+
+/**
+ * The languages whose mentions reach the inbox of `user`: all languages of
+ * the user's language list (the active language set, if any), in its
+ * order, without gaps and doubles. A plain object (rule actor, tests) may
+ * carry langArray instead.
+ * @param {object} user a User or a plain object with OSMUser
+ * @returns {string[]} language ids, e.g. ["DE", "EN", "IT"]
+ */
+export function inboxLanguages(user) {
+  const list = (typeof user.getLanguages === "function") ? (user.getLanguages() || []) : (user.langArray || []);
+  return [...new Set(list.filter((lang) => lang))];
+}
+
+// which inbox list an article belongs to for a user: a comment that
+// mentions the user directly wins, then the first of the user's languages
+// (in list order) that a comment mentions, then "all", whatever their order
+// in the comment list; solved comments count for nobody
+function mentionKind(article, osmUser, languages) {
+  if (!article.commentList || article.commentStatus === "solved") return null;
+  const texts = article.commentList.map((entry) => entry.text);
+  if (texts.some((t) => mentionsUser(t, osmUser))) return USER_MENTION;
+  const lang = languages.find((l) => texts.some((t) => util.mentions(t, l)));
+  if (lang) return lang;
+  if (texts.some((t) => util.mentions(t, ALL_MENTION))) return ALL_MENTION;
+  return null;
+}
+
+// a new name must not belong to another blog or to a special blog (Trash, ...)
+function checkNameIsFree(blog, newName, callback) {
+  if (typeof newName === "undefined" || newName === blog.name) return callback();
+  const taken = Object.assign(new Error("A blog >" + newName + "< already exists"), { status: CONFLICT });
+  if (isSpecialBlog(newName)) return callback(taken);
+  const query = { sql: "where data->>'name' = $1", params: [newName] };
+  pgMap.find({ table: "blog", create: create }, query, function (err, blogs) {
+    if (err) return callback(err);
+    return callback(blogs.length > 0 ? taken : null);
+  });
+}
+
 function create (proto) {
   debug("create");
   return new Blog(proto);
@@ -1178,6 +1929,28 @@ function getComparableBlogNumber(blog) {
   const match = blog.name.match(/^WN(\d+)$/i);
   if (!match) return null;
   return Number.parseInt(match[1], 10);
+}
+
+// findPreviousBlogs(blog,count,callback)
+// returns the up to count blogs before blog (WN<n-1> ... WN<n-count>),
+// blogs that do not exist are left out
+export function findPreviousBlogs(blog, count, callback) {
+  debug("findPreviousBlogs");
+  const number = getComparableBlogNumber(blog);
+  if (number === null) return callback(null, []);
+  const prefix = blog.name.replace(/\d+$/, "");
+  const result = [];
+  let k = 1;
+  function next() {
+    if (k > count || number - k < 0) return callback(null, result);
+    findOne({ name: prefix + (number - k) }, function (err, previous) {
+      if (err) return callback(err);
+      if (previous) result.push(previous);
+      k += 1;
+      next();
+    });
+  }
+  next();
 }
 
 function isWeeklyNoteBlog(blog) {
@@ -1293,6 +2066,79 @@ export function find(obj1, obj2, callback) {
   pgMap.find({ table: "blog", create: create }, obj1, obj2, callback);
 }
 
+/**
+ * Closed blogs with an open correction of a language (model/blogCorrection.js),
+ * ordered by id. They are shown on the start page until the correction ends.
+ * @param {function(Error|null, Blog[]=)} callback
+ */
+export function findClosedInCorrection(callback) {
+  debug("findClosedInCorrection");
+  const query = {
+    // ::jsonb: tables created by OSMBC use json, older databases jsonb
+    sql: "select id, data from blog where data->>'status' = 'closed' and jsonb_typeof((data->'corrections')::jsonb) = 'array' " +
+      "and exists (select 1 from jsonb_array_elements((data->'corrections')::jsonb) c where c->>'closedAt' is null) order by id",
+    params: []
+  };
+  pgMap.find({ table: "blog", create: create }, query, callback);
+}
+
+/**
+ * The review comments `user` wrote repeatedly for a language in the last
+ * 12 months, over all blogs (suggestions of the review card).
+ * @param {object} user reviewing user (OSMUser)
+ * @param {string} lang configured language id, else error 400
+ * @param {function(Error|null, string[]=)} callback texts, see
+ *   frequentComments (model/blogReview.js)
+ */
+export function findFrequentReviewComments(user, lang, callback) {
+  debug("findFrequentReviewComments");
+  const error = language.checkLanguage(lang);
+  if (error) return callback(error);
+  const since = moment().subtract(FREQUENT_COMMENT_MONTHS, "months").toISOString();
+  // ::jsonb: tables created by OSMBC use json, older databases jsonb
+  const sql = "select review->>'text' as text from blog, " +
+    "jsonb_array_elements(case when jsonb_typeof((data->$1::text)::jsonb) = 'array' then (data->$1::text)::jsonb else '[]'::jsonb end) review " +
+    "where review->>'user' = $2 and review->>'timestamp' >= $3 and review->>'text' is not null order by review->>'timestamp'";
+  db.query(sql, ["reviewComment" + lang, user.OSMUser, since], function(err, result) {
+    if (err) return callback(err);
+    return callback(null, frequentComments(result.rows.map((row) => row.text)));
+  });
+}
+
+/**
+ * Corrections for the start page: every open one, and the ones closed
+ * since `since`. Open ones first (newest first), then closed ones
+ * (last closed first).
+ * @param {Date} since closed corrections before this time are left out
+ * @param {function(Error|null, Array<{blog: string, correction: object}>=)} callback
+ *   `correction` is the entry of `blog.corrections` (model/blogCorrection.js)
+ */
+export function findRecentCorrections(since, callback) {
+  debug("findRecentCorrections");
+  const sinceIso = since.toISOString();
+  const query = {
+    // ::jsonb: tables created by OSMBC use json, older databases jsonb
+    sql: "select id, data from blog where jsonb_typeof((data->'corrections')::jsonb) = 'array' " +
+      "and exists (select 1 from jsonb_array_elements((data->'corrections')::jsonb) c " +
+      "where c->>'closedAt' is null or c->>'closedAt' >= $1) order by id",
+    params: [sinceIso]
+  };
+  pgMap.find({ table: "blog", create: create }, query, function(err, blogs) {
+    if (err) return callback(err);
+    const open = [];
+    const closed = [];
+    for (const blog of blogs) {
+      for (const correction of blog.corrections) {
+        if (!correction.closedAt) open.push({ blog: blog.name, correction: correction });
+        else if (correction.closedAt >= sinceIso) closed.push({ blog: blog.name, correction: correction });
+      }
+    }
+    open.sort((a, b) => b.correction.openedAt.localeCompare(a.correction.openedAt));
+    closed.sort((a, b) => b.correction.closedAt.localeCompare(a.correction.closedAt));
+    return callback(null, open.concat(closed));
+  });
+}
+
 // find(id,callback)
 // id find Objects with ID
 
@@ -1300,7 +2146,7 @@ export function findById(id, callback) {
   function _findById(id, callback) {
     debug("findById %s", id);
     pgMap.findById(id, { table: "blog", create: create }, function(err, result) {
-      if (err) callback(err);
+      if (err) return callback(err);
       return callback(null, result);
     });
   }
@@ -1481,7 +2327,7 @@ function buildExportZipForBlogLangs(blogsWithLangs, profileConfig, onArchiveRead
         let content;
         try {
           const renderer = blogRenderer.createRenderer(rendererType, blog, rendererOptions);
-          content = renderer.renderBlog(exportLang, data, false);
+          content = renderer.renderBlog(exportLang, data);
         } catch (renderErr) {
           failures.push({ blog, lang: exportLang, error: renderErr });
           return langCb();
@@ -1673,6 +2519,45 @@ export function buildClosedSinceExportZip(exportProfile, since, langs, options, 
   });
 }
 
+const MINUTE_MS = 60 * 1000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/**
+ * Collecting period of the blog that follows a blog ending at previousEndTs.
+ *
+ * With `Transition.AutoEditMode.editAt` (weekday/time when a blog goes to
+ * edit and the next one is created): the new blog starts one minute after
+ * the previous end and ends one minute before the first editAt that is at
+ * least one day after its start (e.g. editAt THU 0:00 → Thursday 00:00 to
+ * Wednesday 23:59). A previous end off the weekly rhythm is caught up by a
+ * shorter or longer blog. Without (or with an invalid) editAt: start one
+ * day after the previous end, end `BlogDurationDays` (default 7) days
+ * after it.
+ * @param {number} previousEndTs end of the previous blog in ms
+ * @returns {{startDate: string, endDate: string}} ISO strings
+ */
+export function calculateNewBlogDates(previousEndTs) {
+  const transition = config.getValue("Transition", { default: {} }) || {};
+  const rawEditAt = (transition.AutoEditMode || {}).editAt;
+  const editAt = normaliseWeeklyTime(rawEditAt);
+  if (editAt) {
+    const startTs = previousEndTs + MINUTE_MS;
+    const endTs = nextWeeklyTimeAtOrAfter(startTs + DAY_MS, editAt) - MINUTE_MS;
+    return { startDate: new Date(startTs).toISOString(), endDate: new Date(endTs).toISOString() };
+  }
+  if (rawEditAt !== undefined && rawEditAt !== null) {
+    config.logger.warn("Transition.AutoEditMode.editAt invalid, BlogDurationDays used");
+  }
+  let blogDurationDays = Number(config.getValue("BlogDurationDays", { default: 7 }));
+  if (!Number.isFinite(blogDurationDays) || blogDurationDays <= 0) blogDurationDays = 7;
+  blogDurationDays = Math.round(blogDurationDays);
+  const startDate = new Date(previousEndTs);
+  startDate.setDate(startDate.getDate() + 1);
+  const endDate = new Date(previousEndTs);
+  endDate.setDate(endDate.getDate() + blogDurationDays);
+  return { startDate: startDate.toISOString(), endDate: endDate.toISOString() };
+}
+
 // Create a blog in the database,
 // createNewBlog(proto,callback)
 // for parameter see create
@@ -1712,16 +2597,11 @@ function createNewBlog(user, proto, noArticle, callback) {
       const wnId = name.substring(2, 99);
       const newWnId = parseInt(wnId) + 1;
       const newName = "WN" + newWnId;
-      let blogDurationDays = Number(config.getValue("BlogDurationDays", { default: 7 }));
-      if (!Number.isFinite(blogDurationDays) || blogDurationDays <= 0) blogDurationDays = 7;
-      blogDurationDays = Math.round(blogDurationDays);
-      const startDate = new Date(endDate);
-      startDate.setDate(startDate.getDate() + 1);
-      endDate.setDate(endDate.getDate() + blogDurationDays);
+      const dates = calculateNewBlogDates(endDate.getTime());
       blog.name = newName;
       blog.status = "open";
-      blog.startDate = startDate.toISOString();
-      blog.endDate = endDate.toISOString();
+      blog.startDate = dates.startDate;
+      blog.endDate = dates.endDate;
       for (const k in proto) {
         blog[k] = proto[k];
       }
@@ -1768,41 +2648,30 @@ function createNewBlog(user, proto, noArticle, callback) {
 }
 
 
-let _autoCloseRunning = 0;
+let _autoEditModeRunning = 0;
 
-function isAutoEditModeEnabled() {
-  const transitionConfig = config.getValue("Transition", { default: {} }) || {};
-
-  if (transitionConfig && typeof transitionConfig === "object") {
-    const autoEditMode = transitionConfig.AutoEditMode || {};
-    if (autoEditMode.enabled === true || autoEditMode.enabled === "true") return true;
-    if (autoEditMode.enabled === false || autoEditMode.enabled === "false") return false;
-  }
-  return true;
-}
-
-
-
-function autoCloseBlog(callback) {
-  debug("autoCloseBlog");
+// Switch open blogs past their endDate to edit and create a new blog if
+// none is open. Whether this runs at all (Transition.AutoEditMode.enabled)
+// is decided by the caller, model/blogTransitionScheduler.js.
+function runAutoEditMode(callback) {
+  debug("runAutoEditMode");
   // Do not run this function twice !
-  if (_autoCloseRunning > 0) return callback();
-  if (!isAutoEditModeEnabled()) return callback();
-  _autoCloseRunning = _autoCloseRunning + 1;
+  if (_autoEditModeRunning > 0) return callback();
+  _autoEditModeRunning = _autoEditModeRunning + 1;
 
 
 
 
   find({ status: "open" }, { column: "endDate", desc: false }, function(err, result) {
     if (err) {
-      _autoCloseRunning = _autoCloseRunning - 1;
+      _autoEditModeRunning = _autoEditModeRunning - 1;
       return callback(err);
     }
     assert(Array.isArray(result));
     series([
       function series1CloseAllBlogs(cb) {
         each(result, function(data, cb) {
-          data.autoClose(cb);
+          data.startEditModeIfEnded(cb);
         }, function finish() { cb(); });
       },
       function series2CreateNewBlog(cb) {
@@ -1816,7 +2685,7 @@ function autoCloseBlog(callback) {
         });
       }
     ], function seriesFinal(err) {
-      _autoCloseRunning = _autoCloseRunning - 1;
+      _autoEditModeRunning = _autoEditModeRunning - 1;
       callback(err);
     });
   });
@@ -1825,24 +2694,11 @@ function autoCloseBlog(callback) {
 function convertLogsToTeamString(logs, lang, users) {
   debug("convertLogsToTeamString");
   const editors = [];
-  const apiEditors = [];
-  for (const f in translator) {
-    apiEditors.push(translator[f].user);
-  }
-  // Migration/API-key users (wp-backport plus every configured apiKeys
-  // value, see notification/migrationFilter.js) - never real contributors,
-  // so they must not show up in the public credit sentence, same as the
-  // API/translator users above. Shares its source of truth with the
-  // notification filter instead of hardcoding a second copy of this list.
-  apiEditors.push(...getKnownMigrationUserNames());
-  // wp-oldimport predates the migration/apiKeys mechanism entirely (the
-  // one-time pre-osmbc bulk import, see createTeamString's comment above)
-  // and isn't attributed through an apiKey, so it's excluded separately.
-  apiEditors.push("wp-oldimport");
   function addEditors(property, min) {
     for (const user in logs[property]) {
       if (logs[property][user] >= min) {
-        if (editors.indexOf(user) < 0 && apiEditors.indexOf(user) < 0) {
+        // service users (DeepL, Claude, migration, import) are no contributors
+        if (editors.indexOf(user) < 0 && !isServiceUser(user)) {
           editors.push(user);
         }
       }
@@ -1854,6 +2710,7 @@ function convertLogsToTeamString(logs, lang, users) {
   editors.sort();
 
   for (let i = 0; i < editors.length; i++) {
+    const name = editors[i];
     for (let j = 0; j < users.length; j++) {
       if (editors[i] === users[j].OSMUser) {
         // Ignore the editor, if he wants to be anonymous
@@ -1870,9 +2727,11 @@ function convertLogsToTeamString(logs, lang, users) {
         }
         // default the link with the OSM Profile
         editors[i] =
-          '<a href="https://www.openstreetmap.org/user/' + encodeURIComponent(editors[i]) + '">' + editors[i] + "</a>";
+          '<a href="https://www.openstreetmap.org/user/' + encodeURIComponent(editors[i]) + '">' + escapeHtml(editors[i]) + "</a>";
       }
     }
+    // no such user (any more): the plain name
+    if (editors[i] === name) editors[i] = escapeHtml(name);
   }
 
   let editorsString = "";
@@ -1942,14 +2801,6 @@ function sortArticles(listOfArticles) {
   return result;
 }
 
-function calculateDependend(article, cb) {
-  debug("calculateDependend");
-
-  series([
-    article.calculateDerivedFromChanges.bind(article),
-    article.calculateDerivedFromSourceId.bind(article)
-  ], cb);
-}
 
 
 
@@ -1985,7 +2836,7 @@ function translateCategories(cat) {
 
 const pgObject = {};
 
-pgObject.createString = "CREATE TABLE blog (  id bigserial NOT NULL,  data json,  \
+pgObject.createString = "CREATE TABLE blog (  id bigserial NOT NULL,  data jsonb,  \
                   CONSTRAINT blog_pkey PRIMARY KEY (id) ) WITH (  OIDS=FALSE);";
 
 pgObject.indexDefinition = {
@@ -2002,12 +2853,17 @@ const pg = pgObject;
 
 
 
-/* commented as it should be replaced by a central scheduler, that calls the autoCloseBlog function of the blog model and the autoCreateBlog function of the blog model
-export function startAllTimers(callback) {
-  debug("startAllTimers");
-  autoCloseBlog(callback);
-}*/
 
+
+/**
+ * Pseudo blog of the guest submissions (articles with blog "Guest"), like
+ * getTBC: no record in the database, only there to collect the mentions in
+ * those articles for the inbox (calculateStatus, mentionsFor).
+ * @returns {Blog} a new, unsaved blog object
+ */
+export function getGuestSubmissionBlog() {
+  return create({ name: GUEST, version: -1, status: "submissions" });
+}
 
 export function getTBC() {
   debug("getTBC");
@@ -2032,16 +2888,20 @@ const blogModule = {
   findBlogByRouteId: findBlogByRouteId,
   findBlogByRouteIdForUser: findBlogByRouteIdForUser,
   findCurrentEditBlog: findCurrentEditBlog,
+  findPreviousBlogs: findPreviousBlogs,
+  findFrequentReviewComments: findFrequentReviewComments,
   findBlogsForOutstandingExport: findBlogsForOutstandingExport,
   buildOutstandingExportZip: buildOutstandingExportZip,
   getOutstandingLangsForBlog: getOutstandingLangsForBlog,
   findBlogsClosedSince: findBlogsClosedSince,
   buildClosedSinceExportZip: buildClosedSinceExportZip,
   getTBC: getTBC,
+  getGuestSubmissionBlog: getGuestSubmissionBlog,
   create: create,
   sortArticles: sortArticles,
   sanitizeBlogKey: sanitizeBlogKey,
-  autoCloseBlog: autoCloseBlog,
+  runAutoEditMode: runAutoEditMode,
+  calculateNewBlogDates: calculateNewBlogDates,
   createNewBlog: createNewBlog,
   getCategories: getGlobalCategories,
   statusList: BLOG_STATUS,

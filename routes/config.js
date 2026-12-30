@@ -9,7 +9,7 @@ import { load as yamlLoad, dump as yamlDump } from "js-yaml";
 
 
 import express from "express";
-import { CONFLICT, FORBIDDEN, UNPROCESSABLE_ENTITY } from "http-status-codes";
+import { BAD_REQUEST, CONFLICT, FORBIDDEN, UNPROCESSABLE_ENTITY } from "http-status-codes";
 import auth from "../routes/auth.js";
 import layoutRouter from "../routes/layout.js";
 
@@ -21,6 +21,7 @@ import configModule from "../model/config.js";
 import configSchema from "../model/configSchema.js";
 import logModule from "../model/logModule.js";
 import firstDraft from "../model/firstDraft.js";
+import help from "../routes/help.js";
 const debug = _debug("OSMBC:routes:config");
 const router     = express.Router();
 
@@ -29,12 +30,6 @@ const htmlroot = config.htmlRoot();
 
 // kinds the form editor (public/javascripts/configEditor.js) can handle
 const formKinds = ["list", "map", "langMap", "langList", "langText", "keyValue", "stringList"];
-
-// JSON for a <script type="application/json"> block, "<" escaped so a
-// value can not close the script element
-function scriptJSON(value) {
-  return JSON.stringify(value).replace(/</g, "\\u003c");
-}
 
 function readDefault(name, type) {
   try {
@@ -61,6 +56,20 @@ function formEditorData(name, yaml, formData) {
 }
 
 
+// configs with their own view in views/config/, all others use config.pug
+const configViews = {
+  helpmenu: "helpmenu",
+  calendarflags: "calendarflags",
+  categorydescription: "categorydescription",
+  languageflags: "calendarflags",
+  calendartranslation: "calendartranslation",
+  editorstrings: "editorstrings",
+  categorytranslation: "categorytranslation",
+  automatictranslatetext: "automatictranslatetext",
+  slacknotification: "slacknotification",
+  votes: "votes",
+  eventsfilter: "eventsfilter"
+};
 
 // edit (optional): a rejected save, { input, formData, version, errors, status },
 // so the page shows the user's input again instead of the stored state
@@ -97,20 +106,7 @@ function renderConfig(req, res, next, edit) {
     debug("finalRenderCB");
     if (err) return next(err);
     assert(res.rendervar);
-    let jadeFile = "config";
-    if (name === "helpmenu") jadeFile = name;
-    if (name === "calendarflags") jadeFile = name;
-    if (name === "categorydescription") jadeFile = name;
-    if (name === "languageflags") jadeFile = "calendarflags";
-    if (name === "calendartranslation") jadeFile = name;
-    if (name === "editorstrings") jadeFile = name;
-    if (name === "newArticles") jadeFile = "config";
-    if (name === "categorytranslation") jadeFile = name;
-    if (name === "automatictranslatetext") jadeFile = name;
-    if (name === "slacknotification") jadeFile = name;
-    if (name === "votes") jadeFile = name;
-    if (name === "eventsfilter") jadeFile = name;
-    if (name === "ignoreforsearch") jadeFile = "config";
+    const jadeFile = Object.hasOwn(configViews, name) ? configViews[name] : "config";
     const check = config.check();
     if (edit) check.errors = edit.errors.concat(check.errors);
     res.set("content-type", "text/html");
@@ -122,7 +118,6 @@ function renderConfig(req, res, next, edit) {
       config: config,
       schema: configSchema.getSchema(name),
       editor: editor,
-      editorJSON: editor && !editor.unavailable ? scriptJSON(editor) : null,
       activeTab: activeTab,
       defaultContent: readDefault(name, config.type),
       check: check,
@@ -130,6 +125,9 @@ function renderConfig(req, res, next, edit) {
       version: edit ? edit.version : config.version,
       changes: changes,
       params: params,
+      helpText: help.getDocSection("admin-config.md", name),
+      // the prompt page names model and effort from FirstDraftConfig
+      firstDraftSettings: (name === "firstdraftprompt") ? firstDraft.settings() : null,
       layout: res.rendervar.layout
     });
   }
@@ -163,6 +161,7 @@ function postConfigId(req, res, next) {
     try {
       formData = JSON.parse(req.body.json);
     } catch (err) {
+      err.status = BAD_REQUEST;
       return next(err);
     }
     changes.yaml = yamlDump(formData, { lineWidth: -1, noRefs: true });

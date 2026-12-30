@@ -40,6 +40,36 @@
     update();
   }
 
+  // Whose changes are reported. "Not set" is a choice of its own: for some
+  // fields a missing value means something else than false.
+  function createLevelInput(value, options) {
+    const choices = [["", options.emptyText || "not set"], ["true", "all"], ["editor", "only editors"], ["guest", "only guests"], ["false", "off"]];
+    const select = el("select", { className: "form-select form-select-sm" }, choices.map(c => el("option", { value: c[0], text: c[1] })));
+    const aliases = { all: "true", off: "false" };
+    const text = value === undefined || value === null ? "" : String(value);
+    select.value = aliases[text] || text;
+    const values = { "": undefined, true: true, false: false };
+    return { node: select, read: () => has(values, select.value) ? values[select.value] : select.value };
+  }
+
+  // list of texts, edited comma separated
+  function createListInput(type, value) {
+    let text = "";
+    if (Array.isArray(value)) text = value.join(", ");
+    else if (typeof value === "string") text = value;
+    const input = el("input", { type: "text", className: "form-control form-control-sm", placeholder: type === "languages" ? "e.g. DE, EN or all" : "" });
+    input.value = text;
+    return {
+      node: input,
+      read: function () {
+        const t = input.value.trim();
+        if (type === "languages" && t.toLowerCase() === "all") return "all";
+        if (t === "") return [];
+        return t.split(",").map(s => s.trim()).filter(s => s !== "");
+      }
+    };
+  }
+
   // input for one value, returns { node, read() }
   function createInput(type, value, options) {
     options = options || {};
@@ -48,22 +78,8 @@
       box.checked = value === true || value === "true";
       return { node: box, read: () => box.checked };
     }
-    if (type === "languages" || type === "strings") {
-      let text = "";
-      if (Array.isArray(value)) text = value.join(", ");
-      else if (typeof value === "string") text = value;
-      const input = el("input", { type: "text", className: "form-control form-control-sm", placeholder: type === "languages" ? "e.g. DE, EN or all" : "" });
-      input.value = text;
-      return {
-        node: input,
-        read: function () {
-          const t = input.value.trim();
-          if (type === "languages" && t.toLowerCase() === "all") return "all";
-          if (t === "") return [];
-          return t.split(",").map(s => s.trim()).filter(s => s !== "");
-        }
-      };
-    }
+    if (type === "level") return createLevelInput(value, options);
+    if (type === "languages" || type === "strings") return createListInput(type, value);
     if (type === "number") {
       const input = el("input", { type: "number", className: "form-control form-control-sm" });
       if (typeof value === "number") input.value = String(value);
@@ -80,7 +96,7 @@
   // Merge the edited value of a field into the record. Unknown keys of the
   // original record stay, an empty field is only written if it was there.
   function setField(record, original, name, type, value) {
-    if (!isEmptyValue(value)) {
+    if (!isEmptyValue(value) || (type === "level" && value === false)) {
       record[name] = value;
       return;
     }
@@ -113,7 +129,7 @@
       const add = el("button", { type: "button", className: "btn btn-sm btn-outline-primary configEditorAdd", text: "Add entry" });
       add.addEventListener("click", () => {
         const row = this.addRow(this.options.newRow ? this.options.newRow() : {});
-        const first = row.tr.querySelector("input,textarea");
+        const first = row.tr.querySelector("input,select,textarea");
         if (first) first.focus();
       });
       root.appendChild(add);
@@ -184,7 +200,7 @@
       help: f.help,
       className: f.type === "boolean" ? "text-center" : "configEditorCell",
       minWidth: f.type === "boolean" ? undefined : "9rem",
-      create: row => createInput(f.type, row.original[f.name])
+      create: row => createInput(f.type, row.original[f.name], { emptyText: f.emptyText })
     }));
   }
 
@@ -333,7 +349,12 @@
         { label: schema.valueLabel || "Value", className: "w-100", minWidth: "12rem", create: row => createInput("string", row.value) }
       ];
       const table = new RowTable(root, columns, { canAdd: true, canDelete: true, newRow: () => ({ key: "", value: "" }) });
-      for (const [key, value] of Object.entries(isMap(data) ? data : {})) table.addRow({ key: key, value: value });
+      // a list or map is no text: kept as it is, the server reports it
+      const keep = {};
+      for (const [key, value] of Object.entries(isMap(data) ? data : {})) {
+        if (value !== null && typeof value === "object") keep[key] = value;
+        else table.addRow({ key: key, value: value });
+      }
       return {
         problems: () => checkKeys(table.rows, schema.keyLabel || "Key"),
         value: function () {
@@ -343,7 +364,7 @@
             // keep an empty value as it was (null in YAML)
             result[cell(row, 0).trim()] = (value === "" && row.value === null) ? null : value;
           }
-          return result;
+          return Object.assign(result, keep);
         }
       };
     },

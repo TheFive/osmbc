@@ -440,8 +440,28 @@ describe("render/blogrenderer", function () {
                 blog: "TEST",
             });
             const result = markdownRenderer.renderArticle("DE", article);
-            should(result).equal('* {{< anchor "test_6" >}} normal line\n  * sub item\nnormal again');
+            should(result).equal('* {{< anchor "test_6" >}} normal line\n  * sub item\n  normal again');
             bddone();
+        });
+
+        it("should keep a '-' list after a blank line inside the article (WN854 Mapping)", function () {
+            const article = articleModule.create({
+                markdownDE: "Proposals:\n\n- [`a=b`](https://w.org/a), first\n- [`c=d`](https://w.org/c), second",
+                id: 7,
+                blog: "TEST",
+            });
+            const result = markdownRenderer.renderArticle("DE", article);
+            should(result).equal('* {{< anchor "test_7" >}} Proposals:\n  - [`a=b`](https://w.org/a), first\n  - [`c=d`](https://w.org/c), second');
+        });
+
+        it("should keep a numbered list and a second paragraph inside the article", function () {
+            const article = articleModule.create({
+                markdownDE: "Steps:\r\n\r\n1. one\r\n2. two\r\n\r\nSecond paragraph.",
+                id: 8,
+                blog: "TEST",
+            });
+            const result = markdownRenderer.renderArticle("DE", article);
+            should(result).equal('* {{< anchor "test_8" >}} Steps:\n  1. one\n  2. two\n\n  Second paragraph.');
         });
 
         it("should fallback to title for markdown article with no markdown", function (bddone) {
@@ -556,8 +576,39 @@ describe("render/blogrenderer", function () {
                 blog: "TEST",
             });
             const result = markdownRenderer.renderArticle("DE", article);
-            should(result).equal("* normal line\n  * sub item\nnormal again");
+            should(result).equal("* normal line\n  * sub item\n  normal again");
             bddone();
+        });
+
+        it("should keep a '-' list after a blank line inside the article", function () {
+            const article = articleModule.create({
+                markdownDE: "Proposals:\n\n- first\n- second",
+                id: 7,
+                blog: "TEST",
+            });
+            const result = markdownRenderer.renderArticle("DE", article);
+            should(result).equal("* Proposals:\n  - first\n  - second");
+        });
+
+        it("should keep two paragraphs of one article apart and inside the item", function () {
+            const article = articleModule.create({
+                markdownDE: "First paragraph.\n\nSecond paragraph.",
+                id: 9,
+                blog: "TEST",
+            });
+            const result = markdownRenderer.renderArticle("DE", article);
+            should(result).equal("* First paragraph.\n\n  Second paragraph.");
+        });
+
+        it("should not indent the lines of a picture article", function () {
+            const article = articleModule.create({
+                markdownDE: "![lead](/images/x.jpg)\n\nCaption",
+                categoryEN: "Picture",
+                id: 10,
+                blog: "TEST",
+            });
+            const result = markdownRenderer.renderArticle("DE", article);
+            should(result).equal("![lead](/images/x.jpg)\n\nCaption");
         });
 
         it("should fallback to title for markdown article with no markdown", function (bddone) {
@@ -745,7 +796,7 @@ describe("render/blogrenderer", function () {
             should(result).not.containEql("Warning: This export contains empty Articles");
         });
 
-        it("should return only front text for not-closed blog when onlyClosed is true", function () {
+        it("should return only the front text with renderHeaderOnly", function () {
             const htmlRenderer = BlogRenderer.createRenderer("HTML", createBlog(false));
             const articleData = {
                 articles: { News: [] },
@@ -753,8 +804,37 @@ describe("render/blogrenderer", function () {
                 containsEmptyArticlesWarning: true,
             };
 
-            const result = htmlRenderer.renderBlog("DE", articleData, true);
+            const result = htmlRenderer.renderHeaderOnly("DE", articleData);
             should(result).equal('<meta charset="utf-8"/>\n');
+        });
+
+        it("should leave articleData unchanged, so a second render gives the same text", function () {
+            const htmlRenderer = BlogRenderer.createRenderer("HTML", createBlog(true));
+            const article = articleModule.create({ id: 3, blog: "WN999", categoryEN: "News", markdownDE: "Text" });
+            const missing = articleModule.create({ id: 4, blog: "WN999", categoryEN: "Unknown", markdownDE: "Anderer" });
+            const articleData = {
+                articles: { News: [article], Unknown: [missing], "--unpublished--": [], "-- no category yet --": [] },
+                teamString: "",
+                containsEmptyArticlesWarning: false,
+            };
+
+            const first = htmlRenderer.renderBlog("DE", articleData);
+            should(Object.keys(articleData.articles)).eql(["News", "Unknown", "--unpublished--", "-- no category yet --"]);
+            should(htmlRenderer.renderBlog("DE", articleData)).equal(first);
+            should(first).containEql("Blog Missing Cat: Unknown");
+            should(first).not.containEql("Blog Missing Cat: --unpublished--");
+            should(first).not.containEql("Blog Missing Cat: -- no category yet --");
+        });
+
+        it("should render a category listed twice in the blog only once", function () {
+            const blog = createBlog(true);
+            blog.getCategories = () => [{ EN: "News", DE: "News" }, { EN: "News", DE: "News" }];
+            const htmlRenderer = BlogRenderer.createRenderer("HTML", blog);
+            const article = articleModule.create({ id: 5, blog: "WN999", categoryEN: "News", markdownDE: "Einmal da" });
+            const articleData = { articles: { News: [article] }, teamString: "", containsEmptyArticlesWarning: false };
+
+            const result = htmlRenderer.renderBlog("DE", articleData);
+            should(result.split("Einmal da").length - 1).equal(1);
         });
     });
 

@@ -60,7 +60,7 @@ describe("uc/index", function() {
       it("should find welcome text on Homepage", async function() {
         const mainPage = new MainPage(driver);
         await mainPage.assertPage();
-        should(await mainPage.getFirstHeader()).eql("Welcome to OSM BC");
+        should(await mainPage.getFirstHeader()).eql("Welcome to OSMBC");
       });
     });
     describe("Admin Homepage", function() {
@@ -84,6 +84,7 @@ describe("uc/index", function() {
         const adminPage = new AdminPage(driver);
         await adminPage.assertPage();
         should(await adminPage.getFirstHeader()).eql("Configuration");
+        should(await adminPage.isFirstHeaderBelowNavbar()).be.true();
 
         await testutil.expectHtml(driver, "index", "admin_home");
       });
@@ -111,7 +112,10 @@ describe("uc/index", function() {
 
         await (await driver.findElement(By.id("language"))).click();
 
-        await (await driver.findElement(By.id("lang_DE"))).click();
+        const langDeMenu = await driver.findElement(By.id("lang_DE"));
+        await langDeMenu.click();
+        // the snapshot is the page after the reload, not the one before
+        await driver.wait(until.stalenessOf(langDeMenu), 2000);
 
         await testutil.expectHtml(driver, "index", "switchedToEnglishAndGerman");
       });
@@ -134,7 +138,7 @@ describe("uc/index", function() {
 
         await testutil.expectHtml(driver, "index", "switchedToEnglishAndEnglish");
       });
-      it("should store a language set", async function() {
+      it("[USR-01] should store a language set", async function() {
         await driver.get(osmbcLink("/osmbc"));
         await (await driver.findElement(By.id("language"))).click();
         const langEnMenu = await driver.findElement(By.id("lang_EN"));
@@ -153,10 +157,24 @@ describe("uc/index", function() {
 
 
         const user = await userModule.findOne({ OSMUser: "TheFive" });
-        should(user.languageSet).eql("A Name To Save");
+        should(user.getActiveLanguageSet()).eql("A Name To Save");
         should(user.getLanguages()).deepEqual(["EN"]);
 
         await testutil.expectHtml(driver, "index", "savedANewLanguageSet");
+
+        // another language unmarks the set, choosing it brings its languages back
+        await (await driver.findElement(By.id("language"))).click();
+        const langDeMenu = await driver.findElement(By.id("lang_DE"));
+        await langDeMenu.click();
+        await driver.wait(until.stalenessOf(langDeMenu), 2000);
+        should(await driver.findElements(By.id("activeLanguageSet"))).have.length(0);
+
+        await (await driver.findElement(By.id("language"))).click();
+        const setEntry = await driver.findElement(By.css("[data-langset='A Name To Save'][data-langset-action='set']"));
+        await setEntry.click();
+        await driver.wait(until.stalenessOf(setEntry), 2000);
+        should((await userModule.findOne({ OSMUser: "TheFive" })).langArray).eql(["EN"]);
+        should(await (await driver.findElement(By.id("activeLanguageSet"))).getText()).eql("A Name To Save");
       });
     });
   });
@@ -169,7 +187,7 @@ describe("uc/index", function() {
     it("should throw an error if user not exits", async function() {
       driver = await testutil.getNewDriver("TheFiveNotExist");
       await driver.get(osmbcLink("/osmbc"));
-      await (await driver).findElement(By.xpath('//span[contains(text(),"You are logged in as guest. ")]'));
+      await (await driver).findElement(By.id("guestSubmitLink"));
       const user = await userModule.findOne({ OSMUser: "TheFiveNotExist" });
       should(user).eql({
         OSMUser: "TheFiveNotExist",

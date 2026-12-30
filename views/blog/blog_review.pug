@@ -39,27 +39,33 @@ block blogcontent
       for a in articles[c.EN]
         if a["markdown"+lang]!=="no translation"
           .row
-            div(class=firstColSize).d-flex.flex-nowrap
+            div(class=firstColSize).d-flex.flex-nowrap.osmbc-article-bar
               span
-                +articleIcons(a,{showNumbers: showNumbers, showMail: showMail,predecessorId:predecessorId})
+                if layout.mobileView
+                  +articleIconsBlogPhone(a, lang, predecessorId, showNumbers, showMail)
+                else
+                  +articleIconsBlog(a, lang, predecessorId, showNumbers, showMail)
                 - predecessorId = a.id
               span.d-none.d-md-block
-                if (showCollector && a.author && a.author.collection)
-                  each b in a.author.collection.split(",")
+                if (showCollector && a.getCollectors().length > 0)
+                  each b in a.getCollectors()
                     +userLabel(b,"osmbc-label-collect")
 
-                if (showEditor && a.author && a.author["markdown" + lang])
-                  each b in a.author["markdown"+lang].split(",")
+                if (showEditor && a.getEditors(lang).length > 0)
+                  each b in a.getEditors(lang)
                     +userLabel(b,"osmbc-label-markdown")
 
               span.d-none.d-md-block
                 if (showLanguages)
                   +languageDisplay(a)
-                span(id="voteLabels" + a.id)
-                  +voteDisplay(a,showVotes)
+              //- the chosen votes (options below), on phones too
+              span(id="voteLabels" + a.id)
+                +voteDisplay(a,showVotes)
+              if layout.mobileView
+                +articleOpenButton(a)
 
             div(class=secondColSize)
-              div(onclick=`if (!openEditor) {openEditor = document.getElementById('div${a.id}');openEditor.classList.toggle('d-none');} else {openEditor.classList.toggle('d-none');openEditor = null;} return false;`)
+              div.osmbc-inline-edit(data-inline-editor=`div${a.id}`)
                 +previewDiv(a, lang)
                   ul
                     div.preview(id="preview" + a.id)
@@ -67,24 +73,25 @@ block blogcontent
 
               div.d-none(id="div" + a.id)
                 form(name="EditArticle",id="EditArticle" + a.id, action=layout.htmlroot+"/article/" + a.id + "/setMarkdown/" + lang, method="post")
-                  textarea.form-control(name="markdown" id="markdown"+a.id rows=7 onchange="onLeaveText(" + a.id + ");" onkeyup="onchangeMarkdown(" + a.id + ")" spellcheck = "true" lang=lang)=a["markdown"+lang]
+                  textarea.form-control(name="markdown" id="markdown"+a.id rows=7 data-fit-content data-save-on-leave=a.id spellcheck = "true" lang=lang)=a["markdown"+lang]
                   textarea.d-none.form-control(name="oldMarkdown"  id="oldMarkdown" + a.id rows=7 )=a["markdown" + lang]
+                  +inlineEditorButtons(a.id, "", !a["markdown" + lang])
                 form(id="reviewTranslation" name="reviewTranslation"+a.id+lang, action=layout.htmlroot+"/article/" + a.id + "/reviewChange/" + lang, method="post")
                   if a.isTranslatedAutomated(lang)
-                      textarea.d-none.form-control(name="markdown" id="markdown"+a.id)=a["markdown"+lang]
+                      textarea.d-none.form-control(name="markdown" id="reviewMarkdown"+a.id+lang)=a["markdown"+lang]
                       button.btn.btn-sm.btn-success(id="reviewTranslation"+a.id+lang type="submit")
-                        div.fa.fa-ok
+                        i.fa.fa-check
                         span=" Mark Auto Translation OK"
 
 
-                  if a.author && a.author.collection
+                  if a.getCollectors().length > 0
                     span="Collected: "
-                    each collector in a.author.collection.split(",")
+                    each collector in a.getCollectors()
                       +userLabel(collector,"osmbc-label-collect")
 
-                  if a.author && a.author["markdown" + lang]
+                  if a.getEditors(lang).length > 0
                     span=" Edited: "
-                    each author in a.author["markdown"+lang].split(",")
+                    each author in a.getEditors(lang)
                       +userLabel(author,"osmbc-label-markdown")
 
 

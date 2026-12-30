@@ -1,6 +1,7 @@
 
 
 import async from "async";
+import { promisify } from "util";
 import should from "should";
 import nock from "nock";
 import sinon from "sinon";
@@ -12,7 +13,9 @@ import logModule from "../model/logModule.js";
 import blogModule from "../model/blog.js";
 import userModule from "../model/user.js";
 import articleModule from "../model/article.js";
+import pgMap from "../model/pgMap.js";
 import blogRenderer from "../render/BlogRenderer.js";
+import osmcalLoader from "../model/osmcalLoader.js";
 import { ExportLogWriterForTestOnly } from "../notification/exportLogWriter.js";
 
 function toDateKey(value) {
@@ -128,6 +131,116 @@ describe("model/blog", function() {
       });
     });
   });
+  describe("fillEventArticle", function() {
+    let stub;
+    beforeEach(function (bddone) {
+      testutil.clearDB(bddone);
+    });
+    afterEach(function () {
+      if (stub) stub.restore();
+      stub = null;
+    });
+    async function fill(missing) {
+      stub = sinon.stub(osmcalLoader, "getEventCalendarCb").callsFake(function (lang, start, cb) {
+        cb(null, { md: "|Where|What|\n|-|-|\n|Milano|Mapping|\n", missing: missing });
+      });
+      const blog = await blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN100", status: "edit" });
+      const article = await articleModule.createNewArticle({ blog: "WN100", categoryEN: "Upcoming Events", title: "Events" });
+      blog._upcomingEvents = article;
+      await new Promise((resolve, reject) => blog.fillEventArticle("EN", (err) => err ? reject(err) : resolve()));
+      return articleModule.findById(article.id);
+    }
+    it("should add a comment by OSMCAL when places are missing (Nominatim did not answer)", async function () {
+      const article = await fill(["Field mapping", "Stammtisch"]);
+      should(article.markdownEN).match(/Milano/);
+      should(article.markdownEN).not.match(/Nominatim/);
+      should(article.commentList.length).eql(1);
+      should(article.commentList[0].user).eql("OSMCAL");
+      should(article.commentList[0].text).eql("Calendar: town and flag missing for 2 event(s) (Field mapping, Stammtisch), " +
+        "Nominatim did not answer (busy or not reachable). Regenerate the calendar later.");
+    });
+    it("should add no comment when all places are known", async function () {
+      const article = await fill([]);
+      should(article.markdownEN).match(/Milano/);
+      should(article.commentList || []).eql([]);
+    });
+  });
+  describe("calculateNewBlogDates", function() {
+    let originalGetValue = null;
+    function useConfig(transition, blogDurationDays) {
+      originalGetValue = config.getValue;
+      config.getValue = function(key, subkey, options) {
+        if (key === "Transition") return transition;
+        if (key === "BlogDurationDays" && blogDurationDays !== undefined) return blogDurationDays;
+        return originalGetValue.call(config, key, subkey, options);
+      };
+    }
+    afterEach(function() {
+      if (originalGetValue) config.getValue = originalGetValue;
+      originalGetValue = null;
+    });
+    function datesAfter(previousEnd) {
+      return blogModule.calculateNewBlogDates(new Date(previousEnd).getTime());
+    }
+    const editThursday = { AutoEditMode: { editAt: { weekday: "THU", hour: 0, minute: 0 } } };
+
+    /* eslint-disable mocha/no-synchronous-tests */
+    it("runs from Thursday 00:00 to Wednesday 23:59 with editAt THU 0:00", function() {
+      useConfig(editThursday);
+      // previous blog ends Wednesday 2026-11-11 23:59 in Europe/Amsterdam
+      should(datesAfter("2026-11-11T22:59:00.000Z")).eql({
+        startDate: "2026-11-11T23:00:00.000Z",
+        endDate: "2026-11-18T22:59:00.000Z"
+      });
+    });
+    it("keeps 23:59 local time across the end of daylight saving time", function() {
+      useConfig(editThursday);
+      should(datesAfter("2026-10-21T21:59:00.000Z")).eql({
+        startDate: "2026-10-21T22:00:00.000Z",
+        endDate: "2026-10-28T22:59:00.000Z"
+      });
+    });
+    it("catches up with the weekly rhythm after a shifted end", function() {
+      useConfig(editThursday);
+      // previous end moved by hand to Monday 10:00, the new blog ends this Wednesday
+      should(datesAfter("2026-11-09T09:00:00.000Z")).eql({
+        startDate: "2026-11-09T09:01:00.000Z",
+        endDate: "2026-11-11T22:59:00.000Z"
+      });
+      // previous end Wednesday 12:00, less than a day before editAt: end a week later
+      should(datesAfter("2026-11-11T11:00:00.000Z").endDate).eql("2026-11-18T22:59:00.000Z");
+    });
+    it("uses BlogDurationDays without or with an invalid editAt", function() {
+      useConfig({ AutoEditMode: { editAt: { weekday: "XYZ" } } }, 7);
+      should(datesAfter("2026-11-11T22:59:00.000Z")).eql({
+        startDate: "2026-11-12T22:59:00.000Z",
+        endDate: "2026-11-18T22:59:00.000Z"
+      });
+      config.getValue = originalGetValue;
+      useConfig({}, 3);
+      should(datesAfter("2026-11-11T22:59:00.000Z").endDate).eql("2026-11-14T22:59:00.000Z");
+    });
+    /* eslint-enable mocha/no-synchronous-tests */
+    it("is used by createNewBlog", function(bddone) {
+      useConfig(editThursday);
+      testutil.clearDB(function(err) {
+        should.not.exist(err);
+        blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN100", endDate: "2026-11-11T22:59:00.000Z" }, function(err, blog) {
+          should.not.exist(err);
+          blog.save(function(err) {
+            should.not.exist(err);
+            blogModule.createNewBlog({ OSMUser: "test" }, function(err, next) {
+              should.not.exist(err);
+              should(next.name).eql("WN101");
+              should(next.startDate).eql("2026-11-11T23:00:00.000Z");
+              should(next.endDate).eql("2026-11-18T22:59:00.000Z");
+              bddone();
+            });
+          });
+        });
+      });
+    });
+  });
   describe("isEditable", function() {
     /* eslint-disable mocha/no-synchronous-tests */
     it("should be editable if no review or closed state", function() {
@@ -157,7 +270,7 @@ describe("model/blog", function() {
         },
         function (cb1) {
           should(newBlog.isEditable("DE")).be.True();
-          newBlog.setReviewComment("DE", { OSMUser: "Test" }, "startreview", cb1);
+          newBlog.startReview("DE", { OSMUser: "Test" }, cb1);
         },
         function (cb1) {
           blogModule.find({ name: "test" }, function(err, result) {
@@ -168,13 +281,13 @@ describe("model/blog", function() {
         },
         function (cb2) {
           should(newBlog.isEditable("DE")).be.True();
-          newBlog.closeBlog({ lang: "DE", user: { OSMUser: "Test" }, status: true }, cb2);
+          newBlog.closeLanguage("DE", { OSMUser: "Test" }, cb2);
         },
         function (cb1) {
           should(newBlog.isEditable("DE")).be.False();
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         },
-        function (cb3) { newBlog.closeBlog({ lang: "DE", user: { OSMUser: "Test" }, status: false }, cb3); },
+        function (cb3) { newBlog.reopenLanguage("DE", { OSMUser: "Test" }, "test correction", cb3); },
         function (cb1) {
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         }
@@ -194,15 +307,15 @@ describe("model/blog", function() {
         function (cb1) { blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); }); },
         function (cb1) {
           should(newBlog.isEditable("EN")).be.True();
-          newBlog.setReviewComment("EN", { OSMUser: "Test" }, "startreview", cb1);
+          newBlog.startReview("EN", { OSMUser: "Test" }, cb1);
         },
         function (cb1) {
-          newBlog.setReviewComment("EN", { OSMUser: "Test" }, "I have done a review", cb1);
+          newBlog.addReviewComment("EN", { OSMUser: "Test" }, "I have done a review", cb1);
         },
         function (cb1) { blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); }); },
         function (cb2) {
           should(newBlog.isEditable("EN")).be.True();
-          newBlog.setReviewComment("EN", { OSMUser: "Test" }, "markexported", cb2);
+          newBlog.markExported("EN", { OSMUser: "Test" }, cb2);
         },
         function (cb1) {
           should(newBlog.isEditable("EN")).be.False();
@@ -212,7 +325,7 @@ describe("model/blog", function() {
           should(newBlog.isEditable("EN")).be.False();
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         },
-        function (cb3) { newBlog.closeBlog({ lang: "EN", user: { OSMUser: "Test" }, status: false }, cb3); },
+        function (cb3) { newBlog.reopenLanguage("EN", { OSMUser: "Test" }, "test correction", cb3); },
         function (cb1) {
           blogModule.findOne({ name: "test" }, function(err, result) { newBlog = result; cb1(err); });
         }
@@ -235,7 +348,7 @@ describe("model/blog", function() {
         should.exist(newBlog);
         const id = newBlog.id;
         newBlog.name = "New Title";
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", field: "test" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", field: "test" }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -265,7 +378,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "BadStatusBlog", status: "edit" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "close", name: "Changed" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "close", name: "Changed" }, function(err) {
           should.exist(err);
           should(err.status).eql(400);
           should(err.message).eql("Unknown blog status >close<, allowed: open, edit, closed, trash");
@@ -282,9 +395,9 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "LegacyStatusBlog", status: "close" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "close", name: "Renamed" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "close", name: "Renamed" }, function(err) {
           should.not.exist(err);
-          newBlog.setAndSave({ OSMUser: "user" }, { status: "closed" }, function(err) {
+          newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "closed" }, function(err) {
             should.not.exist(err);
             testutil.getJsonWithId("blog", id, function(err, result) {
               should.not.exist(err);
@@ -298,7 +411,7 @@ describe("model/blog", function() {
     });
 
     // Optional optimistic-concurrency check via `data.old`, opt-in per key
-    // - added for the Blog-Sync-Merger (see CLAUDE.local.md). Backward
+    // - added for the Blog-Sync-Merger. Backward
     // compatibility with every pre-existing caller (none of which ever set
     // `data.old`) is what the test above already covers; these cover the
     // new opt-in behaviour itself.
@@ -306,7 +419,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "TeamStringBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -322,10 +435,10 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "ConflictBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "someone-else" }, { status: "closed" }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "someone-else" }, { status: "closed" }, function(err) {
           should.not.exist(err);
           // newBlog's in-memory status is now "closed"; claim a stale "TEST" old-value
-          newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
+          newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", old: { status: "TEST" } }, function(err) {
             should.exist(err);
             should(err.message).eql("Field status already changed in DB");
             should(err.status).eql(409);
@@ -360,7 +473,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "PartialOldBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", teamStringDE: "Alice", old: { status: "TEST" } }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", teamStringDE: "Alice", old: { status: "TEST" } }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -397,7 +510,7 @@ describe("model/blog", function() {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "SkipBlankBlog", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         const id = newBlog.id;
-        newBlog.setAndSave({ OSMUser: "user" }, { status: "edit", teamStringDE: "", old: { status: "TEST" } }, function(err) {
+        newBlog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit", teamStringDE: "", old: { status: "TEST" } }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -408,18 +521,19 @@ describe("model/blog", function() {
       });
     });
   });
-  describe("closeBlog", function() {
+  describe("closeLanguage", function() {
     before(function (bddone) {
       testutil.clearDB(bddone);
       process.env.TZ = "Europe/Amsterdam";
     });
 
     it("should close the Blog and write a log Message", function (bddone) {
-      blogModule.createNewBlog({ OSMUser: "test" }, { name: "Title", status: "TEST" }, function(err, newBlog) {
+      // without the default (empty) articles, closing needs written articles (#1137)
+      blogModule.createNewBlog({ OSMUser: "test" }, { name: "Title", status: "TEST" }, true, function(err, newBlog) {
         should.not.exist(err);
         should.exist(newBlog);
         const id = newBlog.id;
-        newBlog.closeBlog({ lang: "DE", user: { OSMUser: "user" }, status: true }, function(err) {
+        newBlog.closeLanguage("DE", { OSMUser: "user" }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -444,6 +558,91 @@ describe("model/blog", function() {
       });
     });
   });
+  describe("closeLanguage with articles not written (#1137)", function() {
+    beforeEach(function (bddone) {
+      testutil.importData({
+        clear: true,
+        blog: [{ name: "WN1", status: "edit" }],
+        article: [
+          { blog: "WN1", title: "a", markdownDE: "Text", markdownEN: "Text" },
+          { blog: "WN1", title: "b", markdownDE: "no translation" },
+          { blog: "WN1", title: "c", categoryEN: "--unpublished--" },
+          { blog: "WN1", title: "d", categoryEN: "-- no category yet --", markdownDE: "Text", markdownEN: "Text" }
+        ]
+      }, bddone);
+    });
+    function closeWN1(lang, status, cb) {
+      blogModule.findOne({ name: "WN1" }, function(err, blog) {
+        should.not.exist(err);
+        const done = function(err) {
+          blogModule.findOne({ name: "WN1" }, function(err2, reloaded) {
+            should.not.exist(err2);
+            cb(err, reloaded);
+          });
+        };
+        if (status) return blog.closeLanguage(lang, { OSMUser: "test" }, done);
+        blog.reopenLanguage(lang, { OSMUser: "test" }, "test correction", done);
+      });
+    }
+    it("refuses to close a language with an empty article or one without category", function(bddone) {
+      closeWN1("EN", true, function(err, blog) {
+        should.exist(err);
+        should(err.status).eql(409);
+        should(err.message).eql("WN1 (EN) can not be closed: 2 articles are not written yet. Write a text or \"no translation\", or give it a category.");
+        should(blog.closeEN).be.undefined();
+        bddone();
+      });
+    });
+    it("counts no translation as written and ignores --unpublished--", function(bddone) {
+      articleModule.findOne({ title: "d" }, function(err, article) {
+        should.not.exist(err);
+        article.setAndSave({ OSMUser: "test" }, { version: article.version, categoryEN: "Mapping" }, function(err) {
+          should.not.exist(err);
+          closeWN1("DE", true, function(err, blog) {
+            should.not.exist(err);
+            should(blog.closeDE).be.true();
+            bddone();
+          });
+        });
+      });
+    });
+    it("refuses to close a language with a broken anchor in a caption (#1130)", function(bddone) {
+      articleModule.findOne({ title: "a" }, function(err, article) {
+        should.not.exist(err);
+        // copied from last week: the anchor still points to WN0
+        article.setAndSave({ OSMUser: "test" }, { version: article.version, markdownEN: "Caption [[1](#wn0_" + article.id + ")]" }, function(err) {
+          should.not.exist(err);
+          articleModule.findOne({ title: "d" }, function(err, d) {
+            should.not.exist(err);
+            d.setAndSave({ OSMUser: "test" }, { version: d.version, categoryEN: "Mapping", markdownEN: "Text [[1](#wn1_" + article.id + ")]" }, function(err) {
+              should.not.exist(err);
+              closeWN1("EN", true, function(err, blog) {
+                should.exist(err);
+                should(err.status).eql(409);
+                should(err.message).eql("WN1 (EN) can not be closed: 1 article is not written yet. Write a text or \"no translation\", or give it a category." +
+                  " Anchor \"#wn0_" + article.id + "\" points to WN0, not WN1.");
+                should(blog.closeEN).be.undefined();
+                bddone();
+              });
+            });
+          });
+        });
+      });
+    });
+    it("always allows to reopen", function(bddone) {
+      blogModule.findOne({ name: "WN1" }, function(err, blog) {
+        should.not.exist(err);
+        blog.setAndSaveIncludingState({ OSMUser: "test" }, { closeEN: true }, function(err) {
+          should.not.exist(err);
+          closeWN1("EN", false, function(err, blog) {
+            should.not.exist(err);
+            should(blog.closeEN).be.false();
+            bddone();
+          });
+        });
+      });
+    });
+  });
   describe("reviewComment", function() {
     beforeEach(function (bddone) {
       testutil.clearDB(bddone);
@@ -454,7 +653,7 @@ describe("model/blog", function() {
         should.not.exist(err);
         should.exist(newBlog);
         const id = newBlog.id;
-        newBlog.setReviewComment("DE", { OSMUser: "user" }, "it is approved.", function(err) {
+        newBlog.addReviewComment("DE", { OSMUser: "user" }, "it is approved.", function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", id, function(err, result) {
             should.not.exist(err);
@@ -486,17 +685,17 @@ describe("model/blog", function() {
         });
       });
     });
-    it("should edit a review", function (bddone) {
+    it("[BLOG-07] should edit a review", function (bddone) {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "Title", status: "TEST" }, function(err, newBlog) {
         should.not.exist(err);
         should.exist(newBlog);
         const id = newBlog.id;
-        newBlog.setReviewComment("DE", { OSMUser: "user" }, "it is approved.", function(err) {
+        newBlog.addReviewComment("DE", { OSMUser: "user" }, "it is approved.", function(err) {
           should.not.exist(err);
 
           blogModule.findById(id, function(err, blog) {
             should.not.exist(err);
-            blog.editReviewComment("DE", { OSMUser: "user" }, 0, "is nearly approved.", function(err) {
+            blog.editReviewComment("DE", { OSMUser: "user" }, 0, { text: "is nearly approved." }, function(err) {
               should.not.exist(err);
               testutil.getJsonWithId("blog", id, function(err, result) {
                 should.not.exist(err);
@@ -522,7 +721,7 @@ describe("model/blog", function() {
                     delete result[i].timestamp;
                   }
                   should(result).containEql(logModule.create({ oid: id, blog: "Title", user: "user", table: "blog", property: "reviewCommentDE", to: "it is approved.", from: "Add" }));
-                  should(result).containEql(logModule.create({ oid: id, blog: "Title", user: "user", table: "blog", property: "reviewCommentDE", to: "is nearly approved.", from: "Add" }));
+                  should(result).containEql(logModule.create({ oid: id, blog: "Title", user: "user", table: "blog", property: "reviewCommentDE", to: "is nearly approved.", from: "it is approved." }));
                   bddone();
                 });
               });
@@ -531,18 +730,138 @@ describe("model/blog", function() {
         });
       });
     });
+    describe("rules for review comments", function() {
+      const user = { OSMUser: "user" };
+      const start = { user: "starter", text: "startreview" };
+      const running = { user: "user", text: "reviewing..." };
+      const own = { user: "user", text: "own" };
+      const other = { user: "other", text: "not mine" };
+
+      async function createBlog(values) {
+        return await blogModule.createNewBlog({ OSMUser: "test" }, Object.assign({ name: "Title", status: "edit" }, values));
+      }
+      function edit(blog, lang, index, change) {
+        return new Promise((resolve) => blog.editReviewComment(lang, user, index, change, resolve));
+      }
+      function add(blog, lang, text) {
+        return new Promise((resolve) => blog.addReviewComment(lang, user, text, resolve));
+      }
+      const storedTexts = async (blog) => (await blogModule.findById(blog.id)).reviewCommentDE.map((c) => c.text);
+      const logged = async (blog) => (await logModule.find({ oid: blog.id, property: "reviewCommentDE" })).map((c) => [c.from, c.to]);
+
+      const refusedEdits = [
+        { title: "[BLOG-07.E1] a comment of someone else", index: 3, status: 403 },
+        { title: "[BLOG-07.E2] a closed language", index: 2, values: { closeDE: true }, status: 409 },
+        { title: "[BLOG-07.E3] a marker text", index: 2, text: "reviewing...", status: 400 },
+        { title: "[BLOG-07.E4] an index that is no number", index: "abc", status: 400 },
+        { title: "[BLOG-07.E4] a broken index", index: "0.5", status: 400 },
+        { title: "[BLOG-07.E4] an index past the end", index: "4", status: 400 },
+        { title: "[BLOG-07.E4] a negative index", index: "-1", status: 400 },
+        { title: "[BLOG-07.E4] the marker of the running review", index: 1, status: 400 },
+        { title: "[BLOG-07.E5] a text changed in the meantime", index: 2, old: "older", status: 409 },
+        { title: "[BLOG-07.E6] an unknown language", index: 2, lang: "XX", status: 400 }
+      ];
+      for (const c of refusedEdits) {
+        it("should refuse to edit: " + c.title, async function() {
+          const blog = await createBlog(Object.assign({ reviewCommentDE: [start, running, own, other] }, c.values));
+          const err = await edit(blog, c.lang ?? "DE", c.index, { text: c.text ?? "new", old: c.old });
+          should(err.status).eql(c.status);
+          should(await storedTexts(blog)).eql(["startreview", "reviewing...", "own", "not mine"]);
+          should(await logged(blog)).eql([]);
+        });
+      }
+      it("[BLOG-07.E4] should not let the starter change the start marker", async function() {
+        const blog = await createBlog({ reviewCommentDE: [{ user: "user", text: "startreview" }] });
+        should((await edit(blog, "DE", 0, { text: "hello" })).status).eql(400);
+        should(blog.getClosedReviewCount("DE")).eql(0);
+      });
+      it("[BLOG-07.1] should delete a comment that is edited to an empty text", async function() {
+        const blog = await createBlog({ reviewCommentDE: [start, own, other] });
+        should.not.exist(await edit(blog, "DE", 1, { text: " \r\n", old: "own" }));
+        should(await storedTexts(blog)).eql(["startreview", "not mine"]);
+        should(await logged(blog)).eql([["own", ""]]);
+        should(blog.getClosedReviewCount("DE")).eql(1);
+      });
+      it("[BLOG-07] should accept the old text with the line breaks of a browser", async function() {
+        const blog = await createBlog({ reviewCommentDE: [{ user: "user", text: "two\nlines" }] });
+        should.not.exist(await edit(blog, "DE", 0, { text: "three", old: "two\r\nlines" }));
+        should(await storedTexts(blog)).eql(["three"]);
+      });
+      it("[BLOG-07] should store and log nothing for an unchanged text", async function() {
+        const blog = await createBlog({ reviewCommentDE: [own] });
+        should.not.exist(await edit(blog, "DE", 0, { text: "own", old: "own" }));
+        should(await logged(blog)).eql([]);
+      });
+
+      const refusedComments = [
+        { title: "[BLOG-06.E1] a marker text", text: "startreview", status: 400 },
+        { title: "[BLOG-06.E2] an empty comment", text: " ", status: 400 },
+        { title: "[BLOG-06.E3] a closed language", text: "late", values: { closeDE: true }, status: 409 },
+        { title: "[BLOG-06.E4] an unknown language", text: "new", lang: "XX", status: 400 }
+      ];
+      for (const c of refusedComments) {
+        it("should refuse to add: " + c.title, async function() {
+          const blog = await createBlog(Object.assign({ reviewCommentDE: [running] }, c.values));
+          should((await add(blog, c.lang ?? "DE", c.text)).status).eql(c.status);
+          should(await storedTexts(blog)).eql(["reviewing..."]);
+          should(await logged(blog)).eql([]);
+        });
+      }
+    });
+    describe("frequent review comments", function() {
+      const user = { OSMUser: "user" };
+      const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+      const find = promisify(blogModule.findFrequentReviewComments);
+      const comment = (text, days, name = "user") => ({ user: name, text: text, timestamp: daysAgo(days) });
+      async function createBlog(name, values) {
+        await blogModule.createNewBlog({ OSMUser: "test" }, Object.assign({ name: name, status: "edit" }, values));
+      }
+
+      it("[BLOG-06.1] should offer texts used at least twice over all blogs, most frequent first", async function() {
+        await createBlog("WN1", { reviewCommentDE: [comment("fix links", 30), comment("once", 29), comment("ok", 28)] });
+        await createBlog("WN2", { reviewCommentDE: [comment("ok", 20), comment("fix links", 19), comment("ok", 18)] });
+        should(await find(user, "DE")).eql(["ok", "fix links"]);
+      });
+      it("[BLOG-06.1] should count spellings of a text together and offer the last one", async function() {
+        await createBlog("WN1", { reviewCommentDE: [comment("Done.", 5), comment("DONE", 40), comment(" done! ", 20)] });
+        should(await find(user, "DE")).eql(["Done."]);
+      });
+      it("[BLOG-06.1] should not count other users, other languages, old comments and markers", async function() {
+        await createBlog("WN1", {
+          reviewCommentDE: [
+            comment("shared", 3), comment("shared", 2, "other"),
+            comment("language", 3), comment("old", 3), comment("old", 400),
+            comment("startreview", 3), comment("startreview", 2),
+            comment("reviewing...", 3), comment("reviewing...", 2)
+          ],
+          reviewCommentEN: [comment("language", 3)]
+        });
+        should(await find(user, "DE")).eql([]);
+      });
+      it("[BLOG-06.1] should offer at most 10 texts, the last used first", async function() {
+        const reviews = [];
+        for (let i = 0; i < 12; i++) reviews.push(comment("text " + i, 100 - i), comment("text " + i, 50 - i));
+        await createBlog("WN1", { reviewCommentDE: reviews });
+        const texts = await find(user, "DE");
+        should(texts.length).eql(10);
+        should(texts[0]).eql("text 11");
+      });
+      it("[BLOG-06.1] should refuse an unknown language", async function() {
+        await should(find(user, "XX")).be.rejectedWith({ status: 400 });
+      });
+    });
     it("should reset a review process", function (bddone) {
       blogModule.createNewBlog({ OSMUser: "test" }, { name: "Title", status: "EDIT" }, function(err, newBlog) {
         should.not.exist(err);
         should.exist(newBlog);
         const id = newBlog.id;
-        newBlog.setReviewComment("DE", { OSMUser: "user" }, "it is approved.", function(err) {
+        newBlog.addReviewComment("DE", { OSMUser: "user" }, "it is approved.", function(err) {
           should.not.exist(err);
 
           blogModule.findById(id, function(err, blog) {
             should.not.exist(err);
             should(blog.getStatus("DE")).eql("Review DE");
-            blog.setReviewComment("DE", { OSMUser: "user2" }, "deleteallreviews", function(err) {
+            blog.deleteAllReviews("DE", { OSMUser: "user2" }, function(err) {
               should.not.exist(err);
               blogModule.findById(id, function(err, blog) {
                 should.not.exist(err);
@@ -552,6 +871,21 @@ describe("model/blog", function() {
             });
           });
         });
+      });
+    });
+  });
+  describe("findById with a database error", function() {
+    afterEach(function() { sinon.restore(); });
+    it("should call the callback only once, with the error", function(bddone) {
+      sinon.stub(pgMap, "findById").callsFake(function(id, module, callback) {
+        callback(new Error("db down"));
+      });
+      const calls = [];
+      blogModule.findById(1, function(...args) { calls.push(args); });
+      setImmediate(function() {
+        should(calls.length).eql(1);
+        should(calls[0][0].message).eql("db down");
+        bddone();
       });
     });
   });
@@ -633,7 +967,7 @@ describe("model/blog", function() {
   });
 
 
-  describe("autoCloseBlog", function() {
+  describe("runAutoEditMode", function() {
     it("should do nothing if nothing to do", function(bddone) {
       const time = (new Date()).toISOString();
       const dataBefore = {
@@ -650,7 +984,7 @@ describe("model/blog", function() {
           { name: "WN4", status: "open", startDate: (new Date("2016-01-02")).toISOString(), endDate: (new Date("2016-01-08")).toISOString() }]
       };
       const testFunction = function testFunction(cb) {
-        blogModule.autoCloseBlog(cb);
+        blogModule.runAutoEditMode(cb);
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
     });
@@ -670,7 +1004,7 @@ describe("model/blog", function() {
           { name: "WN4", status: "open", startDate: (new Date("2016-01-02")).toISOString(), endDate: (new Date("2016-01-08")).toISOString() }]
       };
       const testFunction = function testFunction(cb) {
-        blogModule.autoCloseBlog(cb);
+        blogModule.runAutoEditMode(cb);
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
     });
@@ -692,8 +1026,8 @@ describe("model/blog", function() {
       };
       const testFunction = function testFunction(cb) {
         async.parallel([
-          blogModule.autoCloseBlog,
-          blogModule.autoCloseBlog
+          blogModule.runAutoEditMode,
+          blogModule.runAutoEditMode
         ], function (err) {
           should.not.exist(err);
           cb();
@@ -718,7 +1052,7 @@ describe("model/blog", function() {
           { name: "WN3", status: "finished", startDate: "2015-01-01", endDate: "2016-01-01" }]
       };
       const testFunction = function testFunction(cb) {
-        blogModule.autoCloseBlog(cb);
+        blogModule.runAutoEditMode(cb);
       };
       testutil.doATest(dataBefore, testFunction, dataAfter, bddone);
     });
@@ -868,7 +1202,8 @@ describe("model/blog", function() {
       blogModule.findOne({ name: "WN1" }, function(err, blog) {
         should.not.exist(err);
         should.exist(blog);
-        blog.closeBlog({ user: { OSMUser: "Test" }, lang: "EN", status: true }, function(err) {
+        // set directly, closeLanguage refuses a language with empty articles (#1137)
+        blog.setAndSaveIncludingState({ OSMUser: "Test" }, { closeEN: true }, function(err) {
           should.not.exist(err);
           blog.copyAllArticles({ OSMUser: "Test" }, "DE", "EN", function(err) {
             should.exist(err);
@@ -891,7 +1226,7 @@ describe("model/blog", function() {
         ]
       }, bddone);
     });
-    it("should translate article and write changelog", function(bddone) {
+    it("[BLOG-11] should translate article and write changelog", function(bddone) {
       nock("https://api.deepl.com")
         .post("/v2/translate",
           {
@@ -904,8 +1239,9 @@ describe("model/blog", function() {
       blogModule.findOne({ name: "WN1" }, function(err, blog) {
         should.not.exist(err);
         should.exist(blog);
-        blog.translateAllArticles({ OSMUser: "Test" }, "DE", "EN", "deeplPro", function(err) {
+        blog.translateAllArticles({ OSMUser: "Test" }, { fromLang: "DE", toLang: "EN", service: "deeplPro" }, function(err, counts) {
           should.not.exist(err);
+          should(counts).eql({ total: 1, translated: 1, failed: 0, problems: [] });
 
           articleModule.find({}, function(err, result) {
             should.not.exist(err);
@@ -938,7 +1274,8 @@ describe("model/blog", function() {
       blogModule.findOne({ name: "WN1" }, function(err, blog) {
         should.not.exist(err);
         should.exist(blog);
-        blog.closeBlog({ user: { OSMUser: "Test" }, lang: "EN", status: true }, function(err) {
+        // set directly, closeLanguage refuses a language with empty articles (#1137)
+        blog.setAndSaveIncludingState({ OSMUser: "Test" }, { closeEN: true }, function(err) {
           should.not.exist(err);
           blog.copyAllArticles({ OSMUser: "Test" }, "DE", "EN", function(err) {
             should.exist(err);
@@ -976,6 +1313,29 @@ describe("model/blog", function() {
         });
       });
     });
+    it("excludes the service users ClaudeAI (First Draft) and DeepL from the credit sentence", async function() {
+      for (let i = 0; i < 3; i++) {
+        await logModule.log({ user: "Alice", blog: "WN1", oid: String(i), property: "markdownEN" });
+        await logModule.log({ user: "ClaudeAI", blog: "WN1", oid: String(i), property: "markdownEN" });
+        await logModule.log({ user: "deeplPro API Call", blog: "WN1", oid: String(i), property: "markdownEN" });
+      }
+      const blog = await blogModule.findOne({ name: "WN1" });
+      const result = await new Promise((resolve, reject) => blog.createTeamString("EN", (err, r) => (err) ? reject(err) : resolve(r)));
+      result.should.containEql("Alice");
+      result.should.not.containEql("ClaudeAI");
+      result.should.not.containEql("deeplPro");
+    });
+    for (const known of [true, false]) {
+      it("shows HTML characters in the name of " + (known ? "a user" : "someone who is no user any more") + " as text", async function() {
+        const name = "Alice <u>& Bob</u>";
+        if (known) await userModule.createNewUser({ OSMUser: name });
+        await logModule.log({ user: name, blog: "WN1", oid: "1", property: "reviewCommentEN" });
+        const blog = await blogModule.findOne({ name: "WN1" });
+        const result = await new Promise((resolve, reject) => blog.createTeamString("EN", (err, r) => (err) ? reject(err) : resolve(r)));
+        result.should.containEql("Alice &lt;u&gt;&amp; Bob&lt;/u&gt;");
+        result.should.not.containEql("<u>");
+      });
+    }
     it("URL-encodes spaces in the OSM username instead of leaving them literal in the href", function(bddone) {
       userModule.createNewUser({ OSMUser: "Laura Barroso" }, function(err) {
         should.not.exist(err);
@@ -1020,6 +1380,10 @@ describe("model/blog", function() {
       should(blogModule.sanitizeBlogKey("WN34887")).eql("WN34887");
       should(blogModule.sanitizeBlogKey("blog34887")).eql("34887");
       should(blogModule.sanitizeBlogKey("blog348\n87")).eql("34887");
+      // pseudo blogs of the "Orphaned Article" menu (#1037)
+      should(blogModule.sanitizeBlogKey("Trash")).eql("Trash");
+      should(blogModule.sanitizeBlogKey("TBC")).eql("TBC");
+      should(blogModule.sanitizeBlogKey("Future")).eql("Future");
     });
   });
 
@@ -1210,11 +1574,11 @@ describe("model/blog", function() {
         sinon.stub(blogRenderer, "createRenderer").callsFake(function(type, blog, options) {
           const realRenderer = originalCreateRenderer(type, blog, options);
           return {
-            renderBlog(lang, data, createEmptyForOpenLanguage) {
+            renderBlog(lang, data) {
               if (blog.name === "WN256" && lang === "EN") {
                 throw new Error("Simulated render failure for WN256/EN");
               }
-              return realRenderer.renderBlog(lang, data, createEmptyForOpenLanguage);
+              return realRenderer.renderBlog(lang, data);
             }
           };
         });
@@ -1249,9 +1613,9 @@ describe("model/blog", function() {
     });
 
     it("should return a blog closed on/after since", function(bddone) {
-      blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2400", status: "edit" }, function(err, blog) {
+      blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2400", status: "edit" }, true, function(err, blog) {
         should.not.exist(err);
-        blog.closeBlog({ user: { OSMUser: "test" }, lang: "DE", status: true }, function(err) {
+        blog.closeLanguage("DE", { OSMUser: "test" }, function(err) {
           should.not.exist(err);
           blogModule.findBlogsClosedSince("2020-01-01", ["DE", "EN"], function(err, result) {
             should.not.exist(err);
@@ -1281,14 +1645,14 @@ describe("model/blog", function() {
     });
 
     it("should drop a language that was closed since `since` but has been reopened again", function(bddone) {
-      blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2402", status: "edit" }, function(err, blog) {
+      blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2402", status: "edit" }, true, function(err, blog) {
         should.not.exist(err);
         async.series([
-          function(cb) { blog.closeBlog({ user: { OSMUser: "test" }, lang: "DE", status: true }, cb); },
+          function(cb) { blog.closeLanguage("DE", { OSMUser: "test" }, cb); },
           function(cb) {
             blogModule.findOne({ name: "WN2402" }, function(err, freshBlog) {
               if (err) return cb(err);
-              freshBlog.closeBlog({ user: { OSMUser: "test" }, lang: "DE", status: false }, cb);
+              freshBlog.reopenLanguage("DE", { OSMUser: "test" }, "test correction", cb);
             });
           }
         ], function(err) {
@@ -1303,14 +1667,14 @@ describe("model/blog", function() {
     });
 
     it("should only include the requested langs, even if another lang was also closed since `since`", function(bddone) {
-      blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2403", status: "edit" }, function(err, blog) {
+      blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2403", status: "edit" }, true, function(err, blog) {
         should.not.exist(err);
         async.series([
-          function(cb) { blog.closeBlog({ user: { OSMUser: "test" }, lang: "DE", status: true }, cb); },
+          function(cb) { blog.closeLanguage("DE", { OSMUser: "test" }, cb); },
           function(cb) {
             blogModule.findOne({ name: "WN2403" }, function(err, freshBlog) {
               if (err) return cb(err);
-              freshBlog.closeBlog({ user: { OSMUser: "test" }, lang: "EN", status: true }, cb);
+              freshBlog.closeLanguage("EN", { OSMUser: "test" }, cb);
             });
           }
         ], function(err) {
@@ -1326,9 +1690,9 @@ describe("model/blog", function() {
     });
 
     it("should not require or touch exportedBy", function(bddone) {
-      blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2404", status: "edit" }, function(err, blog) {
+      blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2404", status: "edit" }, true, function(err, blog) {
         should.not.exist(err);
-        blog.closeBlog({ user: { OSMUser: "test" }, lang: "DE", status: true }, function(err) {
+        blog.closeLanguage("DE", { OSMUser: "test" }, function(err) {
           should.not.exist(err);
           blogModule.findBlogsClosedSince("2020-01-01", ["DE"], function(err, result) {
             should.not.exist(err);
@@ -1347,21 +1711,21 @@ describe("model/blog", function() {
       beforeEach(function(bddone) {
         async.series([
           function(cb) {
-            blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2410", status: "edit" }, function(err, blog) {
+            blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2410", status: "edit" }, true, function(err, blog) {
               if (err) return cb(err);
-              blog.closeBlog({ user: { OSMUser: "test" }, lang: "DE", status: true }, cb);
+              blog.closeLanguage("DE", { OSMUser: "test" }, cb);
             });
           },
           function(cb) {
-            blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2420", status: "edit" }, function(err, blog) {
+            blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2420", status: "edit" }, true, function(err, blog) {
               if (err) return cb(err);
-              blog.closeBlog({ user: { OSMUser: "test" }, lang: "DE", status: true }, cb);
+              blog.closeLanguage("DE", { OSMUser: "test" }, cb);
             });
           },
           function(cb) {
-            blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2430", status: "edit" }, function(err, blog) {
+            blogModule.createNewBlog({ OSMUser: "test" }, { name: "WN2430", status: "edit" }, true, function(err, blog) {
               if (err) return cb(err);
-              blog.closeBlog({ user: { OSMUser: "test" }, lang: "DE", status: true }, cb);
+              blog.closeLanguage("DE", { OSMUser: "test" }, cb);
             });
           }
         ], bddone);
@@ -1402,7 +1766,7 @@ describe("model/blog", function() {
     it("should render the blog closed since the given date and not touch exportedBy", function(bddone) {
       blogModule.findOne({ name: "WN2500" }, function(err, blog) {
         should.not.exist(err);
-        blog.closeBlog({ user: { OSMUser: "test" }, lang: "DE", status: true }, function(err) {
+        blog.closeLanguage("DE", { OSMUser: "test" }, function(err) {
           should.not.exist(err);
           blogModule.buildClosedSinceExportZip("HugoDownload", "2020-01-01", ["DE"], function(err, result) {
             should.not.exist(err);
@@ -1474,7 +1838,7 @@ describe("model/blog", function() {
       testutil.clearDB(bddone);
     });
 
-    it("should clear the exportedBy marker for a language when it is reopened via closeBlog", function(bddone) {
+    it("should clear the exportedBy marker for a language when it is reopened via reopenLanguage", function(bddone) {
       blogModule.createNewBlog({ OSMUser: "test" }, {
         name: "WN2100",
         status: "edit",
@@ -1485,7 +1849,7 @@ describe("model/blog", function() {
         }
       }, function(err, blog) {
         should.not.exist(err);
-        blog.closeBlog({ lang: "DE", user: { OSMUser: "user" }, status: false }, function(err) {
+        blog.reopenLanguage("DE", { OSMUser: "user" }, "test correction", function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", blog.id, function(err, result) {
             should.not.exist(err);
@@ -1506,7 +1870,7 @@ describe("model/blog", function() {
         }
       }, function(err, blog) {
         should.not.exist(err);
-        blog.setAndSave({ OSMUser: "user" }, { status: "edit" }, function(err) {
+        blog.setAndSaveIncludingState({ OSMUser: "user" }, { status: "edit" }, function(err) {
           should.not.exist(err);
           testutil.getJsonWithId("blog", blog.id, function(err, result) {
             should.not.exist(err);

@@ -20,10 +20,8 @@ mixin userLabel(user,style)
 
 
 mixin previewDiv(article, lang)
-  - previewClass = ""
-  - if (!article.isFormulated(lang)) previewClass = "osmbc-not-formulated";
-  - if (article.isNoTranslation(lang)) previewClass = "hide-text";
-  - if (article.isTranslatedAutomated(lang)) previewClass = "osmbc-automated-translation"
+  //- keep in step with markerClasses in blog_mixin.pug (inline save)
+  - const previewClass = { automated: "osmbc-automated-translation", noTranslation: "hide-text", notFormulated: "osmbc-not-formulated" }[article.translationState(lang)] || ""
   div(class=previewClass )
     if block
       block
@@ -31,7 +29,8 @@ mixin previewDiv(article, lang)
 //- Mixin to display the reviewBlog left and right
     It allows Editing a review comment, adding new ones, and is asking for
     at last non empty comments.
-mixin reviewBlog(reviewComments,lang)
+    suggestions: own frequent review comments (texts), may be missing
+mixin reviewBlog(reviewComments,lang,suggestions)
   if reviewComments
     .card
       .card-header
@@ -49,7 +48,7 @@ mixin reviewBlog(reviewComments,lang)
         each comment,i in reviewComments
           if comment.text!="startreview" && comment.text != "reviewing..."
             p
-              b.span=comment.user
+              b=comment.user
               span=" "
               span.text-body-secondary.small=layout.moment(comment.timestamp).fromNow()
               if comment.editstamp
@@ -57,7 +56,7 @@ mixin reviewBlog(reviewComments,lang)
                 i.text-body-secondary.small="Edit: "+layout.moment(comment.editstamp).fromNow()
               if layout.user.OSMUser === comment.user && (!blog["close"+lang])
                 span=" "
-                a(onclick=`document.getElementById('editReview${lang}${i}').classList.remove('d-none');document.getElementById('reviewLeftText${lang}${i}').classList.add('d-none');`)
+                button.btn.btn-link.osmbc-tap-square(type="button" data-edit-review=lang + i aria-label="Edit review comment" title="Edit review comment")
                   i.fa.fa-pencil
               if reviewStartTime
                 span=" "
@@ -68,76 +67,62 @@ mixin reviewBlog(reviewComments,lang)
             div.d-none(id="editReview"+lang+i)
               if (!blog["close"+lang])
                 form(id="editreview"+lang+i name="review"+lang+i, action=layout.htmlroot+"/blog/" + blog.name +"/editReviewComment/"+i, method="post")
-                  textarea(rows=5,class="form-control",name ="text",id="reviewComment"+lang+i)=comment.text
+                  textarea(rows=5,class="form-control",name ="text",id="reviewComment"+lang+i placeholder="Leave empty to delete this review comment" data-fit-content)=comment.text
+                  textarea.d-none(name="old_text" aria-hidden="true")=comment.text
                   input.d-none(type="text",name="lang" value = lang)
-                  button.btn.btn-lg.btn-primary(id="reviewButton"+lang+i type="submit") Change
+                  div.d-flex.flex-wrap.gap-2.mt-2
+                    button.btn.btn-primary(id="reviewButton"+lang+i type="submit") Change
           if comment.text == "reviewing..."
             if layout.user.OSMUser === comment.user
               - personalReviewStarted = true
             h3
-              div.badge.text-bg-warning
-                b.span=comment.user
+              //- wraps on phones (the name and the time are longer than a screen)
+              div.badge.text-bg-warning.text-wrap.text-start
+                b=comment.user
                 span=" is reviewing since "+layout.moment(comment.timestamp).fromNow()
 
 
-        .form-group
+        div
           if (!blog["close"+lang])
             if personalReviewStarted
               form(id="review"+lang name="review"+lang, action=layout.htmlroot+"/blog/" + blog.name +"/setReviewComment", method="post")
 
+                  //- without name: only fills the text field, is not sent
+                  if suggestions && suggestions.length > 0
+                    select.form-select.mb-2(data-review-suggestions=lang aria-label="Your frequent comments" autocomplete="off")
+                      option(value="") Your frequent comments …
+                      each suggestion in suggestions
+                        option(value=suggestion)=suggestion
                   textarea(rows=5,
                         class="form-control",
                         name ="text",
                         id="reviewComment"+lang
-                        placeholder="Please Type your Review here"
-                        onkeyup="document.getElementById('reviewButton" + lang +"').disabled = (document.getElementById('reviewComment" + lang +"').value === '');")
+                        placeholder="Please type your review here"
+                        data-review-text=lang
+                        data-fit-content)
                   input.d-none(type="text",name="lang" value = lang)
 
-                  button.btn.btn-lg.btn-primary(id="reviewButton"+lang type="submit" disabled) Review
-                  button.btn.btn-lg.btn-secondary(
-                    id="reviewButtonCancel"+lang
-                    type="button"
-                    onclick="document.getElementById('reviewComment" + lang +"').value='delete';\
-                       document.getElementById('review" +  lang + "').submit();") cancel
+                  //- Stop review at the start, Review at the end (under the thumb)
+                  div.d-flex.flex-wrap.gap-2.mt-2
+                    //- ends the personal review without a comment
+                    button.btn.btn-outline-secondary(id="reviewButtonCancel"+lang type="submit" name="action" value="stoppersonalreview") Stop review
+                    button.btn.btn-primary.ms-auto(id="reviewButton"+lang type="submit" name="action" value="comment" disabled) Review
             else
               form(id="review" + lang name="review" + lang, action=layout.htmlroot+"/blog/" + blog.name +"/setReviewComment", method="post")
                 .col-md-8
-                  input.d-none(type="text",
-                  class="form-control",
-                  name ="text",
-                  value ="reviewing..."
-                  id="reviewComment" + lang
-                  placeholder="Please Type your Review here"
-                  onkeyup="document.getElementById('reviewButton" + lang + "').disabled = (document.getElementById('reviewComment" + lang +"').value === '');")
                   input.d-none(type="text",name="lang" value = lang)
                 .col-md-4
-                  button.btn.btn-lg.btn-primary(id="reviewButton" + lang type="submit") Start Personal Review
+                  button.btn.btn-primary(id="reviewButton" + lang type="submit" name="action" value="startpersonalreview") Start Personal Review
 
 
-mixin blogTranslateMenu(langFrom,langTo,service)
-  if (!blog["close"+langTo])
-    a.dropdown-item(
-        class="translate"+langFrom+langTo name = "translate"+langFrom+langTo
-        onClick =`window.translate('${langFrom}','${langTo}','${service}');return false;`
-        )="Translate " + langFrom+  "->" +langTo
-
-
-mixin translationBlogMenu
-  if (layout.blogTranslationVisibleFor === "full" || (Array.isArray(layout.blogTranslationVisibleFor) && layout.blogTranslationVisibleFor.indexOf(layout.user.OSMUser)>=0))
-    li.dropdown.navbar-item
-      a.nav-link.dropdown-toggle#translateMenu(href='#', data-bs-toggle='dropdown', role='button',aria-haspopup="true",aria-expanded="false") 
-        | Translate Blog
-      div.dropdown-menu(aria-labelledby="translateMenu")
-        each tService in layout.user.getTranslations()
-          a.dropdown-header="Use " + tService +":"
-            - list = [layout.user.getLang(0), layout.user.getLang(1)]
-            each a in list
-              each b in list
-                if (a!==b && a!== null && b!== null)
-                  +blogTranslateMenu(a, b, tService)
+include blog_translate
 
 block additionalMenuMain
-  +translationBlogMenu
+  +translateBlogMenuEntry
+
+block append scripts_to_load
+  if translation
+    script(src=layout.htmlroot + "/javascripts/blog_translate.js?osmbc_v=" + layout.osmbc_version)
 
 block additionalMenuRight  
   +langMenu(2)
@@ -147,6 +132,7 @@ block additionalMenuRight
 
 
 block content
+  +translateBlogDialog
   .row
     - unedited = blog.getUnEdited(left_lang);
     - notranslate = blog.getNoTranslate(left_lang);
@@ -164,7 +150,7 @@ block content
     .col-md-11
      div.progress(style="margin-bottom:2px")
       div.progress-bar.osmbc-label-markdown(style="width:" +parseInt(100*ready/total)+"%")=ready
-      div.progress-bar.progress-bar.osmbc-automated-translation(style=`width:${parseInt(100*autoTranslate/total)}%`)=autoTranslate
+      div.progress-bar.osmbc-automated-translation(style=`width:${parseInt(100*autoTranslate/total)}%`)=autoTranslate
       div.progress-bar.osmbc-not-formulated(style="width:" + parseInt(100*unedited/total) + "%")=unedited
       div.progress-bar.osmbc-label-no-translation(style="width:" + parseInt(100*notranslate/total)+"%")=notranslate
   div.d-none.d-md-block
@@ -177,7 +163,7 @@ block content
         - ready = (total-unedited - notranslate - autoTranslate)
         - if (total == 0) total = 1
         .col-md-1
-          div.badge.text-bg-info.osmbc-label-lang2=right_lang
+          div.badge.osmbc-label-lang2=right_lang
           if blog._unsolvedComments[right_lang] > 0
             span.badge.osmbc-not-formulated=blog._unsolvedComments[right_lang] + "(*)"
           else
@@ -185,7 +171,7 @@ block content
         .col-md-11
          div.progress(style="margin-bottom:10px")
           div.progress-bar.osmbc-label-markdown(style="width:" + parseInt(100*ready/total)+"%")=ready
-          div.progress-bar.progress-bar.osmbc-automated-translation(style=`width:${parseInt(100*autoTranslate/total)}%`)=autoTranslate
+          div.progress-bar.osmbc-automated-translation(style=`width:${parseInt(100*autoTranslate/total)}%`)=autoTranslate
           div.progress-bar.osmbc-not-formulated(style="width:" +parseInt(100*unedited/total)+"%")=unedited
           div.progress-bar.osmbc-label-no-translation(style="width:" +parseInt(100*notranslate/total)+"%")=notranslate
 
@@ -193,30 +179,41 @@ block content
   .row
     - columnLeftSize = "col-md-6"
     - columnRightSize = "col-md-6"
-    - if (right_lang== "--" || right_lang == null)  {columnLeftSize = "col-md-12";columnRightSize = "d-none";}
+    - twoLanguages = (right_lang != "--" && right_lang != null)
+    - if (!twoLanguages)  {columnLeftSize = "col-md-12";columnRightSize = "d-none";}
+    //- right column shown on desktop only; a static .d-md-block next to
+    //- columnRightSize would show it even with one language (#1193)
+    - columnRightDesktop = twoLanguages ? "d-none d-md-block " + columnRightSize : "d-none"
     .col-md-6
-      h2
+      h1
         span.d-none.d-md-block=blog.getBlogName(left_lang)+" "
         |#{blog.name}
         span.d-none.d-md-block=" ("+blog.getStatus(left_lang)+")"
 
 
-    .col-md-3
+    //- mobile: room between the status button and the tabs below
+    .col-md-3(class=layout.mobileView ? "mb-3" : undefined)
       +blogReviewButtons(left_lang)
     .col-md-3.d-none.d-md-block
       +blogReviewButtons(right_lang)
+  if closeInfo && closeInfo.autoClose.due
+    .row
+      .col-md-6
+        +autoCloseBlocked(left_lang)
+      .col-md-6.d-none.d-md-block
+        +autoCloseBlocked(right_lang)
 
   .row
     div(class=columnLeftSize)
-      +reviewBlog(blog["reviewComment"+left_lang],left_lang)
-    div.d-none.d-md-block(class=columnRightSize)
-      +reviewBlog(blog["reviewComment"+right_lang],right_lang)
+      +reviewBlog(blog["reviewComment"+left_lang],left_lang,frequentReviewComments[left_lang])
+    div(class=columnRightDesktop)
+      +reviewBlog(blog["reviewComment"+right_lang],right_lang,frequentReviewComments[right_lang])
 
 
 
   .row
     .col-md-12
-      ul.nav.nav-tabs
+      ul.nav.nav-tabs(class=layout.mobileView ? "nav-fill" : undefined)
         li.nav-item.d-none.d-md-block(role="presentation")
           a.nav-link(href="#filter")
             i.fa.fa-filter
@@ -247,58 +244,60 @@ block content
                 span=" "
                 i.fa.fa-exclamation-triangle
 
-        li.nav-item.dropdown.show
-          a.nav-link.dropdown-toggle#dropdownExportLanguages(role="button", data-bs-toggle='dropdown', data-bs-auto-close='outside', aria-haspopup="true",aria-expanded="false")
-            i.fa.fa-download
-          div.dropdown-menu(aria-labelledby="dropdownExportLanguages")
-            - var closedLangs = []
-            - var sortedLanguages = layout.activeLanguages.slice().sort()
-            - var singleExportProfiles = []
-            - var allExportProfiles = []
-            - var useLanguageSubmenus = sortedLanguages.length > 3
-            each profile in layout.exportProfiles
-              if profile.langMode === "all"
-                - allExportProfiles.push(profile)
-              else
-                - singleExportProfiles.push(profile)
-            each lang in sortedLanguages
-              - if ( blog["close"+lang] === true) closedLangs.push(lang)
+        //- export is desktop only (BLOG-10)
+        if !layout.mobileView
+          li.nav-item.dropdown.show
+            a.nav-link.dropdown-toggle#dropdownExportLanguages(role="button", data-bs-toggle='dropdown', data-bs-auto-close='outside', aria-haspopup="true",aria-expanded="false")
+              i.fa.fa-download
+            div.dropdown-menu(aria-labelledby="dropdownExportLanguages")
+              - var closedLangs = []
+              - var sortedLanguages = layout.activeLanguages.slice().sort()
+              - var singleExportProfiles = []
+              - var allExportProfiles = []
+              - var useLanguageSubmenus = sortedLanguages.length > 3
+              each profile in layout.exportProfiles
+                if profile.langMode === "all"
+                  - allExportProfiles.push(profile)
+                else
+                  - singleExportProfiles.push(profile)
+              each lang in sortedLanguages
+                - if ( blog["close"+lang] === true) closedLangs.push(lang)
 
-            if (singleExportProfiles.length > 0)
-              h6.dropdown-header Export by language
-              if useLanguageSubmenus
-                each profile, profileIdx in singleExportProfiles
-                  button.dropdown-item(type="button", data-bs-toggle="collapse", data-bs-target="#export-profile-" + profileIdx, aria-expanded="false", aria-controls="export-profile-" + profileIdx)
-                    span=profile.label
-                  div.collapse(id="export-profile-" + profileIdx)
+              if (singleExportProfiles.length > 0)
+                h6.dropdown-header Export by language
+                if useLanguageSubmenus
+                  each profile, profileIdx in singleExportProfiles
+                    button.dropdown-item(type="button", data-bs-toggle="collapse", data-bs-target="#export-profile-" + profileIdx, aria-expanded="false", aria-controls="export-profile-" + profileIdx)
+                      span=profile.label
+                    div.collapse(id="export-profile-" + profileIdx)
+                      each lang in sortedLanguages
+                        a.dropdown-item.ps-4(href=layout.htmlroot+"/blog/" + blog.name + "/preview?lang=" + lang + "&download=true&exportProfile=" + profile.name)
+                          span=lang
+                          if !(blog.getUnEdited(lang) == 0)
+                            span=" "
+                            i.fa.fa-exclamation-triangle
+                else
+                  each profile in singleExportProfiles
                     each lang in sortedLanguages
-                      a.dropdown-item.ps-4(href=layout.htmlroot+"/blog/" + blog.name + "/preview?lang=" + lang + "&download=true&exportProfile=" + profile.name)
-                        span=lang
+                      a.dropdown-item(href=layout.htmlroot+"/blog/" + blog.name + "/preview?lang=" + lang + "&download=true&exportProfile=" + profile.name)
+                        span=profile.label + ": " + lang
                         if !(blog.getUnEdited(lang) == 0)
                           span=" "
                           i.fa.fa-exclamation-triangle
-              else
-                each profile in singleExportProfiles
-                  each lang in sortedLanguages
-                    a.dropdown-item(href=layout.htmlroot+"/blog/" + blog.name + "/preview?lang=" + lang + "&download=true&exportProfile=" + profile.name)
-                      span=profile.label + ": " + lang
+              - if (closedLangs.length > 0)
+                if (singleExportProfiles.length > 0)
+                  div.dropdown-divider
+                h6.dropdown-header Export all languages
+                each profile in allExportProfiles
+                  a.dropdown-item(href=layout.htmlroot+"/blog/" + blog.name + "/preview?lang=ALL&download=true&exportProfile=" + profile.name)
+                    span=profile.label + ": " + closedLangs.join(", ")
+                    each lang in closedLangs
                       if !(blog.getUnEdited(lang) == 0)
                         span=" "
                         i.fa.fa-exclamation-triangle
-            - if (closedLangs.length > 0)
-              if (singleExportProfiles.length > 0)
                 div.dropdown-divider
-              h6.dropdown-header Export all languages
-              each profile in allExportProfiles
-                a.dropdown-item(href=layout.htmlroot+"/blog/" + blog.name + "/preview?lang=ALL&download=true&exportProfile=" + profile.name)
-                  span=profile.label + ": " + closedLangs.join(", ")
-                  each lang in closedLangs
-                    if !(blog.getUnEdited(lang) == 0)
-                      span=" "
-                      i.fa.fa-exclamation-triangle
-              div.dropdown-divider
-              a.dropdown-item(href=layout.htmlroot+"/blog/" + blog.name + "/previewHeader")
-                span="Download corresponding Headers."
+                a.dropdown-item(href=layout.htmlroot+"/blog/" + blog.name + "/previewHeader")
+                  span="Download the matching headers."
                 
                     
               
@@ -310,19 +309,21 @@ block content
 
 
 
+  +linkCheckCard
+  +knownLinkResults(knownLinks)
   block blogcontent
   .row
     .col-md-8
     .col-md-1
       p
-        a(href=layout.htmlroot+"/changes/log?blog=" + blog.name +"&table=blog") [changes]
+        a(href=layout.htmlroot+"/changes/log?blog=" + blog.name +"&table=blog" class=layout.mobileView ? "osmbc-text-link" : undefined) [changes]
     .col-md-1
       p
-        a(href=layout.htmlroot+"/blog/" + blog.name +"/stat") [Statistic]
+        a(href=layout.htmlroot+"/blog/" + blog.name +"/stat" class=layout.mobileView ? "osmbc-text-link" : undefined) [Statistic]
 
     .col-md-2
       p
-        a#editBlogDetail(href=layout.htmlroot+"/blog/edit/" + blog.name) [Edit Blog Detail]
+        a#editBlogDetail(href=layout.htmlroot+"/blog/edit/" + blog.name class=layout.mobileView ? "osmbc-text-link" : undefined)="[Manage " + blog.name + "]"
 
 
 

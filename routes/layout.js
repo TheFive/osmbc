@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { auto, each } from "async";
+import { userHasAccess } from "../wiki/wikiStore.js";
 import moment from "moment-timezone";
 
 import util from "../util/util.js";
@@ -8,8 +8,11 @@ import language from "../model/language.js";
 import { osmbcMarkdown } from "../util/md_util.js";
 import configModule from "../model/config.js";
 import firstDraft from "../model/firstDraft.js";
+import { mentionsUser } from "../model/mentions.js";
+import { TBC, GUEST, isSpecialBlog } from "../model/specialBlogs.js";
 
-import { getTBC, find } from "../model/blog.js";
+import { getNavbarBlogs } from "../model/navbarBlogs.js";
+import { inboxLanguages } from "../model/blog.js";
 import { getAvatar as _getAvatar } from "../model/user.js";
 
 import _debug from "debug";
@@ -33,8 +36,22 @@ function calculateUnreadMessages(list, user) {
   return result;
 }
 
+/**
+ * Page with the articles of a blog. Only issues and TBC have a blog page;
+ * Guest has its review list, for the others there is the article list.
+ * @param {string|undefined} name blog of an article, may be missing
+ * @returns {string} path including the html root
+ */
+function blogUrl(name) {
+  if (name === GUEST) return htmlRoot + "/article/guest";
+  if (!name) return htmlRoot + "/article/list?blog=";
+  if (isSpecialBlog(name) && name !== TBC) return htmlRoot + "/article/list?blog=" + name;
+  return htmlRoot + "/blog/" + name;
+}
+
 const layoutConst = {
   htmlroot: htmlRoot,
+  blogUrl: blogUrl,
   url: url,
   moment: moment,
   util: util,
@@ -49,6 +66,50 @@ const layoutConst = {
 
 
 
+
+// Menu bar data for one user from the shared navbar blogs
+// (model/navbarBlogs.js): the blog lists (copies, the blogs themselves are
+// shared and read only), the unread mention counts for the Inbox badges,
+// the user's mentions per blog for the Inbox page (closed blogs with an
+// open correction included, see Blog.correctionMentionsFor), the
+// languages in use. The edit and review lists follow workingLang, the
+// first language the page works in (User.getWorkingLanguages).
+function navbarDataFor(user, blogs, workingLang) {
+  const usedLanguages = {};
+  for (const blog of [...blogs.open, ...blogs.edit]) {
+    for (const k in blog._usedLanguages) usedLanguages[k] = true;
+  }
+  const listOfOpenBlog = blogs.open.slice();
+  const listOfEditBlog = blogs.edit.filter((blog) => !blog["reviewComment" + workingLang]);
+  const listOfReviewBlog = blogs.edit.filter((blog) => blog["reviewComment" + workingLang] && !blog["close" + workingLang]);
+
+  const mentions = new Map();
+  let userMentions = 0;
+  let languageMentions = 0;
+  const correction = new Set(blogs.correction);
+  for (const blog of [...listOfOpenBlog, ...listOfEditBlog, ...listOfReviewBlog, ...blogs.correction, blogs.guest]) {
+    const m = correction.has(blog) ? blog.correctionMentionsFor(user) : blog.mentionsFor(user);
+    mentions.set(blog.name, m);
+    userMentions += calculateUnreadMessages(m.userMention, user.OSMUser);
+    for (const group of m.languageMentions) languageMentions += calculateUnreadMessages(group.articles, user.OSMUser);
+  }
+  const empty = { userMention: [], languageMentions: [] };
+  return {
+    usedLanguages: Object.keys(usedLanguages),
+    listOfOpenBlog,
+    listOfEditBlog,
+    listOfReviewBlog,
+    editBlog: blogs.edit.slice(),
+    correctionBlog: blogs.correction.slice(),
+    tbc: blogs.tbc,
+    guestBlog: blogs.guest,
+    guestSubmissions: (user.access === "full") ? blogs.guestSubmissions : 0,
+    tbcOwnArticleNumber: blogs.tbc.mentionsFor(user).tbcOwnArticleNumber,
+    userMentions,
+    languageMentions,
+    mentionsOf: (blog) => mentions.get(blog.name) || empty
+  };
+}
 
 function prepareRenderLayout(req, res, next) {
   debug("prepareRenderLayout");
@@ -68,112 +129,30 @@ function prepareRenderLayout(req, res, next) {
 
   const languages = language.getLid();
 
-
-  let userMentions = 0;
-  let mainLangMentions = 0;
-  let secondLangMentions = 0;
-  const usedLanguages = {};
-  if (req.user.language) usedLanguages[req.user.language] = true;
-
-  auto({
-
-    tbc: function (callback) {
-      const blog = getTBC();
-      blog.calculateDerived(req.user, function(err) {
-        if (err) return callback(err);
-        callback(null, blog);
-      });
-    },
-    listOfOpenBlog:
-    function (callback) {
-      find({ status: "open" }, function(err, result) {
-        if (err) return callback(err);
-        const list = [];
-        for (let i = 0; i < result.length; i++) {
-          list.push(result[i]);
-        }
-        each(list, function(item, cb) {
-          item.calculateDerived(req.user, function(err) {
-            if (err) return cb(err);
-            userMentions += calculateUnreadMessages(item._userMention, req.user.OSMUser);
-            mainLangMentions += calculateUnreadMessages(item._mainLangMention, req.user.OSMUser);
-            secondLangMentions += calculateUnreadMessages(item._secondLangMention, req.user.OSMUser);
-            for (const k in item._usedLanguages) usedLanguages[k] = true;
-            cb();
-          });
-        }, function(err) {
-          callback(err, list);
-        });
-      });
-    },
-    editBlog: function (callback) {
-      find({ status: "edit" }, function(err, list) {
-        if (err) return callback(err);
-        each(list, function(item, cb) {
-          item.calculateDerived(req.user, function(err) {
-            if (err) return cb(err);
-            for (const k in item._usedLanguages) usedLanguages[k] = true;
-            cb();
-          });
-        }, function(err) { callback(err, list); });
-      });
-    },
-    listOfEditBlog: ["editBlog",
-      function (param, callback) {
-        const list = [];
-        for (let i = 0; i < param.editBlog.length; i++) {
-          if (!(param.editBlog[i]["reviewComment" + req.user.getMainLang()])) {
-            list.push(param.editBlog[i]);
-          }
-        }
-        for (let i = 0; i < list.length; i++) {
-          const item = list[i];
-          userMentions += calculateUnreadMessages(item._userMention, req.user.OSMUser);
-          mainLangMentions += calculateUnreadMessages(item._mainLangMention, req.user.OSMUser);
-          secondLangMentions += calculateUnreadMessages(item._secondLangMention, req.user.OSMUser);
-        }
-
-        callback(null, list);
-      }],
-    listOfReviewBlog: ["editBlog",
-      function (param, callback) {
-        const list = [];
-        for (let i = 0; i < param.editBlog.length; i++) {
-          if ((param.editBlog[i]["reviewComment" + req.user.getMainLang()]) &&
-              !(param.editBlog[i]["close" + req.user.getMainLang()])) {
-            list.push(param.editBlog[i]);
-          }
-        }
-        for (let i = 0; i < list.length; i++) {
-          const item = list[i];
-          userMentions += calculateUnreadMessages(item._userMention, req.user.OSMUser);
-          mainLangMentions += calculateUnreadMessages(item._mainLangMention, req.user.OSMUser);
-          secondLangMentions += calculateUnreadMessages(item._secondLangMention, req.user.OSMUser);
-        }
-
-        callback(null, list);
-      }]
-  },
-
-  function (err, result) {
+  getNavbarBlogs(function (err, blogs) {
     if (err) {
       debug(JSON.stringify(err));
       return next(err);
     }
-    const activeLanguages = [];
-    languages.forEach(function(item) {
-      if (usedLanguages[item]) activeLanguages.push(item);
-    });
-    if (!result.editBlog) result.editBlog = [];
-    if (!result.listOfOpenBlog) result.listOfOpenBlog = [];
-    if (!result.listOfEditBlog) result.listOfEditBlog = [];
-    if (!result.listOfReviewBlog) result.listOfReviewBlog = [];
+    // Small screens (below Bootstrap's lg breakpoint) work in one language,
+    // see the osmbc_view cookie set in layout.pug.
+    const mobileView = /(?:^|;\s*)osmbc_view=mobile(?:;|$)/.test((req.headers && req.headers.cookie) || "");
+    const mobileLang = req.user.getMobileLang();
+    req.mobileView = mobileView;
+    const workingLanguages = req.user.getWorkingLanguages(mobileView);
+    const result = navbarDataFor(req.user, blogs, workingLanguages[0]);
+    const usedLanguages = result.usedLanguages;
+    const activeLanguages = req.user.getSelectableLanguages(mobileView ? [...usedLanguages, mobileLang] : usedLanguages);
+    // choice for the mobile language: the active languages and the user's own
+    const mobileLanguages = req.user.getSelectableLanguages([...activeLanguages, ...req.user.getLanguages()]);
     const markdown = osmbcMarkdown({ target: "editor" });
 
-    const scriptUser = config.getValue("scripts").user;
+    const manyTranslationEnabled = config.getValue("manyTranslationEnabled", { default: true }) !== false;
     const blogTranslationVisibleFor = config.getValue("blogTranslationVisibleFor");
     const firstDraftVisible = firstDraft.isVisibleFor(req.user);
     const helpMenu = configModule.getConfig("helpmenu");
+    const wikiConfig = config.getWikiConfig();
+    const wikiReadable = !!wikiConfig && userHasAccess(wikiConfig.readAccess, req.user);
     const exportProfilesRaw = config.getValue("ExportProfiles", { mustExist: true });
     const exportProfiles = Object.keys(exportProfilesRaw)
       .filter((name) => exportProfilesRaw[name].guiEnabled === true)
@@ -196,30 +175,39 @@ function prepareRenderLayout(req, res, next) {
     res.rendervar.layout = Object.assign({}, layoutConst, {
       user: req.user,
       languages: languages,
-      userMentions: userMentions,
-      mainLangMentions: mainLangMentions,
-      secondLangMentions: secondLangMentions,
+      userMentions: result.userMentions,
+      languageMentions: result.languageMentions,
+      inboxLanguages: inboxLanguages(req.user),
+      mentionsOf: result.mentionsOf,
+      tbcOwnArticleNumber: result.tbcOwnArticleNumber,
       listOfOpenBlog: result.listOfOpenBlog,
       listOfEditBlog: result.listOfEditBlog,
       listOfReviewBlog: result.listOfReviewBlog,
       editBlog: result.editBlog,
+      correctionBlog: result.correctionBlog,
       tbc: result.tbc,
+      guestBlog: result.guestBlog,
+      guestSubmissions: result.guestSubmissions,
       activeLanguages: activeLanguages,
+      usedLanguages: usedLanguages,
+      workingLanguages: workingLanguages,
+      mobileView: mobileView,
+      mobileLang: mobileLang,
+      mobileLanguages: mobileLanguages,
       style: style,
       helpMenu: helpMenu,
-      user_locale: language.momentLocale((req.user.language) ? req.user.language : req.user.getMainLang()),
-      language_locale: language.momentLocale(req.user.getMainLang()),
-      language2_locale: language.momentLocale(req.user.getSecondLang()),
+      wikiReadable: wikiReadable,
+      user_locale: language.momentLocale(req.user.getMainLanguage() ?? req.user.getFirstLang()),
       md_renderInline: (text) => markdown.renderInline(text ?? ""),
+      mentions: mentionsUser,
       getAvatar: _getAvatar,
-      scriptUser: scriptUser,
+      manyTranslationEnabled: manyTranslationEnabled,
       blogTranslationVisibleFor: blogTranslationVisibleFor,
       firstDraftVisible: firstDraftVisible,
       exportProfiles: exportProfiles
     });
     next();
-  }
-  );
+  });
 }
 
 

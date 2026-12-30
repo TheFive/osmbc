@@ -1,4 +1,5 @@
 import util from "../util/util.js";
+import { classifyArticleChange, articleChangeWanted, channelArticleSettings } from "./articleChangeFilter.js";
 
 import _debug from "debug";
 const debug = _debug("OSMBC:notification:messageFilter");
@@ -10,7 +11,14 @@ const debug = _debug("OSMBC:notification:messageFilter");
 * it requires a config object with the following properties
 *
 * notifyNewCollection
-*   if true every new Collection is forewarded
+*   true: every new submission (first collection of an article) is
+*   forwarded, "guest": only submissions by guests, "editor": only
+*   submissions by non-guests
+* notifyCollectionChange
+*   true / "guest" / "editor" for changed collections; missing = same as
+*   notifyNewCollection (which covered both before issue #1170)
+* notifyGuestTextChange
+*   true: text changes (markdown) made by guests are forwarded
 * notifyAllComment
 *   if true every comment is forewarded
 * notifyComment
@@ -39,23 +47,34 @@ class ConfigFilter {
     this.receiver = receiver;
   }
 
-  updateArticle(user, article, change, cb) {
-    debug("ConfigFilter.prototype.updateArticle");
-    let notify = false;
+  /**
+   * A changed user or configuration: no message for a channel.
+   * @param {object} data the change log entry
+   * @param {function(Error=)} cb called at once
+   */
+  sendInfo(data, cb) {
+    return cb();
+  }
 
-    // check Collection
-    if (util.isTrue(this.config.notifyNewCollection)) {
-      if (change.collection && change.collection !== article.collection) {
-        notify = true;
-        debug("Notification because new collection");
-      }
-    }
-    if (!notify) return cb();
+  /**
+   * Passes an article change on if the channel wants it, see the
+   * notifyNewCollection / notifyCollectionChange / notifyGuestTextChange
+   * keys above (issue #1170).
+   * @param {object} user the user who made the change
+   * @param {object} article the article before the change
+   * @param {object} change the changed fields
+   * @param {function(Error=)} cb called when done
+   */
+  updateArticle(user, article, change, cb) {
+    debug("ConfigFilter::updateArticle");
+    const kind = classifyArticleChange(user, article, change);
+    if (!articleChangeWanted(kind, channelArticleSettings(this.config))) return cb();
+    debug("Notification because of article change");
     this.receiver.updateArticle(user, article, change, cb);
   }
 
   addComment(user, article, comment, cb) {
-    debug("ConfigFilter.prototype.addComment");
+    debug("ConfigFilter::addComment");
     let notify = false;
 
     // check Collection
@@ -65,7 +84,7 @@ class ConfigFilter {
     let userList = [];
     if (this.config.notifyComment) userList = this.config.notifyComment;
     for (let i = 0; i < userList.length; i++) {
-      if (comment.search(new RegExp("@" + userList[i] + "\\b", "i")) >= 0) {
+      if (util.mentions(comment, userList[i])) {
         notify = true;
         debug("Notification because comment for @" + userList[i]);
       }
@@ -75,7 +94,7 @@ class ConfigFilter {
   }
 
   editComment(user, article, index, comment, cb) {
-    debug("ConfigFilter.prototype.addComment");
+    debug("ConfigFilter::addComment");
     let notify = false;
 
     // check Collection
@@ -85,7 +104,7 @@ class ConfigFilter {
     let userList = [];
     if (this.config.notifyComment) userList = this.config.notifyComment;
     for (let i = 0; i < userList.length; i++) {
-      if (comment.search(new RegExp("@" + userList[i] + "\\b", "i")) >= 0) {
+      if (util.mentions(comment, userList[i])) {
         notify = true;
         debug("Notification because comment for @" + userList[i]);
       }
@@ -95,7 +114,7 @@ class ConfigFilter {
   }
 
   updateBlog(user, blog, change, cb) {
-    debug("ConfigFilter.prototype.updateBlog");
+    debug("ConfigFilter::updateBlog");
     let notify = false;
 
 
@@ -111,7 +130,7 @@ class ConfigFilter {
   }
 
   sendReviewStatus(user, blog, lang, status, cb) {
-    debug("ConfigFilter.prototype.sendReviewStatus");
+    debug("ConfigFilter::sendReviewStatus");
     if (languageInFilter(this.config.notifyBlogLanguageStatusChange, lang)) {
       debug("Send out notification");
       return this.receiver.sendReviewStatus(user, blog, lang, status, cb);
@@ -119,8 +138,40 @@ class ConfigFilter {
     return cb();
   }
 
+  /**
+   * A review comment of a language was written, changed or deleted.
+   * @param {object} user who did it
+   * @param {object} blog the blog
+   * @param {string} lang language id
+   * @param {{from: (string|undefined), to: string}} change old text
+   *   (undefined = new comment) and new text (empty = deleted)
+   * @param {function(Error=)} cb called when done
+   */
+  sendReviewCommentChange(user, blog, lang, change, cb) {
+    debug("ConfigFilter::sendReviewCommentChange");
+    if (!languageInFilter(this.config.notifyBlogLanguageStatusChange, lang)) return cb();
+    this.receiver.sendReviewCommentChange(user, blog, lang, change, cb);
+  }
+
+  /**
+   * Auto Close could not close a reviewed language (issue #1130).
+   * @param {object} user actor of the rule
+   * @param {object} blog the blog
+   * @param {string} lang language id
+   * @param {string[]} problems messages for the editors
+   * @param {function(Error=)} cb called when done
+   */
+  sendCloseBlocked(user, blog, lang, problems, cb) {
+    debug("ConfigFilter::sendCloseBlocked");
+    if (languageInFilter(this.config.notifyBlogLanguageStatusChange, lang) ||
+      languageInFilter(this.config.notifyBlogLanguageClosed, lang)) {
+      return this.receiver.sendCloseBlocked(user, blog, lang, problems, cb);
+    }
+    return cb();
+  }
+
   sendCloseStatus(user, blog, lang, status, cb) {
-    debug("ConfigFilter.prototype.sendCloseStatus");
+    debug("ConfigFilter::sendCloseStatus");
     if (languageInFilter(this.config.notifyBlogLanguageStatusChange, lang)) {
       debug("Send out notification");
       return this.receiver.sendCloseStatus(user, blog, lang, status, cb);

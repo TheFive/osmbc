@@ -111,6 +111,9 @@ describe("uc.access", function() {
 
 
     await testutil.expectHtml(driverGuest, errors, "uc.access", "guestCollectPage");
+    // guests choose no blog or category, the editors do when accepting
+    should(await sacPageGuest.isGuestNextStepShown()).be.true();
+    should(await sacPageGuest.hasBlogOrCategoryChoice()).be.false();
 
     await sacPageGuest.fillTitleInput("This is a title of a guest collected article");
     await sacPageGuest.fillCollectionInput("This is the collection text (guest collector)");
@@ -120,7 +123,7 @@ describe("uc.access", function() {
     const articlePageGuest = osmbcAppGuest.getArticlePage();
 
     await articlePageGuest.fillTitleInput("This is a title of a guest collected article");
-    await articlePageGuest.selectCategory("Mapping");
+    should(await articlePageGuest.isGuestNextStepShown()).be.true();
     await articlePageGuest.fillMarkdownInput("EN", "This is the written text.");
     await articlePageGuest.clickSave();
 

@@ -2,31 +2,12 @@ import _debug from "debug";
 import { strict as assert } from "assert";
 import moment from "moment";
 import language from "../model/language.js";
-import iconv from "iconv-lite";
-import markdownIt from "markdown-it";
-import { full as markdownItEmoji } from "markdown-it-emoji";
-import markdownItSup from "../util/markdown-it-sup.js";
-import markdownItImsize from "../util/markdown-it-imsize.js";
-
-
 
 import config from "../config.js";
 
 
 const debug = _debug("OSMBC:util:util");
-const htmlRoot = config.htmlRoot();
-const url = config.url();
 
-
-function sanitizeString(str) {
-  str = str.replace(/[^a-z0-9áéíóúñü \.,_-]/gim, "");
-  return str.trim();
-};
-
-const markdown = markdownIt()
-  .use(markdownItEmoji)
-  .use(markdownItSup)
-  .use(markdownItImsize, { autofill: true });
 
 function isTrue(expr) {
   return (expr === true || expr === "true");
@@ -46,6 +27,16 @@ function shorten(string, maxlength) {
   return newstring.substring(0, maxlength) + "...";
 };
 
+/**
+ * The part of an address that is no secret: a webhook address holds its key
+ * in the path, others in the query or the login.
+ * @param {string} url any address
+ * @returns {string|undefined} protocol and server, undefined if it is no address
+ */
+function originOf(url) {
+  return URL.canParse(url) ? new URL(url).origin : undefined;
+}
+
 function summarizeError(error, extraFields = {}) {
   if (!error) {
     return Object.assign({ message: "Unknown error" }, extraFields);
@@ -62,7 +53,7 @@ function summarizeError(error, extraFields = {}) {
     status: error.status || error.response?.status,
     statusText: error.response?.statusText,
     method: error.config?.method,
-    url: error.config?.url
+    url: originOf(error.config?.url)
   }, extraFields);
 };
 
@@ -90,33 +81,6 @@ function linkify(string) {
   return result;
 };
 
-// eslint-disable-next-line camelcase
-function mdRender(text, accessMap) {
-  if (typeof text === "undefined") text = "";
-  if (text === null) text = "";
-
-  // search a free standing link and make a markdown link from it.
-  text = text.replace(/\s(https?:\/\/[^\[\]\(\)\s]*)\s/gi, " [$1]($1) ");
-  text = text.replace(/^(https?:\/\/[^\[\]\(\)\s]*)\s/gi, "[$1]($1) ");
-  text = text.replace(/\s(https?:\/\/[^\[\]\(\)\s]*$)/gi, " [$1]($1)");
-  text = text.replace(/^(https?:\/\/[^\[\]\(\)\s]*$)/gi, "[$1]($1)");
-  text = text.replace(/#([0-9]+)/gi, "[#$1](" + url + htmlRoot + "/article/$1)");
-  text = markdown.render(text);
-  while (text.search("<a href=") >= 0) {
-    text = text.replace("<a href=", '<a target="_blank" href=');
-  }
-  if (accessMap) {
-    for (const user in accessMap) {
-      const mention = "\\@" + user;
-      let cl = "bg-success";
-      if (accessMap[user] === "guest") cl = "bg-warning";
-      if (accessMap[user] === "denied") cl = "bg-danger";
-      const userUrl = user.replace(" ", "%20");
-      text = text.replace(new RegExp("( |\n|<p>)" + mention + "( |\n|</p>)", "i"), "$1<a class='" + cl + "' style='color:black' href=" + htmlRoot + "/usert/" + userUrl + ">@" + user + "</a>$2");
-    }
-  }
-  return text;
-}
 
 
 const isUrlRegex =      /^(http|ftp|https):\/\/[\w-]+(\.[\w-]+)+([\w.,@?^=%&amp;:\/~+#-]*[\w@?^=%&amp;\/~+#-])?/;
@@ -170,87 +134,6 @@ function osmbcLink(link) {
   return baseLink + link;
 };
 
-function charsetDecoder(response) {
-  let fromcharset = response.headers["content-encoding"];
-  if (!fromcharset) {
-    const ct = response.headers["content-type"];
-    if (ct) {
-      const r = ct.match(/.*?charset=([^"']+)/);
-      if (r)fromcharset = r[1];
-    }
-  }
-  if (!fromcharset) {
-    const r = response.data.toString("utf-8").match((/<meta.*?charset=([^"']+)/i));
-    if (r) fromcharset = r[1];
-  }
-
-  if (!iconv.encodingExists(fromcharset)) fromcharset = "UTF-8";
-
-
-
-  response.data = iconv.decode(response.data, fromcharset);
-
-  return response;
-};
-
-/**
- * Validates Referer header against same-origin policy to prevent open redirect attacks.
- * Only allows redirects to URLs on the same hostname as the provided default URL.
- * @param {string} refererHeader - The Referer header from the request
- * @param {string} defaultUrl - The fallback URL (used to extract the expected hostname)
- * @returns {string} - The validated referer URL or the defaultUrl if validation fails
- */
-function getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin) {
-  if (!refererHeader) {
-    return defaultUrl;
-  }
-
-  // Allow internal relative redirects like "/blog/edit/WN123".
-  if (typeof refererHeader === "string" && refererHeader.startsWith("/") && !refererHeader.startsWith("//")) {
-    return refererHeader;
-  }
-
-  try {
-    const refererUrl = new URL(refererHeader);
-    let allowedOrigin = null;
-
-    // Try to use requestOrigin first
-    if (typeof requestOrigin === "string" && /^https?:\/\//i.test(requestOrigin)) {
-      try {
-        allowedOrigin = new URL(requestOrigin).origin;
-      } catch (err) {
-        debug(`Invalid requestOrigin URL: ${requestOrigin}`);
-      }
-    }
-
-    // Fallback to defaultUrl if requestOrigin didn't work
-    if (!allowedOrigin && typeof defaultUrl === "string" && /^https?:\/\//i.test(defaultUrl)) {
-      try {
-        allowedOrigin = new URL(defaultUrl).origin;
-      } catch (err) {
-        debug(`Invalid defaultUrl URL: ${defaultUrl}`);
-      }
-    }
-    // Allow redirects to same origin.
-    if (allowedOrigin && refererUrl.origin === allowedOrigin) {
-      return refererHeader;
-    }
-
-    // Production setups behind proxies may report requestOrigin as http while referer is https.
-    // In that case allow redirect if hostname matches exactly.
-    if (allowedOrigin) {
-      const allowedUrl = new URL(allowedOrigin);
-      if (refererUrl.hostname === allowedUrl.hostname) {
-        return refererHeader;
-      }
-    }
-  } catch (err) {
-    debug(`Invalid Referer URL: ${refererHeader}`);
-  }
-
-  return defaultUrl;
-};
-
 /**
  * Replaces all ##key## placeholders in a template string with values from a variables object.
  * The key lookup is case-insensitive. The case of the placeholder determines value conversion:
@@ -293,26 +176,83 @@ function replaceTemplateVariables(template, variables = {}) {
 };
 
 
+/**
+ * Escapes all regex syntax characters, so the text matches literally.
+ * @param {string} text any text, e.g. a user name
+ * @returns {string} text usable inside a RegExp source
+ */
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+}
 
+// regex source of a mention: the name, not followed by more of a word
+function mentionSource(name) {
+  return "@" + escapeRegExp(name) + "(?![\\p{L}\\p{N}_])";
+}
 
+/**
+ * Tells whether a comment mentions `@name` (user, language or "all").
+ * The name is matched literally and must end there: `@derFred` is no
+ * mention of the language `DE`, `@aXb` none of the user `a.b` (#986).
+ * For users take mentionsUser (model/mentions.js): there the longest known
+ * user name wins.
+ * @param {string} comment comment text
+ * @param {string} name user name or language id
+ * @returns {boolean} true if the comment mentions the name
+ */
+function mentions(comment, name) {
+  if (typeof comment !== "string" || typeof name !== "string" || name === "") return false;
+  return new RegExp(mentionSource(name), "iu").test(comment);
+}
+
+/**
+ * Like mentions, but the text must start with the mention.
+ * @param {string} text text that starts with an "@"
+ * @param {string} name user name or language id
+ * @returns {boolean} true if the text starts with `@name`
+ */
+function startsWithMention(text, name) {
+  return new RegExp("^" + mentionSource(name), "iu").test(text);
+}
+
+// JSON.stringify with the keys of every object sorted (arrays keep their order)
+function sortedKeysReplacer(key, value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.keys(value).sort().map((k) => [k, value[k]]));
+}
+
+/**
+ * Tells whether two stored values are the same, like comparing their
+ * JSON.stringify output, but without regard to the order of object keys:
+ * jsonb hands back keys in its own order, so a value read from the
+ * database and the same value from a form differ in key order only.
+ * Array order still counts.
+ * @param {*} a first value
+ * @param {*} b second value
+ * @returns {boolean} true if both give the same JSON with sorted keys
+ */
+function sameJson(a, b) {
+  return JSON.stringify(a, sortedKeysReplacer) === JSON.stringify(b, sortedKeysReplacer);
+}
 
 const util = {
-  sanitizeString: sanitizeString,
   isTrue: isTrue,
   shorten: shorten,
   summarizeError: summarizeError,
+  originOf: originOf,
   toPGString: toPGString,
   linkify: linkify,
   isURL: isURL,
   getAllURL: getAllURL,
   requireTypes: requireTypes,
   dateFormat: dateFormat,
-  charsetDecoder: charsetDecoder,
   sleep: sleep,
   osmbcLink: osmbcLink,
-  md_render: mdRender,
-  getSafeRedirectUrl: getSafeRedirectUrl,
-  replaceTemplateVariables: replaceTemplateVariables
+  replaceTemplateVariables: replaceTemplateVariables,
+  escapeRegExp: escapeRegExp,
+  startsWithMention: startsWithMention,
+  mentions: mentions,
+  sameJson: sameJson
 };
 
 export default util;

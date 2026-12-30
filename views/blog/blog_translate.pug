@@ -1,0 +1,46 @@
+//- Menu entry and dialog "Translate Blog" (BLOG-11), the same on phones and
+//- desktop. The rows are built by blog_translate.js from
+//- /blog/<name>/translations when the dialog opens.
+
+mixin translateBlogMenuEntry
+  if translation
+    li.nav-item
+      button.nav-link.btn.btn-link#translateMenu(type="button" data-translate-open)
+        | Translate Blog
+        if translation.problem
+          | 
+          i.fa.fa-exclamation-triangle.text-danger#translateProblem(role="img" aria-label="A translation had problems")
+
+
+mixin translateBlogDialog
+  if translation
+    #translateDialog.modal(tabindex="-1" aria-labelledby="translateDialogTitle" aria-hidden="true" data-blog=blog.name)
+      .modal-dialog.modal-dialog-scrollable.modal-fullscreen-lg-down
+        .modal-content
+          .modal-header
+            h5.modal-title#translateDialogTitle Translate #{blog.name}
+            button.btn-close(type="button" data-bs-dismiss="modal" aria-label="Close")
+          .modal-body
+            p Fills empty texts only. Existing texts are not changed. The translation goes on when you leave the page, the result stays here.
+            if translation.services.length === 0
+              p.alert.alert-warning#translateNoService
+                | No translation service for whole issues is set.
+                | 
+                a.alert-link(href=layout.htmlroot + "/usert/self") Choose one in your profile
+            else if translation.services.length === 1
+              input#translateService(type="hidden" value=translation.services[0])
+              p.text-body-secondary Service: #{translation.services[0]}
+            else
+              label.form-label(for="translateService") Service
+              select.form-select.mb-3#translateService
+                each service in translation.services
+                  option(value=service)=service
+            .alert.alert-warning.d-none#translateLost(role="alert")
+              p No connection to the server. Running translations go on there.
+              button.btn.btn-outline-secondary(type="button" data-translate-reload) Reload
+            label.form-label(for="translateFrom") Translate from
+            select.form-select.mb-3#translateFrom
+            ul.list-group#translateRows
+            p.text-body-secondary.mt-3#translateLocked
+          .modal-footer
+            button.btn.btn-outline-secondary(type="button" data-bs-dismiss="modal") Close

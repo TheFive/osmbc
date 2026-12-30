@@ -6,7 +6,37 @@
     <meta name="description" content="">
     <meta name="author" content="">
     <link rel="icon" href="/favicon.ico">
-    <title>WN251#4/This is a title of a guest collected article</title><!-- Bootstrap core CSS-->
+    <title>Guest#4/This is a title of a guest collected article</title>
+    <script nonce="">
+      // Mobile mode = below Bootstrap's lg breakpoint, like the menu panel and
+      // the save bar. The server reads the cookie; if it rendered the other
+      // mode, reload once (not again if the cookie does not stick).
+      // The "desktop view" of a phone browser (~980px, below lg) stays
+      // desktop: its viewport is much wider than the screen.
+      (function() {
+        var rendered = "desktop";
+        var desktopView = window.screen.width > 0 && window.innerWidth > window.screen.width * 1.2;
+        var wanted = (!desktopView && window.matchMedia("(max-width: 991.98px)").matches) ? "mobile" : "desktop";
+        if (document.cookie.indexOf("osmbc_view=" + wanted) < 0) {
+          document.cookie = "osmbc_view=" + wanted + "; path=/; max-age=31536000; SameSite=Lax";
+        }
+        if (wanted === rendered) {
+          // a later switch on the same page must be able to reload again
+          try {
+            window.sessionStorage.removeItem("osmbcViewReload");
+          } catch (e) {}
+          return;
+        }
+        if (document.cookie.indexOf("osmbc_view=" + wanted) < 0) return;
+        try {
+          if (window.sessionStorage.getItem("osmbcViewReload") === location.href) return;
+          window.sessionStorage.setItem("osmbcViewReload", location.href);
+        } catch (e) {
+          return;
+        }
+        location.reload();
+      })();
+    </script><!-- Bootstrap core CSS-->
     <link href="/stylesheets/bootstrap.min.css" rel="stylesheet">
     <link href="/stylesheets/bootstrap-select.min.css" rel="stylesheet">
     <link href="/stylesheets/font-awesome.min.css" rel="stylesheet">
@@ -14,145 +44,115 @@
   </head>
 
   <body><!-- Fixed navbar-->
-    <nav class="navbar navbar-light bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
-      <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-          <ul class="navbar-nav">
-            <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Submit Link</a></li>
-            <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-user">1</span></a></li>
-            <li class="navbar-item active"><a class="nav-link" id="myArticles" href="/osmbc.html">My Articles </a></li>
-            <li class="dropdown navbar-item d-none d-sm-block" id="translation"><a class="nav-link dropdown-toggle" id="articleTranslateMenu" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Translate</a>
-              <ul class="dropdown-menu" id="articleTranslationDropdown" aria-labelledby="articleTranslateMenu" style="overflow-y: auto;">
-                <div class="dropdown-divider"></div><a class="dropdown-item" onclick="location.href='/usert/2';">Configure your Translation services</a>
-              </ul>
-            </li>
-          </ul>
-          <ul class="navbar-nav ms-auto">
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">WeeklyOSM &amp; Wochennotiz</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Vision-%26-Rules">Vision &amp; rules</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Editorial-Meeting">Editorial Meetings</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/Wochennotiz">Wochennotiz in OSM Wiki</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/WeeklyOSM">Weekly in OSM Wiki</a><a class="dropdown-item" href="https://framacalc.org/WN_DEnglisch">Glossary</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">EN</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language"><a class="dropdown-item disabled">EN</a>
-                <div class="dropdown-divider"> </div><a class="dropdown-item" id="langset_Active" onclick="chooseLanguageSet('Active' ,'set')">Active</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">--</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" onclick="chooseLanguage('lang2','none')">none</a><a class="dropdown-item disabled">EN</a>
-                <div class="dropdown-divider"></div>
-                <form class="p-1">
-                  <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text">
-                    <div class="btn btn-primary" id="saveNewSet" onclick="chooseLanguageSet('','save')">Add Set</div>
-                  </div>
-                </form>
-              </div>
-            </li>
-            <li><img onclick="location.href='/usert/2';" style="height:40px;width:40px"></li>
-          </ul>
+    <nav class="navbar bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
+      <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
+        <div class="offcanvas offcanvas-start" id="navbarSupportedContent" tabindex="-1" aria-labelledby="navbarSupportedContentLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="navbarSupportedContentLabel">TESTBC</h5><button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body flex-grow-1">
+            <ul class="navbar-nav align-items-lg-center">
+              <li class="nav-item active"><a class="nav-link" id="collect" href="/article/create">Submit a link</a></li>
+              <li class="nav-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox <span class="badge rounded-pill osmbc-badge-user">1</span></a></li>
+            </ul>
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a><a class="dropdown-item" href="https://github.com/TheFive/osmbc/blob/master/CHANGELOG.md">Changelog</a><a class="dropdown-item" href="/wiki">Wiki</a>
+                  <div class="dropdown-divider"></div><span class="dropdown-item-text text-muted small" id="osmbcVersion">OSMBC T.V.S</span>
+                </div>
+              </li>
+              <li class="nav-item"><a class="btn badge rounded-pill osmbc-badge-lang fs-6" id="guestLanguage" href="/usert/self#language" title="Your language, change it in your profile">EN</a></li>
+              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/2" title="GuestUser"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">GuestUser</span></a></li>
+            </ul>
+          </div>
         </div>
       </div>
     </nav>
     <div class="container-fluid">
-      <p><!-- FullAccessArticleView--></p>
+      <p></p>
+      <div class="alert alert-info py-2 mb-2" id="guestNextStep" role="status">
+        <div><i class="fa fa-hourglass-half me-1" aria-hidden="true"></i><b>Submitted, waiting for the editors</b></div>
+        <div>Next step: an editor checks your submission and adds it to an issue and category.</div>
+        <div class="small">You can still improve title and text here. Your start page lists all your submissions.</div>
+      </div><!-- FullAccessArticleView-->
       <form class="d-none" id="textanalyseform" method="POST" action="https://wortliga.de/textanalyse/"><input class="form-control" name="text" id="textanalysefield"></form>
       <form class="d-none" id="noTranslationForm" action="/article/4/notranslation" method="post" hide=""><textarea type="text" name="language">["EN"]</textarea></form>
-      <form name="input" id="input" action="/article/4/witholdvalues" method="post">
+      <form name="input" id="input" action="/article/4/witholdvalues" method="post"><input type="hidden" name="addComment" id="addCommentOnSave">
         <div class="row"><!-- Block for Buttons in the upper right corner and on the top in mobile-->
           <div class="col-md-6">
-            <div class="form-group row"><label class="col-sm-2 col-form-label">Blog Date</label><label class="col-md-10">06/11/2015 - 12/11/2015</label></div>
-            <div class="form-group row"><a class="col-sm-2 col-form-label" href="/blog/WN251">Blog</a>
-              <div class="col-md-10"><select class="form-control af" id="blog" name="blog">
-                  <option value="WN251" selected="selected">WN251 </option>
-                  <option value="Future" disabled="disabled">Future </option>
-                </select><textarea class="d-none form-control" id="old_blog" name="old_blog" rows="1" hide="">WN251</textarea></div>
+            <div class="row mb-2 d-none" id="unpublishReasonRow"><label class="col-sm-2 col-form-label" for="unpublishReason">Reason</label>
+              <div class="col-md-10">
+                <div class="row g-2">
+                  <div class="col-sm-5"><textarea class="d-none form-control" id="old_unpublishReason" name="old_unpublishReason" rows="1" hide=""></textarea><select class="form-select af" id="unpublishReason" name="unpublishReason">
+                      <option value="" selected=""></option>
+                      <option value="old">old</option>
+                      <option value="duplicate">duplicate</option>
+                      <option value="not relevant">not relevant</option>
+                      <option value="merged into">merged into</option>
+                      <option value="reported earlier">reported earlier</option>
+                    </select>
+                    <div class="invalid-feedback" id="unpublishReasonMissing">Choose a reason for unpublishing.</div>
+                  </div>
+                  <div class="col-sm-7"><textarea class="d-none form-control" id="old_unpublishReference" name="old_unpublishReference" rows="1" hide=""></textarea><textarea class="form-control af" id="unpublishReference" name="unpublishReference" rows="1" placeholder="Reference, e.g. link to the other article"></textarea></div>
+                </div>
+              </div>
             </div>
-            <div class="form-group row"><label class="col-sm-2 col-form-label">Category</label>
-              <div class="col-md-10"><textarea class="d-none form-control" id="old_categoryEN" name="old_categoryEN" rows="1" hide="">Mapping</textarea><select class="form-control af" id="categoryEN" name="categoryEN">
-                  <option value="-- no category yet --">-- no category yet --</option>
-                  <option value="Picture">Picture</option>
-                  <option value="[Actual Category]">[Actual Category]</option>
-                  <option value="About us">About us</option>
-                  <option value="Weekly exercise:">Weekly exercise:</option>
-                  <option value="Mapping" selected="">Mapping</option>
-                  <option value="Community">Community</option>
-                  <option value="Imports">Imports</option>
-                  <option value="OpenStreetMap Foundation">OpenStreetMap Foundation</option>
-                  <option value="Events">Events</option>
-                  <option value="Humanitarian OSM">Humanitarian OSM</option>
-                  <option value="Maps">Maps</option>
-                  <option value="switch2OSM">switch2OSM</option>
-                  <option value="Open Data">Open Data</option>
-                  <option value="Licences">Licences</option>
-                  <option value="Software">Software</option>
-                  <option value="Programming">Programming</option>
-                  <option value="Releases">Releases</option>
-                  <option value="Did you know …">Did you know …</option>
-                  <option value="Other “geo” things">Other “geo” things</option>
-                  <option value="Upcoming Events">Upcoming Events</option>
-                  <option value="--unpublished--">--unpublished--</option>
-                </select></div>
-            </div>
-            <div class="form-group row">
+            <div class="row mb-2">
               <div class="col-md-2"></div>
               <div class="col-md-10">
-                <p class="osmbc-help-text" id="categoryDisplay">Quality assurance, editors, maps for mapper, tools for mapping, tagging</p>
+                <p class="osmbc-help-text" id="categoryDisplay"></p>
               </div>
             </div><!-- Display Predecessor Row-->
           </div>
           <div class="col-md-6">
-            <div class="form-group row">
-              <div class="col-md-4" id="voteButtons"></div>
-              <div class="col-md-4"></div>
-              <div class="col-md-4"></div>
-            </div>
-            <div class="form-group row">
+            <div class="row mb-2">
               <div class="col-md-4">
-                <div class="d-flex flex-wrap gap-1"><span class="badge osmbc-label-markdown" onclick="showRL('EN')">EN</span></div>
+                <div class="d-flex flex-wrap gap-1"><span class="badge osmbc-label-markdown">EN</span></div>
                 <p class="osmbc-help-text">green: Article is ready</p>
                 <p class="osmbc-help-text">light blue: Article is empty</p>
                 <p class="osmbc-help-text">grey: No Translation</p>
                 <p class="osmbc-help-text">black font: language closed</p>
               </div>
               <div class="col-md-1"></div>
-              <div class="col-md-7 text-end"><button class="btn btn-lg btn-primary" id="saveButton" type="button" onclick="window.saveButton()" disabled="">Save</button><button class="btn btn-lg btn-secondary" id="cancelButton" type="button" onclick="disableUnchanged(); location.href='/article/4?edit=false';" disabled="">last Version</button></div>
+              <div class="col-md-7 d-none d-lg-flex flex-wrap justify-content-end align-items-start gap-2"><button class="btn btn-lg btn-outline-secondary" id="cancelButton" type="button" data-href="/article/4?edit=false" disabled="">last Version</button><button class="btn btn-lg btn-primary" id="saveButton" type="button" disabled="">Save</button></div>
             </div>
           </div>
         </div><!-- Display Title Row-->
-        <div class="form-group row"><label class="col-md-1">Title</label>
+        <div class="row mb-2"><label class="col-md-1 col-form-label">Title</label>
           <div class="col-md-10">
             <div class="badge text-bg-danger" id="title_unsaved" style="display:none">unsaved</div><textarea class="d-none form-control" id="old_title" name="old_title" rows="1" hide="">This is a title of a guest collected article</textarea><textarea class="form-control af" id="title" name="title" rows="1">This is a title of a guest collected article</textarea>
           </div>
-        </div><!-- Display Unpublish Reason Row-->
-        <div class="form-group row d-none" id="unpublishReasonRow"><label class="col-md-1">Unpublish Reason</label>
-          <div class="col-md-5"><textarea class="d-none form-control" id="old_unpublishReason" name="old_unpublishReason" rows="1" hide=""></textarea><select class="form-control af" id="unpublishReason" name="unpublishReason">
-              <option value=""></option>
-              <option value="old">old</option>
-              <option value="doublette">doublette</option>
-              <option value="not relevant">not relevant</option>
-              <option value="merged into">merged into</option>
-              <option value="reported earlier">reported earlier</option>
-            </select></div>
-          <div class="col-md-5"><textarea class="d-none form-control" id="old_unpublishReference" name="old_unpublishReference" rows="1" hide=""></textarea><textarea class="form-control af" id="unpublishReference" name="unpublishReference" rows="1"></textarea></div>
         </div><!-- Display Collection Row-->
-        <div class="form-group row" id="CollectionRow">
+        <div class="row" id="CollectionRow">
           <div class="col-md-1"></div>
           <div class="col-md-11"></div>
         </div>
-        <div class="form-group row"><label class="col-md-1">Submission</label>
+        <div class="row mb-2"><label class="col-md-1 col-form-label">Submission</label>
           <div class="col-md-10">
             <div class="badge text-bg-danger" id="collection_unsaved" style="display:none">unsaved</div><textarea class="form-control af" id="collection" name="collection" rows="2">This is the collection text (guest collector)</textarea><textarea class="d-none form-control" id="old_collection" name="old_collection" rows="1" hide="">This is the collection text (guest collector)</textarea>
+            <p class="osmbc-help-text" id="guestCollectionHelp">The links your submission is about. Your text for the news goes in the text field below.</p>
           </div>
         </div>
-        <div class="form-group row" id="LinkArea">
+        <div class="row mb-2" id="LinkArea">
           <div class="col-md-1"></div>
           <div class="col-md-6">
-            <div class="div" id="linkArea">
+            <div id="linkArea">
               <p></p>
             </div>
           </div>
-          <div class="col-md-4">
-            <p class="osmbc-help-text">Drag me to a markdown field, or paste an URL into selected text to create an markdown link.</p>
+          <div class="col-md-4"></div>
+        </div>
+        <div class="row">
+          <div class="col-md-1"></div>
+          <div class="col-md-10">
+            <div class="card mb-3 d-none" id="linkCheckCard">
+              <div class="card-header d-flex flex-wrap align-items-center gap-2"><span class="fw-bold" data-link-card-title="">Links: all ok</span><span class="small text-body-secondary" data-link-card-count="">0 to check, 0 ok</span><a class="ms-auto small" href="/link">All checked links</a></div>
+              <div class="card-body py-2 small text-body-secondary d-none" data-link-card-hint="">Open the link in the browser, then say whether it exists. A link marked missing is shown as broken.
+                The answer counts for every article with this link.</div>
+              <ul class="list-group list-group-flush" data-link-list="check"></ul>
+              <div class="card-footer py-1 d-none"><button class="btn btn-link px-0" type="button" data-link-toggle-ok="">Show the 0 links that are ok</button></div>
+              <ul class="list-group list-group-flush d-none" data-link-list="ok"></ul>
+            </div>
           </div>
         </div>
         <div class="row invisible" id="linkTextPlainRow">
@@ -163,7 +163,8 @@
         </div><!-- display Markdown Blog--><!-- Markdown Area All Column-->
         <div class="row">
           <div class="col">
-            <div style="min-width:400px;max-width:900px"><span class="badge text-bg-secondary osmbc-label-lang" draggable="true" data-bs-toggle="tooltip" data-bs-placement="left" title="Drag me for copy full text" ondragstart="ondragstartLangLabel(event,'EN');">  EN  </span><span class="badge text-bg-danger" style="display:none" id="markdownEN_unsaved">unsaved</span><textarea class="d-none form-control" id="old_markdownEN" name="old_markdownEN" rows="1" hide="hide">This is the written text.</textarea><textarea class="markdownEdit form-control af" id="markdownEN" placeholder="1. Formulate not passive, but active.
+            <div class="osmbc-language-column"><span class="badge osmbc-label-lang">  EN  </span><span class="badge text-bg-danger" style="display:none" id="markdownEN_unsaved">unsaved</span><span class="badge text-bg-info ms-1 d-none" id="markdownEN_draftModel"></span>
+              <p class="text-danger small mb-1 text-break d-none" id="translateErrorEN" role="alert"></p><textarea class="d-none form-control" id="old_markdownEN" name="old_markdownEN" rows="1" hide="hide">This is the written text.</textarea><textarea class="markdownEdit form-control af" id="markdownEN" placeholder="1. Formulate not passive, but active.
 Sample: OpenCage data published an interview with David Overton, the doer behind the tissue map producing company Splashmaps. (via Twitter)
 2. People &amp; companies are information! So start an article with a person or a company!
 3. Decomplify your sentences.
@@ -181,38 +182,46 @@ Sample: OpenCage data published an interview with David Overton, the doer behind
             </div>
           </div>
         </div><!-- Language Flags All Column-->
-        <div class="row" id="languageFlags"><img class="flag img-thumbnail" id="Japanisch" src="https://blog.openstreetmap.de/wp-uploads/2015/10/jp.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Japanisch" onclick="javascript:myclick(this.id)" ondragstart="ondragstartflag(event,this.id);"><img class="flag img-thumbnail" id="Französisch" src="https://blog.openstreetmap.de/wp-uploads/2015/01/fr.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Französisch" onclick="javascript:myclick(this.id)" ondragstart="ondragstartflag(event,this.id);"><img class="flag img-thumbnail" id="Spanisch" src="https://blog.openstreetmap.de/wp-uploads/2015/01/es.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Spanisch" onclick="javascript:myclick(this.id)" ondragstart="ondragstartflag(event,this.id);"><img class="flag img-thumbnail" id="Tschechisch" src="https://blog.openstreetmap.de/wp-uploads/2015/01/cz.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Tschechisch" onclick="javascript:myclick(this.id)" ondragstart="ondragstartflag(event,this.id);"><img class="flag img-thumbnail" id="Russisch" src="https://blog.openstreetmap.de/wp-uploads/2015/07/ru.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Russisch" onclick="javascript:myclick(this.id)" ondragstart="ondragstartflag(event,this.id);"><img class="flag img-thumbnail" id="Rumänisch" src="https://blog.openstreetmap.de/wp-uploads/2015/10/ro.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Rumänisch" onclick="javascript:myclick(this.id)" ondragstart="ondragstartflag(event,this.id);"><img class="flag img-thumbnail" id="Niederländisch" src="https://blog.openstreetmap.de/wp-uploads/2015/07/nl.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Niederländisch" onclick="javascript:myclick(this.id)" ondragstart="ondragstartflag(event,this.id);"><img class="flag img-thumbnail" id="Brasilianisches Portugiesisch" src="https://blog.openstreetmap.de/wp-uploads/2015/01/pt-br.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Brasilianisches Portugiesisch" onclick="javascript:myclick(this.id)" ondragstart="ondragstartflag(event,this.id);"><img class="flag img-thumbnail" id="Polish" src="https://blog.openstreetmap.de/wp-uploads/2015/10/pl.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Polish" onclick="javascript:myclick(this.id)" ondragstart="ondragstartflag(event,this.id);">
+        <div class="row" id="languageFlags"><img class="flag img-thumbnail" id="Japanisch" src="https://blog.openstreetmap.de/wp-uploads/2015/10/jp.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Japanisch"><img class="flag img-thumbnail" id="Französisch" src="https://blog.openstreetmap.de/wp-uploads/2015/01/fr.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Französisch"><img class="flag img-thumbnail" id="Spanisch" src="https://blog.openstreetmap.de/wp-uploads/2015/01/es.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Spanisch"><img class="flag img-thumbnail" id="Tschechisch" src="https://blog.openstreetmap.de/wp-uploads/2015/01/cz.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Tschechisch"><img class="flag img-thumbnail" id="Russisch" src="https://blog.openstreetmap.de/wp-uploads/2015/07/ru.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Russisch"><img class="flag img-thumbnail" id="Rumänisch" src="https://blog.openstreetmap.de/wp-uploads/2015/10/ro.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Rumänisch"><img class="flag img-thumbnail" id="Niederländisch" src="https://blog.openstreetmap.de/wp-uploads/2015/07/nl.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Niederländisch"><img class="flag img-thumbnail" id="Brasilianisches Portugiesisch" src="https://blog.openstreetmap.de/wp-uploads/2015/01/pt-br.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Brasilianisches Portugiesisch"><img class="flag img-thumbnail" id="Polish" src="https://blog.openstreetmap.de/wp-uploads/2015/10/pl.svg" width="40" style="max-width: 40px; height: auto;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Polish">
           <p class="osmbc-help-text">Click to copy to clipboard, or use drag and drop.</p>
         </div><!-- End Markdown Blog-->
       </form>
-      <div class="div" id="commentArea">
+      <div id="commentArea">
         <div class="row">
           <div class="col">
-            <h3>Comments (open)</h3>
+            <h2 class="d-flex align-items-center gap-2"><span>Comments (open)</span><button class="btn btn-link osmbc-tap-square" type="button" data-redraw="/article/4/commentArea" aria-label="Reload comments" title="Reload comments"><i class="fa fa-refresh"></i></button></h2>
           </div>
         </div>
         <div class="row">
-          <div class="col-sm-1"><img style="height:40px;width:40px"></div>
-          <div class="col-sm-11"> <b><span>GuestUser</span></b><span> </span><span class="text-body-secondary small">a few seconds ago</span><span> </span><i class="fa fa-pencil" id="EditComment0" onclick="window.callAndRedraw(null,'/article/4/commentArea?editComment=0');"></i>
+          <div class="col-sm-1"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"></div>
+          <div class="col-sm-11">
+            <div class="d-flex flex-wrap align-items-center column-gap-2"><b>GuestUser</b><time class="text-body-secondary small" datetime="2015-11-05T00:00:00.000Z" data-comment-time="" data-from-now="a few seconds ago" title="a few seconds ago">Thu, Nov 5, 2015, 01:00 AM</time><button class="btn btn-link osmbc-tap-square" type="button" id="EditComment0" data-redraw="/article/4/commentArea?editComment=0" aria-label="Edit comment" title="Edit comment"><i class="fa fa-pencil"></i></button></div>
             <p>This is a comment for <a href="https://localhost:35043/usert/EN" class="bg-success" style="color:black" target="_blank" rel="noopener">@EN</a></p>
           </div>
         </div>
         <div class="row">
-          <div class="col-sm-1"><img style="height:40px;width:40px"></div>
-          <div class="col-sm-11"> <b><span>GuestUser</span></b><span> </span><span class="text-body-secondary small">a few seconds ago</span><span> </span><i class="fa fa-pencil" id="EditComment1" onclick="window.callAndRedraw(null,'/article/4/commentArea?editComment=1');"></i>
+          <div class="col-sm-1"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"></div>
+          <div class="col-sm-11">
+            <div class="d-flex flex-wrap align-items-center column-gap-2"><b>GuestUser</b><time class="text-body-secondary small" datetime="2015-11-05T00:00:00.000Z" data-comment-time="" data-from-now="a few seconds ago" title="a few seconds ago">Thu, Nov 5, 2015, 01:00 AM</time><button class="btn btn-link osmbc-tap-square" type="button" id="EditComment1" data-redraw="/article/4/commentArea?editComment=1" aria-label="Edit comment" title="Edit comment"><i class="fa fa-pencil"></i></button></div>
             <p>This is a comment for <a href="https://localhost:35043/usert/TheFive" class="bg-success" style="color:black" target="_blank" rel="noopener">@TheFive</a></p>
           </div>
         </div>
         <div class="row">
           <div class="col">
-            <form target="iframeform" name="AddComment" id="AddComment" action="/article/4/addComment?reload=false" method="post"><textarea class="form-control" spellcheck="true" name="comment" id="comment" rows="7" placeholder="Your comment is shared between all weekly teams. 
+            <form target="iframeform" name="AddComment" id="AddComment" action="/article/4/addComment?reload=false" method="post"><textarea class="form-control" spellcheck="true" name="comment" id="comment" rows="7" data-fit-content="data-fit-content" data-prefill="" placeholder="Your comment is shared between all weekly teams. 
 So please use english if possible. Do not hesitate to use your language and address your team with @LANG.
 To solve a comment use #solved, and to reopen #open in your text.
-Use @OSMUser to address any special editor."></textarea><button class="btn btn-lg btn-primary" name="AddComment" type="button" onclick="if (document.getElementById('comment').value.trim()==='') return;window.submitAndRedraw('form#AddComment','/article/4/commentArea');">Add Comment</button><button class="btn btn-lg btn-secondary" type="button" onclick="window.callAndRedraw(null,'/article/4/commentArea');">Reload Comments</button><button class="btn btn-lg btn-secondary" name="AddComment" type="button" onclick="document.getElementById('comment').value = document.getElementById('comment').value+' #solved';window.onbeforeunload=null; window.submitAndRedraw('form#AddComment','/article/4/commentArea');">Solve Comment</button></form>
+Use @OSMUser to address any special editor."></textarea>
+              <div class="d-flex flex-wrap gap-2 mt-2"><button class="btn btn-primary" name="AddComment" type="button" data-submit="form#AddComment" data-field="#comment" data-redraw="/article/4/commentArea">Add Comment</button><button class="btn btn-outline-secondary" name="AddComment" type="button" data-submit="form#AddComment" data-field="#comment" data-append=" #solved" data-redraw="/article/4/commentArea">Mark as solved</button></div>
+            </form>
           </div>
         </div><iframe class="d-none" name="iframeform"></iframe>
       </div>
       <div class="row" id="doublettes"></div>
+      <div class="d-lg-none">
+        <div class="osmbc-save-bar fixed-bottom bg-light border-top px-3 py-2 d-flex d-none gap-2"><button class="btn btn-outline-secondary" id="cancelButtonBar" type="button" data-href="/article/4?edit=false">last Version</button><button class="btn btn-primary flex-grow-1" id="saveButtonBar" type="button">Save</button></div>
+        <div class="osmbc-save-bar-spacer d-none" style="height: 4rem;"></div>
+      </div>
       <p></p>
     </div><!-- /container--><!-- Bootstrap core JavaScript--><!-- ==================================================--><!-- Placed at the end of the document so the pages load faster-->
     <script src="/javascripts/jquery.min.js"></script>
@@ -223,6 +232,30 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
       // Init This Window with jQuery ready Callback
       window.htmlroot = "";
     </script>
+    <script nonce="">
+      // content below the fixed navbar: fitContentBelowNavbar in osmbc_staff.js
+      (function() {
+        var navbar = document.getElementById("fixedNavbar");
+        // small screens: hide the bar when scrolling down, show it when scrolling up
+        var lastY = window.scrollY;
+        window.addEventListener("scroll", function() {
+          var y = window.scrollY;
+          var hide = window.matchMedia("(max-width: 991.98px)").matches && y > lastY && y > navbar.offsetHeight;
+          navbar.classList.toggle("osmbc-navbar-hidden", hide);
+          lastY = y;
+        }, {
+          passive: true
+        });
+        // close the side panel after choosing an entry (also for script actions)
+        var panel = document.getElementById("navbarSupportedContent");
+        panel.addEventListener("click", function(event) {
+          var entry = event.target.closest(".dropdown-item, .nav-link:not(.dropdown-toggle)");
+          if (!entry) return;
+          var instance = window.bootstrap.Offcanvas.getInstance(panel);
+          if (instance) instance.hide();
+        });
+      })();
+    </script>
     <script src="/javascripts/markdown-it.min.js"></script>
     <script src="/javascripts/markdown-it-emoji.min.js"></script>
     <script src="/javascripts/markdown-it-sup.min.js"></script>
@@ -231,25 +264,31 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
     <script src="/javascripts/article_view.js"></script>
     <script nonce="">
       // set Constant for Window with JADE Variables
-      googleTranslateText = JSON.parse('{"DE":"(automatische [Übersetzung](##link##))","EN":"(automatic [translation](##link##))","ES":"(automatic [translation](##link##))","FR":"(automatic [translation](##link##))","CZ":"(automatic [translation](##link##))","PT":"(automatic [translation](##link##))","RU":"(automatic [translation](##link##))","JP":"(automatic [translation](##link##))","ID":"(automatic [translation](##link##))","TR":"(automatic [translation](##link##))"}');
-      activeLanguages = JSON.parse('["EN"]');
+      googleTranslateText = {
+        "DE": "(automatische [Übersetzung](##link##))",
+        "EN": "(automatic [translation](##link##))",
+        "ES": "(automatic [translation](##link##))",
+        "FR": "(automatic [translation](##link##))",
+        "CZ": "(automatic [translation](##link##))",
+        "PT": "(automatic [translation](##link##))",
+        "RU": "(automatic [translation](##link##))",
+        "JP": "(automatic [translation](##link##))",
+        "ID": "(automatic [translation](##link##))",
+        "TR": "(automatic [translation](##link##))"
+      };
+      activeLanguages = ["EN"];
       emojiShortcut = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIyc21pbGV5JTIyJTNBJTIyJTNBLSklMjIlN0Q=`)));
       emojiList = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIyc21pbGV5JTIyJTNBJTIyJUYwJTlGJTk4JTgzJTIyJTJDJTIyZ2VybWFueSUyMiUzQSUyMiUzQ2ltZyUyMHNyYyUzRCU1QyUyMiUyRmxvY2FsTWVkaWFGT2xkZXIyMDE1JTJGZGUtYmxhY2suc3ZnJTVDJTIyJTIwJTJGJTNFJTIyJTdE`)));
       linkAttributes = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIydGFyZ2V0JTIyJTNBJTIyX2JsYW5rJTIyJTJDJTIycmVsJTIyJTNBJTIybm9vcGVuZXIlMjIlN0Q=`)));
-      leftLang = "EN";
-      rightLang = "";
-      lang3 = "";
-      lang4 = "";
-      userLanguages = JSON.parse('["EN"]');
-      blogStartDate = '2015-11-06T00:00:00.000Z'
-      translationServices = JSON.parse('["deepl","copy","deeplPro"]');
-      urlWoErrorWhileEdit = JSON.parse('[]');
-      mainTranslationService = "deeplPro";
+      userLanguages = ["EN"];
+      blogStartDate = "2015-11-05T00:00:00.000Z";
+      translationServices = ["deepl", "copy", "deeplPro"];
+      urlWoErrorWhileEdit = [];
       placeholder = {
         "-- no category yet --": "If you do not have any idea, which category to use.",
         "[Actual Category]": "This category does not have to exist in every blog. Use this category for actual events like SOTM",
         "About us": "Use seldom, then on the top",
-        "Weekly exerciseEN:": "Category for the German weekly exercise",
+        "Weekly exercise:": "Category for the German weekly exercise",
         "Mapping": "Quality assurance, editors, maps for mapper, tools for mapping, tagging",
         "Community": "articles from the community, that does not fit in any other category",
         "Imports": "discussions, announcements about imports",
@@ -257,7 +296,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "Events": "Announcements, reports about an event",
         "Humanitarian OSM": "Information about HOT & Missing maps",
         "Maps": "Changes on osm.org and osm.de maps, osm based special maps, no 08/15 map!",
-        "#switch2OSM": "Information about well known websites or traffic rich websites, a good new rendering style, (commercial sites) companies having own (big geo) data, more features for displaying maps are offered\n",
+        "switch2OSM": "Information about well known websites or traffic rich websites, a good new rendering style, (commercial sites) companies having own (big geo) data, more features for displaying maps are offered\n",
         "Open Data": "Information about open data",
         "Licences": "Information about juridicial topics",
         "Software": "Programs for non programmers (without OSM editors)",
@@ -277,8 +316,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "-- no category yet --",
         "JP": "-- no category yet --",
         "ID": "-- no category yet --",
-        "TR": "-- no category yet --",
-        "PT-PT": "-- no category yet --"
+        "TR": "-- no category yet --"
       }, {
         "EN": "Picture",
         "DE": "Bild",
@@ -288,8 +326,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "PT": "Picture",
         "JP": "Picture",
         "ID": "Picture",
-        "TR": "Picture",
-        "PT-PT": "Picture"
+        "TR": "Picture"
       }, {
         "EN": "[Actual Category]",
         "DE": "[Aktuelle Kategorie]",
@@ -300,8 +337,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "[Текущая категория]",
         "JP": "[Actual Category]",
         "ID": "[Actual Category]",
-        "TR": "[Actual Category]",
-        "PT-PT": "[Actual Category]"
+        "TR": "[Actual Category]"
       }, {
         "EN": "About us",
         "DE": "In eigener Sache",
@@ -312,8 +348,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "О нас",
         "JP": "私たちについて",
         "ID": "Tentang kami",
-        "TR": "Hakkımızda",
-        "PT-PT": "About us"
+        "TR": "Hakkımızda"
       }, {
         "EN": "Weekly exercise:",
         "DE": "Wochenaufruf",
@@ -324,8 +359,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Еженедельные заданияАнгл",
         "JP": "Not Translated",
         "ID": "Not Translated",
-        "TR": "Not Translated",
-        "PT-PT": "Weekly exercise:"
+        "TR": "Not Translated"
       }, {
         "EN": "Mapping",
         "DE": "Mapping",
@@ -336,8 +370,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Картографирование",
         "JP": "マッピング",
         "ID": "Pemetaan",
-        "TR": "Haritalama",
-        "PT-PT": "Mapping"
+        "TR": "Haritalama"
       }, {
         "EN": "Community",
         "DE": "Community",
@@ -348,8 +381,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Сообщество",
         "JP": "コミュニティ",
         "ID": "Komunitas",
-        "TR": "Topluluk",
-        "PT-PT": "Community"
+        "TR": "Topluluk"
       }, {
         "EN": "Imports",
         "DE": "Importe",
@@ -360,8 +392,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Импорты",
         "JP": "インポート",
         "ID": "Imports",
-        "TR": "İçe Aktarımlar",
-        "PT-PT": "Imports"
+        "TR": "İçe Aktarımlar"
       }, {
         "EN": "OpenStreetMap Foundation",
         "DE": "OpenStreetMap Foundation",
@@ -372,8 +403,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Фонд OpenStreetMap",
         "JP": "OpenStreetMap Foundation",
         "ID": "Yayasan OpenStreetMap",
-        "TR": "OpenStreetMap Foundation",
-        "PT-PT": "OpenStreetMap Foundation"
+        "TR": "OpenStreetMap Foundation"
       }, {
         "EN": "Events",
         "DE": "Veranstaltungen",
@@ -384,8 +414,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "События",
         "JP": "イベント",
         "ID": "Kegiatan",
-        "TR": "Etkinlikler",
-        "PT-PT": "Events"
+        "TR": "Etkinlikler"
       }, {
         "EN": "Humanitarian OSM",
         "DE": "Humanitarian OSM",
@@ -396,8 +425,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Гуманитарный OSM",
         "JP": "OSM人道支援",
         "ID": "OSM untuk Kemanusiaann",
-        "TR": "İnsani OSM",
-        "PT-PT": "Humanitarian OSM"
+        "TR": "İnsani OSM"
       }, {
         "EN": "Maps",
         "DE": "Karten",
@@ -408,8 +436,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Карты",
         "JP": "地図",
         "ID": "Peta",
-        "TR": "Haritalar",
-        "PT-PT": "Maps"
+        "TR": "Haritalar"
       }, {
         "EN": "switch2OSM",
         "DE": "switch2OSM",
@@ -420,8 +447,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "switch2OSM",
         "JP": "switch2OSM",
         "ID": "switch2OSM",
-        "TR": "switch2OSM",
-        "PT-PT": "switch2OSM"
+        "TR": "switch2OSM"
       }, {
         "EN": "Open Data",
         "DE": "Open-Data",
@@ -432,8 +458,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Открытые данные",
         "JP": "オープンデータ",
         "ID": "Open Data",
-        "TR": "Özgür Veri",
-        "PT-PT": "Open Data"
+        "TR": "Özgür Veri"
       }, {
         "EN": "Licences",
         "DE": "Lizenzen",
@@ -444,8 +469,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Лицензии",
         "JP": "ライセンス",
         "ID": "Lisensi",
-        "TR": "Lisanslar",
-        "PT-PT": "Licences"
+        "TR": "Lisanslar"
       }, {
         "EN": "Software",
         "DE": "Programme",
@@ -456,8 +480,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Программы",
         "JP": "ソフトウェア",
         "ID": "Software",
-        "TR": "Yazılım",
-        "PT-PT": "Software"
+        "TR": "Yazılım"
       }, {
         "EN": "Programming",
         "DE": "Programmierung",
@@ -468,8 +491,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Программирование",
         "JP": "プログラミング",
         "ID": "Software",
-        "TR": "Programlama",
-        "PT-PT": "Programming"
+        "TR": "Programlama"
       }, {
         "EN": "Releases",
         "DE": "Releases",
@@ -480,8 +502,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Releases",
         "JP": "Releases",
         "ID": "Releases",
-        "TR": "Releases",
-        "PT-PT": "Releases"
+        "TR": "Releases"
       }, {
         "EN": "Did you know …",
         "DE": "Kennst du schon …",
@@ -492,8 +513,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "А вы знаете … ",
         "JP": "…ご存知でしたか？",
         "ID": "Apakah anda tahu …",
-        "TR": "Biliyor muydunuz?…",
-        "PT-PT": "Did you know …"
+        "TR": "Biliyor muydunuz?…"
       }, {
         "EN": "Other “geo” things",
         "DE": "Weitere Themen mit Geo-Bezug",
@@ -504,8 +524,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Другие “гео” события",
         "JP": "その他の “ジオ” な事柄",
         "ID": "Berita “geo” lainnya",
-        "TR": "Diğer “yersel” şeyler",
-        "PT-PT": "Other “geo” things"
+        "TR": "Diğer “yersel” şeyler"
       }, {
         "EN": "Upcoming Events",
         "DE": "Wochenvorschau",
@@ -516,8 +535,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "Предстоящие события",
         "JP": "今後のイベント",
         "ID": "Upcoming Events",
-        "TR": "Gelecek etkinlikler",
-        "PT-PT": "Upcoming Events"
+        "TR": "Gelecek etkinlikler"
       }, {
         "EN": "--unpublished--",
         "DE": "--unveröffentlicht--",
@@ -528,8 +546,7 @@ Use @OSMUser to address any special editor."></textarea><button class="btn btn-l
         "RU": "--не опубликовано--",
         "JP": "--未発表--",
         "ID": "--unpublished--",
-        "TR": "--unpublished--",
-        "PT-PT": "--unpublished--"
+        "TR": "--unpublished--"
       }];
       var articleReferences = {
         "count": 0

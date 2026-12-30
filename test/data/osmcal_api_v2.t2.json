@@ -40,7 +40,8 @@
       }
     }
    ],
-   "/reverse?format=jsonv2&zoom=10&lat=34.6931&lon=135.5023&accept-language=ES":{
+   "/reverse?format=jsonv2&zoom=10&namedetails=1&lat=34.6931&lon=135.5023":{
+     "addresstype": "city", "namedetails": {"name": "大阪市", "name:en": "Osaka", "name:es": "Osaka", "name:ja": "大阪市"},
      "place_id":235221208,
      "licence":"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright",
      "osm_type":"relation",
@@ -61,7 +62,8 @@
        "country":"Japan",
        "country_code":"jp"},
      "boundingbox":["34.586154","34.768849","135.3099784","135.59935"]},
-  "/reverse?format=jsonv2&zoom=10&lat=48.771199&lon=9.169633&accept-language=ES":{
+  "/reverse?format=jsonv2&zoom=10&namedetails=1&lat=48.771199&lon=9.169633":{
+    "addresstype": "city", "namedetails": {"name": "Stuttgart", "name:pt": "Estugarda", "name:it": "Stoccarda"},
    "place_id":235726825,
    "licence":"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright",
    "osm_type":"relation",

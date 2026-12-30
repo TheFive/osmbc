@@ -1,20 +1,24 @@
 
 
 import { strict as assert } from "assert";
-import { parallel, series } from "async";
+import { series } from "async";
 
 
 import { Router } from "express";
 import auth from "../routes/auth.js";
+import { listParams, listSortUrl, pagingFor } from "./listPaging.js";
 import util from "../util/util.js";
 
 import config from "../config.js";
 import language from "../model/language.js";
 
 import userModule from "../model/user.js";
+import { switchToOsmName } from "../model/osmNameSwitch.js";
 import logModule from "../model/logModule.js";
 import blogRenderer from "../render/BlogRenderer.js";
 import { generateUserPage } from "../genstaticpage/user_gen.js";
+import { userArticleSettings } from "../notification/articleChangeFilter.js";
+import { mattermostUserTeam } from "../notification/mattermostUserReceiver.js";
 
 import _debug from "debug";
 const debug = _debug("OSMBC:routes:users");
@@ -23,13 +27,27 @@ const router     = Router();
 
 const htmlroot = config.htmlRoot();
 
+const USER_LIST = "/usert/list";
+const USERS_PER_PAGE = 100;
+
+function addCounts(users, callback) {
+  logModule.getCountsForUsers(users.map(u => u.OSMUser), function(err, countsMap) {
+    if (err) return callback(err);
+    users.forEach(user => { user._countChanges = countsMap[user.OSMUser] || 0; });
+    return callback();
+  });
+}
+
+// One page of the user list. Change counts (from changes) and the rendering
+// are the expensive parts, so both are done for the shown page only; sorting
+// by count needs the counts of all users first.
 function renderList(req, res, next) {
   debug("renderList");
-  let users;
   const query = {};
   const sort = { column: "OSMUser" };
+  const sortByCount = req.query.sort === "OSMBC-changes";
   if (req.query.access) query.access = req.query.access;
-  if (req.query.sort && req.query.sort !== "OSMBC-changes") {
+  if (req.query.sort && !sortByCount) {
     sort.column = req.query.sort.replace(/[\W]/gim, "");
   }
 
@@ -41,44 +59,30 @@ function renderList(req, res, next) {
     if (req.query.temporaryGuest === "false") query.temporaryGuest = false;
   }
 
-  parallel([
-    function(callback) {
-      userModule.find(query, sort, function(err, result) {
-        if (err) return callback(err);
-        users = result;
+  userModule.search(query, sort, req.query.search, function(err, allUsers) {
+    if (err) return next(err);
+    const paging = pagingFor(req, { path: USER_LIST, total: allUsers.length, perPage: USERS_PER_PAGE });
+    const pageSlice = (list) => list.slice(paging.offset, paging.offset + paging.limit);
 
-        // Lade alle User-Counts in einer Query statt N Queries
-        if (users.length === 0) return callback();
-
-        const userNames = users.map(u => u.OSMUser);
-        logModule.getCountsForUsers(userNames, function(err, countsMap) {
-          if (err) return callback(err);
-
-          // Weise Counts den Usern zu
-          users.forEach(user => {
-            user._countChanges = countsMap[user.OSMUser] || 0;
-          });
-
-          // Sortierung nach Counts falls gewünscht
-          if (req.query.sort === "OSMBC-changes") {
-            users.sort(function(b, a) { return a._countChanges - b._countChanges; });
-          }
-
-          return callback(err);
-        });
+    const counted = sortByCount ? allUsers : pageSlice(allUsers);
+    addCounts(counted, function(err) {
+      if (err) return next(err);
+      if (sortByCount) allUsers.sort((a, b) => b._countChanges - a._countChanges);
+      const users = pageSlice(allUsers);
+      users.forEach(user => { user._notifiesNewCollection = userArticleSettings(user).newSubmission !== "off"; });
+      assert(res.rendervar);
+      res.set("content-type", "text/html");
+      res.render("userList", {
+        layout: res.rendervar.layout,
+        users: users,
+        search: req.query.search ?? "",
+        // filters and sort order the search form sends along
+        keptParams: [...listParams(req, ["page", "search"])],
+        sortUrl: (column, desc) => listSortUrl(req, USER_LIST, column, desc),
+        paging: paging
       });
-    }
-  ], function(error) {
-    if (error) return next(error);
-    assert(res.rendervar);
-    res.set("content-type", "text/html");
-    res.render("userList", {
-      layout: res.rendervar.layout,
-      query: query,
-      users: users
     });
-  }
-  );
+  });
 }
 
 
@@ -88,28 +92,6 @@ function renderUserId(req, res, next) {
   let redirect = false;
   let id = req.params.user_id;
   const highlight = (req.query.highlight) ?? "nothing";
-
-
-  if (req.query.becomeGuest === "true" && req.user.access === "full") {
-    config.logger.info("Switch user " + req.user.OSMUser + " to guest");
-    req.user.access = "guest";
-    req.user.temporaryGuest = true;
-    req.user.save({ noVersionIncrease: true }, function(err) {
-      if (err) return next(err);
-      res.redirect(htmlroot + "/usert/self");
-    });
-    return;
-  }
-  if (req.query.becomeFull === "true" && req.user.access === "guest" && req.user.temporaryGuest === true) {
-    req.user.access = "full";
-    delete req.user.temporaryGuest;
-    req.user.save({ noVersionIncrease: true }, function(err) {
-      if (err) return next(err);
-      res.redirect(htmlroot + "/usert/self");
-    });
-    return;
-  }
-
 
 
   if (id === "self") return res.redirect(res.rendervar.layout.htmlroot + "/usert/" + req.user.id);
@@ -127,10 +109,10 @@ function renderUserId(req, res, next) {
   series([
     function findAndLoaduserByName(cb) {
       debug("findAndLoaduserByName");
-      userModule.findOne({ OSMUser: id }, function findAndLoaduserCB(err, result) {
+      userModule.findExact("OSMUser", id, function findAndLoaduserCB(err, result) {
         debug("findAndLoaduser_CB");
         if (err) return cb(err);
-        user = result;
+        user = result[0];
         if (user) id = user.id;
         return cb();
       });
@@ -141,7 +123,7 @@ function renderUserId(req, res, next) {
         debug("findAndLoaduser_CB");
         if (err) return cb(err);
         if (result) user = result;
-        if (!user || typeof (user.id) === "undefined") return cb(new Error("User ID >" + id + "< Not Found"));
+        if (!user || typeof (user.id) === "undefined") return cb(Object.assign(new Error("User ID >" + id + "< Not Found"), { status: 404 }));
         if (req.query.validation) {
           user.validateEmail(req.user, req.query.validation, function (err) {
             if (err) return cb(err);
@@ -184,11 +166,33 @@ function renderUserId(req, res, next) {
       params: params,
       userHeatMapArray: userHeatMapArray,
       langlist: language.getLid(),
+      articleSettings: userArticleSettings(user),
+      mattermostNotify: mattermostUserTeam() !== null,
       layout: res.rendervar.layout,
       highlight: highlight
     });
   }
   );
+}
+
+/**
+ * "Switch to new name" on the own profile page: moves the account to the
+ * user's new OpenStreetMap name (see model/osmNameSwitch.js) and logs the
+ * session in as the new user.
+ */
+function postSwitchOsmName(req, res, next) {
+  debug("postSwitchOsmName");
+  userModule.findById(req.params.user_id, function (err, user) {
+    if (err) return next(err);
+    if (!user || !user.id) return next(Object.assign(new Error("User not found"), { status: 404 }));
+    switchToOsmName(user, req.user, function (err, newUser) {
+      if (err) return next(err);
+      req.login({ displayName: newUser.OSMUser }, function (err) {
+        if (err) return next(err);
+        return res.redirect(config.htmlRoot() + "/usert/" + newUser.id);
+      });
+    });
+  });
 }
 
 function postUserId(req, res, next) {
@@ -199,18 +203,15 @@ function postUserId(req, res, next) {
     SlackUser: req.body.SlackUser,
     mdWeeklyAuthor: req.body.mdWeeklyAuthor,
     color: req.body.color,
-    languageCount: req.body.languageCount,
     language: req.body.language,
     mailAllComment: req.body.mailAllComment,
-    mailNewCollection: req.body.mailNewCollection,
+    notifyNewCollection: req.body.notifyNewCollection,
+    notifyCollectionChange: req.body.notifyCollectionChange,
+    notifyGuestTextChange: req.body.notifyGuestTextChange,
+    notifyVia: req.body.notifyVia,
     mailComment: req.body.mailComment,
     translationServices: req.body.translationServices,
     translationServicesMany: req.body.translationServicesMany,
-    languageSetName1: req.body.languageSetName1,
-    languageSetName2: req.body.languageSetName2,
-    languageSetName3: req.body.languageSetName3,
-    languageSetName4: req.body.languageSetName4,
-    languageSetName5: req.body.languageSetName5,
     mailBlogLanguageStatusChange: req.body.mailBlogLanguageStatusChange,
     mailCommentGeneral: req.body.mailCommentGeneral,
     email: req.body.email,
@@ -234,7 +235,10 @@ function postUserId(req, res, next) {
   if (typeof (changes.translationServices) === "undefined") {
     changes.translationServices = [];
   }
-  if (typeof (changes.translationServicesMany) === "undefined") {
+  if (config.getValue("manyTranslationEnabled", { default: true }) === false) {
+    // field is hidden in the form, keep the stored value
+    delete changes.translationServicesMany;
+  } else if (typeof (changes.translationServicesMany) === "undefined") {
     changes.translationServicesMany = [];
   }
   if (typeof (changes.mailBlogLanguageStatusChange) === "string") {
@@ -243,7 +247,6 @@ function postUserId(req, res, next) {
   if (typeof (changes.mailBlogLanguageStatusChange) === "undefined") {
     changes.mailBlogLanguageStatusChange = [];
   }
-  if (["three", "four"].indexOf(changes.languageCount) < 0) changes.languageCount = "two";
   let user;
   let allowedToChangeUser = true;
   series([
@@ -251,6 +254,7 @@ function postUserId(req, res, next) {
       debug("findUser");
       userModule.findById(id, function(err, result) {
         if (err) return cb(err);
+        if (!result) return cb(Object.assign(new Error("User ID >" + id + "< Not Found"), { status: 404 }));
         user = result;
         if (req.user.access === "guest") {
           if (user.OSMUser !== req.user.OSMUser) {
@@ -258,8 +262,6 @@ function postUserId(req, res, next) {
             return cb(new Error("Not Allowed"));
           }
         }
-        debug("findById");
-        if (typeof (user.id) === "undefined") return cb(new Error("User ID >" + id + "< Not Found"));
         return cb();
       });
     },
@@ -290,6 +292,14 @@ function inbox (req, res) {
   res.render("inbox", { layout: res.rendervar.layout, renderer: renderer });
 }
 
+function startGuestMode(req, res, next) {
+  req.user.startGuestMode((err) => err ? next(err) : res.redirect(htmlroot + "/usert/self"));
+}
+
+function endGuestMode(req, res, next) {
+  req.user.endGuestMode((err) => err ? next(err) : res.redirect(htmlroot + "/usert/self"));
+}
+
 function createUser(req, res, next) {
   debug("createUser");
   userModule.createNewUser(function(err, user) {
@@ -298,22 +308,13 @@ function createUser(req, res, next) {
   });
 }
 
-function createApiKey(req, res, next) {
-  debug("createApiKey");
-  req.user.createApiKey(function(err) {
-    if (err) return next(err);
-    const referer = util.getSafeRedirectUrl(req.header("Referer"), config.htmlRoot() + "/osmbc", req.protocol + "://" + req.get("host"));
-    res.redirect(referer);
-  });
-}
-
-
-
 router.get("/inbox", auth.checkRole(["full", "guest"]), inbox);
 router.get("/list", auth.checkRole("full"), renderList);
-router.get("/create", auth.checkRole("full"), createUser);
-router.get("/createApiKey", auth.checkRole("full"), createApiKey);
 router.get("/:user_id", auth.checkRole(["full", "guest"]), renderUserId);
+router.post("/create", auth.checkRole("full"), createUser);
+router.post("/self/startGuestMode", auth.checkRole("full"), startGuestMode);
+router.post("/self/endGuestMode", auth.checkRole("guest"), endGuestMode);
+router.post("/:user_id/switchOsmName", auth.checkRole(["full", "guest"]), postSwitchOsmName);
 router.post("/:user_id", auth.checkRole(["full", "guest"]), postUserId);
 
 

@@ -73,7 +73,7 @@ export default class ConfigPage extends Page {
   async _formField(row, column) {
     const rows = await this._formRows();
     const cells = await rows[row].findElements(By.css("td"));
-    return await cells[column].findElement(By.css("input,textarea,strong"));
+    return await cells[column].findElement(By.css("input,select,textarea,strong"));
   }
 
   // text of the input (or the checkbox state) in row / column, 0-based
@@ -88,6 +88,10 @@ export default class ConfigPage extends Page {
     const field = await this._formField(row, column);
     if (await field.getAttribute("type") === "checkbox") {
       if (await field.isSelected() !== value) await this._click(field);
+      return;
+    }
+    if (await field.getTagName() === "select") {
+      await this._click(await field.findElement(By.css(`option[value='${value}']`)));
       return;
     }
     await field.clear();

@@ -9,9 +9,12 @@ import { resolve } from "path";
 import pgMap from "../model/pgMap.js";
 import language from "..//model/language.js";
 import configSchema from "../model/configSchema.js";
+import { translationRulesProblem } from "../model/translationRules.js";
+import { checkTexts } from "./fieldTypes.js";
 import util from "../util/util.js";
-import sanitize from "sanitize-html";
+import { helpMenuHref, imageOrText } from "../util/simpleHtml.js";
 import config from "../config.js";
+import { getMediaPrefixes, isMediaPath } from "../util/mediaFolder.js";
 
 
 import messageCenter from "../notification/messageCenter.js";
@@ -21,7 +24,7 @@ import { initialiseSlackReceiver } from "../notification/slackReceiver.js";
 import _debug from "debug";
 const debug = _debug("OSMBC:model:config");
 
-const mediaFolderLocal = config.getValue("media folder", { mustExist: true }).local;
+const mediaPrefixes = getMediaPrefixes();
 
 // other processes on the same database (e.g. the /beta instance) can change
 // a config, so the in-memory map is compared with the database regularly
@@ -54,12 +57,15 @@ function freshupEmoji(json, check) {
     for (const key in json.emoji) {
       let value = json.emoji[key];
 
-      if (value.substring(0, mediaFolderLocal.length) === mediaFolderLocal) value = `<img src="${value}"></img>`;
+      if (typeof value === "string") {
+        if (isMediaPath(value, mediaPrefixes)) {
+          value = `<img src="${value}"></img>`;
+        } else if (value.startsWith("/")) {
+          warning.push(`Emoji ${key}: path ${value} is not below "media folder".local (${mediaPrefixes.join(", ")}), shown as text`);
+        }
+      }
 
-      value = sanitize(value, {
-        allowedTags: sanitize.defaults.allowedTags.concat(["img"])
-      });
-      newEmoji[key] = value;
+      newEmoji[key] = imageOrText(value);
     }
   } else warning.push("Missing Emoji Entry.");
   json.emoji = newEmoji;
@@ -109,6 +115,14 @@ function parseConfig(name, yaml) {
   return check;
 }
 
+// the name decides how a config is read, it never changes
+function checkConfigChange(self, data) {
+  const typeError = checkTexts(data, (field) => ["name", "type", "yaml", "text"].includes(field));
+  if (typeError) return typeError;
+  if (data.name === undefined || data.name === self.name) return null;
+  return Object.assign(new Error("The name of a configuration can not be changed"), { status: 400 });
+}
+
 class Config {
   constructor(proto) {
     debug("Config");
@@ -135,7 +149,10 @@ class Config {
     }
   }
 
-  // errors and warnings of the stored YAML, for the admin pages
+  /**
+   * Checks the stored YAML, for the admin pages.
+   * @returns {{errors: string[], warnings: string[]}} empty for a plain text
+   */
   check() {
     if (this.type !== "yaml") return { errors: [], warnings: [] };
     return parseConfig(this.name, this.yaml);
@@ -148,15 +165,23 @@ class Config {
     return "Unknown Type";
   }
 
-  // data: the changed values (yaml or text), optional version of the
-  // edited state. Nothing is stored or logged if the new content has errors
-  // (err.validationErrors) or the config was changed in between
-  // (err.versionConflict).
+  /**
+   * Checks, stores and logs a changed content. Nothing is stored or logged if
+   * the new content has errors (err.validationErrors) or the config was changed
+   * in between (err.versionConflict).
+   * @param {object} user who changes it
+   * @param {{yaml: (string|undefined), text: (string|undefined), version: (string|number|undefined)}} data
+   *   the changed values, optional the version of the edited state
+   * @param {function(Error=)} [callback] called when done, without it a promise is returned
+   * @returns {Promise<void>|undefined} only without callback
+   */
   setAndSave(user, data, callback) {
     const self = this;
     function _configSetAndSave(user, data, callback) {
       debug("setAndSave");
       util.requireTypes([user, data, callback], ["object", "object", "function"]);
+      const changeError = checkConfigChange(self, data);
+      if (changeError) return callback(changeError);
 
       if (typeof data.version !== "undefined" && parseInt(data.version) !== self.version) {
         const err = new Error("Config " + self.name + " was changed by someone else in the meantime");
@@ -174,7 +199,7 @@ class Config {
         // The Value to be set, is the same then in the object itself
         // so do nothing
         if (value === self[key]) continue;
-        if (JSON.stringify(value) === JSON.stringify(self[key])) continue;
+        if (util.sameJson(value, self[key])) continue;
         if (typeof (self[key]) === "undefined" && value === "") continue;
         changes[key] = value;
       }
@@ -342,7 +367,7 @@ function actualiseConfigMap(obj) {
 
 
 const pgObject = {};
-pgObject.createString = "CREATE TABLE config (  id bigserial NOT NULL,  data json,  \
+pgObject.createString = "CREATE TABLE config (  id bigserial NOT NULL,  data jsonb,  \
                   CONSTRAINT config_pkey PRIMARY KEY (id) ) WITH (  OIDS=FALSE);";
 pgObject.indexDefinition = {};
 pgObject.viewDefinition = {};
@@ -351,7 +376,23 @@ pgObject.table = "config";
 
 // Every function gets the parsed YAML and the check object
 // ({ errors, warnings }) and returns the JSON to use.
+// Entries of the help menu whose target is no link the menu shows.
+function helpMenuWarnings(entries) {
+  if (!Array.isArray(entries)) return [];
+  return entries
+    .filter((item) => Array.isArray(item) && item[1] && item[1] !== "header" && helpMenuHref(item[1], "") === undefined)
+    .map((item) => `${item[0]}: "${item[1]}" is neither http(s):// nor ~/, shown without a link`);
+}
+
 const checkAndRepair = {
+  blogtranslation: function (rules, check) {
+    if (!rules) return [];
+    const problem = translationRulesProblem(rules);
+    if (!problem) return rules;
+    check.errors.push(problem);
+    // stored rules can get invalid when a language is removed: offer nothing
+    return [];
+  },
   formulation_tipEN: function () {},
   formulation_tipDE: function () {},
   firstdraftprompt: function () {},
@@ -380,8 +421,9 @@ const checkAndRepair = {
     if (!cf) cf = {};
     return cf;
   },
-  helpmenu: function(cf) {
+  helpmenu: function(cf, check) {
     if (!cf) cf = {};
+    check.warnings.push(...helpMenuWarnings(cf));
     return cf;
   },
   ignoreforsearch: function(cf) {
@@ -391,11 +433,6 @@ const checkAndRepair = {
   slacknotification: function(cf) {
     if (!cf) cf = {};
     return cf;
-  },
-  licenses: function(l) {
-    if (!l) l = {};
-    if (!l.CC0) l.CC0 = "";
-    return l;
   },
 
   categorytranslation: function(ct) {
@@ -461,7 +498,10 @@ let refreshTimer = null;
 
 function initialiseConfigMap() { configMap = null; }
 
-// take over configs another process has saved since we loaded them
+/**
+ * Takes over configs another process has saved since we loaded them.
+ * @param {function(Error=)} callback called when done
+ */
 function refreshFromDatabase(callback) {
   debug("refreshFromDatabase");
   const map = configMap;
@@ -510,7 +550,6 @@ function initialise(callback) {
       initConfigElement.bind(null, "calendarflags"),
       initConfigElement.bind(null, "helpmenu"),
       initConfigElement.bind(null, "slacknotification"),
-      initConfigElement.bind(null, "licenses"),
       initConfigElement.bind(null, "categorytranslation"),
       initConfigElement.bind(null, "editorstrings"),
       initConfigElement.bind(null, "automatictranslatetext"),
@@ -518,7 +557,8 @@ function initialise(callback) {
       initConfigElement.bind(null, "eventsfilter"),
       initConfigElement.bind(null, "ignoreforsearch"),
       initConfigElement.bind(null, "newArticles"),
-      initConfigElement.bind(null, "firstdraftprompt")
+      initConfigElement.bind(null, "firstdraftprompt"),
+      initConfigElement.bind(null, "blogtranslation")
     ],
     function final(err) {
       debug("finalFunction initialise");
@@ -558,9 +598,12 @@ function getConfigObjectExported(text, callback) {
         }
       }
     }
-    assert(config);
-    if (callback) return callback(null, config);
-    return config;
+    if (!config) {
+      const err = new Error("Config >" + text + "< not found");
+      err.status = 404;
+      return callback(err);
+    }
+    return callback(null, config);
   }
   if (callback) {
     return _getConfigObject(text, callback);
@@ -573,7 +616,11 @@ function getConfigObjectExported(text, callback) {
 
 
 
-// title, description and check result of every config, for the admin page
+/**
+ * Title, description and check result of every config, for the admin page.
+ * @returns {Record<string, {title: string, description: string, errors: number, warnings: number}>}
+ *   by config name, errors and warnings are counts
+ */
 function getOverview() {
   assert(configMap);
   const result = {};

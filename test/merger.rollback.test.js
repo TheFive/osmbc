@@ -4,12 +4,21 @@ import testutil from "../test/testutil.js";
 import articleModule from "../model/article.js";
 import blogModule from "../model/blog.js";
 import { rollbackArticle, rollbackBlog, rollbackReplace } from "../wp-reconcile/blog-sync-merger/rollback.js";
-import { withReopenedBlog } from "../wp-reconcile/blog-sync-merger/withReopenedBlog.js";
+import { withReopenedBlog } from "../model/blogSync/withReopenedBlog.js";
 import { SYNTHETIC_MIGRATION_USER_NAME } from "../notification/migrationFilter.js";
 import syncState, { STATE_FILE } from "../wp-reconcile/blog-sync-merger/syncState.js";
 
 
 const migrationUser = { OSMUser: SYNTHETIC_MIGRATION_USER_NAME };
+
+// WN100 is closed: text changes go through withReopenedBlog, like the
+// real blog sync (routes/api.js applyBlogSync) does
+async function writeArticle(articleId, user, data) {
+  const blog = await blogModule.findOne({ name: "WN100" });
+  await new Promise((resolve, reject) => withReopenedBlog(blog, migrationUser, function(done) {
+    articleModule.findById(articleId, (err, article) => err ? done(err) : article.setAndSaveFromSync(user, data, done));
+  }, (err) => err ? reject(err) : resolve()));
+}
 
 describe("merger/rollback", function() {
   // rollbackReplace reads the real, gitignored .sync-state.json (not a
@@ -54,9 +63,7 @@ describe("merger/rollback", function() {
 
     it("should revert a field the migration changed back to its pre-migration value", async function() {
       const article = (await articleModule.find({ blog: "WN100" }))[0];
-      await new Promise((resolve, reject) => {
-        article.setAndSave(migrationUser, { markdownDE: "* corrected by migration", old: { markdownDE: "* original" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(article.id, migrationUser, { markdownDE: "* corrected by migration", old: { markdownDE: "* original" } });
 
       const result = await new Promise((resolve, reject) => rollbackArticle(article.id, (err, r) => (err ? reject(err) : resolve(r))));
       should(result.reverted).eql(["markdownDE"]);
@@ -67,13 +74,9 @@ describe("merger/rollback", function() {
 
     it("should revert to the value before the FIRST migration write, when the migration touched a field more than once", async function() {
       const article = (await articleModule.find({ blog: "WN100" }))[0];
-      await new Promise((resolve, reject) => {
-        article.setAndSave(migrationUser, { markdownDE: "* first migration pass", old: { markdownDE: "* original" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(article.id, migrationUser, { markdownDE: "* first migration pass", old: { markdownDE: "* original" } });
       const reloaded = await articleModule.findById(article.id);
-      await new Promise((resolve, reject) => {
-        reloaded.setAndSave(migrationUser, { markdownDE: "* second migration pass", old: { markdownDE: "* first migration pass" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(reloaded.id, migrationUser, { markdownDE: "* second migration pass", old: { markdownDE: "* first migration pass" } });
 
       const result = await new Promise((resolve, reject) => rollbackArticle(article.id, (err, r) => (err ? reject(err) : resolve(r))));
       should(result.reverted).eql(["markdownDE"]);
@@ -84,13 +87,9 @@ describe("merger/rollback", function() {
 
     it("should report a conflict instead of clobbering a real editor's change made after the migration ran", async function() {
       const article = (await articleModule.find({ blog: "WN100" }))[0];
-      await new Promise((resolve, reject) => {
-        article.setAndSave(migrationUser, { markdownDE: "* corrected by migration", old: { markdownDE: "* original" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(article.id, migrationUser, { markdownDE: "* corrected by migration", old: { markdownDE: "* original" } });
       const afterMigration = await articleModule.findById(article.id);
-      await new Promise((resolve, reject) => {
-        afterMigration.setAndSave({ OSMUser: "TheFive" }, { markdownDE: "* a real editor improved this afterwards", old: { markdownDE: "* corrected by migration" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(afterMigration.id, { OSMUser: "TheFive" }, { markdownDE: "* a real editor improved this afterwards", old: { markdownDE: "* corrected by migration" } });
 
       const result = await new Promise((resolve, reject) => rollbackArticle(article.id, (err, r) => (err ? reject(err) : resolve(r))));
       should(result.conflict).eql(true);
@@ -102,13 +101,9 @@ describe("merger/rollback", function() {
 
     it("should treat reverting to the same value as a no-op (net-zero migration edits)", async function() {
       const article = (await articleModule.find({ blog: "WN100" }))[0];
-      await new Promise((resolve, reject) => {
-        article.setAndSave(migrationUser, { markdownDE: "* temporary", old: { markdownDE: "* original" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(article.id, migrationUser, { markdownDE: "* temporary", old: { markdownDE: "* original" } });
       const reloaded = await articleModule.findById(article.id);
-      await new Promise((resolve, reject) => {
-        reloaded.setAndSave(migrationUser, { markdownDE: "* original", old: { markdownDE: "* temporary" } }, (err) => (err ? reject(err) : resolve()));
-      });
+      await writeArticle(reloaded.id, migrationUser, { markdownDE: "* original", old: { markdownDE: "* temporary" } });
 
       const result = await new Promise((resolve, reject) => rollbackArticle(article.id, (err, r) => (err ? reject(err) : resolve(r))));
       should(result.reverted).eql([]);
@@ -128,7 +123,7 @@ describe("merger/rollback", function() {
       const blog = await blogModule.findOne({ name: "WN100" });
       await new Promise((resolve, reject) => {
         withReopenedBlog(blog, migrationUser, function(done) {
-          article.setAndSave(migrationUser, { markdownDE: "* corrected", categoryEN: "Community", old: { markdownDE: "* original", categoryEN: "Mapping" } }, done);
+          article.setAndSaveFromSync(migrationUser, { markdownDE: "* corrected", categoryEN: "Community", old: { markdownDE: "* original", categoryEN: "Mapping" } }, done);
         }, (err) => (err ? reject(err) : resolve()));
       });
 
@@ -153,11 +148,11 @@ describe("merger/rollback", function() {
     // blog -> "Trash", each a separate setAndSave (see model/article.js).
     function trashLikeReplaceRun(blog, article, cb) {
       withReopenedBlog(blog, migrationUser, function(done) {
-        article.setAndSave(migrationUser, { categoryEN: "--unpublished--", unpublishReason: "superseded by rebuild", version: article.version }, function(err) {
+        article.setAndSaveFromSync(migrationUser, { categoryEN: "--unpublished--", unpublishReason: "superseded by rebuild", version: article.version }, function(err) {
           if (err) return done(err);
           articleModule.findById(article.id, function(err, reloaded) {
             if (err) return done(err);
-            reloaded.setAndSave(migrationUser, { blog: "Trash", unpublishReason: "superseded by rebuild", version: reloaded.version }, done);
+            reloaded.setAndSaveFromSync(migrationUser, { blog: "Trash", unpublishReason: "superseded by rebuild", version: reloaded.version }, done);
           });
         });
       }, cb);
@@ -168,7 +163,7 @@ describe("merger/rollback", function() {
       withReopenedBlog(blog, migrationUser, function(done) {
         articleModule.createNewArticle(function(err, article) {
           if (err) return done(err);
-          article.setAndSave(migrationUser, { ...fields, version: article.version }, function(err) {
+          article.setAndSaveFromSync(migrationUser, { ...fields, version: article.version }, function(err) {
             done(err, article);
           });
         });

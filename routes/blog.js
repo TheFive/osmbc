@@ -1,6 +1,8 @@
 
 
 import express from "express";
+import { ACCEPTED, BAD_REQUEST, CONFLICT, FORBIDDEN, NOT_FOUND } from "http-status-codes";
+import { callbackify, promisify } from "util";
 
 import async from "async";
 import { strict as assert } from "assert";
@@ -10,22 +12,34 @@ import config from "../config.js";
 import language from "../model/language.js";
 
 import util from "../util/util.js";
+import { redirectBack } from "./redirectBack.js";
 import moment from "moment";
 import { dump as yamlDump, load as yamlLoad } from "js-yaml";
 import configModule from "../model/config.js";
 
 
 import blogModule from "../model/blog.js";
+import blogTransitionScheduler from "../model/blogTransitionScheduler.js";
 import blogRenderer from "../render/BlogRenderer.js";
 import logModule from "../model/logModule.js";
 import userModule from "../model/user.js";
+import linkModule from "../model/link.js";
 import translator from "../model/translator.js";
+import { blogTranslationOffer, isBlogTranslationService } from "../model/blogTranslate.js";
+import { targetsBySource } from "../model/translationRules.js";
+import translationRuns, { hasProblem } from "../model/translationRuns.js";
 
 import auth from "../routes/auth.js";
+import { calculateListCounts } from "../model/blogListCounts.js";
+import pgMap from "../model/pgMap.js";
+import { pagingFor } from "./listPaging.js";
 const router   = express.Router();
 const debug = _debug("OSMBC:routes:blog");
 
 const htmlroot = config.htmlRoot();
+
+// about one year of issues
+const BLOGS_PER_PAGE = 50;
 
 
 const reviewInWP = config.getValue("ReviewInWP", { default: [] });
@@ -39,11 +53,20 @@ function findBlogId(req, res, next, id) {
   });
 }
 
+// Route middleware after the access check (router.param runs before it,
+// so the 404 must not come from findBlogId): every :blog_id route needs
+// an existing blog, its handler can rely on req.blog.
+function requireBlog(req, res, next) {
+  if (req.blog) return next();
+  const error = new Error("Blog >" + req.params.blog_id + "< does not exist");
+  error.status = NOT_FOUND;
+  return next(error);
+}
+
 
 function renderBlogStat(req, res, next) {
   debug("renderBlogStat");
   const blog = req.blog;
-  if (!blog) return next();
 
   const name = blog.name;
   let logs = {};
@@ -110,43 +133,27 @@ function renderBlogStat(req, res, next) {
 }
 
 
-function renderBlogList(req, res, next) {
+// One page of the blog list. The numbers per language need the articles of
+// every shown blog, so they are calculated for this page only.
+async function renderBlogList(req, res) {
   debug("renderBlogList");
   const status = req.query.status;
-  const query = {};
-  let additionalText;
+  // the help blogs are no issues, they appear only when asked for
+  const search = (status === undefined) ? { sql: "where data->>'status' is distinct from 'help'", params: [] } : { status: status };
 
-  if (typeof (status) !== "undefined") {
-    query.status = status;
-  }
+  const total = await promisify(pgMap.count)({ table: "blog" }, search);
+  const paging = pagingFor(req, { path: "/blog/list", total: total, perPage: BLOGS_PER_PAGE });
+  const order = { column: "name", desc: true, limit: paging.limit, offset: paging.offset };
+  const blogs = await promisify(blogModule.find)(search, order);
+  await calculateListCounts(blogs);
 
-
-  async.auto({
-    blogs: function(callback) {
-      blogModule.find(query, { column: "name", desc: true }, function(err, blogs) {
-        callback(err, blogs);
-      });
-    },
-    count: ["blogs", function(result, callback) {
-      async.eachLimit(result.blogs, 2, function(item, cb) {
-        async.parallel([
-          item.calculateDerived.bind(item, req.user),
-          item.calculateTimeToClose.bind(item)
-        ], function finalFunction(err) { return cb(err); });
-      }, function(err) {
-        callback(err);
-      });
-    }]
-  }, function(err, result) {
-    assert(res.rendervar);
-    if (err) return next(err);
-    res.set("content-type", "text/html");
-    res.rendervar.layout.title = "blog/list";
-    res.render("bloglist", {
-      layout: res.rendervar.layout,
-      additionalText: additionalText,
-      blogs: result.blogs
-    });
+  assert(res.rendervar);
+  res.set("content-type", "text/html");
+  res.rendervar.layout.title = "blog/list";
+  res.render("bloglist", {
+    layout: res.rendervar.layout,
+    blogs: blogs,
+    paging: paging
   });
 }
 
@@ -157,7 +164,6 @@ function renderBlogPreview(req, res, next) {
   debug("renderBlogPreview");
   if (req.session) req.session.articleReturnTo = req.originalUrl;
   const blog = req.blog;
-  if (!blog) return next();
 
   const returnToUrl = req.session ? req.session.articleReturnTo : req.originalUrl;
   const selectedExportProfile = (typeof req.query.exportProfile === "string") ? req.query.exportProfile : "";
@@ -211,7 +217,6 @@ function renderBlogPreviewHeader(req, res, next) {
   try {
     if (req.session) req.session.articleReturnTo = req.originalUrl;
     const blog = req.blog;
-    if (!blog) return next();
 
     function listify(result, value, index) {
       if (index === 0) return value;
@@ -230,7 +235,7 @@ function renderBlogPreviewHeader(req, res, next) {
       content = content + "[:]";
       return res.attachment(`Header ${blog.name} ${lang.reduce(listify)} ${moment().locale(language.momentLocale(lang)).format()}.txt`).end(content);
     }
-    res.next(new Error("Categorie Translation is missing Tile"));
+    res.next(new Error("Category translation is missing the title"));
   } catch (err) {
     console.error("Error in renderBlogPreviewHeader");
     console.error(err);
@@ -238,19 +243,27 @@ function renderBlogPreviewHeader(req, res, next) {
   }
 }
 
+// action of a button of the review form (views/blog/blogheader.pug)
+const reviewFormActions = {
+  startpersonalreview: (blog, lang, user, text, cb) => blog.startPersonalReview(lang, user, cb),
+  stoppersonalreview: (blog, lang, user, text, cb) => blog.stopPersonalReview(lang, user, cb),
+  comment: (blog, lang, user, text, cb) => blog.addReviewComment(lang, user, text, cb)
+};
+
 function setReviewComment(req, res, next) {
   debug("setReviewComment");
 
-  const lang = req.body.lang;
-  const user = req.user;
-  const data = req.body.text;
-
-
-  if (!req.blog) return next();
-  req.blog.setReviewComment(lang, user, data, function(err) {
+  // without action: a page loaded before the buttons sent one, its
+  // only field is the comment - keep it instead of losing the text
+  const action = req.body.action ?? "comment";
+  if (!Object.hasOwn(reviewFormActions, action)) {
+    const error = new Error("Unknown action >" + action + "<");
+    error.status = BAD_REQUEST;
+    return next(error);
+  }
+  reviewFormActions[action](req.blog, req.body.lang, req.user, req.body.text, function(err) {
     if (err) return next(err);
-    const referer = util.getSafeRedirectUrl(req.header("Referer"), config.htmlRoot() + "/osmbc", req.protocol + "://" + req.get("host"));
-    res.redirect(referer);
+    redirectBack(req, res);
   });
 }
 
@@ -259,70 +272,116 @@ function editReviewComment(req, res, next) {
 
   const lang = req.body.lang;
   const user = req.user;
-  const data = req.body.text;
+  const change = { text: req.body.text, old: req.body.old_text };
   const index = req.params.index;
 
-
-  if (!req.blog) return next();
-  req.blog.editReviewComment(lang, user, index, data, function(err) {
+  req.blog.editReviewComment(lang, user, index, change, function(err) {
     if (err) return next(err);
-    const referer = util.getSafeRedirectUrl(req.header("Referer"), config.htmlRoot() + "/osmbc", req.protocol + "://" + req.get("host"));
-    res.redirect(referer);
+    redirectBack(req, res);
+  });
+}
+
+// action of a status button (blogReviewButtons) -> blog method
+// (reason: from the reopen form, a correction needs one)
+const blogStatusActions = {
+  startreview: (blog, lang, user, reason, cb) => blog.startReview(lang, user, cb),
+  markexported: (blog, lang, user, reason, cb) => blog.markExported(lang, user, cb),
+  deleteallreviews: (blog, lang, user, reason, cb) => blog.deleteAllReviews(lang, user, cb),
+  closelang: (blog, lang, user, reason, cb) => blog.closeLanguage(lang, user, cb),
+  editlang: (blog, lang, user, reason, cb) => blog.reopenLanguage(lang, user, reason, cb),
+  addcorrectionreason: (blog, lang, user, reason, cb) => blog.addCorrectionReason(lang, user, reason, cb)
+};
+
+// action of a blog status button (views/blog/blog_edit.pug, bloglist) ->
+// blog method; which actions a blog offers: blog.getStatusActions()
+const blogStatusChanges = {
+  startEdit: (blog, user, reason, cb) => blog.startEdit(user, cb),
+  backToCollect: (blog, user, reason, cb) => blog.backToCollect(user, cb),
+  closeBlog: (blog, user, reason, cb) => blog.closeBlog(user, cb),
+  reopenBlog: (blog, user, reason, cb) => blog.reopenBlog(user, reason, cb),
+  trashBlog: (blog, user, reason, cb) => blog.trashBlog(user, cb),
+  restoreBlog: (blog, user, reason, cb) => blog.restoreBlog(user, cb)
+};
+
+function changeBlogStatus(req, res, next) {
+  debug("changeBlogStatus");
+  const action = req.body.action;
+  if (!Object.hasOwn(blogStatusChanges, action)) {
+    const error = new Error("Unknown action >" + action + "<");
+    error.status = BAD_REQUEST;
+    return next(error);
+  }
+  blogStatusChanges[action](req.blog, req.user, req.body.reason, function(err) {
+    if (err) return next(err);
+    redirectBack(req, res);
   });
 }
 
 function setBlogStatus(req, res, next) {
   debug("setBlogStatus");
 
-  const lang = req.body.lang;
-  const user = req.user;
-
-  if (!req.blog) return next();
-
-  function finalFunction(err) {
-    if (err) {
-      return next(err);
+  const action = req.body.action;
+  if (!Object.hasOwn(blogStatusActions, action)) {
+    const error = new Error("Unknown action >" + action + "<");
+    error.status = BAD_REQUEST;
+    return next(error);
+  }
+  blogStatusActions[action](req.blog, req.body.lang, req.user, req.body.reason, function(err) {
+    // e.g. close refused because articles are not written yet:
+    // the page shows the message to the editor
+    if (err && (err.status === CONFLICT || err.status === BAD_REQUEST)) {
+      return res.status(err.status).type("text/plain").send(err.message);
     }
+    if (err) return next(err);
     res.send("OK");
-  }
+  });
+}
 
-  // Start Review
-  if (req.body.action === "startreview") {
-    return req.blog.setReviewComment(lang, user, "startreview", finalFunction);
-  }
-  // Mark Exported
-  if (req.body.action === "markexported") {
-    return req.blog.setReviewComment(lang, user, "markexported", finalFunction);
-  }
+// close problems of every language that is still open, and whether Auto
+// Close is already due, for the Close button and the banner (#1137, #1130)
+function collectCloseInfo(blog, user, callback) {
+  blog.getCloseProblemsAll(language.getLid(), user, function(err, problems) {
+    if (err) return callback(err);
+    callback(null, { problems: problems, autoClose: blogTransitionScheduler.getLanguageCloseState(blog) });
+  });
+}
 
-  // Close Language
-  if (req.body.action === "closelang") {
-    return req.blog.closeBlog({ lang: lang, user: user, status: true }, finalFunction);
-  }
-  // reopen Language
-  if (req.body.action === "editlang") {
-    return req.blog.closeBlog({ lang: lang, user: user, status: false }, finalFunction);
-  }
-  if (req.body.action === "deleteallreviews") {
-    return req.blog.setReviewComment(lang, user, "deleteallreviews", finalFunction);
-  }
-  return next(new Error("Unknown Status Combination, Please Contact the Author"));
+function mayTranslateBlog(user, layout) {
+  const visibleFor = layout.blogTranslationVisibleFor;
+  return visibleFor === "full" || (Array.isArray(visibleFor) && visibleFor.includes(user.OSMUser));
+}
+
+// For the page: menu entry and frame of the dialog "Translate Blog", null
+// for users who may not use it. The rows come from sendTranslations.
+async function translationFrame(blog, user, layout) {
+  if (!mayTranslateBlog(user, layout)) return null;
+  const runs = await translationRuns.lastRuns(blog.name);
+  return {
+    services: user.getTranslations().filter(isBlogTranslationService),
+    problem: runs.some(hasProblem)
+  };
+}
+
+// suggestions for the review comment, { <lang>: texts }: only for languages
+// where the user is reviewing right now (the others show no text field)
+function collectFrequentReviewComments(blog, user, langs, callback) {
+  const reviewing = langs.filter((lang) => lang && blog.isPersonalReviewRunning(lang, user));
+  async.map(reviewing, (lang, cb) => blogModule.findFrequentReviewComments(user, lang, cb), function(err, lists) {
+    if (err) return callback(err);
+    return callback(null, Object.fromEntries(reviewing.map((lang, i) => [lang, lists[i]])));
+  });
 }
 
 function renderBlogTab(req, res, next) {
   debug("renderBlogTab");
 
   const blog = req.blog;
-  if (!blog) return next();
 
   let tab = req.query.tab;
   if (!tab) tab = req.params.tab;
 
 
   const votes = configModule.getConfig("votes");
-  let reviewScripts = {};
-  const scripts = config.getValue("scripts");
-  if (scripts && scripts.review) reviewScripts = scripts.review;
 
   if (!tab) tab = req.session.lasttab;
   if (!tab) tab = "Overview";
@@ -333,17 +392,13 @@ function renderBlogTab(req, res, next) {
 
   if (req.params.blog_id === "TBC") tab = "TBC";
 
-  let lang = req.user.getMainLang();
-  if (typeof (lang) === "undefined") lang = "DE";
-
-
-  let clearParams = false;
+  const [leftLang, rightLang = null] = req.user.getWorkingLanguages(req.mobileView);
 
 
   async.auto({
     dataCollect: function(callback) {
       debug("converter function");
-      blog.getPreviewData({ lang: lang, collectors: true }, function(err, result) {
+      blog.getPreviewData({ lang: leftLang, collectors: true }, function(err, result) {
         return callback(err, result);
       });
     },
@@ -365,18 +420,29 @@ function renderBlogTab(req, res, next) {
     },
     setStatus: function (callback) {
       if (typeof (req.query.setStatus) !== "undefined") {
-        clearParams = true;
-        const changes = { status: req.query.setStatus };
-        blog.setAndSave(req.user, changes, function(err) {
-          if (err) return callback(err);
-          let referer =  config.htmlRoot() + "/osmbc";
-          if (req.header("Referer") && req.header("Referer").indexOf("/auth/openstreetmap") < 0) {
-            referer = util.getSafeRedirectUrl(req.header("Referer"), referer, req.protocol + "://" + req.get("host"));
-          }
-          res.redirect(referer);
-        });
+        // a GET must not change data: status buttons POST to /setStatus
+        const error = new Error("?setStatus= parameter is not supported any longer");
+        error.status = BAD_REQUEST;
+        return callback(error);
       } else return callback();
     },
+    translation: function (callback) {
+      callbackify(translationFrame)(blog, req.user, res.rendervar.layout, callback);
+    },
+    closeInfo: function (callback) {
+      collectCloseInfo(blog, req.user, callback);
+    },
+    frequentReviewComments: function (callback) {
+      collectFrequentReviewComments(blog, req.user, [leftLang, rightLang], callback);
+    },
+    // link check results already known for the links of the shown articles
+    knownLinks: ["dataCollect", function (result, callback) {
+      const shown = [];
+      for (const group of [result.dataCollect.articles, result.dataCollect.futureArticles]) {
+        for (const category in (group || {})) shown.push(...group[category]);
+      }
+      linkModule.knownResultsForArticles(req.user, shown, callback);
+    }],
     closeLang: function (callback) {
       if (typeof (req.query.closeLang) !== "undefined") {
         return callback(new Error("?closelang= parameter is not supported any longer"));
@@ -389,13 +455,6 @@ function renderBlogTab(req, res, next) {
     debug("renderBlogTab->final function");
     if (err) return next(err);
     assert(res.rendervar);
-    if (clearParams) {
-      const url = htmlroot + "/blog/" + blog.name;
-      let styleParam = "";
-      if (req.query.style) styleParam = "?style=" + req.query.style;
-      res.redirect(url + styleParam);
-      return;
-    }
 
     const apiAuthors = [];
     apiAuthors.push(translator.deeplPro.user);
@@ -412,17 +471,20 @@ function renderBlogTab(req, res, next) {
       teamString: result.teamString,
       userMap: result.userMap,
       languageFlags: languageFlags,
-      lang: lang,
+      lang: leftLang,
       tab: tab,
       votes: votes,
-      left_lang: req.user.getMainLang(),
-      right_lang: req.user.getSecondLang(),
+      left_lang: leftLang,
+      right_lang: rightLang,
       renderer: renderer,
       reviewInWP: reviewInWP,
-      reviewScripts: reviewScripts,
       util: util,
       categories: blog.getCategories(),
-      apiAuthors: apiAuthors
+      apiAuthors: apiAuthors,
+      closeInfo: result.closeInfo,
+      frequentReviewComments: result.frequentReviewComments,
+      knownLinks: result.knownLinks,
+      translation: result.translation
     });
   }
   );
@@ -432,7 +494,6 @@ function copyAllArticles(req, res, next) {
   debug("copyCompleteLang");
 
   const blog = req.blog;
-  if (!blog) return next();
 
   const user = req.user;
 
@@ -441,28 +502,41 @@ function copyAllArticles(req, res, next) {
 
   blog.copyAllArticles(user, fromLang, toLang, function (err) {
     if (err) return next(err);
-    const referer = util.getSafeRedirectUrl(req.header("Referer"), config.htmlRoot() + "/osmbc", req.protocol + "://" + req.get("host"));
-    res.redirect(referer);
+    redirectBack(req, res);
   });
 }
 
-function translateAllArticles(req, res, next) {
-  debug("translateAllArticles");
+// Dialog "Translate Blog": queues the translation and answers at once; the
+// dialog asks sendTranslations for the state.
+function startTranslation(req, res, next) {
+  debug("startTranslation");
+  const { service } = req.params;
+  const job = { service, fromLang: req.params.fromLang.toUpperCase(), toLang: req.params.toLang.toUpperCase() };
 
-  const blog = req.blog;
-  if (!blog) return next();
-
-  const user = req.user;
-
-  const fromLang = req.params.fromLang;
-  const toLang = req.params.toLang;
-  const service = req.params.service;
-
-  blog.translateAllArticles(user, fromLang, toLang, service, function (err) {
-    if (err) return next(err);
-    const referer = util.getSafeRedirectUrl(req.header("Referer"), config.htmlRoot() + "/osmbc", req.protocol + "://" + req.get("host"));
-    res.redirect(referer);
+  translationRuns.start(req.blog, req.user, job).then(() => res.status(ACCEPTED).json({}), (err) => {
+    if (err.status !== CONFLICT && err.status !== BAD_REQUEST) return next(err);
+    return res.status(err.status).type("text/plain").send(err.message);
   });
+}
+
+async function sendTranslations(req, res, next) {
+  debug("sendTranslations");
+  const { blog, user } = req;
+  const layout = res.rendervar.layout;
+  if (!mayTranslateBlog(user, layout)) {
+    const error = new Error("Translate Blog is not enabled for " + user.OSMUser);
+    error.status = FORBIDDEN;
+    return next(error);
+  }
+  try {
+    await promisify(blog.calculateStatus).call(blog);
+    // a user can start a language nobody has written in yet
+    const active = [...layout.activeLanguages, ...user.getLanguages()];
+    const targets = targetsBySource(configModule.getConfig("blogtranslation"), active);
+    res.json(blogTranslationOffer(blog, targets, await translationRuns.lastRuns(blog.name)));
+  } catch (err) {
+    next(err);
+  }
 }
 
 function createBlog(req, res, next) {
@@ -475,49 +549,61 @@ function createBlog(req, res, next) {
   });
 }
 
-function editBlogId(req, res) {
+function editBlogId(req, res, next) {
   debug("editBlogId");
   const blog = req.blog;
   assert(res.rendervar);
-  assert(blog);
   const params = {};
   if (req.query.edit) params.edit = req.query.edit;
   if (params.edit && params.edit === "false") {
-    res.redirect(htmlroot + "/blog/edit/" + req.params.blog_id);
+    return res.redirect(htmlroot + "/blog/edit/" + req.params.blog_id);
   }
   blog._categories_yaml = yamlDump(blog.categories);
   res.set("content-type", "text/html");
   let copyLanguageFromAnother = config.getValue("copyLanguageFromAnother");
   if (!copyLanguageFromAnother) copyLanguageFromAnother = {};
-  res.render("blog/blog_edit.pug", {
-    layout: res.rendervar.layout,
-    blog: blog,
-    params: params,
-    reviewInWP: reviewInWP,
-    copyLanguageFromAnother: copyLanguageFromAnother,
-    statusList: blogModule.statusList,
-    categories: blog.getCategories()
+  collectCloseInfo(blog, req.user, function(err, closeInfo) {
+    if (err) return next(err);
+    res.render("blog/blog_edit.pug", {
+      layout: res.rendervar.layout,
+      blog: blog,
+      params: params,
+      reviewInWP: reviewInWP,
+      copyLanguageFromAnother: copyLanguageFromAnother,
+      categories: blog.getCategories(),
+      closeInfo: closeInfo
+    });
   });
+}
+
+/**
+ * Reads the categories YAML of the blog form. Missing field = no change.
+ * @param {string|undefined} text YAML from the form
+ * @returns {{categories: (Array|undefined), error: (Error|undefined)}}
+ *   error has status 400 if the text is no YAML
+ */
+function readCategoriesYaml(text) {
+  if (typeof text !== "string" || text.trim() === "") return {};
+  try {
+    return { categories: yamlLoad(text) };
+  } catch (err) {
+    const error = new Error("Categories are not valid YAML: " + err.message);
+    error.status = BAD_REQUEST;
+    return { error: error };
+  }
 }
 
 function postBlogId(req, res, next) {
   debug("postBlogId");
   const blog = req.blog;
-  if (!blog) return next();
 
-  let categories = null;
-  try {
-    if (req.body.categories_yaml) categories = yamlLoad(req.body.categories_yaml);
-  } catch (err) {
-    return next(err);
-  }
+  const { categories, error } = readCategoriesYaml(req.body.categories_yaml);
+  if (error) return next(error);
   const changes = {
     name: req.body.name,
     startDate: req.body.startDate,
     endDate: req.body.endDate,
-    status: req.body.status,
-    markdownImage: req.body.markdownImage,
-    categories: categories
+    markdownImage: req.body.markdownImage
   };
   // A stored manual override is data, not an issue-era special case.
   // Respect it whenever the payload contains it; do not hide it behind a WN
@@ -526,11 +612,15 @@ function postBlogId(req, res, next) {
     const field = "teamString" + lang;
     if (typeof req.body[field] !== "undefined") changes[field] = req.body[field];
   }
-  blog.setAndSave(req.user, changes, function(err) {
-    if (err) {
-      return next(err);
-    }
-    res.redirect(htmlroot + "/blog/edit/" + blog.name);
+  const changeCategories = (categories === undefined)
+    ? (cb) => cb()
+    : (cb) => blog.changeCategories(req.user, categories, cb);
+  changeCategories(function(err) {
+    if (err) return next(err);
+    blog.setAndSave(req.user, changes, function(err) {
+      if (err) return next(err);
+      res.redirect(htmlroot + "/blog/edit/" + blog.name);
+    });
   });
 }
 
@@ -538,22 +628,24 @@ function postBlogId(req, res, next) {
 
 
 router.param("blog_id", findBlogId);
-router.get("/edit/:blog_id", auth.checkRole(["full"]), editBlogId);
-router.post("/edit/:blog_id", auth.checkRole(["full"]), postBlogId);
-router.post("/:blog_id/setReviewComment", auth.checkRole(["full"]), setReviewComment);
-router.post("/:blog_id/editReviewComment/:index", auth.checkRole(["full"]), editReviewComment);
-router.post("/:blog_id/setLangStatus", auth.checkRole(["full"]), setBlogStatus);
-router.post("/:blog_id/copy/:fromLang/:toLang", auth.checkRole(["full"]), copyAllArticles);
-router.post("/:blog_id/translate/:service/:fromLang/:toLang/", auth.checkRole(["full"]), translateAllArticles);
+router.get("/edit/:blog_id", auth.checkRole(["full"]), requireBlog, editBlogId);
+router.post("/edit/:blog_id", auth.checkRole(["full"]), requireBlog, postBlogId);
+router.post("/:blog_id/setReviewComment", auth.checkRole(["full"]), requireBlog, setReviewComment);
+router.post("/:blog_id/editReviewComment/:index", auth.checkRole(["full"]), requireBlog, editReviewComment);
+router.post("/:blog_id/setStatus", auth.checkRole(["full"]), requireBlog, changeBlogStatus);
+router.post("/:blog_id/setLangStatus", auth.checkRole(["full"]), requireBlog, setBlogStatus);
+router.post("/:blog_id/copy/:fromLang/:toLang", auth.checkRole(["full"]), requireBlog, copyAllArticles);
+router.post("/:blog_id/translate/:service/:fromLang/:toLang/", auth.checkRole(["full"]), requireBlog, startTranslation);
 
 
-router.get("/create", auth.checkRole(["full"]), createBlog);
+router.post("/create", auth.checkRole(["full"]), createBlog);
 router.get("/list", auth.checkRole(["full"]), renderBlogList);
-router.get("/:blog_id", auth.checkRole(["full"]), renderBlogTab);
-router.get("/:blog_id/stat", auth.checkRole(["full"]), renderBlogStat);
-router.get("/:blog_id/preview", auth.checkRole(["full"]), renderBlogPreview);
-router.get("/:blog_id/previewHeader", auth.checkRole(["full"]), renderBlogPreviewHeader);
-router.get("/:blog_id/:tab", auth.checkRole(["full"]), renderBlogTab);
+router.get("/:blog_id", auth.checkRole(["full"]), requireBlog, renderBlogTab);
+router.get("/:blog_id/translations", auth.checkRole(["full"]), requireBlog, sendTranslations);
+router.get("/:blog_id/stat", auth.checkRole(["full"]), requireBlog, renderBlogStat);
+router.get("/:blog_id/preview", auth.checkRole(["full"]), requireBlog, renderBlogPreview);
+router.get("/:blog_id/previewHeader", auth.checkRole(["full"]), requireBlog, renderBlogPreviewHeader);
+router.get("/:blog_id/:tab", auth.checkRole(["full"]), requireBlog, renderBlogTab);
 
 
 

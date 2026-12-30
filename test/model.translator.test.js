@@ -49,6 +49,17 @@ describe("model/translator", function() {
     });
   });
 
+  for (const [answer, message] of [[{ message: "Quota exceeded" }, "Quota exceeded"], [{}, "DeepL sent no translation"]]) {
+    it("[ART-03.E4] should report an answer without translation as error: " + message, function (bddone) {
+      nock("https://api.deepl.com").post("/v2/translate").reply(200, answer);
+      translator.deeplPro.translate({ fromLang: "en", toLang: "de", text: "Text" }, function(err, result) {
+        should(err?.message).eql(message);
+        should(result).be.undefined();
+        bddone();
+      });
+    });
+  }
+
   it("should copy a simple text with copy Function", function (bddone) {
     const originTextMd = "Originaler Text";
     const translatedTextMd = "Originaler Text";

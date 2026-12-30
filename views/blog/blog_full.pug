@@ -30,33 +30,33 @@ block blogcontent
 
 
   if disableOwnCollection
-    div.alert.alert-warning
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'full',option:'disableOwnCollection',value:'false'});`)
+    div.alert.alert-warning.alert-dismissible
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableOwnCollection" data-view="full" data-value="false")
       i.fa.fa-filter
-      span=" Collections of " + layout.user.OSMUser + " are disabled"
+      span=" Articles collected by " + layout.user.OSMUser + " are hidden"
 
   if disableOtherCollection
-    div.alert.alert-warning
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'full',option:'disableOtherCollection',value:'false'});`)
+    div.alert.alert-warning.alert-dismissible
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableOtherCollection" data-view="full" data-value="false")
       i.fa.fa-filter
-      span=" Collections not done by " + layout.user.OSMUser + " are disabled"
+      span=" Articles collected by others are hidden"
   if disableWritten
-    div.alert.alert-warning
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'full',option:'disableWritten',value:'false'});`)
+    div.alert.alert-warning.alert-dismissible
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableWritten" data-view="full" data-value="false")
       i.fa.fa-filter
-      span=" Written markdown is disabled"
+      span=" Articles with a written text are hidden"
 
   if disableNewerMarkdown
-    div.alert.alert-warning
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'full',option:'disableNewerMarkdown',value:'false'});`)
+    div.alert.alert-warning.alert-dismissible
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableNewerMarkdown" data-view="full" data-value="false")
       i.fa.fa-filter
-      span=" Disable, if left lang article is newer than right lang article"
+      span=" Articles whose left text is newer than the right one are hidden"
 
   if disableSolvedComments
-    div.alert.alert-warning
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'full',option:'disableSolvedComments',value:'false'});`)
+    div.alert.alert-warning.alert-dismissible
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableSolvedComments" data-view="full" data-value="false")
       i.fa.fa-filter
-      span=" No & Solved Comments are disabled"
+      span=" Articles without open comments are hidden"
   .row
     div(class=firstColSize)
     div(class=secondColSize)
@@ -72,28 +72,32 @@ block blogcontent
           .row
             div(class=columnLeftSize)
               |!{renderer.categoryTitle(left_lang,c)}
-            div.d-none.d-md-block(class=columnRightSize)
-              |!{renderer.categoryTitle(right_lang,c)}
+            if twoLanguages
+              div(class=columnRightDesktop)
+                |!{renderer.categoryTitle(right_lang,c)}
 
       for a in articles[c.EN]
         - enable = true;
         - if (disableWritten  && a["markdown"+lang]) enable = false;
-        - if (a.author && a.author.collection &&  disableOwnCollection && a.author.collection.split(",").indexOf(layout.user.OSMUser)>=0) enable = false;
-        - if (a.author && a.author.collection && disableOtherCollection && a.author.collection.split(",").indexOf(layout.user.OSMUser)<0) enable = false;
+        - if (disableOwnCollection && a.isCollectedBy(layout.user.OSMUser)) enable = false;
+        - if (disableOtherCollection && a.getCollectors().length > 0 && !a.isCollectedBy(layout.user.OSMUser)) enable = false;
         - if (disableNewerMarkdown && a._lastChange && a._lastChange["markdown"+left_lang] && a._lastChange["markdown"+right_lang] && (a._lastChange["markdown"+left_lang] >= a._lastChange["markdown"+right_lang])) enable = false;
         - if (disableNewerMarkdown && a["markdown"+left_lang] && !a["markdown"+right_lang]) enable = false;
         if enable
           .row
-            div(class=firstColSize).d-flex.flex-nowrap
+            div(class=firstColSize).d-flex.flex-nowrap.osmbc-article-bar
               span
-                +articleIcons(a,{showNumbers:showNumbers,showMail:showMail,predecessorId:predecessorId})
+                if layout.mobileView
+                  +articleIconsBlogPhone(a, lang, predecessorId, showNumbers, showMail)
+                else
+                  +articleIconsBlog(a, lang, predecessorId, showNumbers, showMail)
                 - predecessorId = a.id
               span
-                if (showCollector && a.author && a.author.collection)
-                  each b in a.author.collection.split(",")
+                if (showCollector && a.getCollectors().length > 0)
+                  each b in a.getCollectors()
                     +userLabel(b,"osmbc-label-collect")
-                if (showEditor && a.author && a.author["markdown" + lang])
-                  each b in a.author["markdown"+lang].split(",")
+                if (showEditor && a.getEditors(lang).length > 0)
+                  each b in a.getEditors(lang)
                     +userLabel(b,"osmbc-label-markdown")
 
               span
@@ -101,62 +105,66 @@ block blogcontent
                   +languageDisplay(a)
               span(id="voteLabels" + a.id)
                 +voteDisplay(a,showVotes)
+              if layout.mobileView
+                +articleOpenButton(a)
 
             div(class=secondColSize)
               .row
                 div(class=columnLeftSize)
-                  div(onclick=`if (!openEditor) {openEditor = document.getElementById('ldiv${a.id}');openEditor.classList.toggle('d-none');} else {openEditor.classList.toggle('d-none');openEditor = null;} return false;`)
+                  div.osmbc-inline-edit(data-inline-editor=`ldiv${a.id}`)
                     +previewDiv(a, left_lang)
                       ul
                         div.preview(id="lpreview" + a.id)
                           |!{renderer.renderArticle(left_lang,a)}
                   div.d-none(id="ldiv" + a.id)
                     form(name="lEditArticle",id="lEditArticle" +a.id, action=layout.htmlroot+"/article/" + a.id +"/setMarkdown/" + left_lang, method="post")
-                      textarea.form-control(name="markdown" id="lmarkdown" + a.id rows=7 onchange=`onLeaveText(${a.id},'l');` onkeyup=`onchangeMarkdown(${a.id},'l');` spellcheck = "true" lang=left_lang)=a["markdown" + left_lang]
+                      textarea.form-control(name="markdown" id="lmarkdown" + a.id rows=7 data-fit-content data-save-on-leave=a.id data-column="l" spellcheck = "true" lang=left_lang)=a["markdown" + left_lang]
                       textarea.d-none.form-control(name="oldMarkdown"  id="loldMarkdown" +a.id rows=7 )=a["markdown" + left_lang]
+                      +inlineEditorButtons(a.id, "l", !a["markdown" + left_lang])
                     form(id="reviewTranslation" name="reviewTranslation"+a.id+left_lang, action=layout.htmlroot+"/article/" + a.id + "/reviewChange/" + left_lang, method="post")
                       if a.isTranslatedAutomated(left_lang)
-                          textarea.d-none.form-control(name="markdown" id="markdown"+a.id)=a["markdown"+left_lang]
+                          textarea.d-none.form-control(name="markdown" id="reviewMarkdown"+a.id+left_lang)=a["markdown"+left_lang]
                           button.btn.btn-sm.btn-success(id="reviewTranslation"+a.id+left_lang type="submit")
-                            div.fa.fa-ok
+                            i.fa.fa-check
                             span=" Mark Auto Translation OK"
 
-                      if a.author && a.author.collection
+                      if a.getCollectors().length > 0
                         span="Collected: "
-                        each collector in a.author.collection.split(",")
+                        each collector in a.getCollectors()
                           +userLabel(collector,"osmbc-label-collect")
 
-                      if a.author && a.author["markdown" + left_lang]
+                      if a.getEditors(left_lang).length > 0
                         span=" Edited: "
-                        each author in a.author["markdown"+left_lang].split(",")
+                        each author in a.getEditors(left_lang)
                           +userLabel(author,"osmbc-label-markdown")
                       if a._lastChange && a._lastChange["markdown" + left_lang]
                         span=" Time: " + layout.moment(a._lastChange["markdown" + left_lang]).fromNow()
 
-                div.d-none.d-md-block(class=columnRightSize)
+                div(class=columnRightDesktop)
                   if right_lang
-                    div(onclick=`if (!openEditor) {openEditor = document.getElementById('rdiv${a.id}');openEditor.classList.toggle('d-none');} else {openEditor.classList.toggle('d-none');openEditor = null;} return false;`)
+                    div.osmbc-inline-edit(data-inline-editor=`rdiv${a.id}`)
                       +previewDiv(a, right_lang)
                         ul.preview(id="rpreview" + a.id)
                           |!{renderer.renderArticle(right_lang,a)}
                     div.d-none(id="rdiv" + a.id )
                       form(name="rEditArticle",id="rEditArticle" + a.id, action=layout.htmlroot+"/article/" + a.id + "/setMarkdown/" + right_lang, method="post")
-                        textarea.form-control(name="markdown" id="rmarkdown" + a.id rows=7 onchange=`onLeaveText(${a.id},'r');` onkeyup=`onchangeMarkdown(${a.id},'r');` spellcheck="true" lang=right_lang)=a["markdown" + right_lang]
+                        textarea.form-control(name="markdown" id="rmarkdown" + a.id rows=7 data-fit-content data-save-on-leave=a.id data-column="r" spellcheck="true" lang=right_lang)=a["markdown" + right_lang]
                         textarea.d-none.form-control(name="oldMarkdown"  id="roldMarkdown" + a.id rows=7 )=a["markdown" + right_lang]
+                        +inlineEditorButtons(a.id, "r", !a["markdown" + right_lang])
                       form(id="reviewTranslation" name="reviewTranslation"+a.id+right_lang, action=layout.htmlroot+"/article/" + a.id + "/reviewChange/" + right_lang, method="post")
                         if a.isTranslatedAutomated(right_lang)
-                            textarea.d-none.form-control(name="markdown" id="markdown"+a.id)=a["markdown"+right_lang]
+                            textarea.d-none.form-control(name="markdown" id="reviewMarkdown"+a.id+right_lang)=a["markdown"+right_lang]
                             button.btn.btn-sm.btn-success(id="reviewTranslation"+a.id+right_lang type="submit")
-                              div.fa.fa-ok
+                              i.fa.fa-check
                               span=" Mark Auto Translation OK"
-                        if a.author && a.author.collection
+                        if a.getCollectors().length > 0
                           span="Collected: "
-                          each collector in a.author.collection.split(",")
+                          each collector in a.getCollectors()
                             +userLabel(collector,"osmbc-label-collect")
 
-                        if a.author && a.author["markdown" + right_lang]
+                        if a.getEditors(right_lang).length > 0
                           span=" Edited: "
-                          each author in a.author["markdown"+right_lang].split(",")
+                          each author in a.getEditors(right_lang)
                             +userLabel(author,"osmbc-label-markdown")
                         if a._lastChange && a._lastChange["markdown" + right_lang]
                           span=" Time: " + layout.moment(a._lastChange["markdown" + right_lang]).fromNow()
@@ -175,25 +183,31 @@ block blogcontent
         div(class=secondColSize)
           .row
             div(class=columnLeftSize)
-              h4(style="color:grey")=(cat) ? cat[left_lang] : k
+              h3(style="color:grey")=(cat) ? cat[left_lang] : k
             div(class=columnRightSize)
-              h4(style="color:grey")=(cat) ? cat[right_lang] : k
+              h3(style="color:grey")=(cat) ? cat[right_lang] : k
       each a in futureArticles[k]
         .row
-          div(class=firstColSize)
+          //- mobile: one bar with the open button at its end, as above
+          div(class=firstColSize class=layout.mobileView ? "d-flex osmbc-article-bar" : undefined)
             div
-              +articleIcons(a,{showNumbers: showNumbers, showMail: showMail})
+              if layout.mobileView
+                +articleIconsBlogPhone(a, lang, null, showNumbers, showMail)
+              else
+                +articleIconsBlog(a, lang, null, showNumbers, showMail)
             div
-              if (showCollector && a.author && a.author.collection)
-                each b in a.author.collection.split(",")
+              if (showCollector && a.getCollectors().length > 0)
+                each b in a.getCollectors()
                   +userLabel(b,"osmbc-label-collect")
-              if (showEditor && a.author && a.author["markdown" + lang])
-                each b in a.author["markdown"+lang].split(",")
-                  +userLabel(collector,"osmbc-label-markdown")
+              if (showEditor && a.getEditors(lang).length > 0)
+                each b in a.getEditors(lang)
+                  +userLabel(b,"osmbc-label-markdown")
 
             div
               if (showLanguages)
                 +languageDisplay(a)
+            if layout.mobileView
+              +articleOpenButton(a)
 
           div(class=secondColSize)
             .row
@@ -235,11 +249,11 @@ block blogcontent
       .col-md-1
         p="Filter: "
       .col-md-11
-        +userConfigOption("full","disableWritten",disableWritten," disable written articles, ")
-        +userConfigOption("full","disableNewerMarkdown",disableNewerMarkdown," disable more actual edits, ")
-        +userConfigOption("full","disableOwnCollection",disableOwnCollection," disable own collections, ")
-        +userConfigOption("full","disableOtherCollection",disableOtherCollection," disable other collections, ")
-        +userConfigOption("full","disableSolvedComments",disableSolvedComments," disable No or Solved Comments")
+        +userConfigOption("full","disableWritten",disableWritten," hide written articles, ")
+        +userConfigOption("full","disableNewerMarkdown",disableNewerMarkdown," hide newer left texts, ")
+        +userConfigOption("full","disableOwnCollection",disableOwnCollection," hide own collections, ")
+        +userConfigOption("full","disableOtherCollection",disableOtherCollection," hide other collections, ")
+        +userConfigOption("full","disableSolvedComments",disableSolvedComments," hide articles without open comments")
 
   p
     +articleIconLegend

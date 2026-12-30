@@ -1,0 +1,34 @@
+mixin wikiBreadcrumbs(items)
+  nav(aria-label="breadcrumb")
+    ol.breadcrumb.mb-2.osmbc-wiki-breadcrumb
+      each item in items
+        if item.active
+          li.breadcrumb-item.active(aria-current="page")=item.label
+        else
+          li.breadcrumb-item
+            a(href=item.href)=item.label
+
+mixin wikiSidebar(sidebar)
+  if sidebar
+    aside.osmbc-wiki-sidebar.border-start.ps-lg-3.mt-4.mt-lg-0
+      | !{sidebar}
+
+mixin wikiSearch(wikiBase, query)
+  form.d-flex.gap-2.mb-3.osmbc-wiki-search(method="get" action=wikiBase + "/_search" role="search")
+    input.form-control(type="search" name="q" value=query placeholder="Search the wiki" aria-label="Search the wiki")
+    button.btn.btn-outline-secondary(type="submit" aria-label="Search")
+      i.fa.fa-search
+
+//- help bot mark of a page (front matter "helpbot: true"); links to the
+//- explanation, docs/wiki.md section 8 (served at /help/wiki-helpbot)
+mixin wikiHelpBotBadge(state, htmlroot)
+  if state
+    a.osmbc-wiki-helpbot.text-decoration-none(href=htmlroot + "/help/wiki-helpbot")
+      if state === "used"
+        span.badge.text-bg-info
+          span(aria-hidden="true") 🤖 
+          | help bot source
+      else
+        span.badge.text-bg-warning
+          span(aria-hidden="true") 🤖 
+          | help bot: ignored

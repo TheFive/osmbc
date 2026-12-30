@@ -135,7 +135,43 @@ describe("util", function() {
       should(util.linkify("#WN271_Titel Des Artikels")).equal("#wn271_titel_des_artikels");
     });
   });
-  describe("md_render", function() {
+  describe("sameJson", function() {
+    it("[tech] should ignore the key order of objects, also nested (jsonb reorders keys)", function() {
+      should(util.sameJson({ EN: "Mapping", DE: "Kartierung" }, { DE: "Kartierung", EN: "Mapping" })).be.true();
+      should(util.sameJson([{ a: 1, b: { c: 2, d: 3 } }], [{ b: { d: 3, c: 2 }, a: 1 }])).be.true();
+    });
+    it("[tech] should still see a changed value, a changed array order and a changed type", function() {
+      should(util.sameJson({ EN: "Mapping" }, { EN: "Software" })).be.false();
+      should(util.sameJson(["a", "b"], ["b", "a"])).be.false();
+      should(util.sameJson({ n: 1 }, { n: "1" })).be.false();
+    });
+    it("[tech] should treat undefined values like JSON.stringify does", function() {
+      should(util.sameJson({ a: undefined, b: 1 }, { b: 1 })).be.true();
+      should(util.sameJson(undefined, undefined)).be.true();
+      should(util.sameJson(null, undefined)).be.false();
+    });
+  });
+  describe("mentions", function() {
+    it("should find a mention ignoring case", function() {
+      should(util.mentions("hi @thefive, look", "TheFive")).be.true();
+      should(util.mentions("hi @DE", "DE")).be.true();
+    });
+    it("should need the whole name", function() {
+      should(util.mentions("@derFred", "DE")).be.false();
+      should(util.mentions("@TheFiveX", "TheFive")).be.false();
+    });
+    it("should match regex characters literally", function() {
+      should(util.mentions("@aXb", "a.b")).be.false();
+      should(util.mentions("@a.b", "a.b")).be.true();
+      should(util.mentions("@a(b", "a(b")).be.true();
+    });
+    it("should ignore missing or non-string values", function() {
+      should(util.mentions(undefined, "DE")).be.false();
+      should(util.mentions("@5", 5)).be.false();
+      should(util.mentions("@x", "")).be.false();
+    });
+  });
+  describe("mdUtil.osmbcMarkdown", function() {
     function mdRenderInline(text, accessMap) {
       const osmbcMarkdown = mdUtil.osmbcMarkdown({ target: "editor" }, accessMap);
       return osmbcMarkdown.render(text ?? "");
@@ -174,6 +210,18 @@ describe("util", function() {
     it("should not conflict with if username / language is contained in other username", function() {
       const r = mdRenderInline("@ende is telling @user1 about @user2", { ende: "full", user1: "denied", user2: "guest", en: "full" });
       should(r).eql('<p><a href="https://localhost:35043/usert/ende" class="bg-success" style="color:black" target="_blank" rel="noopener">@ende</a> is telling <a href="https://localhost:35043/usert/user1" class="bg-danger" style="color:black" target="_blank" rel="noopener">@user1</a> about <a href="https://localhost:35043/usert/user2" class="bg-warning" style="color:black" target="_blank" rel="noopener">@user2</a></p>\n');
+    });
+    it("should colour a mixed case user name that starts with a language (#986)", function() {
+      const r = mdRenderInline("@derFred and @de", { derFred: "full", DE: "full", ES: "denied", Jones: "guest" });
+      should(r).eql('<p><a href="https://localhost:35043/usert/derFred" class="bg-success" style="color:black" target="_blank" rel="noopener">@derFred</a> and <a href="https://localhost:35043/usert/de" class="bg-success" style="color:black" target="_blank" rel="noopener">@de</a></p>\n');
+    });
+    it("should not colour a name that is only the start of a word", function() {
+      const r = mdRenderInline("@denis is no mention", { DE: "full" });
+      should(r).eql("<p>@denis is no mention</p>\n");
+    });
+    it("should not take the colour of a name that only ends the user name", function() {
+      const r = mdRenderInline("@Jones", { ES: "denied", Jones: "guest" });
+      should(r).eql('<p><a href="https://localhost:35043/usert/Jones" class="bg-warning" style="color:black" target="_blank" rel="noopener">@Jones</a></p>\n');
     });
     it("should do colour mentions after a linebreak", function() {
       const r = mdRenderInline("@ende is telling \n@user1 about @user2\n", { ende: "full", user1: "denied", user2: "guest", en: "full" });
@@ -272,75 +320,3 @@ describe("util", function() {
     });
   });
 });
-  describe("getSafeRedirectUrl", function() {
-    it("should return referer when it has same origin as requestOrigin", function() {
-      const refererHeader = "https://osmbc.openstreetmap.de/blog/WN824";
-      const defaultUrl = "/osmbc";
-      const requestOrigin = "https://osmbc.openstreetmap.de";
-      const result = util.getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin);
-      should(result).equal(refererHeader);
-    });
-    it("should return referer when requestOrigin is invalid but defaultUrl matches", function() {
-      const refererHeader = "https://osmbc.openstreetmap.de/blog/WN824";
-      const defaultUrl = "https://osmbc.openstreetmap.de/osmbc";
-      const requestOrigin = "invalid-format";
-      const result = util.getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin);
-      should(result).equal(refererHeader);
-    });
-    it("should return default URL when referer origin does not match", function() {
-      const refererHeader = "https://malicious-site.com/blog/WN824";
-      const defaultUrl = "/osmbc";
-      const requestOrigin = "https://osmbc.openstreetmap.de";
-      const result = util.getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin);
-      should(result).equal(defaultUrl);
-    });
-    it("should allow relative redirects", function() {
-      const refererHeader = "/blog/WN824";
-      const defaultUrl = "/osmbc";
-      const requestOrigin = "https://osmbc.openstreetmap.de";
-      const result = util.getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin);
-      should(result).equal(refererHeader);
-    });
-    it("should return defaultUrl when referer is empty", function() {
-      const refererHeader = "";
-      const defaultUrl = "/osmbc";
-      const requestOrigin = "https://osmbc.openstreetmap.de";
-      const result = util.getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin);
-      should(result).equal(defaultUrl);
-    });
-    it("should return defaultUrl when referer is null", function() {
-      const refererHeader = null;
-      const defaultUrl = "/osmbc";
-      const requestOrigin = "https://osmbc.openstreetmap.de";
-      const result = util.getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin);
-      should(result).equal(defaultUrl);
-    });
-    it("should reject protocol-relative URLs", function() {
-      const refererHeader = "//malicious-site.com/blog/WN824";
-      const defaultUrl = "/osmbc";
-      const requestOrigin = "https://osmbc.openstreetmap.de";
-      const result = util.getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin);
-      should(result).equal(defaultUrl);
-    });
-    it("should handle invalid referer URLs gracefully", function() {
-      const refererHeader = "not-a-valid-url";
-      const defaultUrl = "/osmbc";
-      const requestOrigin = "https://osmbc.openstreetmap.de";
-      const result = util.getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin);
-      should(result).equal(defaultUrl);
-    });
-    it("should use requestOrigin preferentially over defaultUrl", function() {
-      const refererHeader = "https://osmbc.openstreetmap.de/blog/WN824";
-      const defaultUrl = "https://other-site.com/osmbc";
-      const requestOrigin = "https://osmbc.openstreetmap.de";
-      const result = util.getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin);
-      should(result).equal(refererHeader);
-    });
-    it("should allow same host when protocol differs", function() {
-      const refererHeader = "https://osmbc.openstreetmap.de/blog/WN824";
-      const defaultUrl = "/osmbc";
-      const requestOrigin = "http://osmbc.openstreetmap.de";
-      const result = util.getSafeRedirectUrl(refererHeader, defaultUrl, requestOrigin);
-      should(result).equal(refererHeader);
-    });
-  });

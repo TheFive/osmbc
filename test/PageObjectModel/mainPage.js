@@ -23,16 +23,24 @@ class MainPage extends StandardPage {
     await this._assertUrl([osmbcLink("/index"), osmbcLink("/")]);
   }
 
+  // start page status table: "<blog> <lang>" of every language reopened
+  // for a correction (wrench badge)
+  async getCorrectionBadges() {
+    await this.assertPage();
+    const badges = await this._driver.findElements(By.css(".blog-status-table .osmbc-label-correctionblog"));
+    return Promise.all(badges.map((badge) => badge.getAttribute("aria-label")));
+  }
+
   async getFirstHeader() {
     await this.assertPage();
-    const header = await this._driver.findElement(By.css("h2.d-none.d-sm-block"));
+    const header = await this._driver.findElement(By.css("h1.d-none.d-sm-block"));
     return await header.getText();
   }
 
   async clickLinkToAdminPage() {
     await this.assertPage();
     const link = await this._driver.findElement(By.id("adminlink"));
-    await link.click();
+    await this._clickAndWaitForNavigation(link);
   }
 
   async hasLinkToAdminPage() {
@@ -55,12 +63,40 @@ class MainPage extends StandardPage {
 
   async clickBlogInList(blog) {
     await this.assertPage();
-    await (await this._driver.findElement(By.xpath("//td/a[text()='" + blog + "']"))).click();
+    const blogButton = await this._driver.findElement(By.xpath("//td/a[text()='" + blog + "']"));
+    await this._clickAndWaitForNavigation(blogButton);
   }
 
   async clickBlogList() {
     await this.assertPage();
-    await (await this._driver.findElement(By.xpath("//a[text()='(more)']"))).click();
+    await this._clickAndWaitForNavigation(await this._driver.findElement(By.xpath("//a[text()='(more)']")));
+  }
+
+  // small screens: the badge legend is folded
+  async isBadgeLegendShown() {
+    return (await this._driver.findElement(By.css(".table.w-auto"))).isDisplayed();
+  }
+
+  async clickBadgeLegend() {
+    await this.assertPage();
+    await this.tap(await this._driver.findElement(By.css("a.osmbc-legend-toggle")));
+    await this._driver.wait(until.elementIsVisible(await this._driver.findElement(By.id("badgeLegend"))), 3000, "legend did not open");
+  }
+
+  // height of each language row of the status table, by language
+  async getStatusRowHeights() {
+    return this._driver.executeScript(`
+      const result = {};
+      document.querySelectorAll(".blog-status-table tr.blog-status-row").forEach(tr => {
+        result[tr.querySelector(".blog-status-lang-head").textContent.trim()] = Math.round(tr.getBoundingClientRect().height);
+      });
+      return result;`);
+  }
+
+  // the link to the unwritten articles of a blog and language in the status table
+  async clickUnwrittenArticles(blog, lang) {
+    await this.assertPage();
+    await this.tap(await this._driver.findElement(By.css(`.blog-status-table a[href$='blog=${blog}&unwrittenLang=${lang}']`)));
   }
 
   async waitForInitialisation() {

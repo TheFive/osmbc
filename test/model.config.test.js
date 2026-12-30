@@ -30,13 +30,45 @@ describe("model/config", function() {
   });
   it("should not resolve inherited object properties as config name", function () {
     for (const name of ["__proto__", "constructor", "toString"]) {
-      should.throws(() => configModule.getConfigObject(name, () => {}));
+      configModule.getConfigObject(name, function (err) {
+        should(err.status).eql(404);
+      });
     }
+  });
+  it("[ADM-02] should answer 404 for the removed config licenses", async function () {
+    await should(configModule.getConfigObject("licenses")).be.rejectedWith({ status: 404 });
   });
   it("should have stored initialised value", async function () {
     const result = await testutil.findJSON("config", { name: "calendarflags" });
     should.exist(result);
     should(result.type).eql("yaml");
+  });
+
+
+
+  describe("languageflags emoji", function() {
+    async function saveEmoji(yaml) {
+      const lf = await configModule.getConfigObject("languageflags");
+      await lf.setAndSave({ OSMUser: "TheFive" }, { version: lf.version, yaml: yaml });
+      return configModule.getConfig("languageflags").emoji;
+    }
+    it("[ADM-02] should turn paths below every configured media folder into pictures (#1197)", async function () {
+      const emoji = await saveEmoji("emoji:\n  images: /images/language-icons/xx.svg\n  media: /localMediaFOlder2015/xx.svg\n  smiley: \"😃\"\n");
+      should(emoji.images).eql('<img src="/images/language-icons/xx.svg" />');
+      should(emoji.media).eql('<img src="/localMediaFOlder2015/xx.svg" />');
+      should(emoji.smiley).eql("😃");
+    });
+    it("[ADM-02] should warn about a path outside the media folders and show it as text", async function () {
+      const emoji = await saveEmoji("emoji:\n  other: /imagesold/xx.svg\n  media: /images/xx.svg\n");
+      should(emoji.other).eql("/imagesold/xx.svg");
+      const warning = (await configModule.getConfigObject("languageflags")).check().warnings;
+      should(warning).have.length(1);
+      should(warning[0]).match(/^Emoji other: path \/imagesold\/xx\.svg is not below "media folder"\.local/);
+    });
+    it("[ADM-02] should accept an emoji without value", async function () {
+      const emoji = await saveEmoji("emoji:\n  empty:\nshortcut:\n");
+      should(emoji).have.property("empty");
+    });
   });
 
 

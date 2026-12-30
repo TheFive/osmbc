@@ -3,62 +3,74 @@ extends blogheader
 mixin displayOverviewRow(a)
   - enable = true;
   - if (disableWritten  && a["markdown"+lang]) enable = false;
-  - if (a.author && a.author.collection &&  disableOwnCollection && a.author.collection.split(",").indexOf(layout.user.OSMUser)>=0) enable = false;
-  - if (a.author && a.author.collection && disableOtherCollection && a.author.collection.split(",").indexOf(layout.user.OSMUser)<0) enable = false;
+  - if (disableOwnCollection && a.isCollectedBy(layout.user.OSMUser)) enable = false;
+  - if (disableOtherCollection && a.getCollectors().length > 0 && !a.isCollectedBy(layout.user.OSMUser)) enable = false;
   - if (disableNewerMarkdown && a._lastChange && a._lastChange["markdown"+left_lang] && a._lastChange["markdown"+right_lang] && (a._lastChange["markdown"+left_lang] >= a._lastChange["markdown"+right_lang])) enable = false;
   - if (disableNewerMarkdown && a["markdown"+left_lang] && !a["markdown"+right_lang]) enable = false;
   - if (disableSolvedComments && (typeof a.commentStatus == 'undefined' || a.commentStatus == 'solved')) enable = false;
   if enable
     tr
       td
-        +articleIcons(a,{showNumbers: showNumbers, showMail: showMail, predecessorId: predecessorId})
+        if layout.mobileView
+          +articleIconsBlogPhone(a, lang, predecessorId, showNumbers, showMail)
+        else
+          +articleIconsBlog(a, lang, predecessorId, showNumbers, showMail)
         - predecessorId = a.id
-      td.d-none.d-md-block
+      td.d-none.d-md-table-cell
         div.d-flex.flex-nowrap
           if showVisibleLanguages
             +languageDisplay(a,{short: true})
-          span(id="voteLabels"+ a.id)
-            +voteDisplay(a,showVotes)
+          if !layout.mobileView
+            span(id="voteLabels"+ a.id)
+              +voteDisplay(a,showVotes)
 
 
       td
-        div(onclick=`if (!openEditor) {openEditor = document.getElementById('div${a.id}');openEditor.classList.toggle('d-none');} else {openEditor.classList.toggle('d-none');openEditor = null;} return false;`)
+        div.osmbc-inline-edit(data-inline-editor=`div${a.id}`)
           +previewDiv(a, lang)
             ul.no-margin
               |!{renderer.articleTitle(lang,a)}
-      td.d-none.d-md-block
-        if (showCollector && a.author && a.author.collection)
-          each b in a.author.collection.split(",")
+      td.d-none.d-md-table-cell
+        if (showCollector && a.getCollectors().length > 0)
+          each b in a.getCollectors()
             +userLabel(b,"osmbc-label-collect")
-        if (showEditor && a.author && a.author["markdown" + lang])
-          each b in a.author["markdown"+lang].split(",")
+        if (showEditor && a.getEditors(lang).length > 0)
+          each b in a.getEditors(lang)
             +userLabel(b,"osmbc-label-markdown")
 
-      td.d-none.d-md-block
+      td.d-none.d-md-table-cell
         if (showLanguages)
           +languageDisplay(a)
+      if layout.mobileView
+        //- phones: the chosen votes (options below) and the open button
+        td
+          div.d-flex.flex-nowrap.align-items-center
+            span(id="voteLabels"+ a.id)
+              +voteDisplay(a,showVotes)
+            +articleOpenButton(a)
 
 
 
     tr
       td
-      td.d-none.d-md-block
+      td.d-none.d-md-table-cell
       td
         div.card.d-none(id="div" + a.id)
           div.card-header
             ul.preview(id="preview" + a.id)
           div.card-body
             form(name="EditArticle",id="EditArticle" + a.id, action=`${layout.htmlroot}/article/${a.id}/setMarkdown/${lang}`, method="post")
-              textarea.form-control(name="markdown" id="markdown" + a.id rows=7 onchange=`onLeaveText(${a.id});` onkeyup=`onchangeMarkdown(${a.id})` spellcheck = "true" lang=lang)=a["markdown" + lang]
+              textarea.form-control(name="markdown" id="markdown" + a.id rows=7 data-fit-content data-save-on-leave=a.id spellcheck = "true" lang=lang)=a["markdown" + lang]
               textarea.d-none.form-control(name="oldMarkdown"  id="oldMarkdown" + a.id rows=7 )=a["markdown" + lang]
+              +inlineEditorButtons(a.id, "", !a["markdown" + lang])
             p
-              if a.author && a.author.collection
+              if a.getCollectors().length > 0
                 span="Collected: "
-                each collector in a.author.collection.split(",")
+                each collector in a.getCollectors()
                   +userLabel(collector,"osmbc-label-collect")
-              if a.author && a.author["markdown" + lang]
+              if a.getEditors(lang).length > 0
                 span=" Edited: "
-                each author in a.author["markdown"+lang].split(",")
+                each author in a.getEditors(lang)
                   +userLabel(author,"osmbc-label-markdown")
               if a._lastChange && a._lastChange["markdown" + lang]
                 span=" Time: " + layout.moment(a._lastChange["markdown" + lang]).fromNow()
@@ -83,31 +95,31 @@ block blogcontent
   - showCopies = {}
 
   if disableOwnCollection
-    div.alert.alert-warning
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableOwnCollection',value:'false'});`)
+    div.alert.alert-warning.alert-dismissible
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableOwnCollection" data-view="overview" data-value="false")
       i.fa.fa-filter
-      span=" Collections of "+layout.user.OSMUser+" are disabled"
+      span=" Articles collected by "+layout.user.OSMUser+" are hidden"
 
   if disableOtherCollection
-    div.alert.alert-warning
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableOtherCollection',value:'false'});`)
+    div.alert.alert-warning.alert-dismissible
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableOtherCollection" data-view="overview" data-value="false")
       i.fa.fa-filter
-      span=" Collections not done by "+layout.user.OSMUser+" are disabled"
+      span=" Articles collected by others are hidden"
   if disableWritten
-    div.alert.alert-warning
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableWritten',value:'false'});`)
+    div.alert.alert-warning.alert-dismissible
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableWritten" data-view="overview" data-value="false")
       i.fa.fa-filter
-      span=" Written markdown is disabled"
+      span=" Articles with a written text are hidden"
   if disableNewerMarkdown
-    div.alert.alert-warning
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableNewerMarkdown',value:  'false'});`)
+    div.alert.alert-warning.alert-dismissible
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableNewerMarkdown" data-view="overview" data-value="false")
       i.fa.fa-filter
-      span=" Disable, if left lang article is newer than right lang article"
+      span=" Articles whose left text is newer than the right one are hidden"
   if disableSolvedComments
-    div.alert.alert-warning
-      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" onclick=`window.setUserConfig({view:'overview',option:'disableSolvedComments',value:'false'});`)
+    div.alert.alert-warning.alert-dismissible
+      button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close" data-user-config="disableSolvedComments" data-view="overview" data-value="false")
       i.fa.fa-filter
-      span=" No & Solved Comments are disabled"
+      span=" Articles without open comments are hidden"
 
   table
     tr
@@ -122,11 +134,11 @@ block blogcontent
       if (articles[c.EN])
         tr
           td
-          td.d-none.d-md-block
+          td.d-none.d-md-table-cell
           td
             |!{renderer.categoryTitle(lang,c)}
-          td.d-none.d-md-block
-          td.d-none.d-md-block
+          td.d-none.d-md-table-cell
+          td.d-none.d-md-table-cell
         for a in articles[c.EN]
           +displayOverviewRow(a)
         - delete articles[c.EN]
@@ -134,24 +146,24 @@ block blogcontent
     - for(c in articles)
       tr
         td
-        td.d-none.d-md-block
-          h1="Wrong Categorie "+c
+        td.d-none.d-md-table-cell
+          h2="Wrong Categorie "+c
       for a in articles[c]
         +displayOverviewRow(a)
 
     if futureArticles
       tr
         td
-        td.d-none.d-md-block
+        td.d-none.d-md-table-cell
         td
-          h1="Future Articles"
+          h2="Future Articles"
       for c,k in futureArticles
 
         tr
           td
-          td.d-none.d-md-block
+          td.d-none.d-md-table-cell
           td
-            h4(style="color:grey")=k
+            h3(style="color:grey")=k
         each a in futureArticles[k]
           +displayOverviewRow(a)
 
@@ -186,11 +198,11 @@ block blogcontent
         td
           p="Filter: "
         td
-          +userConfigOption("overview","disableWritten",disableWritten," disable written articles, ")
-          +userConfigOption("overview","disableNewerMarkdown",disableNewerMarkdown," disable more actual edits, ")
-          +userConfigOption("overview","disableOwnCollection",disableOwnCollection," disable own collections, ")
-          +userConfigOption("overview","disableOtherCollection",disableOtherCollection," disable other collections, ")
-          +userConfigOption("overview","disableSolvedComments",disableSolvedComments," disable No or Solved Comments")
+          +userConfigOption("overview","disableWritten",disableWritten," hide written articles, ")
+          +userConfigOption("overview","disableNewerMarkdown",disableNewerMarkdown," hide newer left texts, ")
+          +userConfigOption("overview","disableOwnCollection",disableOwnCollection," hide own collections, ")
+          +userConfigOption("overview","disableOtherCollection",disableOtherCollection," hide other collections, ")
+          +userConfigOption("overview","disableSolvedComments",disableSolvedComments," hide articles without open comments")
 
 
 

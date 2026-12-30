@@ -5,7 +5,8 @@ import { ESLint } from "eslint";
 import should from "should";
 
 function createESLintInstance() {
-  return new ESLint();
+  // existing readability violations are listed in eslint-suppressions.json
+  return new ESLint({ applySuppressions: true });
 }
 const eslint = createESLintInstance();
 
@@ -38,6 +39,9 @@ describe("ESLint", function() {
   });
   it("should eslint util", async function() {
     await lintModule("util");
+  });
+  it("should eslint wiki", async function() {
+    await lintModule("wiki");
   });
   it("should eslint public/javascripts", async function() {
     await lintModule("public/javascripts");

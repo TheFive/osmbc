@@ -27,27 +27,35 @@ class AdminPage extends Page {
     return await header.getText();
   }
 
+  // the first heading starts below the fixed navbar, not hidden under it
+  async isFirstHeaderBelowNavbar() {
+    await this.assertPage();
+    return this._driver.executeScript(`
+      window.scrollTo(0, 0);
+      return document.querySelector("h1").getBoundingClientRect().top >= document.getElementById("fixedNavbar").getBoundingClientRect().bottom;`);
+  }
+
   async clickCreateUserMenu() {
     await this.assertPage();
     // User List Menu
     const menu = await this._driver.findElement(By.xpath('//*[@id="navbarSupportedContent"]/ul[1]/li[1]'));
     await menu.click();
     const link = await this._driver.findElement(By.id("createUser"));
-    await link.click();
+    await this._clickAndWaitForNavigation(link);
   }
 
   async clickCreateBlogMenu(options) {
     await this.assertPage();
     should.exist(options.confirm);
-    should(await this.isPage());
+    should(await this.isPage()).be.true();
     // Tools Menu
     const menu = await this._driver.findElement(By.xpath('//*[@id="navbarSupportedContent"]/ul[1]/li[2]'));
     await menu.click();
     const link = await this._driver.findElement(By.css("a#createblog"));
-    await link.click();
+    await this._clickAndWaitForNavigation(link);
     if (options.confirm) {
       const link = await this._driver.findElement(By.id("createBlog"));
-      await link.click();
+      await this._clickAndWaitForNavigation(link);
     }
   }
 }

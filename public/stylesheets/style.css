@@ -4,12 +4,15 @@ body {
   font: 14px "Lucida Grande", Helvetica, Arial, sans-serif;
 }
 
+/* One scale for titles: h1 page, h2 section, h3 and h4 below it
+   (docs/ui-guidelines.md, rule 18). Wiki pages have their own. */
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.25rem; }
+h4 { font-size: 1.1rem; }
+
 li {
   margin: 2px;
-}
-
-a {
-  color: #00B7FF;
 }
 
 /* OSMBC Link warning for tested and not found links in article texts. */
@@ -22,10 +25,49 @@ a.osmbc-nonexist {
   padding-left: 7px
 }
 
+/* Link the link check can't verify (bot protection, login, certificate):
+   a grey question mark after the link, the page may well exist. What it
+   means is written out in the list #uncheckableLinks (blog, article). */
+.osmbc-link-uncheckable .osmbc-linkmark {
+  color: #6c757d;
+  font-size: 1.15em;
+  margin-left: 0.2em;
+}
+
 /* OSMBC Marker for not formulated article texts */
 .osmbc-not-formulated {
   color: #000 !important;
   background-color: #FFF8C6;  /* Salmon Chiffon */
+}
+
+/* Article editor and inline editor of the blog views: a field changed but
+   not saved yet (article_view.js markField, blog_mixin.pug markUnsaved). Two classes, so it also wins over .form-control:focus while
+   the editor types. */
+.form-control.osmbc-field-modified,
+.form-select.osmbc-field-modified {
+  background-color: #ffffcc;
+}
+
+/* Article editor and collect page: the category is still the blog's
+   "no category" entry */
+.form-select.osmbc-field-no-category {
+  background-color: #FDC6CD;
+}
+
+.form-select.osmbc-field-no-category.osmbc-field-modified {
+  background-color: #FDC6AB;
+}
+
+/* Fields with several values (bootstrap-select) look like a .form-select,
+   which brings its own arrow */
+.bootstrap-select > .form-select.dropdown-toggle::after {
+  display: none;
+}
+
+/* Article editor: a text with a Markdown table is shown in monospace, so the
+   columns line up (article_view.js checkForTable) */
+.osmbc-text-table {
+  font-family: monospace;
 }
 
 /* OSMBC Marker for texts, that are automated translated, but not reviewed */
@@ -52,22 +94,6 @@ a.osmbc-nonexist {
 
 .hide-text {
   font-size: 0;
-}
-
-
-.glyphicon-refresh-animate {
-  -animation: spin .7s infinite linear;
-  -webkit-animation: spin2 .7s infinite linear;
-}
-
-@-webkit-keyframes spin2 {
-  from { -webkit-transform: rotate(0deg);}
-  to { -webkit-transform: rotate(360deg);}
-}
-
-@keyframes spin {
-  from { transform: scale(1) rotate(0deg);}
-  to { transform: scale(1) rotate(360deg);}
 }
 
 .wp-caption {
@@ -229,9 +255,20 @@ table {
   background-color:#39e600;
 }
 
+/* language reopened for a correction (model/blogCorrection.js) */
+.osmbc-label-correctionblog {
+  color:white;
+  background-color:#b35900;
+}
+
 
 .osmbc-color-user {
   color:red;
+}
+
+/* comment symbol: open comments, none for me or my languages */
+.osmbc-color-other {
+  color: grey;
 }
 
 .small-margin {
@@ -272,7 +309,10 @@ table {
 }
 
 .table-header-rotated th.rotate-45{
-  height: 80px;
+  /* Bootstrap paints every cell, that would hide the name of the column before */
+  background-color: transparent;
+  box-shadow: none;
+  height: 110px;
   width: 40px;
   min-width: 40px;
   max-width: 40px;
@@ -286,7 +326,7 @@ table {
 .table-header-rotated th.rotate-45 > div{
   position: relative;
   top: 0px;
-  left: 40px; /* 80 * tan(45) / 2 = 40 where 80 is the height on the cell and 45 is the transform angle*/
+  left: 55px; /* 110 * tan(45) / 2 = 55 where 110 is the height on the cell and 45 is the transform angle*/
   height: 100%;
   -ms-transform:skew(-45deg,0deg);
   -moz-transform:skew(-45deg,0deg);
@@ -306,12 +346,15 @@ table {
   -o-transform:skew(45deg,0deg) rotate(315deg);
   transform:skew(45deg,0deg) rotate(315deg);
   position: absolute;
-  bottom: 30px; /* 40 cos(45) = 28 with an additional 2px margin*/
-  left: -25px; /*Because it looked good, but there is probably a mathematical link here as well*/
+  line-height: 1.3; /* room for the tail of a g */
+  bottom: 42px; /* about half the width of the name * sin(45): it starts at the bottom of the cell */
+  left: -46px; /* moves with the width of the name, so that it starts in the middle of its column */
   display: inline-block;
-  width: 85px; /* 80 / cos(45) - 40 cos (45) = 85 where 80 is the height of the cell, 40 the width of the cell and 45 the transform angle*/
+  width: 127px; /* 110 / cos(45) - 40 cos (45) = 127 where 110 is the height of the cell, 40 the width of the cell and 45 the transform angle*/
   text-align: left;
-  /* white-space: nowrap; *//*whether to display in one line or not*/
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* This style is used in article editor preview to limit size of pictures */
@@ -323,12 +366,13 @@ table {
 /* This style is used in blog full view to limit size of pictures */
 .preview > div.wp-caption > p.wp-caption-text > img {
   max-height: 350px;
-  max-width: 300px;
+  max-width: min(300px, 100%);
   object-fit: cover;
 }
-/* This style is used in blog full view to limit size of picture caption */
+/* This style is used in blog full view to limit size of picture caption.
+   Never wider than its cell (phones). */
 .preview > div.wp-caption  {
-  max-width: 320px;
+  max-width: min(320px, 100%);
 }
 
 .table-responsive .blog-status-table.blog-status-table-compact {
@@ -392,4 +436,484 @@ table {
 
 .blog-status-table.blog-status-table-compact tr.blog-status-row:hover td {
   background-color: #f9fbff;
+}
+
+/* Article view: one column per language. The minimum width only from lg
+   on, below it a column must not be wider than a phone screen. */
+.osmbc-language-column {
+  max-width: 900px;
+}
+@media (min-width: 992px) {
+  .osmbc-language-column {
+    min-width: 400px;
+  }
+}
+
+/* Small screens: the fixed navbar slides out when scrolling down (layout.pug).
+   Moved with top, not transform: a transform would move the menu panel too. */
+#fixedNavbar {
+  transition: top 0.2s;
+}
+#fixedNavbar.osmbc-navbar-hidden {
+  top: calc(-1 * var(--osmbc-navbar-height, 5rem));
+}
+
+/* collect page: a pasted link can be longer than the screen is wide */
+.osmbc-searched-link {
+  overflow-wrap: anywhere;
+}
+
+/* Mobile mode (class osmbc-mobile on <html>, layout.pug): tap targets at
+   least 44 x 44 px (X10). Padding instead of min-height keeps the label in
+   the middle: 24px line + 2 x 9px padding + 2px border. Buttons styled as
+   badges keep their look and get their own hit area. */
+.osmbc-mobile .btn:not(.badge) {
+  --bs-btn-padding-y: .5625rem;
+}
+.osmbc-mobile .form-control:not(textarea),
+.osmbc-mobile textarea#title,
+.osmbc-mobile textarea#searchField,
+.osmbc-mobile .form-select {
+  min-height: 44px;
+}
+/* hint paragraphs take room on a small screen and are known after the first
+   days (X12); the start page legend (opens on demand) and the "Configure a
+   translation service" link (span/td/small/a) stay */
+.osmbc-mobile p.osmbc-help-text,
+.osmbc-mobile div.osmbc-help-text {
+  display: none !important;
+}
+/* vote labels in the blog views */
+.osmbc-mobile .osmbc-vote-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+/* icon-only buttons */
+.osmbc-mobile .osmbc-tap-square {
+  min-width: 44px;
+}
+/* blog views: the bar above an article text (comment icons, votes, open
+   button) in one line; the comment icons have a fixed width, also when
+   there are none, so the votes line up */
+.osmbc-mobile .osmbc-article-bar {
+  align-items: center;
+}
+.osmbc-mobile .osmbc-article-comments {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  min-height: 44px;
+  padding-left: 0;
+  padding-right: 0;
+}
+/* blog views: after Save/Cancel the article flashes (light blue: saved,
+   grey: cancelled) */
+@keyframes osmbc-flash-saved {
+  from { background-color: var(--bs-primary-bg-subtle); }
+  to { background-color: transparent; }
+}
+@keyframes osmbc-flash-cancelled {
+  from { background-color: var(--bs-secondary-bg-subtle); }
+  to { background-color: transparent; }
+}
+.osmbc-flash-saved {
+  animation: osmbc-flash-saved 1.5s ease-out;
+}
+.osmbc-flash-cancelled {
+  animation: osmbc-flash-cancelled 1.5s ease-out;
+}
+/* blog views: "back to top", bottom left (Save sits on the right) */
+.osmbc-to-top {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1020;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  opacity: .85;
+}
+.osmbc-mobile .form-check {
+  min-height: 44px;
+  padding-top: .625rem;
+}
+
+/* blog views: the article text that opens the inline editor; a long word
+   (URL, tag like ref:penndot) wraps, else it widens the table past the
+   screen */
+.osmbc-mobile .osmbc-inline-edit {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+/* blog views: tabs as tap targets */
+.osmbc-mobile .nav-tabs .nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+/* start page: the blog status table only as wide as its content. The
+   blog names and the row of the mobile language are tap targets: 44px high,
+   32px wide so the numbers of a cell stay together. The other languages
+   stay compact, they are for reading the state. */
+.osmbc-mobile .table-responsive .blog-status-table.blog-status-table-compact {
+  min-width: 0;
+}
+.osmbc-mobile .blog-status-table.blog-status-table-compact .blog-status-header td,
+.osmbc-mobile .blog-status-table.blog-status-table-compact .osmbc-mobile-lang-row td {
+  padding-block: 0;
+}
+.osmbc-mobile .blog-status-header a,
+.osmbc-mobile .osmbc-mobile-lang-row a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 44px;
+}
+
+.osmbc-legend-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* text links (e.g. [changes], (more)) and the blog list links as tap
+   targets */
+.osmbc-mobile .osmbc-text-link,
+.osmbc-mobile .osmbc-bloglist td a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.osmbc-mobile .osmbc-bloglist td a {
+  min-width: 32px;
+}
+/* a short blog name is still wide enough to tap, next to its ": 3 of 12" */
+.osmbc-mobile #articleBlog {
+  min-width: 44px;
+  justify-content: flex-end;
+}
+
+/* collection links: a long URL (plus the link check result) wraps */
+.osmbc-mobile #linkArea .badge {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+  max-width: 100%;
+}
+
+/* the language button of guests links to this field, the fixed menu bar
+   must not cover it (its label sits above the field on phones) */
+select#language {
+  scroll-margin-top: calc(var(--osmbc-navbar-height, 4rem) + 3rem);
+}
+
+/* header: menu button, language badge (hit area larger than the badge;
+   ::before, because ::after is Bootstrap's dropdown caret) and its menu */
+.osmbc-mobile .navbar-toggler {
+  min-width: 44px;
+  min-height: 44px;
+}
+.osmbc-mobile #guestLanguage,
+.osmbc-mobile #mobileLangMenu {
+  position: relative;
+}
+.osmbc-mobile #guestLanguage::before,
+.osmbc-mobile #mobileLangMenu::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.osmbc-mobile #fixedNavbar .dropdown-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* menu panel (offcanvas, below lg only - also in the desktop view of a
+   phone browser) */
+@media (max-width: 991.98px) {
+  #navbarSupportedContent .nav-link,
+  #navbarSupportedContent .dropdown-item {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  #navbarSupportedContent .dropdown-menu .dropdown-item {
+    padding-inline-start: 1.5rem;
+  }
+  .osmbc-menu-home {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .offcanvas-header .btn-close {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ---- wiki (views/wiki) ---- */
+
+/* reading area: a comfortable line length, more line height, headings
+   scaled down from Bootstrap's display sizes */
+.osmbc-wiki-content {
+  max-width: 50rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.osmbc-wiki-content h1,
+.osmbc-wiki-content h2,
+.osmbc-wiki-content h3,
+.osmbc-wiki-content h4,
+.osmbc-wiki-content h5,
+.osmbc-wiki-content h6 {
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.6em 0 0.5em;
+  scroll-margin-top: var(--osmbc-navbar-height, 4rem);
+}
+.osmbc-wiki-content > :first-child {
+  margin-top: 0;
+}
+.osmbc-wiki-content h1 { font-size: 1.6rem; }
+.osmbc-wiki-content h2 {
+  font-size: 1.3rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+.osmbc-wiki-content h3 { font-size: 1.1rem; }
+.osmbc-wiki-content h4,
+.osmbc-wiki-content h5,
+.osmbc-wiki-content h6 { font-size: 1rem; }
+.osmbc-wiki-content p,
+.osmbc-wiki-content ul,
+.osmbc-wiki-content ol {
+  margin-bottom: 0.8rem;
+}
+.osmbc-wiki-content li + li {
+  margin-top: 0.15rem;
+}
+.osmbc-wiki-content blockquote {
+  margin: 0 0 0.8rem;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 3px solid var(--bs-border-color);
+  color: var(--bs-secondary-color);
+}
+.osmbc-wiki-content code {
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+  background: var(--bs-tertiary-bg);
+  color: inherit;
+}
+.osmbc-wiki-content pre {
+  white-space: pre-wrap;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.375rem;
+  background: var(--bs-tertiary-bg);
+}
+.osmbc-wiki-content pre code {
+  padding: 0;
+  background: none;
+}
+.osmbc-wiki-content img {
+  max-width: 100%;
+  height: auto;
+}
+.osmbc-wiki-content hr {
+  margin: 1.5rem 0;
+}
+/* wide tables scroll inside their own box, not the page */
+.osmbc-wiki-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.osmbc-wiki-content th,
+.osmbc-wiki-content td {
+  border: 1px solid var(--bs-border-color);
+  padding: 0.35rem 0.6rem;
+  vertical-align: top;
+}
+.osmbc-wiki-content th {
+  background: var(--bs-tertiary-bg);
+  font-weight: 600;
+}
+a.osmbc-wiki-missing {
+  color: var(--bs-danger);
+  text-decoration-style: dashed;
+}
+
+/* breadcrumbs and table of contents */
+.osmbc-wiki-breadcrumb {
+  overflow-wrap: anywhere;
+}
+.osmbc-wiki-breadcrumb a {
+  text-decoration: none;
+}
+.osmbc-wiki-toc {
+  max-width: 50rem;
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--bs-primary-border-subtle);
+  background: var(--bs-tertiary-bg);
+  font-size: 0.9rem;
+}
+.osmbc-wiki-toc summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.osmbc-wiki-toc ul {
+  margin-top: 0.4rem;
+}
+.osmbc-wiki-toc a {
+  text-decoration: none;
+}
+.osmbc-wiki-toc-2 { margin-left: 0.8rem; }
+.osmbc-wiki-toc-3 { margin-left: 1.6rem; }
+
+/* sidebar: a navigation box, its headings are labels, not page titles */
+.osmbc-wiki-sidebar {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.osmbc-wiki-sidebar h1,
+.osmbc-wiki-sidebar h2,
+.osmbc-wiki-sidebar h3,
+.osmbc-wiki-sidebar h4 {
+  margin: 1rem 0 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bs-secondary-color);
+}
+.osmbc-wiki-sidebar h1:first-child {
+  margin-top: 0;
+}
+.osmbc-wiki-sidebar ul {
+  padding-left: 0;
+  list-style: none;
+  margin-bottom: 0.3rem;
+}
+.osmbc-wiki-sidebar li {
+  padding: 0.1rem 0;
+}
+.osmbc-wiki-sidebar a {
+  text-decoration: none;
+}
+.osmbc-mobile .osmbc-wiki-sidebar li a {
+  display: inline-block;
+  padding: 0.5rem 0;
+}
+
+/* editor */
+.osmbc-wiki-preview {
+  min-height: 10rem;
+}
+/* Save stays reachable at the bottom while scrolling through a long page */
+.osmbc-wiki-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+}
+
+/* history and diff */
+.osmbc-wiki-diff {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
+.osmbc-wiki-diff-line {
+  padding: 0 0.5rem;
+}
+.osmbc-wiki-diff-added {
+  background-color: var(--bs-success-bg-subtle);
+}
+.osmbc-wiki-diff-removed {
+  background-color: var(--bs-danger-bg-subtle);
+  text-decoration: line-through;
+}
+.osmbc-wiki-diff-skip {
+  padding: 0 0.5rem;
+  color: var(--bs-secondary-color);
+}
+.osmbc-wiki-search-line {
+  overflow-wrap: anywhere;
+}
+.osmbc-mobile .osmbc-wiki .dropdown-item {
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+}
+
+/* help bot mark in the wiki: a badge that links to its explanation; on
+   phones the link around it is the 44px tap target, the badge keeps its size */
+.osmbc-mobile a.osmbc-wiki-helpbot {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* page names in the wiki index wrap instead of widening the page */
+.osmbc-wiki-pageid {
+  overflow-wrap: anywhere;
+}
+
+/* help bot chat page (views/helpbot.pug) */
+.osmbc-helpbot {
+  max-width: 50rem;
+}
+.osmbc-helpbot-question {
+  max-width: 85%;
+  padding: .5rem .75rem;
+  border-radius: .75rem;
+  background: var(--bs-primary-bg-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.osmbc-helpbot-answer {
+  padding: .5rem .75rem;
+  border-left: 3px solid var(--bs-info);
+  overflow-wrap: anywhere;
+}
+.osmbc-helpbot-answer > :last-child {
+  margin-bottom: 0;
+}
+/* rating buttons under an answer: the emoji line is lower than text */
+.osmbc-mobile .osmbc-helpbot-rate {
+  min-height: 44px;
+}
+
+/* guest submission review list (views/guestSubmissions.pug) */
+.osmbc-guest-collection {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.osmbc-guest-links,
+.osmbc-guest-text {
+  overflow-wrap: anywhere;
+}
+
+/* Dialog "Translate Blog": rows keep their height when the button goes */
+.osmbc-translate-row {
+  margin: 0;
+}
+.osmbc-translate-row > .d-flex {
+  min-height: 2.75rem;
+}
+
+/* jump from the hint above the article form: not below the menu bar */
+#doublettes {
+  scroll-margin-top: var(--osmbc-navbar-height, 4rem);
 }

@@ -4,16 +4,151 @@ block additionalMenuRight
   +langMenu(2)
 
 
+mixin categoryTable(categories)
+  - var catLangs = ["EN"].concat(layout.activeLanguages.filter(function(l) { return l !== "EN"; }))
+  .table-responsive
+    table.table.table-sm#categoryTable
+      thead
+        tr
+          th #
+          each l in catLangs
+            th=l
+      tbody
+        each cat, i in categories
+          tr
+            td=i + 1
+            each l in catLangs
+              td=cat[l]
+
+//- state of a language: correction, closed, number of reviews, or number of
+//- articles without text
+mixin languageStatus(lang)
+  if blog.getOpenCorrection(lang)
+    div.badge.rounded-pill.osmbc-label-correctionblog(title="reopened for a correction")
+      i.fa.fa-wrench
+  else if (blog["close" + lang])
+    div.badge.rounded-pill.osmbc-label-closedblog
+      i.fa.fa-check
+  else if (blog.isReviewStarted(lang))
+    div.badge.rounded-pill.osmbc-label-reviewblog=(blog.getClosedReviewCount(lang))
+  else
+    div.badge.rounded-pill.osmbc-label-editblog=blog.getUnEdited(lang)
+
+mixin reviewStartUser(lang)
+  span.badge.small-margin(class="osmbc-label-reviewblog")= blog["reviewComment"+lang][0].user
+
+//- weekday and time in the first week, then the date
+mixin reviewStartTime(lang)
+  - const _started = layout.moment(blog["reviewComment" + lang][0].timestamp)
+  = _started.format(layout.moment().diff(_started, "days") < 7 ? "ddd LT" : "L")
+
+mixin reviewers(lang)
+  each val in blog["reviewComment"+lang] || []
+    if ((val.text != "startreview") && (val.text != "reviewing..."))
+      span.badge.small-margin(class="osmbc-label-reviewblog")=val.user
+
+//- reopen, delete the reviews, copy the texts of another language
+mixin languageSpecialAction(lang)
+  if (blog["close" + lang])
+    //- reopening a closed language is a correction: reason required
+    .d-flex.gap-1
+      input.form-control(class=layout.mobileView ? undefined : "form-control-sm" type="text" id="reopenReason" + lang required maxlength=300 placeholder="Reason for the correction" aria-label="Reason for reopening " + lang)
+      button.btn.btn-outline-secondary(id="closebutton" data-lang-status="editlang" data-lang=lang data-reason-input="reopenReason" + lang) Reopen
+  else if (blog["reviewComment" + lang])
+    button.btn.btn-danger(id="deletereviewbutton" data-lang-status="deleteallreviews" data-lang=lang data-confirm=`Delete all reviews of ${blog.name} (${lang})?`) Delete Review
+  else if (copyLanguageFromAnother[lang])
+    form(id="copyArticle" name="copyArticle", action=layout.htmlroot + "/blog/" + blog.name + "/copy/"+copyLanguageFromAnother[lang]+"/"+lang, method="post")
+      button.btn.btn-outline-secondary(id="copyArticlebutton" type = "submit" )=(copyLanguageFromAnother[lang] === "no_translation") ? "Set empty articles to no translation" :" Copy From " + copyLanguageFromAnother[lang]
+
+mixin languageTable(languages)
+  .row
+    .table-responsive
+      table.table
+        tr
+          th="Language"
+          th="Status"
+          th="Review Start by"
+          th="Review Start Time"
+          th="Review"
+          th="Download"
+          th="Action"
+          th="Special"
+        each lang in languages
+          - const _reviewStarted = (blog["reviewComment" + lang] || []).length > 0
+          tr
+            td
+              span.badge.text-bg-secondary=lang
+            td
+              +languageStatus(lang)
+            td
+              if _reviewStarted
+                +reviewStartUser(lang)
+            td
+              if _reviewStarted
+                +reviewStartTime(lang)
+            td
+              +reviewers(lang)
+            td
+              a.text-reset(href=`${layout.htmlroot}/blog/${encodeURIComponent(blog.name)}/preview?download=true&lang=${lang}` title=`Download ${lang}` aria-label=`Download ${lang}`)
+                i.fa.fa-download
+              if !(blog.getUnEdited(lang) == 0)
+                span=" "
+                i.fa.fa-exclamation-triangle
+            td
+              +blogReviewButtons(lang)
+            td
+              +languageSpecialAction(lang)
+
+//- phones: one block per language instead of a table row, so that no button
+//- is out of sight; the next step at the bottom right
+mixin languageCard(lang)
+  - const _unwritten = blog.getUnEdited(lang)
+  - const _reviews = blog.getClosedReviewCount(lang)
+  .border.rounded.p-2.mb-2(id="languageCard" + lang)
+    .d-flex.align-items-center.gap-2
+      span.badge.text-bg-secondary=lang
+      +languageStatus(lang)
+      if blog.getOpenCorrection(lang)
+        span in correction
+      else if blog["close" + lang]
+        span closed
+      else if blog.isReviewStarted(lang)
+        span=_reviews === 1 ? "review" : "reviews"
+      else
+        span=_unwritten === 1 ? "article not written" : "articles not written"
+      a.btn.btn-link.osmbc-tap-square.ms-auto(href=`${layout.htmlroot}/blog/${encodeURIComponent(blog.name)}/preview?download=true&lang=${lang}`)
+        i.fa.fa-download
+        |  Download
+    if (blog["reviewComment" + lang] || []).length > 0
+      div
+        | Review started by 
+        +reviewStartUser(lang)
+        |  
+        +reviewStartTime(lang)
+      if _reviews > 0
+        div
+          | Reviewed by 
+          +reviewers(lang)
+      if _unwritten > 0
+        div
+          i.fa.fa-exclamation-triangle
+          =` ${_unwritten} ${_unwritten === 1 ? "article" : "articles"} not written`
+    .d-flex.flex-wrap.justify-content-between.align-items-end.gap-2.mt-2
+      div
+        +languageSpecialAction(lang)
+      .ms-auto
+        +blogReviewButtons(lang)
+
 block content
   p
     if info
       if info.message
         if info.status == 'error'
-          .alert.alert-dismissable.alert-danger
+          .alert.alert-dismissible.alert-danger
             button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Close")
             | #{info.message}
         if info.status == 'message'
-          .alert.alert-dismissable.alert-success
+          .alert.alert-dismissible.alert-success
             button.btn-close(type="button", data-bs-dismiss="alert", aria-label="Close")
             | #{info.message}
 
@@ -26,9 +161,9 @@ block content
             | Name
           .col-md-6
             input(type="text",class="form-control",name ="name",value=blog.name)
-          .col-md-4
+          .col-md-4.d-flex.flex-wrap.align-items-start.gap-2
+            a(href=`${layout.htmlroot}/blog/edit/${blog.name}?edit=false` class="btn btn-outline-secondary" role="button") Cancel
             input(type="submit", class="btn btn-primary",value="OK")
-            a(href=`${layout.htmlroot}/blog/edit/${blog.name}?edit=false` class="btn btn-secondary" role="button") Cancel
         .row
           .col-md-2
             | Period
@@ -39,19 +174,16 @@ block content
 
         .row
           .col-md-2
-            | Status
-          .col-md-6
-            select(id="status",name="status").form-control
-              if !statusList.includes(blog.status)
-                option(value=blog.status selected)=blog.status + " (invalid)"
-              each s in statusList
-                option(value=s selected=(s === blog.status))=s
-
-        .row
-          .col-md-2
             | Categories
-          .col-md-6
-            textarea.form-control(name="categories_yaml",rows=30)=blog._categories_yaml
+          .col-md-10
+            +categoryTable(categories)
+            details#categoryYaml
+              summary Change categories (advanced, rarely needed)
+              p.text-muted.small
+                | One entry per category, in the order of the issue. EN is the name stored in the articles:
+                | a category used by articles of this blog can't be removed or renamed.
+                | Missing languages use the global category translation.
+              textarea.form-control(name="categories_yaml",rows=30)=blog._categories_yaml
 
         .row
           .col-md-12
@@ -75,11 +207,11 @@ block content
         .col-sm-1
           p="Name"
         .col-sm-3
-          h2=blog.name
+          h1=blog.name
         .col-sm-3
-        .col-sm-5.text-end
+        .col-sm-5.d-flex.flex-wrap.gap-2.justify-content-end.align-items-start
+          a.btn.btn-outline-secondary#viewBlog(href=layout.htmlroot + "/blog/" + blog.name)="View " + blog.name
           a.btn.btn-primary#edit(href=`${layout.htmlroot}/blog/edit/${blog.name}?edit=true` role="button") Edit
-          a.btn.btn-secondary(href=layout.htmlroot + "/article/list?blog=" + blog.name) List of all articles
       .row
         .col-sm-1
           p="Period"
@@ -92,81 +224,46 @@ block content
         .col-sm-1
           p="Status"
         .col-sm-3
-          p=blog.status
-        .col-sm-3
-        .col-sm-5  
-      .row
-        table.table
-          tr
-            th="Language"
-            th="Status"
-            th="Review Start by"
-            th="Review Start Time"
-            th="Review"
-            th="Download"
-            th="Action"  
-            th="Special"
-          each lang in layout.activeLanguages
+          p(id="blogStatus")=blog.status
+          if blog.statusReason
+            p.small.text-body-secondary(id="blogStatusReason")="Reopened: " + blog.statusReason
+        .col-sm-8
+          each action in blog.getStatusActions()
+            +blogStatusButton(blog, action)
+      if layout.mobileView
+        each lang in layout.activeLanguages
+          +languageCard(lang)
+      else
+        +languageTable(layout.activeLanguages)
+
+      //- correction history (model/blogCorrection.js), open and closed
+      - const _correctionLangs = layout.activeLanguages.filter((l) => blog.getCorrections(l).length > 0)
+      if _correctionLangs.length > 0
+        h3.mt-3 Corrections
+        .table-responsive
+          table.table.table-sm(id="correctionHistory")
             tr
-              //- Language Column
-              td
-                span.badge.text-bg-secondary=lang
-              //- Status Column
-              td
-                if (blog["close" + lang])
-                  div.badge.rounded-pill.osmbc-label-closedblog
-                    i.fa.fa-check
-                else if (blog.isReviewStarted(lang))
-                  div.badge.rounded-pill.osmbc-label-reviewblog=(blog.getClosedReviewCount(lang))
-                else
-                  div.badge.rounded-pill.osmbc-label-editblog=blog.getUnEdited(lang)
-              //- Review Start Column
-              td
-                if (blog["reviewComment"+lang] && blog["reviewComment"+lang].length>0)
-                  span.badge.small-margin(class="osmbc-label-reviewblog")= blog["reviewComment"+lang][0].user
-
-              //- Review Start time
-              td
-                if (blog["reviewComment"+lang] && blog["reviewComment"+lang].length>0)
-                  if (layout.moment().diff(blog["reviewComment" + lang][0].timestamp,'days') < 7)
-                    //- display detail time format
-                    div=layout.moment(blog["reviewComment" + lang][0].timestamp).format("ddd LT")
-                  else
-                    //- display simple time format
-                    div=layout.moment(blog["reviewComment" + lang][0].timestamp).format("L")
-
-              //- Review by Column
-              td
-                if (blog["reviewComment"+lang] && blog["reviewComment"+lang].length>0)
-                  each val in blog["reviewComment"+lang]
-                    if ((val.text != "startreview") && (val.text != "reviewing..."))
-                      span.badge.small-margin(class="osmbc-label-reviewblog")=val.user
-              //- Download Column
-              td
-                i.fa.fa-download(onclick =`location.href='${layout.htmlroot}/blog/${blog.name}/preview?download=true&lang=${lang}';`)
-                if !(blog.getUnEdited(lang) == 0)
-                  span=" "
-                  i.fa.fa-exclamation-triangle
-              //- Close Column
-              td
-                +blogReviewButtons(lang)
-              //- Special Column
-              td
-                if (blog["close" + lang])
-                  button.btn.btn-warning(id="closebutton" onclick=`window.setLangStatus("${lang}","editlang",this);`) Reopen
-                else if (blog["reviewComment" + lang])
-                  button.btn.btn-warning(id="deletereviewbutton" onclick=`window.setLangStatus("${lang}","deleteallreviews",this);`) Delete Review
-                else if (copyLanguageFromAnother[lang])
-                  form(id="copyArticle" name="copyArticle", action=layout.htmlroot + "/blog/" + blog.name + "/copy/"+copyLanguageFromAnother[lang]+"/"+lang, method="post")
-                    button.btn.btn-warning(id="copyArticlebutton" type = "submit" )=(copyLanguageFromAnother[lang] === "no_translation") ? "Set empty articles to no translation" :" Copy From " + copyLanguageFromAnother[lang]
-
-
-
+              th Language
+              th Reasons
+              th Reopened
+              th Closed again
+            each lang in _correctionLangs
+              each correction in blog.getCorrections(lang)
+                tr
+                  td
+                    span.badge.text-bg-secondary=lang
+                  td
+                    each reason in correction.reasons
+                      div= reason.text
+                        span.small.text-body-secondary= " (" + reason.user + ")"
+                  td= correction.openedBy + " " + layout.moment(correction.openedAt).format("L LT")
+                  td
+                    if correction.closedAt
+                      = correction.closedBy + " " + layout.moment(correction.closedAt).format("L LT")
+                    else
+                      span.badge.osmbc-label-correctionblog open
       .row
-        .col
-          | Categories
-        .col
-          pre=blog._categories_yaml
-        .col
-        .col     
-          
+        .col-sm-1
+          p Categories
+        .col-sm-11
+          +categoryTable(categories)

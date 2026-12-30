@@ -115,7 +115,7 @@ class HugoMarkdownRenderer extends MarkdownRenderer {
         if (!blogRef) blogRef = "undefined";
         const pageLink = util.linkify(blogRef + "_" + article.id);
 
-        const md = this._renderMarkdownListItem(lang, article);
+        const md = this._fitIntoListItem(this._renderMarkdownListItem(lang, article));
 
         return `* {{< anchor "${pageLink}" >}} ${md}`;
     }
@@ -316,14 +316,6 @@ class HugoMarkdownRenderer extends MarkdownRenderer {
             .join("\n");
 
         return text + "\n\n";
-    }
-
-    _renderMissingCategory(name, articles) {
-        return super._renderMissingCategory(name, articles);
-    }
-
-    renderBlog(lang, articleData, onlyClosed = false) {
-        return super.renderBlog(lang, articleData, onlyClosed);
     }
 }
 

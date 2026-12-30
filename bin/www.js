@@ -21,9 +21,13 @@ import config from "../config.js";
 import configModule from "../model/config.js";
 import { startTransitionScheduler, stopTransitionScheduler } from "../model/blogTransitionScheduler.js";
 import userModule from "../model/user.js";
+import linkModule from "../model/link.js";
+import translationRuns from "../model/translationRuns.js";
+import osmcalLoader from "../model/osmcalLoader.js";
 import messageCenter from "../notification/messageCenter.js";
 import { initialiseMailReceiver } from "../notification/mailReceiver.js";
 import { initialiseSlackReceiver } from "../notification/slackReceiver.js";
+import { startKnownUserNames } from "../util/initialise.js";
 import _debug from "debug";
 const debug = _debug("OSMBC:server");
 
@@ -34,8 +38,9 @@ const debug = _debug("OSMBC:server");
 const port = normalizePort(process.env.PORT || config.getServerPort());
 app.set("port", port);
 
-let hostname = null;
-if (process.env.HOSTNAME || config.getServerHostname()) hostname = (process.env.HOSTNAME || config.getServerHostname());
+// Not HOSTNAME: containers (and many shells) set it to the machine name,
+// so OSMBC listened on that instead of serverhostname.
+const hostname = process.env.OSMBC_HOSTNAME || config.getServerHostname() || null;
 
 (async function logRuntimeVersions() {
   const nodeVersion = process.version;
@@ -59,8 +64,10 @@ if (process.env.HOSTNAME || config.getServerHostname()) hostname = (process.env.
 
 /* check node version */
 
-if (process.version < "v16.1.1") {
-  console.error("Node Version should be >= v16");
+// keep in sync with "engines" in package.json and docs/install.md
+const minNodeMajor = 22;
+if (Number(process.versions.node.split(".")[0]) < minNodeMajor) {
+  console.error(`Node version ${process.version} is too old, OSMBC needs ${minNodeMajor} or newer`);
   process.exit(1);
 }
 
@@ -85,8 +92,11 @@ function initialiseServer() {
   debug("initialiseServer");
   auto({
     configModule: configModule.initialise,
-    blogModule: ["configModule", startBlogTimer],
+    linkModule: linkModule.ensureTable,
+    translationRuns: translationRuns.ensureTable,
+    blogModule: ["configModule", "translationRuns", startBlogTimer],
     messageCenter: messageCenter.initialise,
+    startKnownUserNames: startKnownUserNames,
     startMailReceiver: startMailReceiver,
     startSlackReceiver: ["configModule", startSlackReceiver]
   },
@@ -95,6 +105,8 @@ function initialiseServer() {
       config.logger.error(err);
       process.exit(1);
     }
+    // old automatic link check rows, once a day (also done at start)
+    setInterval(() => linkModule.cleanup(err => { if (err) config.logger.error(err); }), 24 * 60 * 60 * 1000).unref();
     server.listen(port, hostname);
     server.on("error", onError);
     server.on("listening", onListening);
@@ -106,12 +118,21 @@ function initialiseServer() {
   });
 }
 
-process.on("SIGINT", function() {
-  config.logger.info("Received a stoprequest (SIGINT)");
+/**
+ * Stop the scheduler and the HTTP server, then end the process.
+ * SIGINT comes from Ctrl-C, SIGTERM from systemd, podman/docker stop.
+ * @param {string} signal name of the received signal, for the log
+ */
+function shutdown(signal) {
+  config.logger.info(`Received a stoprequest (${signal})`);
   stopTransitionScheduler();
+  osmcalLoader.stopCalendarPrefill();
   server.stop();
   process.exit();
-});
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
 
 
 initialiseServer();
@@ -126,6 +147,8 @@ function startMailReceiver(callback) {
     }
     initialiseMailReceiver(result);
     config.logger.info("Mail Receiver initialised.");
+    // avatars are shown by name, their URLs come from the user records
+    userModule.loadAvatars(result);
     return callback();
   });
 }
@@ -138,6 +161,9 @@ function startSlackReceiver(param, callback) {
 
 function startBlogTimer(param, callback) {
   debug("startBlogTimer");
+
+  // fills the calendar place cache at night, own switch CalendarPlaceCache.enabled
+  osmcalLoader.startCalendarPrefill();
 
   const transitionConfig = config.getValue("Transition", { default: {} }) || {};
   if (transitionConfig.enabled === false || transitionConfig.enabled === "false") return callback();

@@ -4,43 +4,46 @@ block additionalMenuRight
   +langMenu(2)
   
 mixin displayArticle(article,lang)
-  - upToComment = null
-  - if (article.commentRead) upToComment = article.commentRead[layout.user.OSMUser]
-  - if (!upToComment) upToComment = -1;
+  //- read up to this comment; 0 = the first one is read (stored as number
+  //- or as string from the route's query)
+  - var commentRead = article.commentRead ? article.commentRead[layout.user.OSMUser] : undefined
+  - upToComment = (commentRead === undefined || commentRead === null || commentRead === "" || isNaN(Number(commentRead))) ? -1 : Number(commentRead)
   - for ( i=parseInt(upToComment)+1;i<article.commentList.length;i++) {
-  -  if ((layout.user.access === "guest") && (article.commentList[i].text.search(new RegExp("@" + layout.user.OSMUser + "\\b", "i")) < 0) ) upToComment = i;
+  -  if ((layout.user.access === "guest") && !layout.mentions(article.commentList[i].text, layout.user.OSMUser) ) upToComment = i;
   - }
   if ((upToComment < article.commentList.length - 1) || showRead)
-    .col-1
-      +articleIcons(article,{showMail: true})
-    .col-11
+    //- phones: no icon column, "Open article" as a button in the card header
+    if !layout.mobileView
+      .col-1
+        +articleIconsInbox(article)
+    div(class=layout.mobileView ? "col-12 mb-2" : "col-11")
       .card
-        .card-header
-          ul
+        .card-header(class=layout.mobileView ? "d-flex align-items-center" : undefined)
+          ul(class=layout.mobileView ? "mb-0 flex-grow-1" : undefined)
             |!{renderer.articleTitle(lang,article)}
+          if layout.mobileView
+            +articleOpenButton(article)
         if (article.commentList)
           .card-body
               each comment,i in article.commentList
-                if ((layout.user.access === "full") || (comment.text.search(new RegExp("@" + layout.user.OSMUser + "\\b", "i")) >= 0) || (comment.text.user === layout.user.OSMUser))
+                if ((layout.user.access === "full") || layout.mentions(comment.text, layout.user.OSMUser) || (comment.user === layout.user.OSMUser))
                   if (showRead || (i > upToComment))
-                        b
+                        //- mark as read at the end, as a button with a tap area
+                        div.d-flex.flex-wrap.align-items-center.column-gap-2
+                          b=comment.user
+                          span.text-body-secondary.small=layout.moment(comment.timestamp).fromNow()
+                          if (comment.editstamp)
+                            i.text-body-secondary.small="edit: " + layout.moment(comment.editstamp).fromNow()
                           if (i > upToComment)
-                            a(href=layout.htmlroot + '/article/' + article.id +'/markCommentRead?index='+i)
-                              i.fa.fa-envelope
-                            span=" "
-                          span=comment.user
-                        span=" "
-                        span.text-body-secondary.small=layout.moment(comment.timestamp).fromNow()
-                        if (comment.editstamp)
-                          span=" "
-                          i.text-body-secondary.small="edit: " + layout.moment(comment.editstamp).fromNow()
+                            form.ms-auto(method="post" action=layout.htmlroot + '/article/' + article.id +'/markCommentRead?index='+i)
+                              button.btn.btn-link.osmbc-tap-square(type="submit" aria-label="Mark as read" title="Mark as read")
+                                i.fa.fa-envelope
                         p
                           |!{layout.md_renderInline(comment.text)}
 
 
 block content
-  - left_lang = layout.user.getLang(0)
-  - right_lang = layout.user.getLang(1)
+  - left_lang = layout.workingLanguages[0]
 
   - showRead = (layout.user.getOption("inbox","showRead")=="true")
   .row
@@ -50,6 +53,10 @@ block content
   - bloglist = bloglist.concat(layout.listOfOpenBlog)
   - bloglist = bloglist.concat(layout.listOfEditBlog)
   - bloglist = bloglist.concat(layout.listOfReviewBlog)
+  //- closed issues with a language reopened for a correction
+  - if (layout.correctionBlog) bloglist = bloglist.concat(layout.correctionBlog)
+  //- comments in guest submissions (questions, deny reasons)
+  - if (layout.guestBlog) bloglist = bloglist.concat([layout.guestBlog])
 
 
   .row
@@ -58,13 +65,14 @@ block content
       h2= "Inbox Direct Mention:"
 
   for blog in bloglist
-    if blog._userMention && blog._userMention.length>0
+    - const mentions = layout.mentionsOf(blog)
+    if mentions.userMention.length>0
       .row
         .col-1
         .col-11
-          h4=blog.name+" "+blog.getStatus(layout.left_lang)
-          p="User mentions: "+blog._userMention.length
-        for article in blog._userMention
+          h3=blog.name+" "+blog.getStatus(left_lang)
+          p="User mentions: "+mentions.userMention.length
+        for article in mentions.userMention
           +displayArticle(article,left_lang)
 
   if (layout.user.access === "full")
@@ -72,25 +80,26 @@ block content
       .col-1
       .col-11
         h2= "Inbox Indirect Mention:"
+        //- which languages count, so nobody misses a team they work for
+        p.osmbc-help-text#inboxLanguages
+          if layout.inboxLanguages.length > 0
+            | Mentions of your languages: #[b=layout.inboxLanguages.join(", ")], and @all.
+          else
+            | You have no languages set, so only @all counts.
+          |  Your languages are set in the language menus at the right of the menu bar; add a language there to see its mentions here.
 
     for blog in bloglist
-      if blog._mainLangMention && blog._mainLangMention.length > 0
-        .row
-          .col-1
-          .col-11
-            h4=blog.name+" "+blog.getStatus(layout.left_lang)
-            p=left_lang+" mentions: "+blog._mainLangMention.length
-          for article in blog._mainLangMention
-                +displayArticle(article,left_lang)
-
-      if blog._secondLangMention && blog._secondLangMention.length > 0
-        .row
-          .col-1
-          .col-11
-            h4=blog.name+" "+blog.getStatus(layout.right_lang)
-            p=right_lang+" mentions: "+blog._secondLangMention.length
-          for article in blog._secondLangMention
-                +displayArticle(article,left_lang)
+      - const mentions = layout.mentionsOf(blog)
+      for group in mentions.languageMentions
+        if group.articles.length > 0
+          - const groupLang = (group.lang === "all") ? left_lang : group.lang
+          .row
+            .col-1
+            .col-11
+              h3=blog.name+" "+blog.getStatus(groupLang)
+              p=((group.lang === "all") ? "@all" : group.lang)+" mentions: "+group.articles.length
+            for article in group.articles
+              +displayArticle(article,groupLang)
 
   p.row
     h2="Options"

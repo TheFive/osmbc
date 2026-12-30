@@ -12,29 +12,38 @@ html
     if (error && error.stack)
       pre=error.stack
 
-    button(type="button" onclick=`location.href='${layout.htmlroot}/osmbc.html'`) OSMBC Home
-    button(type="button" onclick="goBack()")="Go Back"
-    button(type="button" onclick=`location.href='${layout.htmlroot}/logout'`) logout
+    button(type="button" data-href=layout.htmlroot + "/osmbc.html") OSMBC Home
+    button#goBack(type="button")="Go Back"
+    button(type="button" data-href=layout.htmlroot + "/logout") logout
 
   if (error && error.message == "Version Number Differs")
     h2
-      | Important Hint for Version Conflicts
+      | Note on version conflicts
     p
-      | In case you edited an article, this error is not a problem.
-      | Use the back function of your browser, copy the text of your change to
+      | If you edited an article, this error is not a problem.
+      | Use the back button of your browser, copy the text of your change to
       | the clipboard, and change the article again.
     p
       | You can even use your browser history to go back to that change.
 
 
+  if (error && error.status === 409 && typeof error.message === "string" && error.message.endsWith("already changed in DB"))
+    h2
+      | Note on changed texts
+    p
+      | Someone changed this text after you opened the page (maybe you
+      | yourself, in another tab or with the inline editor). Nothing was saved.
+      | Go back, reload the page and check the current text before you try again.
+
+
   if (error && error.message == "failed to find request token in session")
     h2
-      | Important Hint for Problems with request tokens
+      | Note on problems with request tokens
     p
-      | This is almost an problem that your local cookie, the OpenStreetMap
-      | OAuth Signature, and the Cookie in OSMBC does not fit together.
+      | This is almost always a problem of your local cookie, the OpenStreetMap
+      | OAuth signature and the cookie in OSMBC not fitting together.
       | Please delete your local cookies for the domain osmbc.openstreetmap.de.
-      | If that does not help, delete all your OAuth Authentifications
+      | If that does not help, delete all your OAuth authorisations
       | for OSMBC in your local OpenStreetMap Settings on osm.org
     p
       | Check the domain, it has to be osmbc.openstreetmap.de.
@@ -42,6 +51,7 @@ html
 
 
 script(nonce=cspNonce).
-  function goBack() {
-    window.history.back();
-  }
+  document.getElementById("goBack").addEventListener("click", function () { window.history.back(); });
+  document.querySelectorAll("[data-href]").forEach(function (button) {
+    button.addEventListener("click", function () { location.href = button.dataset.href; });
+  });

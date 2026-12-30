@@ -6,7 +6,37 @@
     <meta name="description" content="">
     <meta name="author" content="">
     <link rel="icon" href="/favicon.ico">
-    <title>WN251/overview</title><!-- Bootstrap core CSS-->
+    <title>WN251/overview</title>
+    <script nonce="">
+      // Mobile mode = below Bootstrap's lg breakpoint, like the menu panel and
+      // the save bar. The server reads the cookie; if it rendered the other
+      // mode, reload once (not again if the cookie does not stick).
+      // The "desktop view" of a phone browser (~980px, below lg) stays
+      // desktop: its viewport is much wider than the screen.
+      (function() {
+        var rendered = "desktop";
+        var desktopView = window.screen.width > 0 && window.innerWidth > window.screen.width * 1.2;
+        var wanted = (!desktopView && window.matchMedia("(max-width: 991.98px)").matches) ? "mobile" : "desktop";
+        if (document.cookie.indexOf("osmbc_view=" + wanted) < 0) {
+          document.cookie = "osmbc_view=" + wanted + "; path=/; max-age=31536000; SameSite=Lax";
+        }
+        if (wanted === rendered) {
+          // a later switch on the same page must be able to reload again
+          try {
+            window.sessionStorage.removeItem("osmbcViewReload");
+          } catch (e) {}
+          return;
+        }
+        if (document.cookie.indexOf("osmbc_view=" + wanted) < 0) return;
+        try {
+          if (window.sessionStorage.getItem("osmbcViewReload") === location.href) return;
+          window.sessionStorage.setItem("osmbcViewReload", location.href);
+        } catch (e) {
+          return;
+        }
+        location.reload();
+      })();
+    </script><!-- Bootstrap core CSS-->
     <link href="/stylesheets/bootstrap.min.css" rel="stylesheet">
     <link href="/stylesheets/bootstrap-select.min.css" rel="stylesheet">
     <link href="/stylesheets/font-awesome.min.css" rel="stylesheet">
@@ -14,57 +44,81 @@
   </head>
 
   <body><!-- Fixed navbar-->
-    <nav class="navbar navbar-light bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
-      <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-          <ul class="navbar-nav">
-            <li class="navbar-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
-            <li class="navbar-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox </a></li>
-            <li class="navbar-item active"></li>
-            <li class="navbar-item active"><a class="nav-link" href="/blog/WN251">WN251<span class="badge rounded-pill osmbc-badge-lang">2</span></a></li>
-            <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
-              <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="toolsMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
-              <div class="dropdown-menu" aria-labelledby="toolsMenuDropdown">
-                <div class="dropdown-divider"></div><a class="dropdown-header">Editorial Tools</a><a class="dropdown-item" href="https://mattermost.openstreetmap.de">Mattermost for Editorial Team</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">About The Team</a><a class="dropdown-item" href="https://docs.google.com/spreadsheets/d/1LAoVqxf3GkE3a-P6zmrT7_D-Q7SMIAFXoK4MizoMThM/edit?usp=sharing">Google List of Skills</a>
-              </div>
-            </li>
-            <li class="dropdown navbar-item"><a class="nav-link dropdown-toggle" id="translateMenu" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"> Translate Blog</a>
-              <div class="dropdown-menu" aria-labelledby="translateMenu"></div>
-            </li>
-          </ul>
-          <ul class="navbar-nav ms-auto">
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a>
-                <div class="dropdown-divider"></div><a class="dropdown-header">WeeklyOSM &amp; Wochennotiz</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Vision-%26-Rules">Vision &amp; rules</a><a class="dropdown-item" href="https://osmbc.openstreetmap.de/osmww/wiki/Editorial-Meeting">Editorial Meetings</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/Wochennotiz">Wochennotiz in OSM Wiki</a><a class="dropdown-item" href="https://wiki.openstreetmap.org/wiki/WeeklyOSM">Weekly in OSM Wiki</a><a class="dropdown-item" href="https://framacalc.org/WN_DEnglisch">Glossary</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">DE</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language">
-                <div class="dropdown-divider"> </div><a class="dropdown-item" id="langset_Active" onclick="chooseLanguageSet('Active' ,'set')">Active</a>
-              </div>
-            </li>
-            <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">--</a>
-              <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2"><a class="dropdown-item" id="lang2_none" onclick="chooseLanguage('lang2','none')">none</a>
-                <div class="dropdown-divider"></div>
-                <form class="p-1">
-                  <div class="form-group"><input class="input form-control" id="newSetToBeSaved" type="text">
-                    <div class="btn btn-primary" id="saveNewSet" onclick="chooseLanguageSet('','save')">Add Set</div>
-                  </div>
-                </form>
-              </div>
-            </li>
-            <li><img onclick="location.href='/usert/1';" style="height:40px;width:40px"></li>
-          </ul>
+    <nav class="navbar bg-light navbar-expand-lg fixed-top" id="fixedNavbar">
+      <div class="container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button><a class="navbar-brand" href="/osmbc.html">TESTBC</a>
+        <div class="offcanvas offcanvas-start" id="navbarSupportedContent" tabindex="-1" aria-labelledby="navbarSupportedContentLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="navbarSupportedContentLabel">TESTBC</h5><button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body flex-grow-1">
+            <ul class="navbar-nav align-items-lg-center">
+              <li class="nav-item active"><a class="nav-link" id="collect" href="/article/create">Collect</a></li>
+              <li class="nav-item active"><a class="nav-link" id="inbox" href="/usert/inbox">Inbox </a></li>
+              <li class="nav-item active"></li>
+              <li class="nav-item active"><a class="nav-link" href="/blog/WN251">WN251<span class="badge rounded-pill osmbc-badge-lang">2</span></a></li>
+              <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="articleMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Search</a>
+                <div class="dropdown-menu" aria-labelledby="articleMenuDropdown"><a class="dropdown-header">Articles</a><a class="dropdown-item" id="articleMenuSearch" href="/article/search">Search</a><a class="dropdown-item" id="articleMenuEmpty" href="/article/list?myArticles=true">My Empty Collections</a>
+                  <div class="dropdown-divider"></div><a class="dropdown-header">Orphaned Article</a><a class="dropdown-item" id="articleMenuTrash" href="/article/list?blog=Trash">Trash</a><a class="dropdown-item" id="articleMenuTBC" href="/article/list?blog=TBC">TBC</a><a class="dropdown-item" id="articleMenuFuture" href="/article/list?blog=Future">Future</a><a class="dropdown-item" id="articleMenuGuest" href="/article/list?blog=Guest">Guest (all)</a><a class="dropdown-item" id="articleMenuNoBlog" href="/article/list?blog=">No Blog</a>
+                </div>
+              </li>
+              <li class="dropdown nav-item active"><a class="nav-link dropdown-toggle" id="toolsMenuDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Tools</a>
+                <div class="dropdown-menu" aria-labelledby="toolsMenuDropdown"><a class="dropdown-header">Editorial Tools</a><a class="dropdown-item" href="https://mattermost.openstreetmap.de">Mattermost for Editorial Team</a>
+                  <div class="dropdown-divider"></div><a class="dropdown-header">About The Team</a><a class="dropdown-item" href="https://docs.google.com/spreadsheets/d/1LAoVqxf3GkE3a-P6zmrT7_D-Q7SMIAFXoK4MizoMThM/edit?usp=sharing">Google List of Skills</a>
+                </div>
+              </li>
+              <li class="nav-item"><button class="nav-link btn btn-link" id="translateMenu" type="button" data-translate-open="data-translate-open">Translate Blog</button></li>
+            </ul>
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle" id="helpDropdown" href="#" data-bs-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Help</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="helpDropdown"><a class="dropdown-header">OSMBC</a><a class="dropdown-item" href="https://github.com/TheFive/osmbc/blob/master/CHANGELOG.md">Changelog</a><a class="dropdown-item" href="/wiki">Wiki</a>
+                  <div class="dropdown-divider"></div><span class="dropdown-item-text text-muted small" id="osmbcVersion">OSMBC T.V.S</span>
+                </div>
+              </li>
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang" id="language" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">DE</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language">
+                  <div class="dropdown-divider"></div>
+                  <h6 class="dropdown-header">Language sets</h6><a class="dropdown-item" id="langsetAllActive" href="#" data-langset="" data-langset-action="all">All active languages</a>
+                </div>
+              </li>
+              <li class="dropdown nav-item"><a class="nav-link dropdown-toggle osmbc-badge-lang2" id="language2" href="#" style="color:white" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">--</a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="language2">
+                  <div class="dropdown-divider"></div>
+                  <form class="p-1">
+                    <div><input class="form-control" id="newSetToBeSaved" type="text" placeholder="Name of the set">
+                      <div class="btn btn-primary" id="saveNewSet" data-langset-action="save">Save languages as set</div>
+                    </div>
+                  </form>
+                </div>
+              </li>
+              <li><a class="nav-link d-flex align-items-center gap-2" id="userAvatar" href="/usert/1" title="TheFive"><img class="osmbc-avatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZGVlMmU2Ii8+PGNpcmNsZSBjeD0iMjAiIGN5PSIxNSIgcj0iNyIgZmlsbD0iI2FkYjViZCIvPjxwYXRoIGQ9Ik02IDM4YzEuNS04IDctMTIgMTQtMTJzMTIuNSA0IDE0IDEyeiIgZmlsbD0iI2FkYjViZCIvPjwvc3ZnPgo=" alt="" style="height:40px;width:40px"><span class="d-lg-none">TheFive</span></a></li>
+            </ul>
+          </div>
         </div>
       </div>
     </nav>
     <div class="container-fluid">
       <p></p>
+      <div class="modal" id="translateDialog" tabindex="-1" aria-labelledby="translateDialogTitle" aria-hidden="true" data-blog="WN251">
+        <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-lg-down">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="translateDialogTitle">Translate WN251</h5><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <p>Fills empty texts only. Existing texts are not changed. The translation goes on when you leave the page, the result stays here.</p>
+              <p class="alert alert-warning" id="translateNoService">No translation service for whole issues is set.
+                <a class="alert-link" href="/usert/self">Choose one in your profile</a>
+              </p>
+              <div class="alert alert-warning d-none" id="translateLost" role="alert">
+                <p>No connection to the server. Running translations go on there.</p><button class="btn btn-outline-secondary" type="button" data-translate-reload="data-translate-reload">Reload</button>
+              </div><label class="form-label" for="translateFrom">Translate from</label><select class="form-select mb-3" id="translateFrom"></select>
+              <ul class="list-group" id="translateRows"></ul>
+              <p class="text-body-secondary mt-3" id="translateLocked"></p>
+            </div>
+            <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Close</button></div>
+          </div>
+        </div>
+      </div>
       <div class="row"></div>
       <div class="row">
         <div class="col-md-1">
@@ -73,7 +127,7 @@
         <div class="col-md-11">
           <div class="progress" style="margin-bottom:2px">
             <div class="progress-bar osmbc-label-markdown" style="width:0%">0</div>
-            <div class="progress-bar progress-bar osmbc-automated-translation" style="width:0%">0</div>
+            <div class="progress-bar osmbc-automated-translation" style="width:0%">0</div>
             <div class="progress-bar osmbc-not-formulated" style="width:100%">2</div>
             <div class="progress-bar osmbc-label-no-translation" style="width:0%">0</div>
           </div>
@@ -82,14 +136,14 @@
       <div class="d-none d-md-block"></div>
       <div class="row">
         <div class="col-md-6">
-          <h2><span class="d-none d-md-block">Wochennotiz </span>WN251<span class="d-none d-md-block"> (edit)</span></h2>
+          <h1><span class="d-none d-md-block">Wochennotiz </span>WN251<span class="d-none d-md-block"> (edit)</span></h1>
         </div>
-        <div class="col-md-3"><button class="btn btn-lg btn-primary" id="readyreview" onclick="window.setLangStatus(&quot;DE&quot;,&quot;startreview&quot;,this);">Set WN251(DE) ready for review</button></div>
+        <div class="col-md-3"><button class="btn btn-primary" id="readyreview" data-lang-status="startreview" data-lang="DE">Set WN251(DE) ready for review</button></div>
         <div class="col-md-3 d-none d-md-block"></div>
       </div>
       <div class="row">
         <div class="col-md-12"></div>
-        <div class="d-none d-md-block d-none"></div>
+        <div class="d-none"></div>
       </div>
       <div class="row">
         <div class="col-md-12">
@@ -112,6 +166,17 @@ while layout.user["blogSetting"+v]
           </ul>
         </div>
       </div>
+      <div class="card mb-3 d-none" id="linkCheckCard">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2"><span class="fw-bold" data-link-card-title="">Links: all ok</span><span class="small text-body-secondary" data-link-card-count="">0 to check, 0 ok</span><a class="ms-auto small" href="/link">All checked links</a></div>
+        <div class="card-body py-2 small text-body-secondary d-none" data-link-card-hint="">Open the link in the browser, then say whether it exists. A link marked missing is shown as broken.
+          The answer counts for every article with this link.</div>
+        <ul class="list-group list-group-flush" data-link-list="check"></ul>
+        <div class="card-footer py-1 d-none"><button class="btn btn-link px-0" type="button" data-link-toggle-ok="">Show the 0 links that are ok</button></div>
+        <ul class="list-group list-group-flush d-none" data-link-list="ok"></ul>
+      </div>
+      <script nonce="">
+        window.cacheLink = {};
+      </script>
       <table>
         <tbody>
           <tr>
@@ -123,21 +188,21 @@ while layout.user["blogSetting"+v]
           </tr><!-- first display all Categories of the blog-->
           <tr>
             <td></td>
-            <td class="d-none d-md-block"></td>
+            <td class="d-none d-md-table-cell"></td>
             <td><!--         Picture Cateogry              -->
             </td>
-            <td class="d-none d-md-block"></td>
-            <td class="d-none d-md-block"></td>
+            <td class="d-none d-md-table-cell"></td>
+            <td class="d-none d-md-table-cell"></td>
           </tr>
           <tr>
             <td>
               <div class="d-flex flex-nowrap"><a href="/article/2"><i class="fa fa-edit small-margin"></i></a></div>
             </td>
-            <td class="d-none d-md-block">
+            <td class="d-none d-md-table-cell">
               <div class="d-flex flex-nowrap"><span id="voteLabels2"><div class="d-flex flex-nowrap"></div></span></div>
             </td>
             <td>
-              <div onclick="if (!openEditor) {openEditor = document.getElementById('div2');openEditor.classList.toggle('d-none');} else {openEditor.classList.toggle('d-none');openEditor = null;} return false;">
+              <div class="osmbc-inline-edit" data-inline-editor="div2">
                 <div class="osmbc-not-formulated">
                   <ul class="no-margin">
                     <li>WN251 Picture</li>
@@ -145,19 +210,21 @@ while layout.user["blogSetting"+v]
                 </div>
               </div>
             </td>
-            <td class="d-none d-md-block"></td>
-            <td class="d-none d-md-block"></td>
+            <td class="d-none d-md-table-cell"></td>
+            <td class="d-none d-md-table-cell"></td>
           </tr>
           <tr>
             <td></td>
-            <td class="d-none d-md-block"></td>
+            <td class="d-none d-md-table-cell"></td>
             <td>
               <div class="card d-none" id="div2">
                 <div class="card-header">
                   <ul class="preview" id="preview2"></ul>
                 </div>
                 <div class="card-body">
-                  <form name="EditArticle" id="EditArticle2" action="/article/2/setMarkdown/DE" method="post"><textarea class="form-control" name="markdown" id="markdown2" rows="7" onchange="onLeaveText(2);" onkeyup="onchangeMarkdown(2)" spellcheck="true" lang="DE"></textarea><textarea class="d-none form-control" name="oldMarkdown" id="oldMarkdown2" rows="7"></textarea></form>
+                  <form name="EditArticle" id="EditArticle2" action="/article/2/setMarkdown/DE" method="post"><textarea class="form-control" name="markdown" id="markdown2" rows="7" data-fit-content="data-fit-content" data-save-on-leave="2" spellcheck="true" lang="DE"></textarea><textarea class="d-none form-control" name="oldMarkdown" id="oldMarkdown2" rows="7"></textarea>
+                    <div class="d-flex gap-2 my-2"><button class="btn btn-outline-secondary" type="button" id="inlineCancel2" data-keep-focus="data-keep-focus" data-inline-cancel="2" data-column="">Cancel</button><button class="btn btn-primary ms-auto" type="button" id="inlineSave2" data-keep-focus="data-keep-focus" data-inline-save="2" data-column="">Open Editor</button></div>
+                  </form>
                   <p></p>
                 </div>
               </div>
@@ -165,22 +232,22 @@ while layout.user["blogSetting"+v]
           </tr>
           <tr>
             <td></td>
-            <td class="d-none d-md-block"></td>
+            <td class="d-none d-md-table-cell"></td>
             <td>
               <h2 id="wn251_wochenvorschau">Wochenvorschau</h2>
             </td>
-            <td class="d-none d-md-block"></td>
-            <td class="d-none d-md-block"></td>
+            <td class="d-none d-md-table-cell"></td>
+            <td class="d-none d-md-table-cell"></td>
           </tr>
           <tr>
             <td>
               <div class="d-flex flex-nowrap"><a href="/article/1"><i class="fa fa-edit small-margin"></i></a></div>
             </td>
-            <td class="d-none d-md-block">
+            <td class="d-none d-md-table-cell">
               <div class="d-flex flex-nowrap"><span id="voteLabels1"><div class="d-flex flex-nowrap"></div></span></div>
             </td>
             <td>
-              <div onclick="if (!openEditor) {openEditor = document.getElementById('div1');openEditor.classList.toggle('d-none');} else {openEditor.classList.toggle('d-none');openEditor = null;} return false;">
+              <div class="osmbc-inline-edit" data-inline-editor="div1">
                 <div class="osmbc-not-formulated">
                   <ul class="no-margin">
                     <li>WN251 Upcoming Events</li>
@@ -188,19 +255,21 @@ while layout.user["blogSetting"+v]
                 </div>
               </div>
             </td>
-            <td class="d-none d-md-block"></td>
-            <td class="d-none d-md-block"></td>
+            <td class="d-none d-md-table-cell"></td>
+            <td class="d-none d-md-table-cell"></td>
           </tr>
           <tr>
             <td></td>
-            <td class="d-none d-md-block"></td>
+            <td class="d-none d-md-table-cell"></td>
             <td>
               <div class="card d-none" id="div1">
                 <div class="card-header">
                   <ul class="preview" id="preview1"></ul>
                 </div>
                 <div class="card-body">
-                  <form name="EditArticle" id="EditArticle1" action="/article/1/setMarkdown/DE" method="post"><textarea class="form-control" name="markdown" id="markdown1" rows="7" onchange="onLeaveText(1);" onkeyup="onchangeMarkdown(1)" spellcheck="true" lang="DE"></textarea><textarea class="d-none form-control" name="oldMarkdown" id="oldMarkdown1" rows="7"></textarea></form>
+                  <form name="EditArticle" id="EditArticle1" action="/article/1/setMarkdown/DE" method="post"><textarea class="form-control" name="markdown" id="markdown1" rows="7" data-fit-content="data-fit-content" data-save-on-leave="1" spellcheck="true" lang="DE"></textarea><textarea class="d-none form-control" name="oldMarkdown" id="oldMarkdown1" rows="7"></textarea>
+                    <div class="d-flex gap-2 my-2"><button class="btn btn-outline-secondary" type="button" id="inlineCancel1" data-keep-focus="data-keep-focus" data-inline-cancel="1" data-column="">Cancel</button><button class="btn btn-primary ms-auto" type="button" id="inlineSave1" data-keep-focus="data-keep-focus" data-inline-save="1" data-column="">Open Editor</button></div>
+                  </form>
                   <p></p>
                 </div>
               </div>
@@ -208,9 +277,9 @@ while layout.user["blogSetting"+v]
           </tr><!-- Now display the undefined categories in the blog-->
           <tr>
             <td></td>
-            <td class="d-none d-md-block"></td>
+            <td class="d-none d-md-table-cell"></td>
             <td>
-              <h1>Future Articles</h1>
+              <h2>Future Articles</h2>
             </td>
           </tr>
         </tbody>
@@ -223,54 +292,55 @@ while layout.user["blogSetting"+v]
             <td>
               <p>Left Col.: </p>
             </td>
-            <td><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showNumbers" onclick="window.setUserConfig({view:'overview',option:'showNumbers',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show editor numbers, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showMail" onclick="window.setUserConfig({view:'overview',option:'showMail',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show mail, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showVisibleLanguages" onclick="window.setUserConfig({view:'overview',option:'showVisibleLanguages',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show languages(short)</label></div></span></td>
+            <td><span style="white-space: nowrap"><div class="form-check" name="choose_showNumbers" data-user-config="showNumbers" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showNumbers" type="checkbox"><label class="form-check-label" for="option_overview_showNumbers"> show editor numbers, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_showMail" data-user-config="showMail" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showMail" type="checkbox"><label class="form-check-label" for="option_overview_showMail"> show mail, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_showVisibleLanguages" data-user-config="showVisibleLanguages" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showVisibleLanguages" type="checkbox"><label class="form-check-label" for="option_overview_showVisibleLanguages"> show languages(short)</label></div></span></td>
           </tr>
           <tr>
             <td>
               <p class="d-none d-md-block">Right Col.:</p>
             </td>
-            <td><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showCollector" onclick="window.setUserConfig({view:'overview',option:'showCollector',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show collector, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showEditor" onclick="window.setUserConfig({view:'overview',option:'showEditor',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show editor , </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showColoredUser" onclick="window.setUserConfig({view:'overview',option:'showColoredUser',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show users colored, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showLanguages" onclick="window.setUserConfig({view:'overview',option:'showLanguages',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show languages</label></div></span></td>
+            <td><span style="white-space: nowrap"><div class="form-check" name="choose_showCollector" data-user-config="showCollector" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showCollector" type="checkbox"><label class="form-check-label" for="option_overview_showCollector"> show collector, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_showEditor" data-user-config="showEditor" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showEditor" type="checkbox"><label class="form-check-label" for="option_overview_showEditor"> show editor , </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_showColoredUser" data-user-config="showColoredUser" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showColoredUser" type="checkbox"><label class="form-check-label" for="option_overview_showColoredUser"> show users colored, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_showLanguages" data-user-config="showLanguages" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showLanguages" type="checkbox"><label class="form-check-label" for="option_overview_showLanguages"> show languages</label></div></span></td>
           </tr>
           <tr>
             <td>
               <p>Display Votes</p>
             </td>
-            <td><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showVote_pro" onclick="window.setUserConfig({view:'overview',option:'showVote_pro',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show pro, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showVote_unpublish" onclick="window.setUserConfig({view:'overview',option:'showVote_unpublish',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show unpublish, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showVote_fav" onclick="window.setUserConfig({view:'overview',option:'showVote_fav',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show fav, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_showVote_doit" onclick="window.setUserConfig({view:'overview',option:'showVote_doit',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> show doit, </label></div></span></td>
+            <td><span style="white-space: nowrap"><div class="form-check" name="choose_showVote_pro" data-user-config="showVote_pro" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showVote_pro" type="checkbox"><label class="form-check-label" for="option_overview_showVote_pro"> show pro, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_showVote_unpublish" data-user-config="showVote_unpublish" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showVote_unpublish" type="checkbox"><label class="form-check-label" for="option_overview_showVote_unpublish"> show unpublish, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_showVote_fav" data-user-config="showVote_fav" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showVote_fav" type="checkbox"><label class="form-check-label" for="option_overview_showVote_fav"> show fav, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_showVote_doit" data-user-config="showVote_doit" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_showVote_doit" type="checkbox"><label class="form-check-label" for="option_overview_showVote_doit"> show doit, </label></div></span></td>
           </tr>
           <tr>
             <td>
               <p>Filter: </p>
             </td>
-            <td><span style="white-space: nowrap"><div class="form-group form-check" name="choose_disableWritten" onclick="window.setUserConfig({view:'overview',option:'disableWritten',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> disable written articles, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_disableNewerMarkdown" onclick="window.setUserConfig({view:'overview',option:'disableNewerMarkdown',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> disable more actual edits, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_disableOwnCollection" onclick="window.setUserConfig({view:'overview',option:'disableOwnCollection',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> disable own collections, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_disableOtherCollection" onclick="window.setUserConfig({view:'overview',option:'disableOtherCollection',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> disable other collections, </label></div></span><span style="white-space: nowrap"><div class="form-group form-check" name="choose_disableSolvedComments" onclick="window.setUserConfig({view:'overview',option:'disableSolvedComments',value:'true'});"><input class="form-check-input" id="exampleCheck1" type="checkbox"><label class="form-check-label" for="exampleCheck1"> disable No or Solved Comments</label></div></span></td>
+            <td><span style="white-space: nowrap"><div class="form-check" name="choose_disableWritten" data-user-config="disableWritten" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_disableWritten" type="checkbox"><label class="form-check-label" for="option_overview_disableWritten"> hide written articles, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_disableNewerMarkdown" data-user-config="disableNewerMarkdown" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_disableNewerMarkdown" type="checkbox"><label class="form-check-label" for="option_overview_disableNewerMarkdown"> hide newer left texts, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_disableOwnCollection" data-user-config="disableOwnCollection" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_disableOwnCollection" type="checkbox"><label class="form-check-label" for="option_overview_disableOwnCollection"> hide own collections, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_disableOtherCollection" data-user-config="disableOtherCollection" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_disableOtherCollection" type="checkbox"><label class="form-check-label" for="option_overview_disableOtherCollection"> hide other collections, </label></div></span><span style="white-space: nowrap"><div class="form-check" name="choose_disableSolvedComments" data-user-config="disableSolvedComments" data-view="overview" data-value="true"><input class="form-check-input" id="option_overview_disableSolvedComments" type="checkbox"><label class="form-check-label" for="option_overview_disableSolvedComments"> hide articles without open comments</label></div></span></td>
           </tr>
         </tbody>
       </table>
       <p></p>
       <p class="row"></p>
       <h2>Symbol Legend</h2>
-      <p><span class="badge osmbc-label-collect small-margin">X</span><span> = number of collectors </span></p>
+      <p class="d-none d-sm-block"><span class="badge osmbc-label-collect small-margin">X</span><span> = number of collectors </span></p>
       <p><span class="badge osmbc-label-collect small-margin">username</span><span> = collector of article </span></p>
-      <p><span class="badge osmbc-label-markdown small-margin">X</span><span> = number of editors in shown language</span></p>
+      <p class="d-none d-sm-block"><span class="badge osmbc-label-markdown small-margin">X</span><span> = number of editors in shown language</span></p>
       <p><span class="badge osmbc-label-markdown small-margin">username</span><span> = Editor of article</span></p>
-      <p><i class="fa fa-comment small-margin" style="color:blue"></i><span> = there is a comment in the article</span></p>
-      <p><i class="fa fa-comment small-margin" style="color:red"></i><span> = there is a comment with personal mention in the article</span></p>
-      <p><i class="fa fa-comment small-margin" style="color:orange"></i><span> = there is a comment with language mention in the article</span></p>
-      <p><a href="#" target="_blank"><i class="fa fa-edit small-margin"></i></a><span> open the article in a new tab</span></p>
-      <p><i class="fa fa-thumbtack small-margin"></i><span> this article is successfully linked to predecessor</span></p>
-      <p><i class="fa fa-stop small-margin text-warning"></i><span> this article contains a non working predecessor link.</span></p>
-      <p><span>(*)</span><span> Number of unsolved comments for a language (ignoring no translation comments)</span></p>
+      <p><i class="fa fa-comment small-margin osmbc-color-user"></i><span> = an open comment mentions you</span></p>
+      <p><i class="fa fa-comment small-margin osmbc-color-lang"></i><span> = an open comment mentions DE</span></p>
+      <p><i class="fa fa-comment small-margin osmbc-color-other"></i><span> = there are open comments, none of them mentions you or these languages</span></p>
+      <p><i class="fa fa-envelope small-margin"></i><span> = there are comments you have not marked as read</span></p>
+      <p><i class="fa fa-edit small-margin"></i><span> = open the article</span></p>
+      <p class="d-none d-sm-block"><i class="fa fa-thumb-tack small-margin"></i><span> = this article is successfully linked to predecessor</span></p>
+      <p><i class="fa fa-stop small-margin text-warning"></i><span> = this article contains a predecessor link that does not work.</span></p>
+      <p><span>(*)</span><span> = Number of unsolved comments for a language (ignoring no translation comments)</span></p>
       <h2>Filter Explanation</h2>
-      <h4>Disable Written Articles</h4>
-      <p>This filter disables all articles, that have already a text in the main (=left) language.
-        Use this filter to come quick to the articles, that needs to be written to be published.</p>
-      <h4>Disable More Actual Edits</h4>
-      <p>This filter disables all articles, where the markdown on the left hand is newer than the markdown on the right hand.
-        Use this, to check wether there are relevant changes in the markdown on the right column during translation.</p>
-      <h4>Disable Own Collections</h4>
-      <p>Use this to disable all collections, where you have contributed to.</p>
-      <h4>Disable Other Collections</h4>
-      <p>This can be used to focus on your own collections, so that you can easily add your
-        Ideas from collection process.</p>
+      <h3>Hide written articles</h3>
+      <p>This filter hides all articles that already have a text in the main (left) language.
+        Use it to get quickly to the articles that still need to be written.</p>
+      <h3>Hide newer left texts</h3>
+      <p>This filter hides all articles whose text on the left is newer than the text on the right.
+        Use it to check during translation whether the text on the right still needs changes.</p>
+      <h3>Hide own collections</h3>
+      <p>Use this to hide all collections you contributed to.</p>
+      <h3>Hide other collections</h3>
+      <p>Use this to focus on your own collections, so that you can easily add your
+        ideas from collecting.</p>
       <p></p>
       <div class="row">
         <div class="col-md-8"></div>
@@ -281,7 +351,7 @@ while layout.user["blogSetting"+v]
           <p><a href="/blog/WN251/stat">[Statistic]</a></p>
         </div>
         <div class="col-md-2">
-          <p><a id="editBlogDetail" href="/blog/edit/WN251">[Edit Blog Detail]</a></p>
+          <p><a id="editBlogDetail" href="/blog/edit/WN251">[Manage WN251]</a></p>
         </div>
       </div>
       <p></p>
@@ -294,17 +364,68 @@ while layout.user["blogSetting"+v]
       // Init This Window with jQuery ready Callback
       window.htmlroot = "";
     </script>
+    <script nonce="">
+      // content below the fixed navbar: fitContentBelowNavbar in osmbc_staff.js
+      (function() {
+        var navbar = document.getElementById("fixedNavbar");
+        // small screens: hide the bar when scrolling down, show it when scrolling up
+        var lastY = window.scrollY;
+        window.addEventListener("scroll", function() {
+          var y = window.scrollY;
+          var hide = window.matchMedia("(max-width: 991.98px)").matches && y > lastY && y > navbar.offsetHeight;
+          navbar.classList.toggle("osmbc-navbar-hidden", hide);
+          lastY = y;
+        }, {
+          passive: true
+        });
+        // close the side panel after choosing an entry (also for script actions)
+        var panel = document.getElementById("navbarSupportedContent");
+        panel.addEventListener("click", function(event) {
+          var entry = event.target.closest(".dropdown-item, .nav-link:not(.dropdown-toggle)");
+          if (!entry) return;
+          var instance = window.bootstrap.Offcanvas.getInstance(panel);
+          if (instance) instance.hide();
+        });
+      })();
+    </script>
     <script src="/javascripts/markdown-it.min.js"></script>
     <script src="/javascripts/markdown-it-emoji.min.js"></script>
     <script src="/javascripts/markdown-it-sup.min.js"></script>
     <script src="/javascripts/markdown-it-imsize.min.js"></script>
+    <script src="/javascripts/blog_translate.js"></script>
     <script nonce="">
       emojiShortcut = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIyc21pbGV5JTIyJTNBJTIyJTNBLSklMjIlN0Q=`)));
       emojiList = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIyc21pbGV5JTIyJTNBJTIyJUYwJTlGJTk4JTgzJTIyJTJDJTIyZ2VybWFueSUyMiUzQSUyMiUzQ2ltZyUyMHNyYyUzRCU1QyUyMiUyRmxvY2FsTWVkaWFGT2xkZXIyMDE1JTJGZGUtYmxhY2suc3ZnJTVDJTIyJTIwJTJGJTNFJTIyJTdE`)));
 
 
 
+      var blogNameInUrl = encodeURIComponent("WN251");
+
       var openEditor = null;
+      // preview as last saved, per editor id: Cancel puts it back. Rendering
+      // the old text again would lose what the server shows for an empty
+      // text (the title)
+      var savedPreview = {};
+
+      // a tap on an article text opens its inline editor (or closes the open
+      // one); links in the text do not navigate
+      $(document).on("click", "[data-inline-editor]", function(event) {
+        event.preventDefault();
+        if (!openEditor) {
+          // review/full: the tapped text is the preview (overview: the title)
+          var preview = this.querySelector(".preview");
+          if (preview && !(this.dataset.inlineEditor in savedPreview)) {
+            savedPreview[this.dataset.inlineEditor] = preview.innerHTML;
+          }
+          openEditor = document.getElementById(this.dataset.inlineEditor);
+          openEditor.classList.toggle("d-none");
+          fitToContentIn(openEditor);
+        } else {
+          openEditor.classList.toggle("d-none");
+          openEditor = null;
+        }
+        updateToTop();
+      });
 
       window.onload = function() {
         window.mdRender = window.markdownit();
@@ -347,14 +468,218 @@ while layout.user["blogSetting"+v]
 
 
 
-      function onLeaveText(id, column) {
-        if (!column) column = "";
+      // Inline editors save in the background, without reloading the page.
+      // Leaving the text field saves (desktop habit), Save also closes the
+      // editor, Cancel goes back to the last saved text.
+      var inlineSaves = {};
+      var notSavedText = "not saved – please reload the page";
 
-        var oldValue = document.getElementById(column + "oldMarkdown" + id).value;
-        var newValue = document.getElementById(column + "markdown" + id).value;
-        if (oldValue === newValue) return;
-        form = document.getElementById(column + 'EditArticle' + id);
-        form.submit();
+      $(document).on("change", "[data-save-on-leave]", function() {
+        saveInlineEditor(this.dataset.saveOnLeave, this.dataset.column, false);
+      });
+      $(document).on("click", "[data-inline-save]", function() {
+        saveInlineEditor(this.dataset.inlineSave, this.dataset.column, true);
+      });
+      $(document).on("click", "[data-inline-cancel]", function() {
+        cancelInlineEditor(this.dataset.inlineCancel, this.dataset.column);
+      });
+
+      function inlineStatus(id, column, text, cls) {
+        var editor = document.getElementById(column + "div" + id);
+        var status = document.getElementById(column + "saveStatus" + id);
+        if (!status) {
+          status = document.createElement("span");
+          status.id = column + "saveStatus" + id;
+          editor.insertAdjacentElement("afterend", status);
+        }
+        status.className = "badge " + cls;
+        status.textContent = text;
+        if (cls === "text-bg-success") {
+          setTimeout(function() {
+            if (status.textContent === text) status.className = "d-none";
+          }, 4000);
+        }
+      }
+
+      // the server trims a text before it stores it, so white space at the
+      // start or end is no change
+      function isTextSaved(id, column) {
+        return document.getElementById(column + "markdown" + id).value.trim() ===
+          document.getElementById(column + "oldMarkdown" + id).value.trim();
+      }
+
+      // while typing: "unsaved" label and coloured field, as on the article
+      // page. A failed save keeps its message, it says more than "unsaved".
+      function markUnsaved(id, column) {
+        var changed = !isTextSaved(id, column);
+        document.getElementById(column + "markdown" + id).classList.toggle("osmbc-field-modified", changed);
+        var status = document.getElementById(column + "saveStatus" + id);
+        if (status && status.textContent === notSavedText) return;
+        if (changed) inlineStatus(id, column, "unsaved", "text-bg-danger");
+        else if (status && status.textContent === "unsaved") inlineStatus(id, column, "", "d-none");
+      }
+
+      // how: "saved" or "cancelled" when closed by the buttons
+      function closeInlineEditor(id, column, how) {
+        var editor = document.getElementById(column + "div" + id);
+        editor.classList.add("d-none");
+        if (openEditor === editor) openEditor = null;
+        if (how && isMobile) showClosedArticle(column + "div" + id, how);
+        updateToTop();
+      }
+
+      var isMobile = document.documentElement.classList.contains("osmbc-mobile");
+
+      // phones: after Save/Cancel the article is at the top of the screen, to
+      // read it again; a short flash shows which one it was
+      function showClosedArticle(editorId, how) {
+        var text = document.querySelector("[data-inline-editor='" + editorId + "']");
+        if (!text) return;
+        // the navbar shows when scrolling up and hides when scrolling down
+        // (layout.pug), so leave room for it only when going up
+        var y = text.getBoundingClientRect().top + window.scrollY;
+        if (y < window.scrollY) y -= document.getElementById("fixedNavbar").offsetHeight;
+        window.scrollTo({
+          top: Math.max(0, y),
+          behavior: "instant"
+        });
+        text.classList.remove("osmbc-flash-saved", "osmbc-flash-cancelled");
+        void text.offsetWidth; // restarts the animation
+        text.classList.add("osmbc-flash-" + how);
+      }
+      $(document).on("animationend", ".osmbc-inline-edit", function() {
+        this.classList.remove("osmbc-flash-saved", "osmbc-flash-cancelled");
+      });
+
+      // phones: "back to top" button, bottom left, after scrolling one screen;
+      // hidden while an editor is open (it would cover its Cancel)
+      var toTop = null;
+      if (isMobile) {
+        toTop = document.createElement("button");
+        toTop.type = "button";
+        toTop.id = "toTop";
+        toTop.className = "btn btn-secondary osmbc-to-top d-none";
+        toTop.setAttribute("aria-label", "Back to top");
+        toTop.innerHTML = '<i class="fa fa-arrow-up"></i>';
+        toTop.addEventListener("click", function() {
+          window.scrollTo({
+            top: 0,
+            behavior: "instant"
+          });
+        });
+        document.body.appendChild(toTop);
+        window.addEventListener("scroll", updateToTop, {
+          passive: true
+        });
+      }
+
+      function updateToTop() {
+        if (toTop) toTop.classList.toggle("d-none", window.scrollY < window.innerHeight || openEditor !== null);
+      }
+
+      function saveInlineEditor(id, column, close) {
+        if (!column) column = "";
+        var key = column + id;
+        if (inlineSaves[key]) return inlineSaves[key].then(function() {
+          return saveInlineEditor(id, column, close);
+        });
+        var form = document.getElementById(column + "EditArticle" + id);
+        var oldField = document.getElementById(column + "oldMarkdown" + id);
+        var field = document.getElementById(column + "markdown" + id);
+        if (isTextSaved(id, column)) {
+          // "Open Editor": no text yet, nothing to save
+          if (close && field.value === "") {
+            window.location.href = "/article/" + id;
+            return Promise.resolve();
+          }
+          if (close) closeInlineEditor(id, column, "saved");
+          return Promise.resolve();
+        }
+        var value = field.value;
+        inlineStatus(id, column, "saving …", "text-bg-secondary");
+        // keepalive: the save completes even if the user leaves the page right away
+        inlineSaves[key] = fetch(form.action, {
+          method: "POST",
+          keepalive: true,
+          headers: {
+            "X-Requested-With": "XMLHttpRequest",
+            "Accept": "application/json"
+          },
+          body: new URLSearchParams(new FormData(form))
+        }).then(function(res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        }).then(function(data) {
+          oldField.value = data.markdown;
+          savedPreview[column + "div" + id] = convert(value);
+          updateMarker(id, column, data.state);
+          updateSaveLabel(id, column);
+          inlineStatus(id, column, "saved", "text-bg-success");
+          // the user may have typed on during the save
+          markUnsaved(id, column);
+          if (close) closeInlineEditor(id, column, "saved");
+        }).catch(function(err) {
+          console.error(err);
+          inlineStatus(id, column, notSavedText, "text-bg-danger");
+        }).finally(function() {
+          delete inlineSaves[key];
+        });
+        return inlineSaves[key];
+      }
+
+      // marker of the saved text; the server sends its state (model
+      // translationState), keep the classes in step with previewDiv (blogheader.pug)
+      var markerClasses = {
+        automated: "osmbc-automated-translation",
+        noTranslation: "hide-text",
+        notFormulated: "osmbc-not-formulated"
+      };
+
+      function updateMarker(id, column, state) {
+        var wrapper = document.querySelector("[data-inline-editor='" + column + "div" + id + "']");
+        var marker = wrapper && wrapper.firstElementChild;
+        if (marker) {
+          Object.keys(markerClasses).forEach(function(k) {
+            marker.classList.remove(markerClasses[k]);
+          });
+          if (markerClasses[state]) marker.classList.add(markerClasses[state]);
+        }
+        if (state === "automated") return;
+        var editor = document.getElementById(column + "div" + id);
+        var ok = editor && editor.querySelector("button[id^='reviewTranslation']");
+        if (ok) ok.remove();
+      }
+
+      function cancelInlineEditor(id, column) {
+        if (!column) column = "";
+        document.getElementById(column + "markdown" + id).value = document.getElementById(column + "oldMarkdown" + id).value;
+        var key = column + "div" + id;
+        if (key in savedPreview) {
+          var pv = document.getElementById(column + "preview" + id);
+          pv.innerHTML = savedPreview[key];
+          $(pv).trigger("change");
+        } else {
+          onchangeMarkdown(id, column);
+        }
+        updateSaveLabel(id, column);
+        markUnsaved(id, column);
+        closeInlineEditor(id, column, "cancelled");
+      }
+
+      // preview, save label and unsaved mark; input, not keyup: also for text that phone
+      // keyboards change without a key (word suggestions, long press paste)
+      $(document).on("input", "form[id*='EditArticle'] textarea[name='markdown']", function() {
+        var m = this.form.id.match(/^(.*)EditArticle(\d+)$/);
+        if (!m) return;
+        onchangeMarkdown(m[2], m[1]);
+        markUnsaved(m[2], m[1]);
+      });
+
+      // "Open Editor" while there is no text, neither saved nor typed
+      function updateSaveLabel(id, column) {
+        var empty = document.getElementById(column + "oldMarkdown" + id).value === "" &&
+          document.getElementById(column + "markdown" + id).value === "";
+        document.getElementById(column + "inlineSave" + id).textContent = empty ? "Open Editor" : "Save";
       }
 
 
@@ -384,11 +709,18 @@ while layout.user["blogSetting"+v]
 
         pv.innerHTML = convert(md);
         $(pv).trigger("change");
+        updateSaveLabel(id, column);
 
       }
 
+      // vote labels (voteLabel in mixins.pug)
+      $(document).on("click", ".osmbc-vote-label[data-call]", function(event) {
+        event.preventDefault();
+        callAndRedraw(this.dataset.call, this.dataset.redraw);
+      });
+
       function callAndRedraw(call, redraw) {
-        $.get("" + call, function(data) {
+        $.post("" + call, function(data) {
           let j = $.getJSON("" + redraw, function(json) {
             for (k in json) {
               var el = document.createElement("div");
@@ -404,40 +736,67 @@ while layout.user["blogSetting"+v]
 
       }
 
-      function translate(langFrom, langTo, service) {
-        $(".translate" + langFrom + langTo).addClass("d-none");
-        $(".translateWait" + langFrom + langTo).removeClass("d-none");
-        var from = langFrom.toLowerCase();
-        var to = langTo.toLowerCase();
+      // review comments (blogheader.pug): edit an own comment, Review only with
+      // a text, stop the personal review
+      $(document).on("click", "[data-edit-review]", function() {
+        const key = this.dataset.editReview;
+        document.getElementById("editReview" + key).classList.remove("d-none");
+        document.getElementById("reviewLeftText" + key).classList.add("d-none");
+        fitToContentIn("#editReview" + key);
+      });
+      $(document).on("input", "[data-review-text]", function() {
+        document.getElementById("reviewButton" + this.dataset.reviewText).disabled = (this.value === "");
+      });
+      // a frequent comment goes into the text field (on a new line after what
+      // is already there), the "input" event enables Review and fits the field
+      $(document).on("change", "[data-review-suggestions]", function() {
+        if (this.value === "") return;
+        const field = document.getElementById("reviewComment" + this.dataset.reviewSuggestions);
+        const typed = field.value.trimEnd();
+        field.value = typed === "" ? this.value : typed + "\n" + this.value;
+        this.value = "";
+        field.dispatchEvent(new Event("input", {
+          bubbles: true
+        }));
+      });
 
-        let url = window.htmlroot + "/blog/WN251/translate/" + service + "/" + from + "/" + to;
-
-
-
-        jQuery.post(window.htmlroot + "/blog/WN251/translate/" + service + "/" + from + "/" + to, function(data) {
+      // status buttons of a language (blogReviewButtons); Close and Did Export
+      // ask first
+      // Reopen and Add reason send the text of their reason field
+      $(document).on("click", "[data-lang-status]", function() {
+        const button = $(this);
+        const data = {
+          action: button.data("lang-status"),
+          lang: button.data("lang")
+        };
+        if (button.data("reason-input")) {
+          const reasonField = document.getElementById(button.data("reason-input"));
+          data.reason = reasonField.value.trim();
+          if (data.reason === "") {
+            reasonField.focus();
+            reasonField.reportValidity();
+            return;
+          }
+        }
+        if (button.data("confirm") && !window.confirm(button.data("confirm"))) return;
+        const label = button.text();
+        button.prop("disabled", true);
+        button.text("wait ...");
+        jQuery.post(window.htmlroot + "/blog/" + blogNameInUrl + "/setLangStatus", data, function() {
           location.reload();
         }).fail(function(err) {
-          console.error("Translation failed");
-          console.error(err);
-          $(".translateWait" + langFrom + langTo).addClass("d-none");
-          $(".translateError" + langFrom + langTo).removeClass("d-none");
-        });
-      }
-
-      function setLangStatus(lang, status, button) {
-        $(button).prop('disabled', true);
-        $(button).prop('html', "wait ...");
-        jQuery.post(window.htmlroot + "/blog/WN251/setLangStatus", {
-          action: status,
-          lang: lang
-        }, function(data) {
-          location.reload();
-        }).fail(function(err) {
+          // 409/400: refused with a message for the editor, e.g. articles not
+          // written yet, reason missing
+          if (err.status === 409 || err.status === 400) {
+            window.alert(err.responseText);
+            button.prop("disabled", false);
+            button.text(label);
+            return;
+          }
           console.error("Trouble setting Language Status");
           console.error(err);
         });
-
-      }
+      });
     </script>
   </body>
 

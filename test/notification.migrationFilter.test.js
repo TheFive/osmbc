@@ -9,6 +9,7 @@ function makeSpyReceiver() {
     updateArticle(user, article, change, cb) { calls.push(["updateArticle", user]); cb(); },
     updateBlog(user, blog, change, cb) { calls.push(["updateBlog", user]); cb(); },
     sendReviewStatus(user, blog, lang, status, cb) { calls.push(["sendReviewStatus", user]); cb(); },
+    sendReviewCommentChange(user, blog, lang, change, cb) { calls.push(["sendReviewCommentChange", user]); cb(); },
     sendCloseStatus(user, blog, lang, status, cb) { calls.push(["sendCloseStatus", user]); cb(); },
     addComment(user, article, comment, cb) { calls.push(["addComment", user]); cb(); },
     editComment(user, article, index, comment, cb) { calls.push(["editComment", user]); cb(); }
@@ -93,8 +94,8 @@ describe("notification/migrationFilter", function() {
 
   // config.test.yaml defines apiKeys["testapikey.dataadmin"] =
   // "dataAdmin-TestUser" - a per-data-admin identity (routes/api.js
-  // getBlogSyncUser) distinct from SYNTHETIC_MIGRATION_USER_NAME, see
-  // CLAUDE.local.md 2026-09-05.
+  // getBlogSyncUser) distinct from SYNTHETIC_MIGRATION_USER_NAME
+  // (docs/API.md, "Bulk corrections through the API").
   it("should also suppress updateArticle/updateBlog for a name configured under apiKeys, not just the hardcoded fallback", function(done) {
     const spy = makeSpyReceiver();
     const filtered = suppressMigrationNotifications(spy);

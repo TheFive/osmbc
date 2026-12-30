@@ -6,8 +6,6 @@
 #   They may still be consumed indirectly. Verify before removing.
 
 serverport: 35043
-serverkey: /Users/TheFive.osm/.localhost-ssl/localhost.key
-servercert: /Users/TheFive.osm/.localhost-ssl/localhost.crt
 
 # DB connection options for test runtime.
 postgres:
@@ -29,19 +27,16 @@ slacktool:
   osmde: https://missingmattermost.example.com/services/osmde
   theweeklyosm: https://missingmattermost.example.com/services/theweeklyosm
 
-slack:
-  blog:
-    DE:
-      hook: https://missingmattermost.example.com/services/blogKey
-      channel: "#osmbcblog"
-    default:
-      hook: https://missingmattermost.example.com/services/blogKeyWeekly
-      channel: "#osmbcblog"
-  article:
-    wn:
-      hook: https://missingmattermost.example.com/services/articleKey
-      channel: "#osmbcarticle"
-      token: testtoken
+# Editorial wiki. tools/run-tests.mjs moves the directory into the
+# temp dir of each test run.
+wiki:
+  directory: /tmp/osmbc-wiki-test
+  readAccess: [full, guest]
+  writeAccess: [full]
+  mattermost:
+    team: osmde
+    channel: "#osmbcwiki"
+    mode: each
 
 logInfoTemplate: ":OSMUser [:date[clf]] ':method :url HTTP/:http-version' :status :res[content-length] ':referrer' ':user-agent'"
 SessionSecret: keyboard cat
@@ -62,6 +57,7 @@ languages:
   - lid: ES
     displayLong: Spain
     displayShort: ES
+    isoCode: es
   - lid: PT-PT
     deeplProSource: PT
     deeplProTarget: PT-PT
@@ -85,7 +81,8 @@ cookieMaxAge: 10000
 url: https://localhost:35043
 SMTP: {}
 
-# API key map: key => description/use-case. This value ALSO doubles as the
+# API key map: key => { name, allow } (docs/API.md "Authentication"), or in
+# the old form only the name, then everything is allowed. The name ALSO doubles as the
 # OSMUser a Blog-Sync-Merger write made with that key is attributed to
 # (routes/api.js getBlogSyncUser, notification/migrationFilter.js) - KISS,
 # no second config map. testapikey is the "existing migration flow" key in
@@ -93,8 +90,9 @@ SMTP: {}
 # config.development.yaml's DevelopmentApiKey.
 apiKeys:
   testapikey: wp-backport
-  testapikey.TBC: TBC Collections
-  testapikey.dataadmin: dataAdmin-TestUser
+  testapikey.monitor: { name: monitor, allow: [monitor] }
+  testapikey.export: { name: hugoPipeline, allow: [export] }
+  testapikey.dataadmin: { name: dataAdmin-TestUser, allow: [sync] }
 
 # Mail log writer settings.
 maillog_directory: .
@@ -106,14 +104,8 @@ userIsOldInDays: 60
 WelcomeRefreshInSeconds: 0
 createGuestUsersAutomatic: true
 
-# Script execution and review tooling paths.
-scripts:
-  user:
-    - TestUser
-  logFilePath: script_logs
-  scriptFilePath: scripts
-  logFileFilter: "*.log"
-  scriptFileFilter: "*.yaml"
+# "Translate into many languages" menu in the article editor (default: true).
+manyTranslationEnabled: true
 
 User-Agent: Hello i am Kitty
 
@@ -131,6 +123,11 @@ blogTranslationVisibleFor:
 FirstDraftConfig:
   apiKey: Test Key Fake
   model: claude-opus-5-5
+  visibleFor:
+    - TestUser
+HelpBotConfig:
+  apiKey: Test Key Fake
+  model: claude-haiku-5-5
   visibleFor:
     - TestUser
 urlWoErrorWhileEdit: []
@@ -155,12 +152,12 @@ auth:
     tokenURL: https://www.openstreetmap.org/oauth2/token
     clientID: "#####"
     clientSecret: "#####"
-    callbackUrl: http://127.0.0.1:35043/auth/openstreetmap_oautb20/callback
+    callbackURL: http://127.0.0.1:35043/auth/openstreetmap_oautb20/callback
     scope: read_prefs
 
   # Media URL mapping used by markdown/export sanitizing.
 "media folder":
-  local: /localMediaFOlder
+  local: [/localMediaFOlder2015, /images]
   remote: https://extern.site
   externally mirrored: true
 

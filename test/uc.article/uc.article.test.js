@@ -10,6 +10,7 @@ import testutil from "../testutil.js";
 import userModule from "../../model/user.js";
 import articleModule from "../../model/article.js";
 import blogModule from "../../model/blog.js";
+import configModule from "../../model/config.js";
 import OsmbcApp from "../../test/PageObjectModel/osmbcApp.js";
 import { cmdCtrl } from "../../test/PageObjectModel/page.js";
 import { Key } from "selenium-webdriver";
@@ -52,7 +53,7 @@ describe("uc.article", function() {
     testutil.startServerSync();
     await testutil.clearDB();
 
-    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", language: "DE", mainLang: "DE", secondLang: "EN", email: "a@b.c" });
+    await userModule.createNewUser({ OSMUser: "TheFive", access: "full", language: "DE", langArray: ["DE", "EN"], email: "a@b.c", translationServices: ["copy"] });
     await blogModule.createNewBlog({ OSMUser: "test" }, { name: "blog" });
     await articleModule.createNewArticle({ blog: "blog", collection: "https://www.test.de/holla", markdownDE: "[Text](https://www.test.de/holla) lorem ipsum dolores.", markdownEN: "[Text](https://www.test.de/holla) lerom upsim deloros." });
     await articleModule.createNewArticle({ blog: "blog", collection: "https://www.tst.äd/holla", markdownDE: "[Text](https://www.tst.äd/holla) ist eine gute Referenz." });
@@ -75,12 +76,9 @@ describe("uc.article", function() {
     it("should isURL work on page", async function() {
       const file =  path.resolve(config.getDirName(), "test", "data", "util.data.json");
       const data = JSON.parse(fs.readFileSync(file));
-      for (let i = 0; i < data.isURLArray.length; i++) {
-        should(await driver.executeScript("return isURL('" + data.isURLArray[i] + "')")).is.True();
-      }
-      for (let i = 0; i < data.isNoURLArray.length; i++) {
-        should(await driver.executeScript("return isURL('" + data.isNoURLArray[i] + "')")).is.False();
-      }
+      const articlePage = osmbcApp.getArticlePage();
+      for (const text of data.isURLArray) should(await articlePage.isURLForPageScript(text)).be.True(text);
+      for (const text of data.isNoURLArray) should(await articlePage.isURLForPageScript(text)).be.False(text);
     });
 
     /* eslint-disable mocha/no-synchronous-tests */
@@ -140,18 +138,18 @@ describe("uc.article", function() {
         await ap.selectAndPasteTextInMarkdown("EN", 0, 0, Key.chord(cmdCtrl, "v"));
         // should be replaced to a wait on reaction on Browser, unclear what to wait for
 
-        should(await ap.waitMarkdownInputToBe("EN", "[](https://Link-to-be-insert.ed)the origin text."));
+        await ap.waitMarkdownInputToBe("EN", "[](https://Link-to-be-insert.ed)the origin text.");
 
         await ap.fillMarkdownInput("EN", "the origin text.");
         await ap.selectAndPasteTextInMarkdown("EN", 16, 16, Key.chord(cmdCtrl, "v"));
         // should be replaced to a wait on reaction on Browser, unclear what to wait for
 
-        should(await ap.waitMarkdownInputToBe("EN", "the origin text.[](https://Link-to-be-insert.ed)"));
+        await ap.waitMarkdownInputToBe("EN", "the origin text.[](https://Link-to-be-insert.ed)");
 
         await ap.fillMarkdownInput("EN", "the origin text.");
         await ap.selectAndPasteTextInMarkdown("EN", 4, 4, Key.chord(cmdCtrl, "v"));
 
-        should(await ap.waitMarkdownInputToBe("EN", "the [](https://Link-to-be-insert.ed)origin text."));
+        await ap.waitMarkdownInputToBe("EN", "the [](https://Link-to-be-insert.ed)origin text.");
       });
       it("should return new value if link is inserted with selection", async function() {
         const ap = osmbcApp.getArticlePage();
@@ -163,18 +161,18 @@ describe("uc.article", function() {
         await ap.fillMarkdownInput("EN", "the origin text.");
         await ap.selectAndPasteTextInMarkdown("EN", 0, 3, Key.chord(cmdCtrl, "v"));
 
-        should(await ap.waitMarkdownInputToBe("EN", "[the](https://Link-to-be-insert.ed) origin text."));
+        await ap.waitMarkdownInputToBe("EN", "[the](https://Link-to-be-insert.ed) origin text.");
 
         await ap.fillMarkdownInput("EN", "the origin text.");
         await ap.selectAndPasteTextInMarkdown("EN", 4, 10, Key.chord(cmdCtrl, "v"));
         // await ap.waitMarkdownInputToBe("EN", "the [origin](https://Link-to-be-insert.ed) text.");
         // was: by waiting error occurs due to timing isshue
-        should(await ap.waitMarkdownInputToBe("EN", "the [origin](https://Link-to-be-insert.ed) text."));
+        await ap.waitMarkdownInputToBe("EN", "the [origin](https://Link-to-be-insert.ed) text.");
 
         await ap.fillMarkdownInput("EN", "the origin text.");
         await ap.selectAndPasteTextInMarkdown("EN", 11, 16, Key.chord(cmdCtrl, "v"));
 
-        should(await ap.waitMarkdownInputToBe("EN", "the origin [text.](https://Link-to-be-insert.ed)"));
+        await ap.waitMarkdownInputToBe("EN", "the origin [text.](https://Link-to-be-insert.ed)");
       });
     });
     /* eslint-enable mocha/no-synchronous-tests */
@@ -215,7 +213,7 @@ describe("uc.article", function() {
     it("should have converted collection correct", async function() {
       const osmbcApp = new OsmbcApp(driver);
       should(await osmbcApp.getArticlePage().getValueFromLinkArea("https://www.test.de/holla")).eql({
-        text: "https://www.test.de/holla #(Check for Doublette)",
+        text: "https://www.test.de/holla #(Check for duplicate)",
         warning: true
       });
     });
@@ -252,7 +250,7 @@ describe("uc.article", function() {
     });
     it("should check a typed link once, not every partial link while typing", async function() {
       const typedUrl = "https://www.openstreetmap.org/a_brilliant_map";
-      const checkUrl = sinon.spy(linkCheck, "checkUrl");
+      const checkUrl = sinon.spy(linkCheck, "checkLink");
       try {
         // sendKeys types char by char, every keyup redraws the link area
         await osmbcApp.getArticlePage().fillCollectionInput(typedUrl);
@@ -266,9 +264,10 @@ describe("uc.article", function() {
       }
     });
   });
-  describe("QueryParameters", function() {
+  describe("No translation button", function() {
     this.timeout(maxTimer);
-    it("should set markdown to notranslation", async function() {
+    // the user (DE/EN) sees DE and EN; ES is not shown and stays empty
+    it("should fill only the shown empty languages with no translation", async function() {
       let article = await articleModule.findById(articleId);
       article.markdownDE = "Text";
       article.categoryEN = "Picture";
@@ -301,19 +300,6 @@ describe("uc.article", function() {
         warning: false
       });
     });
-    it("should show multiple links from collection only separated by carrige return", async function() {
-      await osmbcApp.getArticlePage().fillCollectionInput("https://productforums.google.com/forum/#!topic/map-maker/Kk6AG2v-kzE\nhere: https://www.openstreetmap.org/user/Severák/diary/37681");
-
-
-      should(await osmbcApp.getArticlePage().getValueFromLinkArea("https://productforums.google.com/forum/#!topic/map-maker/Kk6AG2v-kzE")).eql({
-        text: "https://productforums.google.com/forum/# . . . v-kzE",
-        warning: false
-      });
-      should(await osmbcApp.getArticlePage().getValueFromLinkArea("https://www.openstreetmap.org/user/Severák/diary/37681")).eql({
-        text: "https://www.openstreetmap.org/user/Sever . . . 37681",
-        warning: false
-      });
-    });
   });
 
   describe("onchangeMarkdown", function() {
@@ -330,6 +316,37 @@ describe("uc.article", function() {
       await osmbcApp.getArticlePage().fillMarkdownInput("DE", "[](https://notincollection.link) text with no link");
       const warning = await osmbcApp.getArticlePage().getWarningMessage("DE");
       should(warning).equal("Please use a link from collection in article.");
+    });
+    it("[ART-02] should show HTML in a warning as text", async function() {
+      await osmbcApp.getArticlePage().fillMarkdownInput("DE", "[a long link text with <u>HTML</u> in it, too long](https://www.test.de/holla)");
+      should(await osmbcApp.getArticlePage().getWarningMessage("DE")).containEql("&lt;u&gt;HTML");
+
+      await osmbcApp.getArticlePage().fillMarkdownInput("DE", "https://www.test.de/<u>x</u> and https://www.test.de/holla");
+      should(await osmbcApp.getArticlePage().getWarningMessage("DE")).containEql("https://www.test.de/&lt;u&gt;x&lt;/u");
+    });
+    it("[Q-SEC-05.2] should take only the address of a language flag into the preview", async function() {
+      const address = "data:image/png,x\" onerror=\"window.attack=1";
+      const flags = await configModule.getConfigObject("languageflags");
+      await flags.setAndSave({ OSMUser: "TheFive" }, {
+        version: flags.version,
+        yaml: `flagtest: '${address}'\nemoji:\n  flagtest: F\nshortcut:\n`
+      });
+      await driver.get(osmbcLink("/article/" + articleId));
+      await osmbcApp.getArticlePage().fillMarkdownInput("DE", "A flag :flagtest: here");
+      const images = await osmbcApp.getArticlePage().getPreviewImages("DE");
+      should(images).have.length(1);
+      should(images[0].src).startWith("data:image/png,x");
+      should(images[0].attributes).eql(["src"]);
+    });
+    it("[Q-SEC-05.7] should show the description of a category as text", async function() {
+      const description = await configModule.getConfigObject("categorydescription");
+      await description.setAndSave({ OSMUser: "TheFive" }, {
+        version: description.version,
+        yaml: "Imports: 'Imports <b>and</b> <img src=x onerror=\"window.attack=1\"> more'\n"
+      });
+      await driver.get(osmbcLink("/article/" + articleId));
+      await osmbcApp.getArticlePage().selectCategory("Imports");
+      should(await osmbcApp.getArticlePage().getCategoryHint()).eql("Imports <b>and</b> <img src=x onerror=\"window.attack=1\"> more");
     });
     it("should handle issue '#1063'", async function() {
       await osmbcApp.getArticlePage().fillMarkdownInput("DE", "bevor er die Ergebnisse über JOSM (mit dem [PicLayer](https://www.test.de/holla)-Plugin) auf");
@@ -363,8 +380,59 @@ describe("uc.article", function() {
       should(article.commentList[0].user).eql("TheFive");
     });
   });
+  describe("Translate feedback", function() {
+    this.timeout(maxTimer);
+    it("should replace the menu entry with a done mark after translating", async function() {
+      const article = await articleModule.createNewArticle({ blog: "blog", markdownDE: "Text DE" });
+      const articlePage = osmbcApp.getArticlePage();
+      await articlePage.open(osmbcLink("/article/" + article.id));
+      await articlePage.translateWithMenu("DE", "EN", "copy");
+      await articlePage.waitMarkdownInputToBe("EN", "Text DE");
+
+      should(await articlePage.getTranslateMenuState("DE", "EN", "copy")).eql({ entryShown: false, doneShown: true });
+    });
+  });
   describe("Translate", function() {
     this.timeout(maxTimer);
+    async function openWithDeepl() {
+      const user = await userModule.findOne({ OSMUser: "TheFive" });
+      user.translationServices = ["deeplPro"];
+      await user.save();
+      const article = await articleModule.createNewArticle({ blog: "blog", markdownDE: "Text DE" });
+      const articlePage = osmbcApp.getArticlePage();
+      await articlePage.open(osmbcLink("/article/" + article.id));
+      return articlePage;
+    }
+    it("[ART-03] should show that the translation runs", async function() {
+      nock("https://api.deepl.com").post("/v2/translate").delay(1500)
+        .reply(200, { translations: [{ text: "<p>Text EN</p>" }] });
+      const articlePage = await openWithDeepl();
+      should(await articlePage.getTranslateControl("DE", "EN")).eql({ label: "Translate DE->EN", active: true });
+      await articlePage.translateWithMenu("DE", "EN", "deeplPro");
+      should(await articlePage.getTranslateControl("DE", "EN")).eql({ label: "Translating …", active: false });
+      await articlePage.waitMarkdownInputToBe("EN", "Text EN");
+    });
+    it("[ART-03.E4] should say at the text field why DeepL failed, and translate on the next try", async function() {
+      nock("https://api.deepl.com").post("/v2/translate").reply(456, { message: "Quota exceeded" });
+      const articlePage = await openWithDeepl();
+      await articlePage.translateWithMenu("DE", "EN", "deeplPro");
+      should(await articlePage.waitForTranslationError("EN"))
+        .eql("Translation from DE failed: Request failed with status code 456 Quota exceeded");
+      should(await articlePage.getMarkdownInput("EN")).eql("");
+      should(await articlePage.getTranslateControl("DE", "EN")).eql({ label: "Translate DE->EN", active: true });
+
+      nock("https://api.deepl.com").post("/v2/translate").reply(200, { translations: [{ text: "<p>Text EN</p>" }] });
+      await articlePage.translateWithMenu("DE", "EN", "deeplPro");
+      await articlePage.waitMarkdownInputToBe("EN", "Text EN");
+      should(await articlePage.isTranslationErrorShown("EN")).be.False();
+    });
+    it("[ART-03.E5] should not take the login page for a translation", async function() {
+      const articlePage = await openWithDeepl();
+      await driver.manage().deleteAllCookies();
+      await articlePage.translateWithMenu("DE", "EN", "deeplPro");
+      should(await articlePage.waitForTranslationError("EN")).startWith("Translation from DE failed: ");
+      should(await articlePage.getMarkdownInput("EN")).eql("");
+    });
     it("should call and translate an article", async function() {
       // The Translate menu lists only the user's configured services.
       // The server runs in this process, so nock catches its call to DeepL

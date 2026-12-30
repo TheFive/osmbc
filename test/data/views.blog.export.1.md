@@ -19,11 +19,10 @@ featureImageCap = '''OSM's weekly highlight'''
 * {{< anchor "blog_1" >}} [Frederik](https://www.openstreetmap.org/user/woodpeck) [ruft](https://lists.openstreetmap.org/pipermail/osmf-talk/2015-August/003366.html) dazu auf, sich über ein grösseres Engagement in der [Foundation](https://wiki.osmfoundation.org/wiki/Main_Page) (Board Membership) Gedanken zu machen.
 
 * {{< anchor "blog_4" >}} Mehr text, mit Vorgänger und aufzählung:
-
   * Punkt 1
   * Punkt 2
 
-Ende des Textes.
+  Ende des Textes.
 
 ## Karten
 
