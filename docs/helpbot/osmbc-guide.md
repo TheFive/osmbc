@@ -235,7 +235,7 @@ The five steps (each one only if your installation switched it on; times and num
 - **Search first.** It is the duplicate check.
 - **Several links that belong together:** paste them all at once, with or without text around them. OSMBC checks each link and shows "new", "N article(s)" with the titles, or "not checked". The whole text goes into the **Collection**, the title comes from the first link.
 - **"not checked"** = a general link (e.g. the OpenStreetMap start page) that admins put on the list "Not a Duplicate Link". It stays in the collection.
-- OSMBC fills the title from the page. If that fails, the title is "Something is wrong with url" and the collection gets "Please Review URL: …". **Fix both** before OK, else the line stays in the article.
+- OSMBC fills the title from the page. If that fails, the title is "Something is wrong with url" and the collection gets "Please Review URL: …". **Fix both** before OK, else the line stays in the article. If the page has no title, the field stays empty: type one.
 - The **Title** is internal (not published). The **Collection** holds links and notes for the writers (not published). Only the language texts are published. Team rule (often: title and collection in English): see the wiki.
 - Pick a category if you can: `-- no category yet --` counts as "not written" and blocks review start and close later.
 - The article needs a link to existing content. What counts as news, which category: team rules, see the wiki.
