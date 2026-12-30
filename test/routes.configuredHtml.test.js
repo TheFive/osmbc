@@ -50,8 +50,11 @@ describe("router/configured HTML", function() {
     return document;
   }
   function shouldHaveNoScript(document) {
-    // the form editor gets its values as JSON, a browser never runs that
-    should([...document.querySelectorAll("script:not([type='application/json'])")].filter((s) => s.textContent.includes("attack"))).have.length(0);
+    // only exception: the values of the form editor, as JSON a browser never
+    // runs, and without "<" nothing in them can end the block
+    const formData = document.querySelector("form#configForm > script#configFormData[type='application/json']");
+    if (formData) should(formData.textContent).not.containEql("<");
+    should([...document.querySelectorAll("script")].filter((s) => s !== formData).filter((s) => s.textContent.includes("attack"))).have.length(0);
     should([...document.querySelectorAll("[onerror]")]).have.length(0);
   }
 
@@ -80,7 +83,8 @@ describe("router/configured HTML", function() {
     should(markdown).not.containEql("attack");
   });
   it("[Q-SEC-05.2] should show a flag only as picture or text", async function () {
-    // setAndSave refuses a map in calendarflags, so store it like old data
+    // a map in calendarflags is refused, but older data can still hold one
+    await should(saveConfig("calendarflags", `emoji:\n  bad: |\n    ${SCRIPT}\n`)).be.rejectedWith(/emoji: must be a text/);
     const flags = await configModule.getConfigObject("calendarflags");
     flags.yaml = `de: 🇩🇪\nemoji:\n  bad: |\n    ${SCRIPT}\nshortcut:\n  bad: x\n`;
     await promisify(flags.save.bind(flags))();
