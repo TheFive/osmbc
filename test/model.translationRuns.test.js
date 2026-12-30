@@ -166,9 +166,20 @@ describe("model/translationRuns", function() {
 
   it("[BLOG-11.E7] should refuse the same pair while it is being translated", async function() {
     const blog = await loadBlog();
-    const first = translate(blog, "EN", "ES");
-    await translate(blog, "EN", "ES").should.be.rejectedWith({ status: 409 });
-    should((await first).translated).eql(2);
+    // the first run waits in its first text until the second start was answered
+    let goOn;
+    const secondAnswered = new Promise((resolve) => { goOn = resolve; });
+    sinon.stub(translator.copy, "translate").callsFake((options, callback) => {
+      secondAnswered.then(() => callback(null, options.text));
+    });
+    const job = { fromLang: "EN", toLang: "ES", service: "copy" };
+    const { finished } = await translationRuns.start(blog, user, job);
+    try {
+      await translationRuns.start(blog, user, job).should.be.rejectedWith({ status: 409 });
+    } finally {
+      goOn();
+    }
+    should((await finished).translated).eql(2);
   });
 
   describe("offered languages", function() {
