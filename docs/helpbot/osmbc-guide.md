@@ -212,7 +212,7 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-1-BLOGLIST — See all blogs, close an old one
 **Goal:** "Which issues are still open?"
 **Who:** full users.
-**Steps:** start page "(more)" → table of blogs with a badge set per language (missing / machine translated / total; "(+3d)" = days until that language closes). Links (open) (edit) (closed) (trash) filter. **Close blog** (desktop, only for blogs in `edit`) closes a blog.
+**Steps:** start page "(more)" → table of blogs with a badge set per language (missing / machine translated / total; "(+3d)" = days until that language closes). Links (open) (edit) (closed) (trash) filter. Newest first, 50 per page: **Next »** shows older ones. **Close blog** (desktop, only for blogs in `edit`) closes a blog.
 
 **Good to know:**
 - **Close blog** closes the whole issue after one confirmation, **without checking the languages**. Everything in it is locked for late teams. Undo: G-9-UNDOAUTO (**Reopen blog** with a reason).
@@ -244,7 +244,7 @@ The five steps (each one only if your installation switched it on; times and num
 ### G-2-SEARCH — Search existing articles
 **Goal:** "Did we have this before? Where is that article?"
 **Who:** full users.
-**Steps:** menu **Search** → **Search** → type → **Search**. Searches all blogs, newest first. Several links are searched one by one (G-2-COLLECT).
+**Steps:** menu **Search** → **Search** → type → **Search**. Searches all blogs, newest first, 50 articles per page (**« Previous** / **Next »**). Several links are searched one by one (G-2-COLLECT).
 
 ### G-2-DUPLICATE — Was the link used before?
 **Goal:** "I don't want to report the same news twice."
@@ -283,7 +283,7 @@ Not possible any more: the Mattermost command and the API addresses (bookmarklet
 ### G-2-LISTS — Get article lists
 **Goal:** "Show me the trash / TBC / future articles / what is unwritten."
 **Who:** full users.
-**Steps:** menu **Search** → **My Empty Collections**, **Trash**, **TBC**, **Future**, **Guest (all)** (also accepted and denied ones), **No Blog**; or click a badge in the start page table (e.g. not written in a language).
+**Steps:** menu **Search** → **My Empty Collections**, **Trash**, **TBC**, **Future**, **Guest (all)** (also accepted and denied ones), **No Blog**; or click a badge in the start page table (e.g. not written in a language). Long lists have 50 articles per page (**« Previous** / **Next »**).
 
 **Good to know:** known problem: **My Empty Collections** stays empty. Use the start page badges instead, and tell an admin if you need it.
 
@@ -893,7 +893,7 @@ Admin page → config link → edit (YAML or text; help on the page) → **OK**;
 **UserLists** (admin pages, desktop user pages) → **List Active**, **List Guest**, **List Full Users in Guest Mode**, **List Denied**, **List All**, **Who Is Online** → 100 per page, search by OSM name, author name or Mattermost name → click a name.
 
 ### G-13-CHANGELOG — Search the change history
-**[changes]** links (blog page, article on small screens) → filters user, blog, table, Object Id, property, date → **Filter**. Date `2026-11` = that month; other text = prefix, `%` as wildcard (e.g. `WN29%`); `>…` / `GE:…` compare. Example: user + table `article` + property `markdownBR` = all BR texts of one person.
+**[changes]** links (blog page, article on small screens) → filters user, blog, table, Object Id, property, date → **Filter**. Newest first, 150 per page: **Next »** shows older ones. Date `2026-11` = that month; other text = prefix, `%` as wildcard (e.g. `WN29%`); `>…` / `GE:…` compare. Example: user + table `article` + property `markdownBR` = all BR texts of one person.
 
 ### G-13-GIVEACCESS — Give someone full access (or block)
 The person logs in once → **UserLists** → **List Guest** (or search) → profile → **Access** `full` (or `denied` to block) → **Save**. If `full` is not offered ("Full access is not possible yet"), OSMBC does not know the OpenStreetMap user id yet: ask the person to log out and log in again, then set it. A renamed OSM user is a new account. Don't use the name `autocreate`; duplicate names are refused. The team's onboarding steps (chat invite, channels): see the wiki.

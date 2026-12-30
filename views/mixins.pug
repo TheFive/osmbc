@@ -589,3 +589,13 @@ mixin upcomingTime(ts, tz, noZone)
   - var z = noZone ? "" : " z"
   - var text = (days === 0) ? m.format("[today] HH:mm" + z) : (days > 0 && days < 7) ? m.format("ddd HH:mm" + z) : m.format("ddd D MMM HH:mm" + z)
   time(datetime=new Date(ts).toISOString(), data-localtime="", data-tz=tz)= text
+
+//- previous / next page of a long list (routes/listPaging.js), nothing if one page holds all; noun is the word for the counted entries, e.g. "users"
+mixin listPaging(paging, noun)
+  if paging.previousUrl || paging.nextUrl
+    div.d-flex.flex-wrap.gap-2.align-items-center.my-2
+      if paging.previousUrl
+        a.btn.btn-outline-secondary#previousPage(href=paging.previousUrl) « Previous
+      span="Page " + paging.page + (paging.pages ? " of " + paging.pages + " (" + paging.total + " " + noun + ")" : "")
+      if paging.nextUrl
+        a.btn.btn-outline-secondary#nextPage(href=paging.nextUrl) Next »

@@ -64,6 +64,11 @@ function isLinkList(text) {
   return count > 1 || (count === 1 && /[\r\n]/.test(text.trim()));
 }
 
+function checkText(text) {
+  if (typeof text === "string") return;
+  throw Object.assign(new Error("The search needs a text"), { status: BAD_REQUEST });
+}
+
 /**
  * The duplicate check of the collect page and the article search. A text
  * with several links is searched link by link; links of the config
@@ -76,9 +81,7 @@ function isLinkList(text) {
  *   for the text (page title, First Draft), null for words
  */
 export async function searchForCollect(text) {
-  if (typeof text !== "string") {
-    throw Object.assign(new Error("The search needs a text"), { status: BAD_REQUEST });
-  }
+  checkText(text);
   if (isLinkList(text)) {
     const links = await searchLinks(uniqueLinks(text));
     return { links: links, articles: mergeArticles(links), url: links[0].link };
@@ -86,4 +89,29 @@ export async function searchForCollect(text) {
   const oneLine = joinLines(text);
   const articles = await articleModule.fullTextSearch(oneLine, NEWEST_BLOG_FIRST);
   return { links: [], articles: articles, url: util.isURL(oneLine) ? oneLine : null };
+}
+
+/**
+ * One page of the article search. Same rules as searchForCollect, but of a
+ * search for words only the articles of the page are loaded: a common word
+ * finds thousands.
+ * @param {string} text what the user typed or pasted, may have several lines
+ * @param {Function} pagingFor gets the number of found articles, returns the
+ *   page as { limit, offset, … }
+ * @returns {Promise<{links: Array<object>, articles: object[], paging: object}>}
+ *   links as in searchForCollect; articles: those of the page; paging: what
+ *   pagingFor returned
+ */
+export async function searchArticlePage(text, pagingFor) {
+  checkText(text);
+  if (isLinkList(text)) {
+    const found = await searchForCollect(text);
+    const paging = pagingFor(found.articles.length);
+    const articles = found.articles.slice(paging.offset, paging.offset + paging.limit);
+    return { links: found.links, articles: articles, paging: paging };
+  }
+  const oneLine = joinLines(text);
+  const paging = pagingFor(await articleModule.fullTextCount(oneLine));
+  const order = { ...NEWEST_BLOG_FIRST, limit: paging.limit, offset: paging.offset };
+  return { links: [], articles: await articleModule.fullTextSearch(oneLine, order), paging: paging };
 }

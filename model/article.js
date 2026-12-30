@@ -1469,6 +1469,19 @@ function findOne(obj1, obj2, callback) {
   pgMap.findOne({ table: "article", create: create }, obj1, obj2, callback);
 }
 
+/**
+ * Number of articles fullTextSearch finds, without loading them.
+ * @param {string} search words or one url
+ * @returns {Promise<number>} the number
+ */
+function fullTextCount(search) {
+  debug("fullTextCount");
+  assert(typeof search === "string");
+  return new Promise((resolve, reject) => {
+    pgMap.fullTextCount(search, (err, result) => err ? reject(err) : resolve(result));
+  });
+}
+
 function fullTextSearch(search, order, callback) {
   debug("fullTextSearch");
   assert(typeof search === "string");
@@ -1617,6 +1630,7 @@ const articleModule = {
   isMarkdown: isMarkdown,
   findOne: findOne,
   fullTextSearch: fullTextSearch,
+  fullTextCount: fullTextCount,
   findById: findById,
   findByFirstCollector: findByFirstCollector,
   findUserEditFieldsArticles: findUserEditFieldsArticles,

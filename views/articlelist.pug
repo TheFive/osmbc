@@ -8,6 +8,7 @@ block additionalMenuRight
 block content
 
   .row
+    +listPaging(paging, "articles")
     .table-responsive
       table.table.table-striped
         thead
@@ -29,8 +30,5 @@ block content
               td= article.blog
               td= article.categoryEN
               td= layout.util.shorten(article.collection) 
-              td= layout.util.shorten(article["markdown"+layout.workingLanguages[0]]) 
-               
-
-
-  
+              td= layout.util.shorten(article["markdown"+layout.workingLanguages[0]])
+    +listPaging(paging, "articles")

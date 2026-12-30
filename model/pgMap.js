@@ -57,11 +57,15 @@ function isSqlQuery(obj) {
   return Boolean(obj) && typeof obj === "object" && Object.hasOwn(obj, "sql") && Boolean(obj.sql);
 }
 
-function generateQuery(table, obj, order) {
-  debug("generateQuery %s", table);
-
-
-
+/**
+ * The where clause of a search as find takes it, for own queries on the same
+ * rows (count, selected columns).
+ * @param {object|null} obj field conditions, or { sql, params } with a text
+ *   that starts with "where"
+ * @returns {{where: string, params: Array}} clause ("" without condition)
+ *   and its parameters, $1 … $n
+ */
+function whereFor(obj) {
   let whereClause = "";
 
   let parameters = [];
@@ -72,12 +76,6 @@ function generateQuery(table, obj, order) {
   }
   if (typeof (paramWhere) === "string") {
     whereClause = " " + paramWhere;
-
-    // if there is a select statement, expect and id and data, and take it.
-    if (paramWhere.substring(0, 6) === "select") {
-      debug(paramWhere);
-      return [paramWhere, parameters];
-    }
   } else {
     if (obj) {
       for (const k in obj) {
@@ -92,6 +90,28 @@ function generateQuery(table, obj, order) {
       }
     }
   }
+  return { where: whereClause, params: parameters ?? [] };
+}
+
+// " LIMIT 50 OFFSET 100"; the numbers stand in the SQL text, so only
+// whole numbers get there
+function limitClause({ limit, offset }) {
+  let clause = "";
+  for (const [word, value] of [["LIMIT", limit], ["OFFSET", offset]]) {
+    if (value === undefined || value === null) continue;
+    assert(Number.isSafeInteger(value) && value >= 0, word + " must be a whole number");
+    clause += " " + word + " " + value;
+  }
+  return clause;
+}
+
+/**
+ * The order of the rows for `order`, as find takes it.
+ * @param {object|null} order { column, desc, limit, offset }; null: by id
+ * @param {Array} parameters parameters of the query, the column is added
+ * @returns {string} " order by …", with LIMIT and OFFSET if asked for
+ */
+function orderFor(order, parameters) {
   let orderby = " order by id";
   if (order) {
     assert(order.column);
@@ -104,10 +124,24 @@ function generateQuery(table, obj, order) {
       orderby += " desc";
     }
     orderby += " , id ";
-    if (order.limit) {
-      orderby += " LIMIT " + order.limit;
-    }
+    orderby += limitClause(order);
   }
+  return orderby;
+}
+
+function generateQuery(table, obj, order) {
+  debug("generateQuery %s", table);
+  const text = isSqlQuery(obj) ? obj.sql : obj;
+  // if there is a select statement, expect and id and data, and take it.
+  if (typeof text === "string" && text.substring(0, 6) === "select") {
+    debug(text);
+    return [text, isSqlQuery(obj) ? obj.params : []];
+  }
+  const { where: whereClause, params } = whereFor(obj);
+  // a copy, as the order adds a parameter; the mark for secrets (valuesForLog
+  // in db.js) stays on it
+  const parameters = Object.assign([...params], (params.hideInLog) ? { hideInLog: true } : {});
+  const orderby = orderFor(order, parameters);
 
   const query = "select id,data from " + table + whereClause + orderby;
   return [query, parameters];
@@ -271,26 +305,25 @@ function find(module, obj, order, callback) {
 
 
 
-function fullTextSearch(module, search, order, callback) {
-  debug("fullTextSearch");
-  assert(module.table);
-  assert(module.create);
+/**
+ * Number of rows find would return for `obj`, without loading them.
+ * @param {object} module { table }
+ * @param {object|null} obj search as for find, but no complete "select"
+ * @param {Function} callback (err, number)
+ */
+function count(module, obj, callback) {
+  debug("count %s", module.table);
+  const { where, params } = whereFor(obj);
+  db.query("select count(*)::int as count from " + module.table + where, params, function(err, result) {
+    if (err) return callback(err);
+    return callback(null, result.rows[0].count);
+  });
+}
+
+// The condition of the full text search over the articles, with $1 as the
+// only parameter; a url is found with http and https, with and without "/".
+function fullTextCondition(search) {
   if (typeof search !== "string") search = "Undefined Search";
-  if (typeof (order) === "function") {
-    callback = order;
-    order = null;
-  }
-
-
-  let orderBy = "";
-
-  if (order) {
-    assert(order.column);
-    orderBy = " order by data->>'" + order.column + "'";
-    if (order.desc) {
-      orderBy += " desc";
-    }
-  }
   let germanVector = "@@ plainto_tsquery('german', $1)";
   let englishVector = "@@ plainto_tsquery('english', $1)";
 
@@ -316,14 +349,50 @@ function fullTextSearch(module, search, order, callback) {
     englishVector = "@@ to_tsquery('english', $1)";
   }
 
-  const sqlQuery =  "select id, data from article \
-                        where to_tsvector('german', coalesce(data->>'title','')::text || ' '|| \
+  const where = " where to_tsvector('german', coalesce(data->>'title','')::text || ' '|| \
                                                     coalesce(data->>'collection','')  || ' '|| \
                                                     coalesce(data->>'markdownDE','')   ) " + germanVector + " \
                           or to_tsvector('english',  coalesce(data->>'collection','')  || ' '|| \
-                                                    coalesce(data->>'markdownEN','')   ) " + englishVector +
-                      orderBy;
-  db.query(sqlQuery, [search], convertResultFunction(module, callback));
+                                                    coalesce(data->>'markdownEN','')   ) " + englishVector;
+  return { where, params: [search] };
+}
+
+function fullTextSearch(module, search, order, callback) {
+  debug("fullTextSearch");
+  assert(module.table);
+  assert(module.create);
+  if (typeof (order) === "function") {
+    callback = order;
+    order = null;
+  }
+
+  let orderBy = "";
+
+  if (order) {
+    assert(order.column);
+    orderBy = " order by data->>'" + order.column + "'";
+    if (order.desc) {
+      orderBy += " desc";
+    }
+    // same column value: a fixed order, else an article could stand on two pages
+    orderBy += ", id" + limitClause(order);
+  }
+  const { where, params } = fullTextCondition(search);
+  db.query("select id, data from article" + where + orderBy, params, convertResultFunction(module, callback));
+}
+
+/**
+ * Number of articles fullTextSearch finds, without loading them.
+ * @param {string} search words or one url
+ * @param {Function} callback (err, number)
+ */
+function fullTextCount(search, callback) {
+  debug("fullTextCount");
+  const { where, params } = fullTextCondition(search);
+  db.query("select count(*)::int as count from article" + where, params, function(err, result) {
+    if (err) return callback(err);
+    return callback(null, result.rows[0].count);
+  });
 }
 
 
@@ -608,7 +677,11 @@ const pgMap = {
   save: save,
   remove: remove,
   find: find,
+  count: count,
+  whereFor: whereFor,
+  orderFor: orderFor,
   fullTextSearch: fullTextSearch,
+  fullTextCount: fullTextCount,
   findById: findById,
   findOne: findOne,
   createTables: createTables,

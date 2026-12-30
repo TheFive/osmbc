@@ -832,6 +832,46 @@ describe("routes/blog", function() {
         expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
       }));
   });
+  describe("route GET /blog/list with pages", function () {
+    beforeEach(function(bddone) {
+      const blog = [{ name: "Help me", status: "help" }];
+      for (let i = 100; i < 220; i++) blog.push({ name: "WN" + i, status: (i < 215) ? "closed" : "edit" });
+      const article = [{ blog: "WN214", categoryEN: "Mapping", markdownDE: "Text" }, { blog: "WN214", categoryEN: "Mapping" }];
+      testutil.importData({ blog: blog, article: article, user: [{ OSMUser: "TestUser", access: "full" }], clear: true }, bddone);
+    });
+    async function listPage(query) {
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      return (await client.get(baseLink + "/blog/list" + query)).data;
+    }
+    const shownBlogs = (body) => [...body.matchAll(/<td><a href="[^"]*">([^<]*)<\/a><\/td>/g)].map((m) => m[1]);
+
+    it("[BLOG-15.1] should show the newest 50 blogs of the status and a link to the next page", async function () {
+      const body = await listPage("?status=closed");
+      should(body).containEql("Page 1 of 3 (115 blogs)");
+      const names = shownBlogs(body);
+      should(names.length).eql(50);
+      should([names[0], names[49]]).eql(["WN214", "WN165"]);
+      should(body).containEql('id="nextPage" href="/blog/list?status=closed&amp;page=2"');
+      should(body).not.containEql('id="previousPage"');
+    });
+    it("[BLOG-15.1] should show the rest on the last page, also for a page number that is too high", async function () {
+      for (const page of ["3", "99"]) {
+        const body = await listPage("?status=closed&page=" + page);
+        should(shownBlogs(body)[0]).eql("WN114");
+        should(shownBlogs(body).length).eql(15);
+        should(body).not.containEql('id="nextPage"');
+      }
+    });
+    it("[BLOG-15.1] should show the first page for an invalid page number, and no paging for a short list", async function () {
+      should(await listPage("?page=abc")).containEql("Page 1 of 3 (120 blogs)");
+      should(await listPage("?status=edit")).not.containEql("Page 1");
+    });
+    it("[BLOG-15.2] should show a help blog only when asked for", async function () {
+      should(await listPage("?page=3")).not.containEql("Help me");
+      should(shownBlogs(await listPage("?status=help"))).eql(["Help me"]);
+    });
+  });
   describe("route GET /blog/:blog_id", function () {
     const url = baseLink + "/blog/WN333";
     it("should get the blog", async function () {

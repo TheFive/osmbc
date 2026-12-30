@@ -9,6 +9,7 @@ import config from "../config.js";
 import { diffChars, diffWordsWithSpace, diffLines } from "diff";
 import _debug from "debug";
 import { createHash } from "node:crypto";
+import { promisify } from "util";
 import { reportTableWrite } from "./tableWrites.js";
 import { escapeHtml } from "../util/escapeHtml.js";
 const debug = _debug("OSMBC:model:logModule");
@@ -360,6 +361,39 @@ function findAuthorSummary(oids, callback) {
 }
 
 /**
+ * Which of the given articles were ever changed by one of the users.
+ * @param {Array<string|number>} oids article ids
+ * @param {string[]} users OSM user names
+ * @returns {Promise<string[]>} the article ids, each once
+ */
+async function findArticlesChangedBy(oids, users) {
+  debug("findArticlesChangedBy");
+  if (oids.length === 0 || users.length === 0) return [];
+  const sqlQuery = `
+    SELECT DISTINCT data->>'oid' AS oid
+    FROM changes
+    WHERE data->>'table' = 'article' AND data->>'oid' = ANY($1::text[]) AND data->>'user' = ANY($2::text[])`;
+  const result = await promisify(db.query)(sqlQuery, [oids.map(String), users]);
+  return result.rows.map((row) => row.oid);
+}
+
+/**
+ * When the languages of the given blogs were closed or reopened last.
+ * @param {string[]} blogNames blog names
+ * @returns {Promise<Array<{blog: string, property: string, timestamp: string}>>}
+ *   one row per blog and property, e.g. "closeDE"
+ */
+async function findCloseTimes(blogNames) {
+  debug("findCloseTimes");
+  const sqlQuery = `
+    SELECT data->>'blog' AS blog, data->>'property' AS property, MAX(data->>'timestamp') AS timestamp
+    FROM changes
+    WHERE data->>'blog' = ANY($1::text[]) AND data->>'property' LIKE 'close%'
+    GROUP BY 1, 2`;
+  return (await promisify(db.query)(sqlQuery, [blogNames])).rows;
+}
+
+/**
  * Find condition on `timestamp` for a date filter of the history log:
  * "2026", "2026-11" or "2026-11-21" become the time range of that year,
  * month or day (timestamps are ISO strings in UTC, so text comparison is
@@ -391,6 +425,8 @@ const logModule = {
   table: "changes",
   timestampCondition: timestampCondition,
   findAuthorSummary: findAuthorSummary,
+  findArticlesChangedBy: findArticlesChangedBy,
+  findCloseTimes: findCloseTimes,
   findLastChangesForBlog: findLastChangesForBlog,
   countLogsForBlog: countLogsForBlog,
   create: create,

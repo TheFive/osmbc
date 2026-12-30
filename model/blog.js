@@ -1636,20 +1636,46 @@ class Blog {
     debug("Blog.prototype.calculateTimeToClose");
     if (this._timeToClose) return callback();
     const self = this;
-    self._timeToClose = {};
     const query = { sql: "where data->>'blog' = $1 and data->>'property' like 'close%'", params: [self.name] };
     logModule.find(query, function (err, result) {
       if (err) return callback(err);
-      if (!result) return callback();
-      const endDate = moment(self.endDate);
-      for (let i = 0; i < result.length; i++) {
-        const lang = (result[i].property).substring(5, 7);
-        const time = moment(result[i].timestamp);
-        const timeToClose = time.diff(endDate, "days");
-        if (!self._timeToClose[lang] || timeToClose > self._timeToClose[lang]) self._timeToClose[lang] = timeToClose;
-      }
+      self.#setTimeToClose(result || []);
       return callback();
     });
+  }
+
+  // days from the end date to the last closing of each language, from the
+  // changes of the properties closeDE, closeEN …
+  #setTimeToClose(changes) {
+    this._timeToClose = {};
+    const endDate = moment(this.endDate);
+    for (const change of changes) {
+      const lang = change.property.substring("close".length, 7);
+      const timeToClose = moment(change.timestamp).diff(endDate, "days");
+      if (!this._timeToClose[lang] || timeToClose > this._timeToClose[lang]) this._timeToClose[lang] = timeToClose;
+    }
+  }
+
+  /**
+   * Sets the numbers the blog list shows from data loaded for many blogs at
+   * once (model/blogListCounts.js). Keeps nothing of the articles, so
+   * mentions are not available afterwards.
+   * @param {Article[]} articles all articles of the blog; id, categoryEN and
+   *   the start of the texts are enough, plus `author` for texts of a
+   *   translation service
+   * @param {Array<{property: string, timestamp: string}>} closeChanges
+   *   changes of the properties closeDE, closeEN …
+   */
+  setListCounts(articles, closeChanges) {
+    const statusCount = {};
+    const autoTranslateCount = {};
+    for (const l in language.getLanguages()) {
+      statusCount[l] = countLanguage(articles, l).status;
+      autoTranslateCount[l] = countAutoTranslate(articles, l);
+    }
+    this.#statusCount = statusCount;
+    this.#autoTranslateCount = autoTranslateCount;
+    this.#setTimeToClose(closeChanges);
   }
 
   /**

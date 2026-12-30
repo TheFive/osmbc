@@ -43,6 +43,24 @@ export default class BlogListPage extends StandardPage {
     await this._waitForNewPage();
   }
 
+  // names of the shown blogs, in the shown order
+  async getBlogNames() {
+    await this.assertPage();
+    const links = await this._driver.findElements(By.css("table tbody tr td:first-child a"));
+    return Promise.all(links.map(link => link.getText()));
+  }
+
+  // "Next" below or above the table
+  async clickNextPage() {
+    await this.assertPage();
+    await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("nextPage")));
+  }
+
+  async clickPreviousPage() {
+    await this.assertPage();
+    await this._clickAndWaitForNavigation(await this._driver.findElement(By.id("previousPage")));
+  }
+
   async clickBlogInList(blog) {
     await this.assertPage();
     const blogButton = await this._driver.findElement(By.xpath("//td/a[text()='" + blog + "']"));

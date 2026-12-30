@@ -194,6 +194,46 @@ describe("routes/changes", function() {
         expectedMessage: "OSM User >TestUserNonExisting< has not enough access rights"
       }));
   });
+  describe("route GET /log with pages", function() {
+    beforeEach(function(bddone) {
+      const change = [];
+      for (let i = 0; i < 300; i++) {
+        change.push({ _oid: String(1000 + i), blog: "WN1", user: "Editor", table: "article", property: "title", from: "a", to: "b", timestamp: new Date(Date.UTC(2016, 0, 1, 0, i)).toISOString() });
+      }
+      testutil.importData({ user: [{ OSMUser: "TestUser", access: "full" }], change: change, clear: true }, bddone);
+    });
+    async function getPage(query) {
+      const client = testutil.getWrappedAxiosClient();
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      return (await client.get(baseLink + "/changes/log" + query)).data;
+    }
+    const shownArticles = (body) => [...body.matchAll(/href="\/article\/(\d+)"/g)].map((m) => Number(m[1]));
+
+    it("[ADM-05.2] should show the newest 150 changes and a link to older ones that keeps the filter", async function() {
+      const body = await getPage("?user=Editor");
+      const shown = shownArticles(body);
+      should([shown.length, shown[0], shown[149]]).eql([150, 1299, 1150]);
+      should(body).containEql("<span>Page 1</span>");
+      should(body).containEql('id="nextPage" href="/changes/log?user=Editor&amp;page=2"');
+      should(body).not.containEql('id="previousPage"');
+    });
+    it("[ADM-05.2] should offer no next page after the oldest change", async function() {
+      const body = await getPage("?user=Editor&page=2");
+      const shown = shownArticles(body);
+      should([shown.length, shown[0], shown[149]]).eql([150, 1149, 1000]);
+      should(body).not.containEql('id="nextPage"');
+    });
+    it("[ADM-05.2] should keep the way back for a page number that is too high", async function() {
+      const body = await getPage("?user=Editor&page=99999999999999999999999");
+      should(shownArticles(body)).eql([]);
+      should(body).containEql('id="previousPage"');
+    });
+    it("[ADM-05] should filter again after a search with a date, starting at the first page", async function() {
+      const body = await getPage("?date=2016&page=2");
+      should(body).containEql('action="/changes/log"');
+      should(body).not.containEql('name="page"');
+    });
+  });
 });
 
 

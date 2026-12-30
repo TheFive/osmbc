@@ -96,11 +96,16 @@ block content
                   li.list-group-item
                     +guestFoundArticle(article)
       else if (foundArticles.length>0)
-        p#articleCounter
-          a(style={color:'Gray'}) 
-            | Displaying #{(show>foundArticles.length)?foundArticles.length:show} of #{foundArticles.length} results.
-          if (show < foundArticles.length)
-            a(href=showAllUrl)   Show all
+        //- the article search has pages, the duplicate check of the collect page "Show all"
+        if paging
+          - show = foundArticles.length;
+          +listPaging(paging, "articles")
+        if !paging || paging.pages === 1
+          p#articleCounter
+            a(style={color:'Gray'}) 
+              | Displaying #{(show>foundArticles.length)?foundArticles.length:show} of #{foundArticles.length} results.
+            if (show < foundArticles.length)
+              a(href=showAllUrl)   Show all
         .table-responsive
           table.table.table-striped.table-sm
             thead
@@ -130,6 +135,8 @@ block content
                     each l, i in collectLanguages
                       td(colspan=(i === 0) ? 1 : 2)
                         |!{layout.md_renderInline(article["markdown"+l])}
+        if paging
+          +listPaging(paging, "articles")
 
            
       else if searchedLinks.length === 0

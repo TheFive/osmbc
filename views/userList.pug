@@ -1,18 +1,6 @@
 extends adminlayout
 
 
-
-
-mixin userListPaging(paging)
-  //- previous / next page; buttons (tap targets) in a wrapping row
-  if paging.pages > 1
-    div.d-flex.flex-wrap.gap-2.align-items-center.my-2
-      if paging.previousUrl
-        a.btn.btn-outline-secondary#previousPage(href=paging.previousUrl) « Previous
-      span="Page " + paging.page + " of " + paging.pages + " (" + paging.total + " users)"
-      if paging.nextUrl
-        a.btn.btn-outline-secondary#nextPage(href=paging.nextUrl) Next »
-
 block content
 
   row
@@ -27,7 +15,7 @@ block content
         button.btn.btn-primary#userSearchButton(type="submit") Search
       if search !== "" && paging.pages <= 1
         p#userSearchCount=paging.total + (paging.total === 1 ? " user found" : " users found")
-      +userListPaging(paging)
+      +listPaging(paging, "users")
       .table-responsive
         table.table.table-striped
           thead
@@ -107,4 +95,4 @@ block content
 
 
   
-      +userListPaging(paging)
+      +listPaging(paging, "users")

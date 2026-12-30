@@ -322,6 +322,13 @@ texts uses it:
   (`routes/article.js`), the targets of the start page table links — so
   the number on a badge and the length of the list behind it match.
 
+Lists and counts over many articles don't load the complete articles:
+`findTextStates` (`model/articleListQueries.js`) reads blog, category and the
+first 15 characters of each text, which is all `textStatus` needs. The blog
+list (`model/blogListCounts.js`) and the filtered article list use it. Whoever
+makes `textStatus` look at more fields adds them there
+(`test/model.blogListCounts.test.js` compares both).
+
 Rules for changes:
 
 * Change the rule in `textStatus` only, never in a caller.
