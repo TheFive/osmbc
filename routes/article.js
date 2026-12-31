@@ -33,6 +33,7 @@ import auth from "../routes/auth.js";
 import linkModule from "../model/link.js";
 import { findArticleNavigation } from "../model/articleNavigation.js";
 import { describePlacement } from "./articlePlacement.js";
+import { guestCollectHint } from "../model/guestCollectHint.js";
 import { searchForCollect, searchArticlePage } from "../model/collectSearch.js";
 import { countArticles, findTextStates, findArticlesByIds } from "../model/articleListQueries.js";
 import { pagingFor } from "./listPaging.js";
@@ -423,6 +424,7 @@ async function searchAndCreate(req, res) {
     categories: blogModule.getCategories(),
     foundArticles: found.articles,
     searchedLinks: found.links,
+    guestHint: (req.user.access === "guest") ? guestCollectHint(req.user.getFirstLang()) : "",
     // First Draft while collecting: the collector knows the page and can
     // judge the draft right away; in the language the user writes in
     firstDraftLang: (firstDraft.isVisibleFor(req.user) && firstDraft.active() && found.url)

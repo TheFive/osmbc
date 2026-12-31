@@ -156,6 +156,14 @@ Plain text shown as placeholder in an empty text field of an article:
 `formulation_tipDE` for German, `formulation_tipEN` for all other
 languages.
 
+## `guestcollecthint` — Hint for Guests Submitting a Link
+
+The text guests see below the field "Submission" on the page "Submit a
+link", e.g. to ask what is special about their news. One plain text per
+language (`EN: …`, `DE: …`); HTML and markdown are shown as typed. A guest
+sees the text of the main language of the profile, without one (missing or
+empty) the English text. Save the configuration empty to show no hint at all.
+
 ## `languageflags` — Language Indicator Icons
 
 Pictures and emojis editors can put into a text, and the flag strip in

@@ -87,6 +87,10 @@ function checkConfigChange(self, data) {
   return Object.assign(new Error("The name of a configuration can not be changed"), { status: 400 });
 }
 
+// Configurations that may be saved empty (to switch something off); an empty
+// text is no YAML document, the others refuse it.
+const MAY_BE_EMPTY = ["guestcollecthint"];
+
 class Config {
   constructor(proto) {
     debug("Config");
@@ -105,7 +109,8 @@ class Config {
     }
     if (this.type === "yaml") {
       try {
-        this.json = yamlLoad(this.yaml);
+        const isEmpty = MAY_BE_EMPTY.includes(this.name) && this.yaml.trim() === "";
+        this.json = isEmpty ? {} : yamlLoad(this.yaml);
         if (this.name === "votes") this.json = freshupVotes(this.json);
         if (this.name === "languageflags") this.json = freshupEmoji(this.json);
         checkAndRepair[this.name](this);
@@ -328,7 +333,20 @@ function helpMenuWarnings(entries) {
     .map((item) => `${item[0]}: "${item[1]}" is neither http(s):// nor ~/, shown without a link`);
 }
 
+// Why the texts of guestcollecthint can't be used, null if they can: one
+// text per language id, an empty one is allowed.
+function guestCollectHintProblem(texts) {
+  const isTextPerLanguage = typeof texts === "object" && !Array.isArray(texts) &&
+    Object.values(texts).every((text) => text === null || typeof text === "string");
+  return isTextPerLanguage ? null : "guestcollecthint: expected one text per language, e.g. EN: Tell us what is special about your news.";
+}
+
 const checkAndRepair = {
+  guestcollecthint: function (c) {
+    const texts = c.getJSON() ?? {};
+    const problem = texts.error ? null : guestCollectHintProblem(texts);
+    c.json = problem ? { error: problem, errorMessage: problem } : texts;
+  },
   blogtranslation: function (c) {
     const rules = c.getJSON() ?? [];
     const problem = rules.error ? null : translationRulesProblem(rules);
@@ -474,7 +492,8 @@ function initialise(callback) {
       initConfigElement.bind(null, "ignoreforsearch"),
       initConfigElement.bind(null, "newArticles"),
       initConfigElement.bind(null, "firstdraftprompt"),
-      initConfigElement.bind(null, "blogtranslation")
+      initConfigElement.bind(null, "blogtranslation"),
+      initConfigElement.bind(null, "guestcollecthint")
     ],
     function final(err) {
       debug("finalFunction initialise");
