@@ -13,6 +13,7 @@ import initialiseModules from "../util/initialise.js";
 
 import { promisify } from "util";
 import articleModule from "../model/article.js";
+import configModule from "../model/config.js";
 import blogModule from "../model/blog.js";
 import logModule from "../model/logModule.js";
 import translator from "../model/translator.js";
@@ -1841,6 +1842,33 @@ describe("router/article", function() {
       body.data.should.containEql("/article/" + guestArticle.id + "/denyGuest");
       // menu entry with the count
       body.data.should.containEql('id="guestSubmissions"');
+    });
+    describe("votes on the list", function() {
+      let stub;
+      afterEach(function() { stub.restore(); });
+      function useVotes(votes) {
+        const getConfig = configModule.getConfig;
+        stub = sinon.stub(configModule, "getConfig").callsFake((name) => (name === "votes") ? votes : getConfig(name));
+      }
+      it("[ART-22] should show the votes with displayInGuestList in the order of the configuration", async function() {
+        useVotes([
+          { name: "nope", iconClass: "fa fa-thumbs-down", displayInGuestList: true },
+          { name: "picture", iconClass: "fa fa-picture-o", displayAtTop: true },
+          { name: "yes", iconClass: "fa fa-thumbs-up", displayInGuestList: true }
+        ]);
+        const client = await login("TestUser");
+        const page = (await client.get(baseLink + "/article/guest")).data;
+        const shown = [...page.matchAll(/data-call="([^"]*)"/g)].map((match) => match[1]);
+        should(shown).eql(["nope", "yes"].map((vote) => `/article/${guestArticle.id}/setVote.${vote}`));
+      });
+      it("[ART-22.E10] should show no votes when none is configured for the list", async function() {
+        useVotes([{ name: "picture", iconClass: "fa fa-picture-o", displayAtTop: true }]);
+        const client = await login("TestUser");
+        const body = await client.get(baseLink + "/article/guest");
+        should(body.status).eql(HttpStatus.OK);
+        body.data.should.containEql("Guest map");
+        body.data.should.not.containEql("osmbc-vote-label");
+      });
     });
     it("should not show the list to guests", async function() {
       const client = await login("TestUserNonExisting");

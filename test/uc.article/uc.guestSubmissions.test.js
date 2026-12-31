@@ -61,6 +61,32 @@ describe("uc.article guest submissions", function() {
     should(denied.commentList.map((c) => c.text)).containEql("@GuestUser Please add the OSM attribution.");
   });
 
+  it("[ART-10] should vote on a waiting submission, the vote goes with it into the issue", async function() {
+    driver = await testutil.getNewDriver("TheFive");
+    const app = new OsmbcApp(driver);
+    await app.openGuestSubmissionsPage();
+    const reviewPage = app.getGuestSubmissionsPage();
+    const votesOf = async (title) => (await articleModule.find({ title }))[0].votes;
+    await reviewPage.typeDenyComment("A new map", "Half a sen");
+
+    await reviewPage.tapVote("A new map", "unpublish");
+    should(await reviewPage.getVoteCount("A new map", "unpublish")).eql("1");
+    should((await votesOf("A new map")).unpublish).eql(["TheFive"]);
+    // the other submission and the typed comment stay as they are
+    should(await reviewPage.getVoteCount("A self made map", "unpublish")).eql("");
+    should(await reviewPage.getDenyComment("A new map")).eql("Half a sen");
+
+    await reviewPage.tapVote("A new map", "unpublish");
+    should(await reviewPage.getVoteCount("A new map", "unpublish")).eql("");
+    should((await votesOf("A new map")).unpublish).eql([]);
+
+    await reviewPage.tapVote("A new map", "pro");
+    await reviewPage.accept("A new map", "WN1", "Mapping");
+    const [accepted] = await articleModule.find({ title: "A new map" });
+    should(accepted.blog).eql("WN1");
+    should(accepted.votes.pro).eql(["TheFive"]);
+  });
+
   it("should review guest submissions on a phone", async function() {
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });
     const app = new OsmbcApp(driver);
@@ -68,8 +94,10 @@ describe("uc.article guest submissions", function() {
     const reviewPage = app.getGuestSubmissionsPage();
     should(await reviewPage.getTitles()).eql(["A new map", "A self made map"]);
     should(await reviewPage.hasHorizontalScroll()).be.False();
-    should(await reviewPage.tapTargetsTooSmall(".osmbc-guest-submission button, .osmbc-guest-submission select")).eql([]);
-    should(await reviewPage.tapTargetsTooClose(".osmbc-guest-submission button, .osmbc-guest-submission select")).eql([]);
+    should(await reviewPage.tapTargetsTooSmall(".osmbc-guest-submission button, .osmbc-guest-submission select, .osmbc-guest-submission .osmbc-vote-label")).eql([]);
+    should(await reviewPage.tapTargetsTooClose(".osmbc-guest-submission button, .osmbc-guest-submission select, .osmbc-guest-submission .osmbc-vote-label")).eql([]);
+    await reviewPage.tapVote("A self made map", "pro");
+    should(await reviewPage.getVoteCount("A self made map", "pro")).eql("1");
     await reviewPage.accept("A self made map", "WN1", "Maps");
     should(await reviewPage.getTitles()).eql(["A new map"]);
   });

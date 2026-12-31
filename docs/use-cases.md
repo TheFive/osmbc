@@ -336,7 +336,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 | ART-19 | Edit the lead picture article | full | per issue, once | 5 |
 | ART-20 | Save although someone else changed the article | full, guest | rare | 3 |
 | ART-21 | Find out why I can't change a text, the category or the blog | full, guest | per issue, some | 5 |
-| ART-22 | Accept or deny a guest submission | full | weekly, many | 9 |
+| ART-22 | Accept or deny a guest submission | full | weekly, many | 10 |
 | ART-23 | Go through the articles of an issue one after the other | full | per issue × language, many | 3 |
 | BLOG-01 | Open the current issue and see how far my language is | full | daily during an issue | – (not converted) |
 | BLOG-02 | Quickly fix an article in the blog overview | full | per issue, many | – (not converted) |
@@ -397,7 +397,7 @@ merge, save again. "Mark Auto Translation OK" has the same check.
 Counts: Article 22, Blog/Review 18, Collect/Inbox 7, Guest 5,
 User/Profile 8, Link check 2, Automatic transitions 5, Wiki 4,
 Admin/Config 6 — 77 in total (ADM-04 removed, its number not reused).
-Refusal cases so far (Article only): 115 in the use cases, plus R-LOCK 11,
+Refusal cases so far (Article only): 116 in the use cases, plus R-LOCK 11,
 R-BLOGFIELD 12, R-GUEST 12.
 
 ---
@@ -883,12 +883,13 @@ case.
 - **Role:** full.
 - **Frequency:** per issue, several.
 - **Preconditions/limits:** the votes are configured in the config `votes`
-  (name, icon, `displayAtTop`, description). Votes are not locked
+  (name, icon, `displayAtTop`, `displayInGuestList`, description). Votes are not locked
   (R-LOCK.11). A vote is a `POST`; a link (GET) changes nothing.
 - **Steps:** vote buttons at the top (`displayAtTop`) or in the table
   "Votes & Tags ..." at the bottom (with voters and description) → click
   toggles my vote. In the blog views the vote labels (chosen in the view
-  options, BLOG-04) toggle too.
+  options, BLOG-04) toggle too, and so do those in the list of guest
+  submissions (`displayInGuestList`, ART-22).
 - **Refused / exceptions:**
   - `ART-10.E1` — **When:** a guest. **Result:** no vote buttons; 403
     (R-GUEST.4).
@@ -1214,7 +1215,8 @@ case.
   the submission stays in the list until accepted or denied.
 - **Steps:** menu **Guest Articles** → `/article/guest`: one card per
   submission (title link, "Submitted by `<name>`", collection with links,
-  texts) → either choose the issue (open blogs and blogs in edit, "(Edit)")
+  texts; next to the name the votes with `displayInGuestList`, a click
+  votes as in ART-10 and only shows an opinion) → either choose the issue (open blogs and blogs in edit, "(Edit)")
   and the category → **Accept** (moves it there); or choose a reason
   (default `not relevant`), write the comment for the guest → **Deny**
   (unpublished with that reason, stays in `Guest`, comment "@`<guest>`
@@ -1247,9 +1249,12 @@ case.
     (R-BLOGFIELD.12).
   - `ART-22.E9` — **When:** a guest. **Result:** page and actions 403
     (R-GUEST.4).
+  - `ART-22.E10` — **When:** no vote of the config `votes` has
+    `displayInGuestList`. **Result:** the cards show no votes. **Decided
+    in:** route `renderGuestSubmissions`.
 - **Screens and controls:** `views/guestSubmissions.pug`
   `.osmbc-guest-submission`, `form.osmbc-accept-guest`,
-  `form.osmbc-deny-guest`; routes `renderGuestSubmissions`,
+  `form.osmbc-deny-guest`, `.osmbc-vote-label`; routes `renderGuestSubmissions`,
   `postAcceptGuestSubmission`, `postDenyGuestSubmission`. Test:
   `test/uc.article/uc.guestSubmissions.test.js`.
 - **Mobile:** the selects and buttons wrap (`flex-wrap`); hint: long

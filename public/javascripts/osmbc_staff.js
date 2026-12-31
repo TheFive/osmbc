@@ -403,3 +403,18 @@ fitContentBelowNavbar();
 jQuery(document).on("submit", "form[data-confirm]", function (event) {
   if (!window.confirm(this.dataset.confirm)) event.preventDefault();
 });
+
+// vote labels (mixin voteLabel: blog views, list of guest submissions): a
+// click votes or takes the vote back, then the server's new label replaces
+// the clicked one
+jQuery(document).on("click", ".osmbc-vote-label[data-call]", function (event) {
+  event.preventDefault();
+  const label = $(this);
+  const redrawUrl = window.htmlroot + this.dataset.redraw;
+  $.post(window.htmlroot + this.dataset.call, function () {
+    // answer: { "#vote_<name>_<article id>": "<span ...>" }
+    $.getJSON(redrawUrl, function (labels) {
+      label.replaceWith($.parseHTML(Object.values(labels)[0]));
+    });
+  });
+});

@@ -17,7 +17,12 @@ block content
       .card-body
         h2.h5.card-title
           a(href=layout.htmlroot + "/article/" + article.id)=article.displayTitle()
-        p.text-muted.mb-2="Submitted by " + article.firstCollector
+        .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-2
+          span.text-muted="Submitted by " + article.firstCollector
+          if votes.length > 0
+            .d-flex.flex-wrap.gap-2
+              each vote in votes
+                +voteLabel(vote, article)
         //- same order as the article editor: collection, then the texts
         if article.collection
           .border.rounded.p-2.mb-2

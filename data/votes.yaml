@@ -1,10 +1,12 @@
 - name: pro
   icon: fa-thumbs-up
   displayAtTop: true
+  displayInGuestList: true
   description: Use this to show your interest publishing this article
 - name: unpublish
   icon: fa-thumbs-down
   displayAtTop: true
+  displayInGuestList: true
   description: Use to vote for unpublishing this article
 - name: fav
   icon: fa-star
