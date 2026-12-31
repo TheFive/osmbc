@@ -70,6 +70,7 @@ The vote buttons of an article (e.g. "pro", "unpublish"). A list:
 | `name` | Name of the vote, also stored in the article. Don't rename a vote in use: the old votes stay under the old name. |
 | `icon` | Font Awesome icon, e.g. `fa-thumbs-up`. |
 | `displayAtTop` | `true`: the button sits at the top of the article, else only in the "Votes & Tags" list at the bottom. |
+| `displayInGuestList` | `true`: the vote also stands on every waiting submission in the list **Guest Articles**, so editors can show their opinion before somebody accepts or denies it. Independent of `displayAtTop`; without the key the vote is not in that list. |
 | `description` | Explanation in the vote list. |
 
 The order of the list is the order of the buttons.

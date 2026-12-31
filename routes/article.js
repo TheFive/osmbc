@@ -1067,6 +1067,7 @@ function takeCollectedDraft(req) {
 
 // Review list of guest submissions (Article.isOpenGuestSubmission): accept
 // into an open blog with a category, or deny with a comment to the guest.
+// The votes with displayInGuestList (config `votes`) show the editors' opinion.
 function renderGuestSubmissions(req, res, next) {
   debug("renderGuestSubmissions");
   articleModule.findOpenGuestSubmissions(function(err, articles) {
@@ -1074,9 +1075,11 @@ function renderGuestSubmissions(req, res, next) {
     const layout = res.rendervar.layout;
     const blogs = [...layout.listOfOpenBlog, ...layout.editBlog];
     const categories = (blogs.length > 0) ? blogs[0].getCategories() : blogModule.getCategories();
+    const votes = configModule.getConfig("votes");
     res.render("guestSubmissions", {
       layout: layout,
       articles: articles,
+      votes: Array.isArray(votes) ? votes.filter((vote) => vote.displayInGuestList) : [],
       blogs: blogs,
       categories: categories.filter((c) => c.EN !== UNPUBLISHED && c.EN !== NO_CATEGORY_YET),
       reasons: UNPUBLISH_REASONS

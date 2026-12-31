@@ -37,6 +37,33 @@ class GuestSubmissionsPage extends StandardPage {
     await (await select.findElement(By.css(`option[value='${value}']`))).click();
   }
 
+  async _voteLabel(title, vote) {
+    return (await this._card(title)).findElement(By.css(`.osmbc-vote-label[title='${vote}']`));
+  }
+
+  // votes or takes the own vote back; waits for the redraw
+  async tapVote(title, vote) {
+    await this.assertPage();
+    const label = await this._voteLabel(title, vote);
+    await this.tap(label);
+    await this._waitUntilStale(label, "vote label not redrawn");
+  }
+
+  // number of votes shown on a submission ("" = none)
+  async getVoteCount(title, vote) {
+    return (await (await this._voteLabel(title, vote)).getText()).trim();
+  }
+
+  async typeDenyComment(title, comment) {
+    const field = await (await this._card(title)).findElement(By.css("form.osmbc-deny-guest textarea"));
+    await this.tap(field);
+    await field.sendKeys(comment);
+  }
+
+  async getDenyComment(title) {
+    return (await this._card(title)).findElement(By.css("form.osmbc-deny-guest textarea")).getAttribute("value");
+  }
+
   async accept(title, blog, category) {
     await this.assertPage();
     const form = await (await this._card(title)).findElement(By.css("form.osmbc-accept-guest"));
