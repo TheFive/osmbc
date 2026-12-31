@@ -13,6 +13,7 @@ import initialiseModules from "../util/initialise.js";
 
 import { promisify } from "util";
 import articleModule from "../model/article.js";
+import configModule from "../model/config.js";
 import blogModule from "../model/blog.js";
 import logModule from "../model/logModule.js";
 import translator from "../model/translator.js";
@@ -1915,6 +1916,31 @@ describe("router/article", function() {
       const body = await client.get(baseLink + "/osmbc");
       // article 1 (blog BLOG) was collected before the guest submission
       should(body.data.indexOf("Guest map")).be.below(body.data.indexOf("/article/1\""));
+    });
+    describe("hint for guests on the collect page", function() {
+      const url = baseLink + "/article/searchandcreate?search=" + encodeURIComponent("https://example.com/new");
+      let stub;
+      afterEach(function() { stub.restore(); });
+      function useHint(texts) {
+        const getConfig = configModule.getConfig;
+        stub = sinon.stub(configModule, "getConfig").callsFake((name) => (name === "guestcollecthint") ? texts : getConfig(name));
+      }
+      it("[GST-02] should show the configured text, as text and not as HTML", async function() {
+        useHint({ EN: "What is <b>special</b>?" });
+        const body = await (await login("TestUserNonExisting")).get(url);
+        body.data.should.containEql("What is &lt;b&gt;special&lt;/b&gt;?");
+      });
+      it("[GST-02] should show no hint if the configuration is empty", async function() {
+        useHint({});
+        const body = await (await login("TestUserNonExisting")).get(url);
+        should(body.status).eql(HttpStatus.OK);
+        body.data.should.not.containEql("guestCollectionHelp");
+      });
+      it("[COL-01] should not show the hint to editors", async function() {
+        useHint({ EN: "What is special?" });
+        const body = await (await login("TestUser")).get(url);
+        body.data.should.not.containEql("What is special?");
+      });
     });
     it("should show the guest no blog choice on the collect page", async function() {
       const client = await login("TestUserNonExisting");

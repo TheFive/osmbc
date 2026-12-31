@@ -1874,7 +1874,9 @@ New OSM logins become guests (`routes/auth.js`, author name
   Several links are checked one by one as in COL-01; the guest sees the
   found articles per link, as in R-GUEST.10 (no table with texts).
 - **Steps:** menu **Submit Link** → as COL-01 ("Submission" instead of
-  "Collection") → **OK**.
+  "Collection") → **OK**. Below the field stands the hint of the admin
+  configuration `guestcollecthint` in the guest's main language, else in
+  English; no hint if it is empty.
 
 ### GST-03 — See what happened to my submitted links
 - **Goal:** "Was my link used, or why not?"

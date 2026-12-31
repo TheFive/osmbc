@@ -820,9 +820,9 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 ### G-11-SUBMIT — Submit a news link as a guest
 **Goal:** "I want to suggest a news item."
 **Who:** guests.
-**Steps:** menu **Submit a link** (or the button on the start page) → paste the link (or several links that belong together, each one is checked) → **Search** ("Search for your link first: maybe it was already submitted.") → **Submission** (your text/notes), **Title** → **Submit**.
+**Steps:** menu **Submit a link** (or the button on the start page) → paste the link (or several links that belong together, each one is checked) → **Search** ("Search for your link first: maybe it was already submitted.") → **Submission** (the links, and in one or two sentences what is special about the news), **Title** → **Submit**.
 
-**Good to know:** a guest doesn't choose the issue or category: every submission waits until an editor takes it into an issue or declines it with a comment. The search lists what was already submitted with its state; only own submissions (and those mentioning the guest) are links. What the team accepts: see the wiki.
+**Good to know:** a guest doesn't choose the issue or category: every submission waits until an editor takes it into an issue or declines it with a comment. The search lists what was already submitted with its state; only own submissions (and those mentioning the guest) are links. What the team accepts: see the wiki. The hint below the field is set by the admins and may be missing.
 
 ### G-11-MYLINKS — What happened to my links
 Start page (Home) → **Your submissions**: every submission with its state: "Waiting for the editors", "Taken for WNxxx", "Kept for a later issue" or "Not taken" with the reason. A declined submission also has a comment from the editor on the article page.
