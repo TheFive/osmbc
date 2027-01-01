@@ -924,7 +924,9 @@ case.
     **Result:** no check, no hint. **Decided in:** model
     `calculateUsedLinks`.
   - `ART-11.E2` — **When:** the link is listed in the config
-    `ignoreforsearch` ("Not a Duplicate Link"). **Result:** not counted.
+    `ignoreforsearch` ("Not a Duplicate Link"), compared as in COL-01: the
+    whole link, without http/https and a slash at the end. **Result:** not
+    counted. **Decided in:** `generalLinkFilter` (`model/generalLinks.js`).
   - `ART-11.E3` — **When:** the other article is in Trash or unpublished.
     **Result:** not counted.
   - `ART-11.E4` — **When:** a link was used in many articles. **Result:**

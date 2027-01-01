@@ -13,6 +13,7 @@ import testutil from "./testutil.js";
 import mockdate from "mockdate";
 
 import articleModule from "../model/article.js";
+import configModule from "../model/config.js";
 import logModule from "../model/logModule.js";
 import blogModule from "../model/blog.js";
 import messageCenter from "../notification/messageCenter.js";
@@ -1202,6 +1203,47 @@ describe("model/article", function() {
           bddone();
         });
       });
+    });
+  });
+  describe("findReferencesFor with general links", function() {
+    const user = { OSMUser: "TheFive", access: "full" };
+    const site = "https://site.example.org";
+    let article;
+    before(async function() {
+      await testutil.clearDB();
+      await articleModule.createNewArticle({ blog: "WN1", title: "Other", collection: `${site}/ ${site}/news`, categoryEN: "catA" });
+      article = await articleModule.createNewArticle({ blog: "WN2", title: "This", collection: `${site}/ and ${site}/news`, categoryEN: "catA" });
+    });
+    afterEach(function() {
+      sinon.restore();
+    });
+    // the links that count as used elsewhere with this "Not a Duplicate Link"
+    async function usedLinks(list) {
+      sinon.restore();
+      const getConfig = sinon.stub(configModule, "getConfig");
+      getConfig.withArgs("ignoreforsearch").returns(list);
+      getConfig.callThrough();
+      const references = await new Promise((resolve, reject) =>
+        article.findReferencesFor(user, (err, result) => err ? reject(err) : resolve(result)));
+      return Object.keys(references).filter((key) => key !== "count").sort();
+    }
+    it("[ART-11] should count every link without a list", async function() {
+      should(await usedLinks([])).eql([site, `${site}/news`]);
+    });
+    it("[ART-11.E2] should leave out a listed link, as list or as one text", async function() {
+      should(await usedLinks([`${site}/news`])).eql([site]);
+      should(await usedLinks(`https://a.example.org ${site}/news`)).eql([site]);
+    });
+    it("[ART-11.E2] should ignore http/https and the slash at the end", async function() {
+      should(await usedLinks([`${site}/`, "http://site.example.org/news/"])).eql([]);
+    });
+    it("[ART-11.E2] should count a link that is only the start of a listed one", async function() {
+      should(await usedLinks(`${site}/news`)).eql([site]);
+      should(await usedLinks([`${site}/news/today`])).eql([site, `${site}/news`]);
+    });
+    it("[ART-11] should count every link with a broken or empty list", async function() {
+      should(await usedLinks({ error: "YAML convert error" })).eql([site, `${site}/news`]);
+      should(await usedLinks(null)).eql([site, `${site}/news`]);
     });
   });
   describe("fullTextSearch", function() {

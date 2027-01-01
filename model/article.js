@@ -24,6 +24,7 @@ import pgMap from "../model/pgMap.js";
 import translator from "../model/translator.js";
 import { checkArticleTypes, checkArticleLengths, checkCommentText } from "./articleFields.js";
 import { mentionsUser } from "./mentions.js";
+import { generalLinkFilter } from "./generalLinks.js";
 import { NO_CATEGORY_YET, UNPUBLISHED, UNPUBLISH_REASONS, UNPUBLISH_REASON_TEXTS } from "./specialCategories.js";
 import { GUEST, TRASH, FUTURE, TBC, isSpecialBlog } from "./specialBlogs.js";
 
@@ -874,15 +875,13 @@ class Article {
     if ((this.categoryEN === "Upcoming Events") || (this.categoryEN === "Releases")) {
       return callback(null, articleReferences);
     }
-    let ignoreStandard = [];
-    if (options.ignoreStandard) ignoreStandard = configModule.getConfig("ignoreforsearch");
-
+    const isIgnored = options.ignoreStandard ? generalLinkFilter() : () => false;
 
     // For each link, search in DB on usage
     each(usedLinks,
       function forEachUsedLink(item, cb) {
         debug("forEachUsedLink");
-        if (options.ignoreStandard && ignoreStandard.indexOf(item) >= 0) return cb();
+        if (isIgnored(item)) return cb();
         const reference = item;
 
         // shorten HTTP / HTTPS links by the leading HTTP(s)

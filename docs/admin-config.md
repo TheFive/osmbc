@@ -289,13 +289,14 @@ list:
 General links that say nothing about a duplicate (e.g. the OpenStreetMap
 start page), one per line, with or without `- ` in front.
 
+The whole link must match; `http`/`https` and a slash at the end make no
+difference. So `https://github.com` has to be in the list itself,
+`https://github.com/some/project` is not enough. Without the entry, a bare
+address like this finds every article with a link to that site.
+
 - **Collect page and article search:** when several links are searched at
   once, a link of this list is not searched and shown as "not checked". It
-  stays in the collection. The whole link must match; `http`/`https` and a
-  slash at the end make no difference. So `https://github.com` has to be in
-  the list itself, `https://github.com/some/project` is not enough. Without
-  the entry, a bare address like this finds every article with a link to
-  that site. A search for a single link does not use the list.
+  stays in the collection. A search for a single link does not use the list.
 - **Article page:** links of this list are not counted in the hint "Links of
   this article are already used in N other articles" and not listed in
   "Links used in other Post".
