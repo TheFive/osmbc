@@ -21,6 +21,7 @@ import configModule from "../model/config.js";
 import configSchema from "../model/configSchema.js";
 import logModule from "../model/logModule.js";
 import firstDraft from "../model/firstDraft.js";
+import { countryCodes } from "../util/countryCodes.js";
 import help from "../routes/help.js";
 const debug = _debug("OSMBC:routes:config");
 const router     = express.Router();
@@ -123,6 +124,7 @@ function renderConfig(req, res, next, edit) {
       input: edit ? edit.input : config[config.type],
       version: edit ? edit.version : config.version,
       changes: changes,
+      countryCodes: countryCodes,
       params: params,
       helpText: help.getDocSection("admin-config.md", name),
       // the prompt page names model and effort from FirstDraftConfig

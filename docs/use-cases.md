@@ -1004,6 +1004,10 @@ case.
     is needed. Without a known place there is no flag. Calendars generated
     earlier keep the flags they were saved with. **Decided in:**
     `util/countryFlag.js`.
+  - `ART-14.2` — `eventsfilter` leaves out the events of excluded countries,
+    or shows only those of included ones; upper or lower case makes no
+    difference. Events without a known place are always shown. **Decided
+    in:** `isCountryFiltered` (`model/osmcalLoader.js`).
 - **Steps:** **(Re)Generate Calendar** below the field → the field shows
   "Data will be recieved ..." → text filled from osmcal → **Save**.
 - **Refused / exceptions:**
@@ -2322,6 +2326,9 @@ Help, language, avatar). Any full user may use them (see "How to read").
   - `ADM-02.E1` — **When:** a hand-made request changes the name of a
     configuration. **Result:** the page ignores the name; in the model 400.
     **Decided in:** route `postConfigId`, model `checkConfigChange`.
+  - `ADM-02.E2` — **When:** a country in `eventsfilter` is no two-letter
+    code (`USA`). **Result:** not saved, the message names the value.
+    **Decided in:** `countryCodesProblem` (`util/countryCodes.js`).
   - HTML in `editorstrings`, `calendartranslation`, flags and links of the
     help menu: reduced to simple HTML, pictures and safe links, see
     `Q-SEC-05` in `docs/quality-scenarios.md`.

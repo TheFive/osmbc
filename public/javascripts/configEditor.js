@@ -321,6 +321,7 @@
           for (const row of table.rows) {
             const record = Object.assign({}, row.original);
             schema.fields.forEach((f, i) => setField(record, row.original, f.name, f.type, cell(row, i + 1)));
+            for (const name of schema.obsoleteFields || []) delete record[name];
             result[cell(row, 0).trim()] = record;
           }
           return result;

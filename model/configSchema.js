@@ -1,4 +1,5 @@
 import language from "../model/language.js";
+import { countryCodesProblem } from "../util/countryCodes.js";
 
 // Describes the admin configurations, used to check a config before it is
 // saved and to build the edit form.
@@ -19,7 +20,11 @@ import language from "../model/language.js";
 // field types: string, text (several lines), boolean, number,
 // languages (list of language codes or "all"), strings (list of texts),
 // level (true, editor, guest or false: whose changes are reported),
-// translationSide (active, a language or a list of languages)
+// translationSide (active, a language or a list of languages),
+// countries (two-letter country codes, comma separated)
+//
+// obsoleteFields: keys older versions used, accepted without a warning; the
+// form drops them with the next save.
 //
 // Unknown keys and languages are warnings, not errors, so a config that
 // OSMBC has collected over the years stays saveable.
@@ -65,10 +70,10 @@ const schemas = {
       { name: "daysAfterBlogStart", type: "number", label: "Start (days after blog start)" },
       { name: "duration", type: "number", label: "Duration (days)" },
       { name: "big_duration", type: "number", label: "Duration big events (days)" },
-      { name: "excludeCountries", type: "string", label: "Exclude countries", help: "Comma separated" },
-      { name: "includeCountries", type: "string", label: "Include countries", help: "Comma separated" },
-      { name: "enableCountryFlags", type: "boolean", label: "Country flags" }
-    ]
+      { name: "excludeCountries", type: "countries", label: "Exclude countries", help: "Two-letter codes, comma separated, e.g. us, gb" },
+      { name: "includeCountries", type: "countries", label: "Include countries", help: "Two-letter codes, comma separated, e.g. us, gb" }
+    ],
+    obsoleteFields: ["enableCountryFlags"]
   },
   newArticles: {
     title: "Empty Articles To Create",
@@ -189,6 +194,7 @@ const fieldChecks = {
   languages: checkLanguages,
   // checked by translationRulesProblem (model/translationRules.js)
   translationSide: () => null,
+  countries: countryCodesProblem,
   strings: (value) => Array.isArray(value) || value === false ? null : "must be a list"
 };
 
@@ -213,7 +219,8 @@ function checkRecord(schema, record, where, check) {
     check.errors.push(`${where}: must be a map of ${schema.fields.map(f => f.name).join(", ")}`);
     return;
   }
-  const known = schema.fields.map(f => f.name);
+  // obsolete fields: stored by older versions, the form drops them
+  const known = schema.fields.map(f => f.name).concat(schema.obsoleteFields || []);
   for (const field of schema.fields) checkField(field, record[field.name], where, check);
   for (const key of Object.keys(record)) {
     if (!known.includes(key)) check.warnings.push(`${where}: "${key}" is not used by OSMBC`);

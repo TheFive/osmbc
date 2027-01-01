@@ -408,7 +408,7 @@ describe("model/osmcalLoader", function () {
       should(filterTest({ date: { start: "2015-12-27", end: "2015-12-29" }, big: true }, option)).be.False();
       should(filterTest({ date: { start: "2015-12-28", end: "2015-12-31" }, big: true }, option)).be.True();
     });
-    it("should filter with included countries", async function () {
+    it("[ART-14.2] should filter with included countries", async function () {
       const filterTest = osmcalLoader.forTestOnly.filterEvent;
       // clock is set to "2015-12-06" !!
       const option = { date: 0, duration: 14, big_duration: 21, includeCountries: ["DE"] };
@@ -419,7 +419,7 @@ describe("model/osmcalLoader", function () {
       should(filterTest({ date: { start: "2015-12-08" }, country_code: "DE", big: true }, option)).be.False();
       should(filterTest({ date: { start: "2015-12-08" }, country_code: "UK", big: true }, option)).be.True();
     });
-    it("should filter with excluded countries", async function () {
+    it("[ART-14.2] should filter with excluded countries", async function () {
       const filterTest = osmcalLoader.forTestOnly.filterEvent;
       // clock is set to "2015-12-06" !!
       const option = { date: 0, duration: 14, big_duration: 21, excludeCountries: ["DE"] };
@@ -429,6 +429,18 @@ describe("model/osmcalLoader", function () {
       should(filterTest({ date: { start: "2015-12-08" }, big: true }, option)).be.False(); // no country given, filter does not work
       should(filterTest({ date: { start: "2015-12-08" }, country_code: "DE", big: true }, option)).be.True();
       should(filterTest({ date: { start: "2015-12-08" }, country_code: "UK", big: true }, option)).be.False();
+    });
+    it("[ART-14.2] should compare whole country codes, upper or lower case", function () {
+      const isFiltered = (country_code, option) => osmcalLoader.forTestOnly.filterEvent({ date: { start: "2015-12-08" }, country_code }, option);
+      for (const excludeCountries of ["US, gb", "us,GB", ["US", "gb"]]) {
+        should(isFiltered("us", { excludeCountries })).be.True();
+        should(isFiltered("gb", { excludeCountries })).be.True();
+        should(isFiltered("de", { excludeCountries })).be.False();
+      }
+      should(isFiltered("us", { includeCountries: "US" })).be.False();
+      should(isFiltered("de", { includeCountries: "US" })).be.True();
+      should(isFiltered("sb", { excludeCountries: "us,bg" })).be.False();
+      should(isFiltered("de", { includeCountries: "", excludeCountries: null })).be.False();
     });
     it("should filter based on Start Date", async function () {
       const filterTest = osmcalLoader.forTestOnly.filterEvent;

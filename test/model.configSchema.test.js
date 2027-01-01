@@ -84,6 +84,16 @@ describe("model/configSchema", function() {
     it("should report a list instead of a map", function() {
       should(check("eventsfilter", "- DE").errors).eql(["Must be a YAML map"]);
     });
+    it("[ADM-02.E2] should report a country that is no two-letter code", function() {
+      should(check("eventsfilter", "DE:\n  excludeCountries: us, USA\n  includeCountries: [GB, england]").errors).eql([
+        "DE, excludeCountries: must be two-letter country codes like us or gb, not USA",
+        "DE, includeCountries: must be two-letter country codes like us or gb, not england"
+      ]);
+      should(check("eventsfilter", "DE:\n  excludeCountries: us, GB\n  includeCountries:")).eql({ errors: [], warnings: [] });
+    });
+    it("[ADM-02] should accept the switch for flags older versions stored", function() {
+      should(check("eventsfilter", "DE:\n  enableCountryFlags: true")).eql({ errors: [], warnings: [] });
+    });
   });
   describe("stringList", function() {
     it("should accept lines without dash", function() {

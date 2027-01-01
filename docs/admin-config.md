@@ -204,8 +204,7 @@ Which OSMCAL events the "Upcoming Events" article shows, per language:
 | `daysAfterBlogStart` | Days added to the blog start; events must end after that date. |
 | `duration` | Length of the time frame in days after that date; events must start in it. |
 | `big_duration` | Longer time frame for big events (conferences). |
-| `excludeCountries` / `includeCountries` | Country codes to leave out / to show only. |
-| `enableCountryFlags` | No effect; the flags are in the column `country` of the table, built from the country code. |
+| `excludeCountries` / `includeCountries` | Countries to leave out / to show only: two-letter ISO codes, comma separated, upper or lower case (`us, gb`). Events without a known place are always shown. |
 
 ## `firstdraftprompt` — First Draft Prompt (Claude)
 

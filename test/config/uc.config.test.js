@@ -75,7 +75,7 @@ describe("uc/config", function() {
   it("should open and save eventsfilter", async function() {
     await driver.get(osmbcLink("/config/eventsfilter"));
     const textElement = await driver.findElement(By.css("table#resulttable"));
-    should(await textElement.getText()).eql("Value DE\ndaysAfterBlogStart 4\nduration 14\nbig_duration 21\nenableCountryFlags\nUSA");
+    should(await textElement.getText()).eql("Value DE\ndaysAfterBlogStart 4\nduration 14\nbig_duration 21\nus");
   });
 
   it("[ADM-02] should render languageflags preview images for https, wp-content and legacy wp-uploads paths", async function() {
@@ -299,6 +299,20 @@ describe("uc/config", function() {
       await configPage.setFormValue(1, 0, firstKey);
       await configPage.clickSave({ expectBlocked: true });
       should(await configPage.getFormProblems()).eql([`Category (EN) "${firstKey}" is used twice`]);
+    });
+
+    it("[ADM-02.E2] should refuse a wrong country code and drop the old switch for flags", async function() {
+      const ef = await configModule.getConfigObject("eventsfilter");
+      await ef.setAndSave({ OSMUser: "TheFive" }, { version: ef.version, yaml: "DE:\n  duration: 14\n  enableCountryFlags: true\n" });
+      const configPage = new OsmbcApp(driver).getConfigPage();
+      await configPage.open("eventsfilter");
+      await configPage.setFormValue(0, 4, "USA");
+      await configPage.clickSave();
+      should(await configPage.getErrors()).eql(["Not saved:", "DE, excludeCountries: must be two-letter country codes like us or gb, not USA"]);
+      await configPage.setFormValue(0, 4, "US, gb");
+      await configPage.clickSave();
+      should(await configPage.getErrors()).eql([]);
+      should(configModule.getConfig("eventsfilter")).eql({ DE: { duration: 14, excludeCountries: "US, gb" } });
     });
 
     it("should edit translations in the language grid", async function() {

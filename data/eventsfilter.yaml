@@ -2,7 +2,7 @@ DE:
   daysAfterBlogStart: 4
   duration: 14
   big_duration: 21
-  excludeCountries: USA
+  excludeCountries: us
 EN:
   daysAfterBlogStart: 4
   duration: 14
