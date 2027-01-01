@@ -386,7 +386,8 @@ function helpMenuWarnings(entries) {
 
 const checkAndRepair = {
   blogtranslation: function (rules, check) {
-    if (!rules) return [];
+    // no list at all: already reported by configSchema
+    if (!rules || check.errors.length > 0) return [];
     const problem = translationRulesProblem(rules);
     if (!problem) return rules;
     check.errors.push(problem);

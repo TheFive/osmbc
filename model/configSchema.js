@@ -17,7 +17,8 @@ import language from "../model/language.js";
 //
 // field types: string, text (several lines), boolean, number,
 // languages (list of language codes or "all"), strings (list of texts),
-// level (true, editor, guest or false: whose changes are reported)
+// level (true, editor, guest or false: whose changes are reported),
+// translationSide (active, a language or a list of languages)
 //
 // Unknown keys and languages are warnings, not errors, so a config that
 // OSMBC has collected over the years stays saveable.
@@ -103,8 +104,11 @@ const schemas = {
   blogtranslation: {
     title: "Languages for \"Translate Blog\"",
     description: "Which translations the dialog \"Translate Blog\" offers, a list of from and to.",
-    // from and to can be a word or a list, checked by model/translationRules.js
-    kind: "yaml"
+    kind: "list",
+    fields: [
+      { name: "from", type: "translationSide", label: "From", help: "active, a language, or several: DE, FR. The first entry is chosen when the dialog opens" },
+      { name: "to", type: "translationSide", label: "To", help: "active, a language, or several: DE, FR" }
+    ]
   },
   editorstrings: {
     title: "Author Documentation",
@@ -182,6 +186,8 @@ const fieldChecks = {
   level: (value) => levels.includes(value) ? null : "must be true, editor, guest or false",
   number: (value) => typeof value === "number" ? null : "must be a number",
   languages: checkLanguages,
+  // checked by translationRulesProblem (model/translationRules.js)
+  translationSide: () => null,
   strings: (value) => Array.isArray(value) || value === false ? null : "must be a list"
 };
 

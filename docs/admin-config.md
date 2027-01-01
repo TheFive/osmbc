@@ -124,6 +124,8 @@ the source language and gets its target languages. A list; each entry has
 | `EN` | this language |
 | `[DE, FR]` | these languages |
 
+In the form several languages are separated by commas: `DE, FR`.
+
 The default is every translation between active languages. The order of the
 entries is the order of the source languages: the first one is chosen when
 the dialog opens. Closed and exported languages are left out. Example for a

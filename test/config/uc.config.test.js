@@ -230,6 +230,30 @@ describe("uc/config", function() {
       ]);
     });
 
+    it("[ADM-02] should edit the translations offered by Translate Blog", async function() {
+      const configPage = new OsmbcApp(driver).getConfigPage();
+      await configPage.open("blogtranslation");
+      should(await configPage.countFormRows()).eql(1);
+      should(await configPage.getFormValue(0, 0)).eql("active");
+      await configPage.setFormValue(0, 1, "EN");
+      await configPage.clickAddEntry();
+      await configPage.setFormValue(1, 0, "EN");
+      await configPage.setFormValue(1, 1, "DE, ES");
+      await configPage.clickFormRowButton(1, "Move up");
+      await configPage.clickSave();
+      should(await configPage.getErrors()).eql([]);
+      const saved = [{ from: "EN", to: ["DE", "ES"] }, { from: "active", to: "EN" }];
+      should(configModule.getConfig("blogtranslation")).eql(saved);
+      should(await configPage.getFormValue(0, 1)).eql("DE, ES");
+
+      // an unknown language is refused, the input stays
+      await configPage.setFormValue(0, 1, "DE, XX");
+      await configPage.clickSave();
+      should((await configPage.getErrors())[1]).startWith("blogtranslation, entry 1");
+      should(await configPage.getFormValue(0, 1)).eql("DE, XX");
+      should(configModule.getConfig("blogtranslation")).eql(saved);
+    });
+
     it("should not send a form with a key used twice", async function() {
       const configPage = new OsmbcApp(driver).getConfigPage();
       await configPage.open("calendarflags");

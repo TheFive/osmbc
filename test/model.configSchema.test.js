@@ -60,6 +60,13 @@ describe("model/configSchema", function() {
       should(check("slacknotification", entry + "  notifyComment: TheFive").errors).eql(["Entry 1, notifyComment: must be a list"]);
     });
   });
+  describe("blogtranslation", function() {
+    it("[ADM-02] should report what is no list of from and to", function() {
+      should(check("blogtranslation", "from: EN\nto: active").errors).eql(["Must be a YAML list"]);
+      should(check("blogtranslation", "- EN").errors).eql(["Entry 1: must be a map of from, to"]);
+      should(check("blogtranslation", "- from: [DE, EN]\n  to: active\n  via: EN")).eql({ errors: [], warnings: ['Entry 1: "via" is not used by OSMBC'] });
+    });
+  });
   describe("map", function() {
     it("should report numbers given as text", function() {
       should(check("eventsfilter", "DE:\n  duration: two weeks").errors).eql(["DE, duration: must be a number"]);

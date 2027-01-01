@@ -70,6 +70,21 @@
     };
   }
 
+  // "active", one language or several, comma separated (blogtranslation)
+  function createTranslationSideInput(value) {
+    const input = el("input", { type: "text", className: "form-control form-control-sm", placeholder: "e.g. active or EN" });
+    input.value = [value].flat().filter(v => typeof v === "string").join(", ");
+    return {
+      node: input,
+      read: function () {
+        const entries = input.value.split(",").map(s => s.trim()).filter(s => s !== "");
+        if (entries.length > 1) return entries;
+        const entry = entries[0] || "";
+        return entry.toLowerCase() === "active" ? "active" : entry;
+      }
+    };
+  }
+
   // input for one value, returns { node, read() }
   function createInput(type, value, options) {
     options = options || {};
@@ -78,6 +93,7 @@
       box.checked = value === true || value === "true";
       return { node: box, read: () => box.checked };
     }
+    if (type === "translationSide") return createTranslationSideInput(value);
     if (type === "level") return createLevelInput(value, options);
     if (type === "languages" || type === "strings") return createListInput(type, value);
     if (type === "number") {
