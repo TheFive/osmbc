@@ -4,6 +4,8 @@ import axios from "axios";
 import moment from "moment";
 
 import mdUtil from "../util/md_util.js";
+import countryFlag from "../util/countryFlag.js";
+import { countryCodes } from "../util/countryCodes.js";
 import configModule from "../model/config.js";
 import config from "../config.js";
 import language from "../model/language.js";
@@ -79,6 +81,14 @@ async function filterEvents(events, filter, blogStartDate) {
 
 
 
+function isCountryFiltered(event, option) {
+  if (!option || !event.country_code) return false;
+  const country = event.country_code.toLowerCase();
+  const included = countryCodes(option.includeCountries);
+  if (included.length > 0 && !included.includes(country)) return true;
+  return countryCodes(option.excludeCountries).includes(country);
+}
+
 function filterEvent(event, option, blogStartDate) {
   let date = new moment();
 
@@ -112,12 +122,7 @@ function filterEvent(event, option, blogStartDate) {
   if (endDate.isBefore(from, "day")) filtered = true;
   if (startDate.isAfter(toForBig, "day")) filtered = true;
 
-  if (option && option.includeCountries && event.country_code &&
-    option.includeCountries.indexOf(event.country_code) < 0) filtered = true;
-
-  if (option && option.excludeCountries && event.country_code &&
-    option.excludeCountries.indexOf(event.country_code) >= 0) filtered = true;
-
+  if (isCountryFiltered(event, option)) filtered = true;
 
   if (!event.big && startDate.isAfter(to)) filtered = true;
   return filtered;
@@ -125,7 +130,6 @@ function filterEvent(event, option, blogStartDate) {
 
 function enrichData(json, lang) {
   const ct = configModule.getConfig("calendartranslation");
-  const cf = configModule.getConfig("calendarflags");
 
   if (!Array.isArray(json)) return;
 
@@ -166,21 +170,8 @@ function enrichData(json, lang) {
     }
     event.dateString = dateString;
 
-    // generate Calendar Flags
-    event.country_flag = event.country_code;
-    if (cf[event.country_code]) {
-      const mdFlag = cf[event.country_code];
-      if (mdFlag.substr(0, 8) === "https://" || mdFlag.substr(0, 7) === "http://" || mdFlag.substr(0, 1) === "/") {
-        event.country_flag = `![](${mdFlag})`;
-      } else {
-        event.country_flag = mdFlag;
-      }
-    }
-
-    if (event.online) {
-      if (cf.online) event.online = `![online](${cf.online})`;
-      else event.online = "✓";
-    } else event.online = "";
+    event.country_flag = countryFlag(event.country_code);
+    event.online = event.online ? "✓" : "";
   }
 }
 

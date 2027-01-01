@@ -53,11 +53,6 @@ block showContentOfConfig
             span=" "
             for v in val
               span=" " + v + " "
-    if (config.json.error) 
-      h2="Error"
-      ul
-        for v in config.json.error
-          li.text-danger=v
     
         
         

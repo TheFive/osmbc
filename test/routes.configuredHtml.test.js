@@ -50,7 +50,11 @@ describe("router/configured HTML", function() {
     return document;
   }
   function shouldHaveNoScript(document) {
-    should([...document.querySelectorAll("script")].filter((s) => s.textContent.includes("attack"))).have.length(0);
+    // only exception: the values of the form editor, as JSON a browser never
+    // runs, and without "<" nothing in them can end the block
+    const formData = document.querySelector("form#configForm > script#configFormData[type='application/json']");
+    if (formData) should(formData.textContent).not.containEql("<");
+    should([...document.querySelectorAll("script")].filter((s) => s !== formData).filter((s) => s.textContent.includes("attack"))).have.length(0);
     should([...document.querySelectorAll("[onerror]")]).have.length(0);
   }
 
@@ -79,8 +83,11 @@ describe("router/configured HTML", function() {
     should(markdown).not.containEql("attack");
   });
   it("[Q-SEC-05.2] should show a flag only as picture or text", async function () {
-    await saveConfig("calendarflags", `de: 🇩🇪\nemoji:\n  bad: |\n    ${SCRIPT}\nshortcut:\n  bad: x\n`);
-    shouldHaveNoScript(await getPage("/config/calendarflags"));
+    // in the flag strip: as value and as name
+    await saveConfig("languageflags", `de: 🇩🇪\nbad: |\n  ${SCRIPT}\n${JSON.stringify(SCRIPT)}: x\nemoji:\nshortcut:\n`);
+    const strip = await getPage("/config/languageflags");
+    shouldHaveNoScript(strip);
+    should(strip.body.textContent).containEql("🇩🇪");
     await saveConfig("languageflags", `emoji:\n  bad: |\n    ${SCRIPT}\n  good: <img src="/images/a.svg" height="16"/>\nshortcut:\n  bad: x\n`);
     const page = await getPage("/config/languageflags");
     shouldHaveNoScript(page);
@@ -94,7 +101,7 @@ describe("router/configured HTML", function() {
     should([...page.querySelectorAll("span.dropdown-item-text")].map((s) => s.textContent)).containEql("Bad");
     should(page.querySelector("a.dropdown-item[href='https://example.org/c']").textContent).eql("Changes");
     should(page.querySelector("a.dropdown-item[href='/help/OSMBC']").textContent).eql("Wiki rules");
-    should(page.querySelector("li.text-danger").textContent).containEql("neither http(s):// nor ~/");
+    should(page.querySelector("#configWarnings li").textContent).containEql("neither http(s):// nor ~/");
   });
   it("[Q-SEC-05.4] should link to a blog without its name in a script", async function () {
     const name = "it's a \"blog\"/?";

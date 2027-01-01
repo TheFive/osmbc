@@ -1,39 +1,21 @@
 import { BAD_REQUEST } from "http-status-codes";
 
 import articleModule from "./article.js";
-import configModule from "./config.js";
+import { comparableLink, generalLinkFilter } from "./generalLinks.js";
 import util from "../util/util.js";
 
 const NEWEST_BLOG_FIRST = { column: "blog", desc: true };
-
-// http and https, with and without the slash at the end are the same link
-// for the full text search, so they are the same here too.
-function comparable(link) {
-  const address = link.replace(/^https?:\/\//, "");
-  // no /\/+$/ here: its time grows with the square of the number of slashes
-  let end = address.length;
-  while (end > 0 && address[end - 1] === "/") end--;
-  return address.slice(0, end);
-}
 
 // The lines of the text joined by one space, without empty lines.
 function joinLines(text) {
   return text.split(/[\r\n]/).map((line) => line.trim()).filter(Boolean).join(" ");
 }
 
-// The links of the config "ignoreforsearch". Without "- " in front of the
-// lines (as in data/ignoreforsearch.yaml) YAML reads all of them as one
-// text, so entries are split at white space.
-function generalLinks() {
-  const entries = [configModule.getConfig("ignoreforsearch")].flat().filter((entry) => typeof entry === "string");
-  return new Set(entries.flatMap((entry) => entry.split(/\s+/)).filter(Boolean).map(comparable));
-}
-
 // The links of the text in their order, each one once.
 function uniqueLinks(text) {
   const links = new Map();
   for (const link of util.getAllURL(text)) {
-    if (!links.has(comparable(link))) links.set(comparable(link), link);
+    if (!links.has(comparableLink(link))) links.set(comparableLink(link), link);
   }
   return [...links.values()];
 }
@@ -46,11 +28,11 @@ function mergeArticles(links) {
 }
 
 async function searchLinks(links) {
-  const general = generalLinks();
+  const isGeneral = generalLinkFilter();
   const result = [];
   // one after the other: a long list must not take all database connections
   for (const link of links) {
-    const checked = !general.has(comparable(link));
+    const checked = !isGeneral(link);
     const articles = (checked) ? await articleModule.fullTextSearch(link, NEWEST_BLOG_FIRST) : [];
     result.push({ link: link, checked: checked, articles: articles });
   }

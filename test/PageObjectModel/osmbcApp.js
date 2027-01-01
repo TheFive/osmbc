@@ -11,6 +11,7 @@ import BlogListPage from "../../test/PageObjectModel/blogListPage.js";
 import SearchAndCollectPage from "../../test/PageObjectModel/searchAndCollectPage.js";
 import InboxPage from "../../test/PageObjectModel/inboxPage.js";
 import BlogStatisticPage from "../../test/PageObjectModel/blogStatisticPage.js";
+import ConfigPage from "../../test/PageObjectModel/configPage.js";
 import WikiPage from "../../test/PageObjectModel/wikiPage.js";
 import HelpBotPage from "../../test/PageObjectModel/helpBotPage.js";
 import GuestSubmissionsPage from "../../test/PageObjectModel/guestSubmissionsPage.js";
@@ -119,6 +120,10 @@ export default class OsmbcApp {
 
   getArticlePage() {
     return new ArticlePage(this._driver);
+  }
+
+  getConfigPage() {
+    return new ConfigPage(this._driver);
   }
 
   getInboxPage() {

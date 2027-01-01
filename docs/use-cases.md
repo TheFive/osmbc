@@ -924,7 +924,9 @@ case.
     **Result:** no check, no hint. **Decided in:** model
     `calculateUsedLinks`.
   - `ART-11.E2` — **When:** the link is listed in the config
-    `ignoreforsearch` ("Not a Duplicate Link"). **Result:** not counted.
+    `ignoreforsearch` ("Not a Duplicate Link"), compared as in COL-01: the
+    whole link, without http/https and a slash at the end. **Result:** not
+    counted. **Decided in:** `generalLinkFilter` (`model/generalLinks.js`).
   - `ART-11.E3` — **When:** the other article is in Trash or unpublished.
     **Result:** not counted.
   - `ART-11.E4` — **When:** a link was used in many articles. **Result:**
@@ -994,8 +996,18 @@ case.
   starting review." Starting the review of a language (BLOG-05 or AUTO)
   fills the text automatically if it is empty or 10 characters or shorter
   (author `OSMCAL`; places that could not be found become a comment).
-  Event filter, flags and translations come from the configs
-  `eventsfilter`, `calendarflags`, `calendartranslation`.
+  Event filter and translations come from the configs `eventsfilter` and
+  `calendartranslation`.
+- **Rules:**
+  - `ART-14.1` — The flag of an event is the emoji built from the ISO code
+    of its country, as Nominatim delivers it (`de` → 🇩🇪); no configuration
+    is needed. Without a known place there is no flag. Calendars generated
+    earlier keep the flags they were saved with. **Decided in:**
+    `util/countryFlag.js`.
+  - `ART-14.2` — `eventsfilter` leaves out the events of excluded countries,
+    or shows only those of included ones; upper or lower case makes no
+    difference. Events without a known place are always shown. **Decided
+    in:** `isCountryFiltered` (`model/osmcalLoader.js`).
 - **Steps:** **(Re)Generate Calendar** below the field → the field shows
   "Data will be recieved ..." → text filled from osmcal → **Save**.
 - **Refused / exceptions:**
@@ -2314,6 +2326,9 @@ Help, language, avatar). Any full user may use them (see "How to read").
   - `ADM-02.E1` — **When:** a hand-made request changes the name of a
     configuration. **Result:** the page ignores the name; in the model 400.
     **Decided in:** route `postConfigId`, model `checkConfigChange`.
+  - `ADM-02.E2` — **When:** a country in `eventsfilter` is no two-letter
+    code (`USA`). **Result:** not saved, the message names the value.
+    **Decided in:** `countryCodesProblem` (`util/countryCodes.js`).
   - HTML in `editorstrings`, `calendartranslation`, flags and links of the
     help menu: reduced to simple HTML, pictures and safe links, see
     `Q-SEC-05` in `docs/quality-scenarios.md`.

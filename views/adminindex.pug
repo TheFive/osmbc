@@ -1,5 +1,17 @@
 extends adminlayout
 
+mixin configLink(name)
+  - var c = configs[name]
+  p.mb-2
+    a(href=layout.htmlroot + "/config/" + name)=c.title
+    if c.errors > 0
+      span.badge.text-bg-danger.ms-2(title="The stored configuration has errors, open it to see them")=c.errors + (c.errors === 1 ? " error" : " errors")
+    else if c.warnings > 0
+      span.badge.text-bg-warning.ms-2(title="Open the configuration to see the warnings")=c.warnings + (c.warnings === 1 ? " warning" : " warnings")
+    if c.description
+      br
+      small.text-body-secondary=c.description
+
 //- window of a rule: checked again every n minutes until untilTs
 mixin recheckTime(b, tz)
   if b.untilTs
@@ -21,51 +33,30 @@ block content
       p
         a#adminConfigHelp(href=layout.htmlroot + "/help/admin-config") What each configuration does
       h2="Calendar"
-      
-      p
-        a(href=layout.htmlroot+"/config/calendartranslation")  Calendar Translation Texts
-      p
-        a(href=layout.htmlroot+"/config/calendarflags")  Flags for calendar
-      p
-        a(href=layout.htmlroot+"/config/eventsfilter")  Filter for calendar
+      +configLink("calendartranslation")
+      +configLink("eventsfilter")
       h2="Editor Info"
-      p
-        a(href=layout.htmlroot+"/config/formulation_tipDE")  Wording Tips for DE
-      p
-        a(href=layout.htmlroot+"/config/formulation_tipEN")  Wording Tips for EN
-      p
-        a(href=layout.htmlroot+"/config/categorydescription")  Descriptions for Categories
-      p
-        a(href=layout.htmlroot+"/config/languageflags") Language Indicator Icons
-      p
-        a(href=layout.htmlroot + "/config/helpmenu") Configure Help Menu
-        
+      +configLink("formulation_tipDE")
+      +configLink("formulation_tipEN")
+      +configLink("categorydescription")
+      +configLink("languageflags")
+      +configLink("helpmenu")
       h2="Blog"
-      p
-        a(href=layout.htmlroot+"/config/editorstrings") Author Documentation
-      p
-        a(href=layout.htmlroot+"/config/categorytranslation") Category Translation
-      p
-        a(href=layout.htmlroot+"/config/newArticles") Empty Articles To Create
-      p
-        a(href=layout.htmlroot+"/config/blogtranslation") Languages for "Translate Blog"
+      +configLink("editorstrings")
+      +configLink("categorytranslation")
+      +configLink("newArticles")
+      +configLink("blogtranslation")
       h2="Article"
-      p
-        a(href=layout.htmlroot+"/config/automatictranslatetext") Text for Translate Links
-      p
-        a(href=layout.htmlroot+"/config/ignoreforsearch") Not a Duplicate Link
-      p
-        a(href=layout.htmlroot+"/config/votes") Votes For Articles
-      p
-        a(href=layout.htmlroot+"/config/guestcollecthint") Hint for Guests Submitting a Link
-      p
-        a(href=layout.htmlroot+"/link") Checked Links
+      +configLink("automatictranslatetext")
+      +configLink("ignoreforsearch")
+      +configLink("votes")
+      +configLink("guestcollecthint")
+      p.mb-2
+        a(href=layout.htmlroot + "/link") Checked Links
       if layout.firstDraftVisible
-        p
-          a(href=layout.htmlroot+"/config/firstdraftprompt") First Draft Prompt (Claude)
+        +configLink("firstdraftprompt")
       h2="IM Notification"
-      p
-        a(href=layout.htmlroot+"/config/slacknotification") Configuration of IM Channel (Slack,MM)
+      +configLink("slacknotification")
 
     .col-md-8
       div.d-none

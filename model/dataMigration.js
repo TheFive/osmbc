@@ -133,6 +133,19 @@ function removeAnonymousSessions(callback) {
 }
 
 /**
+ * Removes the stored configuration "calendarflags": the calendar builds the
+ * flags from the country code (util/countryFlag.js). Its last content stays
+ * readable in the change log.
+ * @param {function(Error|null, number=)} callback number of removed configurations
+ */
+function removeCalendarFlagsConfig(callback) {
+  db.query("delete from config where data->>'name' = 'calendarflags'", function (err, result) {
+    if (err) return callback(err);
+    return callback(null, result.rowCount);
+  });
+}
+
+/**
  * All migrations, oldest first. `version` is the release that brought the
  * migration: a database restored from a dump older than that release
  * needs it. Append new ones at the end; never reorder or reuse a name.
@@ -142,7 +155,8 @@ export const MIGRATIONS = [
   { version: "4.15.0", name: "user language fields → langArray", run: moveUserLanguageFields },
   { version: "4.15.0", name: "language sets → templates", run: languageSetsToTemplates },
   { version: "4.16.0", name: "user field languageCount removed", run: removeUserLanguageCount },
-  { version: "4.16.0", name: "sessions without login removed", run: removeAnonymousSessions }
+  { version: "4.16.0", name: "sessions without login removed", run: removeAnonymousSessions },
+  { version: "4.18.0", name: "configuration calendarflags removed", run: removeCalendarFlagsConfig }
 ];
 
 /**

@@ -204,9 +204,9 @@ describe("model/osmcalLoader", function () {
         should(times.length).eql(3);
         should(times[1] - times[0]).be.aboveOrEqual(140);
         should(times[2] - times[1]).be.aboveOrEqual(140);
-        should(result).match(/\|Venue Inrange\s*\|Alpha\s*\|.*\|fr\s*\|/);
+        should(result).match(/\|Venue Inrange\s*\|Alpha\s*\|.*\|🇫🇷\s*\|/);
         should(result).match(/\|Venue Failing\s*\|\s*\|/);
-        should(result).match(/\|Venue Second\s*\|Gamma\s*\|.*\|it\s*\|/);
+        should(result).match(/\|Venue Second\s*\|Gamma\s*\|.*\|🇮🇹\s*\|/);
         should(result).not.match(/Faraway/);
       });
     });
@@ -408,7 +408,7 @@ describe("model/osmcalLoader", function () {
       should(filterTest({ date: { start: "2015-12-27", end: "2015-12-29" }, big: true }, option)).be.False();
       should(filterTest({ date: { start: "2015-12-28", end: "2015-12-31" }, big: true }, option)).be.True();
     });
-    it("should filter with included countries", async function () {
+    it("[ART-14.2] should filter with included countries", async function () {
       const filterTest = osmcalLoader.forTestOnly.filterEvent;
       // clock is set to "2015-12-06" !!
       const option = { date: 0, duration: 14, big_duration: 21, includeCountries: ["DE"] };
@@ -419,7 +419,7 @@ describe("model/osmcalLoader", function () {
       should(filterTest({ date: { start: "2015-12-08" }, country_code: "DE", big: true }, option)).be.False();
       should(filterTest({ date: { start: "2015-12-08" }, country_code: "UK", big: true }, option)).be.True();
     });
-    it("should filter with excluded countries", async function () {
+    it("[ART-14.2] should filter with excluded countries", async function () {
       const filterTest = osmcalLoader.forTestOnly.filterEvent;
       // clock is set to "2015-12-06" !!
       const option = { date: 0, duration: 14, big_duration: 21, excludeCountries: ["DE"] };
@@ -429,6 +429,18 @@ describe("model/osmcalLoader", function () {
       should(filterTest({ date: { start: "2015-12-08" }, big: true }, option)).be.False(); // no country given, filter does not work
       should(filterTest({ date: { start: "2015-12-08" }, country_code: "DE", big: true }, option)).be.True();
       should(filterTest({ date: { start: "2015-12-08" }, country_code: "UK", big: true }, option)).be.False();
+    });
+    it("[ART-14.2] should compare whole country codes, upper or lower case", function () {
+      const isFiltered = (country_code, option) => osmcalLoader.forTestOnly.filterEvent({ date: { start: "2015-12-08" }, country_code }, option);
+      for (const excludeCountries of ["US, gb", "us,GB", ["US", "gb"]]) {
+        should(isFiltered("us", { excludeCountries })).be.True();
+        should(isFiltered("gb", { excludeCountries })).be.True();
+        should(isFiltered("de", { excludeCountries })).be.False();
+      }
+      should(isFiltered("us", { includeCountries: "US" })).be.False();
+      should(isFiltered("de", { includeCountries: "US" })).be.True();
+      should(isFiltered("sb", { excludeCountries: "us,bg" })).be.False();
+      should(isFiltered("de", { includeCountries: "", excludeCountries: null })).be.False();
     });
     it("should filter based on Start Date", async function () {
       const filterTest = osmcalLoader.forTestOnly.filterEvent;
@@ -462,32 +474,20 @@ describe("model/osmcalLoader", function () {
     });
   });
   describe("enrichData (country_flag)", function () {
-    before(async function () {
-      const cf = await configModule.getConfigObject("calendarflags");
-      await cf.setAndSave({ OSMUser: "test" }, {
-        version: cf.version,
-        yaml: cf.yaml + "\nxx_url: https://example.org/xx.svg\nxx_path: /wp-uploads/2020/01/xx.svg\nxx_emoji: 🇩🇪\n"
-      });
+    function flagFor(event) {
+      osmcalLoader.forTestOnly.enrichData([event], "EN");
+      return event.country_flag;
+    }
+    it("[ART-14.1] should build the flag from the ISO country code", function () {
+      should(flagFor({ country_code: "de" })).eql("🇩🇪");
+      should(flagFor({ country_code: "gb" })).eql("🇬🇧");
+      should(flagFor({ country_code: "JP" })).eql("🇯🇵");
     });
-    it("should wrap a full https:// URL as a markdown image (unchanged behaviour)", function () {
-      const events = [{ country_code: "xx_url" }];
-      osmcalLoader.forTestOnly.enrichData(events, "EN");
-      should(events[0].country_flag).eql("![](https://example.org/xx.svg)");
+    it("[ART-14.1] should leave a value that is no two-letter code unchanged", function () {
+      for (const code of ["not_a_code", "deu", "d1", ""]) should(flagFor({ country_code: code })).eql(code);
     });
-    it("should wrap a relative path as a markdown image", function () {
-      const events = [{ country_code: "xx_path" }];
-      osmcalLoader.forTestOnly.enrichData(events, "EN");
-      should(events[0].country_flag).eql("![](/wp-uploads/2020/01/xx.svg)");
-    });
-    it("should keep a raw value (e.g. an emoji flag) as-is, not as a markdown image", function () {
-      const events = [{ country_code: "xx_emoji" }];
-      osmcalLoader.forTestOnly.enrichData(events, "EN");
-      should(events[0].country_flag).eql("🇩🇪");
-    });
-    it("should fall back to the plain country_code when nothing is configured", function () {
-      const events = [{ country_code: "not_configured" }];
-      osmcalLoader.forTestOnly.enrichData(events, "EN");
-      should(events[0].country_flag).eql("not_configured");
+    it("[ART-14.1] should show no flag if the place is unknown", function () {
+      should(flagFor({})).be.undefined();
     });
   });
 });

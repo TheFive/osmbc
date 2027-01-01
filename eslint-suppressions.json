@@ -50,7 +50,7 @@
   },
   "model/config.js": {
     "jsdoc/require-jsdoc": {
-      "count": 11
+      "count": 10
     }
   },
   "model/db.js": {

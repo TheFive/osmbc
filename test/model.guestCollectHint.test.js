@@ -38,9 +38,10 @@ describe("model/guestCollectHint", function() {
     should(guestCollectHint("EN")).eql("");
   });
   it("[ADM-02] should refuse a text without a language and keep the old one", async function() {
-    for (const yaml of ["Just a text", "- EN", "EN: { a: b }"]) {
+    for (const yaml of ["Just a text", "- EN"]) {
       await should(save(yaml)).be.rejectedWith(/one text per language/);
     }
+    await should(save("EN: { a: b }")).be.rejectedWith(/EN: must be a text/);
     should(guestCollectHint("EN")).startWith("Put your links here");
   });
 });

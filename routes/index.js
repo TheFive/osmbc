@@ -13,6 +13,7 @@ import articleModule from "../model/article.js";
 import moment from "moment";
 import auth from "../routes/auth.js";
 import translator from "../model/translator.js";
+import configModule from "../model/config.js";
 import blogTransitionScheduler from "../model/blogTransitionScheduler.js";
 import navbarBlogs from "../model/navbarBlogs.js";
 import { findRecentCorrections } from "../model/blog.js";
@@ -123,6 +124,7 @@ function renderAdminHome(req, res, next) {
       layout: res.rendervar.layout,
       longAbsent: result.longAbsent,
       changes: result.historie,
+      configs: configModule.getOverview(),
       deeplUsage: result.deeplUsage,
       upcoming: result.upcoming
     });

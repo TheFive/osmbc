@@ -135,6 +135,19 @@ describe("model/dataMigration", function() {
     should((await query("select sid from session")).rows).eql([{ sid: "user" }]);
   });
 
+  it("[tech] should remove the configuration calendarflags only", async function() {
+    await query("delete from config");
+    for (const name of ["calendarflags", "languageflags"]) {
+      await query("insert into config (data) values ($1)", [{ name, type: "yaml", yaml: "de: x", version: 1 }]);
+    }
+
+    const results = await runAllMigrations();
+
+    should(results[5]).eql({ version: "4.18.0", name: "configuration calendarflags removed", changed: 1 });
+    should((await query("select data->>'name' as name from config")).rows).eql([{ name: "languageflags" }]);
+    should((await runAllMigrations())[5].changed).eql(0);
+  });
+
   it("[tech] should list the migrations by release, oldest first, with unique names", function() {
     const versions = dataMigration.MIGRATIONS.map((m) => m.version);
     for (const v of versions) should(v).match(/^\d+\.\d+\.\d+$/);

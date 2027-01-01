@@ -16,10 +16,10 @@ mixin countryRow(country)
     each lang in layout.activeLanguages
       - li = config.getJSON()[lang]
       if li
-        if li.excludeCountries && li.excludeCountries.toLowerCase().indexOf(country.toLowerCase())>=0
+        if countryCodes(li.excludeCountries).includes(country)
           td
             i.fa.fa-minus-circle
-        else if li.includeCountries && li.includeCountries.toLowerCase().indexOf(country.toLowerCase())>=0
+        else if countryCodes(li.includeCountries).includes(country)
           td
             i.fa.fa-plus-circle
         else
@@ -34,12 +34,9 @@ block showContentOfConfig
   if config.getJSON()
 
     each l in layout.activeLanguages
-      if config.getJSON()[l] && config.getJSON()[l].excludeCountries
-        each c in config.getJSON()[l].excludeCountries.split(",")
-          - countries[c]="exclude"
-      if config.getJSON()[l] && config.getJSON()[l].includeCountries
-        each c in config.getJSON()[l].includeCountries.split(",")
-          - countries[c]="include"
+      - var li = config.getJSON()[l] || {}
+      each c in countryCodes(li.excludeCountries).concat(countryCodes(li.includeCountries))
+        - countries[c] = true
 
   .row
       .table-responsive
@@ -54,14 +51,10 @@ block showContentOfConfig
             +fieldRow("daysAfterBlogStart")
             +fieldRow("duration")
             +fieldRow("big_duration")
-            +fieldRow("enableCountryFlags")
             each l,c in countries
               +countryRow(c)
   h2="Hint"
   p="'daysAfterBlogStart' is added to the blog start date. Events should end after this date."
   p="'duration' is the length of the timeframe, events are shown in. It is added to the daysAfterBlogStart date. Events should not start after this date."
   p="'big_duration' is planned to have a bigger timeframe for e.g. conferences. Needs an API improvmeent of OSMCAL"
-  p="'enableCountryFlags' will add country flags in the calendar."
-    
-    
-
+  p="'excludeCountries' and 'includeCountries' take two-letter country codes, e.g. 'us, gb'."
