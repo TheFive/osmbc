@@ -294,9 +294,9 @@ function checkKind(schema, json, check) {
   if (schema.kind === "langText") {
     checkTexts(json, "Texts", check, true);
   } else if (schema.kind === "stringList" && typeof json === "string") {
-    // lines without "- " are read as one text, which the article page
-    // then compares by substring
-    check.warnings.push("Is one text, not a list: start every entry with \"- \"");
+    // lines without "- " are read as one text, split by its readers
+    // (model/generalLinks.js) and by the form
+    return;
   } else if (listKinds[schema.kind]) {
     if (!Array.isArray(json)) check.errors.push("Must be a YAML list");
     else json.forEach((entry, i) => listKinds[schema.kind](schema, entry, `Entry ${i + 1}`, check));

@@ -76,10 +76,10 @@ describe("model/configSchema", function() {
     });
   });
   describe("stringList", function() {
-    it("should warn about lines without dash", function() {
+    it("should accept lines without dash", function() {
       const result = check("ignoreforsearch", "https://a.org\nhttps://b.org");
       should(result.errors).eql([]);
-      should(result.warnings).eql(['Is one text, not a list: start every entry with "- "']);
+      should(result.warnings).eql([]);
     });
   });
   describe("language texts", function() {
