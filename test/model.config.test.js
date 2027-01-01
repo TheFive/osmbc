@@ -23,9 +23,9 @@ describe("model/config", function() {
     ], bddone);
   });
   it("should read initialised values", function (bddone) {
-    const c = configModule.getConfig("calendarflags");
+    const c = configModule.getConfig("categorydescription");
     should.exist(c);
-    should(c.brasil).eql("https://blog.openstreetmap.de/wp-uploads/2016/03/br.svg");
+    should(c["Weekly exercise:"]).eql("Category for the German weekly exercise");
     bddone();
   });
   it("should not resolve inherited object properties as config name", function () {
@@ -35,11 +35,12 @@ describe("model/config", function() {
       });
     }
   });
-  it("[ADM-02] should answer 404 for the removed config licenses", async function () {
+  it("[ADM-02] should answer 404 for the removed configs", async function () {
     await should(configModule.getConfigObject("licenses")).be.rejectedWith({ status: 404 });
+    await should(configModule.getConfigObject("calendarflags")).be.rejectedWith({ status: 404 });
   });
   it("should have stored initialised value", async function () {
-    const result = await testutil.findJSON("config", { name: "calendarflags" });
+    const result = await testutil.findJSON("config", { name: "categorydescription" });
     should.exist(result);
     should(result.type).eql("yaml");
   });
@@ -78,25 +79,25 @@ describe("model/config", function() {
       await testutil.clearDB();
     });
     it("should set only the one Value in the database", async function () {
-      let result = await configModule.getConfigObject("calendarflags");
+      let result = await configModule.getConfigObject("categorydescription");
       should.exist(result);
       const changeConfig = result;
       const id = changeConfig.id;
       changeConfig.yaml = "notLogged: /x.svg";
       await changeConfig.setAndSave({ OSMUser: "user" }, { version: 1, yaml: "notLogged: /x.svg" });
 
-      result = await testutil.findJSON("config", { name: "calendarflags" });
+      result = await testutil.findJSON("config", { name: "categorydescription" });
 
-      should(result).eql({ id: id, yaml: "notLogged: /x.svg", version: 2, name: "calendarflags", type: "yaml" });
+      should(result).eql({ id: id, yaml: "notLogged: /x.svg", version: 2, name: "categorydescription", type: "yaml" });
       result = await logModule.find({}, { column: "property" });
 
       should.exist(result);
       should(result.length).equal(0);
     });
     it("should log a change after saving it", async function () {
-      const cf = await configModule.getConfigObject("calendarflags");
+      const cf = await configModule.getConfigObject("categorydescription");
       await cf.setAndSave({ OSMUser: "user" }, { version: cf.version, yaml: "de: /de.svg" });
-      should(configModule.getConfig("calendarflags")).eql({ de: "/de.svg" });
+      should(configModule.getConfig("categorydescription")).eql({ de: "/de.svg" });
       const logs = await logModule.find({ table: "config" });
       should(logs.length).eql(1);
       should(logs[0]).match({ oid: cf.id, user: "user", property: "yaml", to: "de: /de.svg" });
@@ -131,24 +132,24 @@ describe("model/config", function() {
         .be.rejectedWith({ validationErrors: ["Must be a YAML list"] });
     });
     it("should reject a save based on an older version", async function () {
-      const cf = await configModule.getConfigObject("calendarflags");
+      const cf = await configModule.getConfigObject("categorydescription");
       const startVersion = cf.version;
       await cf.setAndSave({ OSMUser: "first" }, { version: startVersion, yaml: "de: /first.svg" });
       await should(cf.setAndSave({ OSMUser: "second" }, { version: startVersion, yaml: "de: /second.svg" }))
         .be.rejectedWith({ versionConflict: true });
-      should(configModule.getConfig("calendarflags")).eql({ de: "/first.svg" });
+      should(configModule.getConfig("categorydescription")).eql({ de: "/first.svg" });
       should((await logModule.find({ table: "config" })).map(l => l.user)).eql(["first"]);
     });
     it("should take over a config another process saved", async function () {
-      const cf = await configModule.getConfigObject("calendarflags");
+      const cf = await configModule.getConfigObject("categorydescription");
       // simulate the other process: store a copy directly, so the cached
       // map does not learn about it
       const other = new configModule.Class(Object.fromEntries(Object.entries(cf)));
       other.yaml = "de: /other.svg";
       await new Promise((resolve, reject) => other._internalSave((err) => err ? reject(err) : resolve()));
-      should(configModule.getConfig("calendarflags")).not.eql({ de: "/other.svg" });
+      should(configModule.getConfig("categorydescription")).not.eql({ de: "/other.svg" });
       await new Promise((resolve, reject) => configModule.refreshFromDatabase((err) => err ? reject(err) : resolve()));
-      should(configModule.getConfig("calendarflags")).eql({ de: "/other.svg" });
+      should(configModule.getConfig("categorydescription")).eql({ de: "/other.svg" });
     });
   });
   it("should warn about ignored newArticles keys", async function () {

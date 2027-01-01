@@ -1,5 +1,5 @@
 |Venue |Dónde    |Qué                                                                |Online|Fecha     |País|
 |------|---------|-------------------------------------------------------------------|------|----------|----|
-|Online|Stuttgart|Stuttgarter Stammtisch [:osmcalpic:](https://osmcal.org/event/353/)|      |30/05/2020|de  |
+|Online|Stuttgart|Stuttgarter Stammtisch [:osmcalpic:](https://osmcal.org/event/353/)|      |30/05/2020|🇩🇪|
 |      |         |Stuttgarter Stammtisch [:osmcalpic:](https://osmcal.org/event/353/)|      |30/05/2020|    |
-|Online|Stuttgart|Stuttgarter Stammtisch [:osmcalpic:](https://osmcal.org/event/353/)|      |          |de  |
+|Online|Stuttgart|Stuttgarter Stammtisch [:osmcalpic:](https://osmcal.org/event/353/)|      |          |🇩🇪|

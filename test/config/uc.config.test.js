@@ -78,13 +78,13 @@ describe("uc/config", function() {
     should(await textElement.getText()).eql("Value DE\ndaysAfterBlogStart 4\nduration 14\nbig_duration 21\nenableCountryFlags\nUSA");
   });
 
-  it("should render calendarflags preview images for https, wp-content and legacy wp-uploads paths", async function() {
-    const cf = await configModule.getConfigObject("calendarflags");
+  it("[ADM-02] should render languageflags preview images for https, wp-content and legacy wp-uploads paths", async function() {
+    const cf = await configModule.getConfigObject("languageflags");
     await cf.setAndSave({ OSMUser: "TheFive" }, {
       version: cf.version,
-      yaml: cf.yaml + "\ntest_https: https://example.org/xx.svg\ntest_content: /wp-content/uploads/2024/01/xx.svg\ntest_uploads: /wp-uploads/2016/01/xx.svg\n"
+      yaml: "test_https: https://example.org/xx.svg\ntest_content: /wp-content/uploads/2024/01/xx.svg\ntest_uploads: /wp-uploads/2016/01/xx.svg\n"
     });
-    await driver.get(osmbcLink("/config/calendarflags"));
+    await driver.get(osmbcLink("/config/languageflags"));
     const images = await driver.findElements(By.css("img.img-thumbnail"));
     const srcs = await Promise.all(images.map((img) => img.getAttribute("src")));
     should(srcs).containEql("https://example.org/xx.svg");
@@ -116,13 +116,13 @@ describe("uc/config", function() {
     should(source).containEql("Emoji´s Preview");
   });
 
-  it("should render calendarflags preview without crashing on a null flag value", async function() {
-    const cf = await configModule.getConfigObject("calendarflags");
+  it("[ADM-02] should render languageflags preview without crashing on a null flag value", async function() {
+    const cf = await configModule.getConfigObject("languageflags");
     await cf.setAndSave({ OSMUser: "TheFive" }, {
       version: cf.version,
-      yaml: cf.yaml + "\ntest_null:\n"
+      yaml: "test_null:\n"
     });
-    await driver.get(osmbcLink("/config/calendarflags"));
+    await driver.get(osmbcLink("/config/languageflags"));
     const source = await driver.getPageSource();
     should(source).not.containEql("Cannot read properties of null");
     should(source).containEql("Flag Preview");
@@ -294,11 +294,11 @@ describe("uc/config", function() {
 
     it("should not send a form with a key used twice", async function() {
       const configPage = new OsmbcApp(driver).getConfigPage();
-      await configPage.open("calendarflags");
+      await configPage.open("categorydescription");
       const firstKey = await configPage.getFormValue(0, 0);
       await configPage.setFormValue(1, 0, firstKey);
       await configPage.clickSave({ expectBlocked: true });
-      should(await configPage.getFormProblems()).eql([`Country "${firstKey}" is used twice`]);
+      should(await configPage.getFormProblems()).eql([`Category (EN) "${firstKey}" is used twice`]);
     });
 
     it("should edit translations in the language grid", async function() {

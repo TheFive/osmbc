@@ -204,9 +204,9 @@ describe("model/osmcalLoader", function () {
         should(times.length).eql(3);
         should(times[1] - times[0]).be.aboveOrEqual(140);
         should(times[2] - times[1]).be.aboveOrEqual(140);
-        should(result).match(/\|Venue Inrange\s*\|Alpha\s*\|.*\|fr\s*\|/);
+        should(result).match(/\|Venue Inrange\s*\|Alpha\s*\|.*\|🇫🇷\s*\|/);
         should(result).match(/\|Venue Failing\s*\|\s*\|/);
-        should(result).match(/\|Venue Second\s*\|Gamma\s*\|.*\|it\s*\|/);
+        should(result).match(/\|Venue Second\s*\|Gamma\s*\|.*\|🇮🇹\s*\|/);
         should(result).not.match(/Faraway/);
       });
     });
@@ -462,32 +462,20 @@ describe("model/osmcalLoader", function () {
     });
   });
   describe("enrichData (country_flag)", function () {
-    before(async function () {
-      const cf = await configModule.getConfigObject("calendarflags");
-      await cf.setAndSave({ OSMUser: "test" }, {
-        version: cf.version,
-        yaml: cf.yaml + "\nxx_url: https://example.org/xx.svg\nxx_path: /wp-uploads/2020/01/xx.svg\nxx_emoji: 🇩🇪\n"
-      });
+    function flagFor(event) {
+      osmcalLoader.forTestOnly.enrichData([event], "EN");
+      return event.country_flag;
+    }
+    it("[ART-14.1] should build the flag from the ISO country code", function () {
+      should(flagFor({ country_code: "de" })).eql("🇩🇪");
+      should(flagFor({ country_code: "gb" })).eql("🇬🇧");
+      should(flagFor({ country_code: "JP" })).eql("🇯🇵");
     });
-    it("should wrap a full https:// URL as a markdown image (unchanged behaviour)", function () {
-      const events = [{ country_code: "xx_url" }];
-      osmcalLoader.forTestOnly.enrichData(events, "EN");
-      should(events[0].country_flag).eql("![](https://example.org/xx.svg)");
+    it("[ART-14.1] should leave a value that is no two-letter code unchanged", function () {
+      for (const code of ["not_a_code", "deu", "d1", ""]) should(flagFor({ country_code: code })).eql(code);
     });
-    it("should wrap a relative path as a markdown image", function () {
-      const events = [{ country_code: "xx_path" }];
-      osmcalLoader.forTestOnly.enrichData(events, "EN");
-      should(events[0].country_flag).eql("![](/wp-uploads/2020/01/xx.svg)");
-    });
-    it("should keep a raw value (e.g. an emoji flag) as-is, not as a markdown image", function () {
-      const events = [{ country_code: "xx_emoji" }];
-      osmcalLoader.forTestOnly.enrichData(events, "EN");
-      should(events[0].country_flag).eql("🇩🇪");
-    });
-    it("should fall back to the plain country_code when nothing is configured", function () {
-      const events = [{ country_code: "not_configured" }];
-      osmcalLoader.forTestOnly.enrichData(events, "EN");
-      should(events[0].country_flag).eql("not_configured");
+    it("[ART-14.1] should show no flag if the place is unknown", function () {
+      should(flagFor({})).be.undefined();
     });
   });
 });

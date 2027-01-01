@@ -187,12 +187,6 @@ the article view.
 - `shortcut:` — `<emoji name>: <text>`, e.g. `smiley: ":-)"` turns `:-)`
   into that emoji.
 
-## `calendarflags` — Flags for calendar
-
-Flags in the "Upcoming Events" table: `<country code>: <url or
-character>`. The code is the one OSMCAL delivers (e.g. `de`, `jp`). The
-key `online` gives the picture for online events.
-
 ## `calendartranslation` — Calendar Translation Texts
 
 The column titles of the "Upcoming Events" table per language (`town`,
@@ -211,7 +205,7 @@ Which OSMCAL events the "Upcoming Events" article shows, per language:
 | `duration` | Length of the time frame in days after that date; events must start in it. |
 | `big_duration` | Longer time frame for big events (conferences). |
 | `excludeCountries` / `includeCountries` | Country codes to leave out / to show only. |
-| `enableCountryFlags` | `true`: country flags from `calendarflags` in the table. |
+| `enableCountryFlags` | No effect; the flags are in the column `country` of the table, built from the country code. |
 
 ## `firstdraftprompt` — First Draft Prompt (Claude)
 

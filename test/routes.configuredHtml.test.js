@@ -83,12 +83,11 @@ describe("router/configured HTML", function() {
     should(markdown).not.containEql("attack");
   });
   it("[Q-SEC-05.2] should show a flag only as picture or text", async function () {
-    // a map in calendarflags is refused, but older data can still hold one
-    await should(saveConfig("calendarflags", `emoji:\n  bad: |\n    ${SCRIPT}\n`)).be.rejectedWith(/emoji: must be a text/);
-    const flags = await configModule.getConfigObject("calendarflags");
-    flags.yaml = `de: 🇩🇪\nemoji:\n  bad: |\n    ${SCRIPT}\nshortcut:\n  bad: x\n`;
-    await promisify(flags.save.bind(flags))();
-    shouldHaveNoScript(await getPage("/config/calendarflags"));
+    // in the flag strip: as value and as name
+    await saveConfig("languageflags", `de: 🇩🇪\nbad: |\n  ${SCRIPT}\n${JSON.stringify(SCRIPT)}: x\nemoji:\nshortcut:\n`);
+    const strip = await getPage("/config/languageflags");
+    shouldHaveNoScript(strip);
+    should(strip.body.textContent).containEql("🇩🇪");
     await saveConfig("languageflags", `emoji:\n  bad: |\n    ${SCRIPT}\n  good: <img src="/images/a.svg" height="16"/>\nshortcut:\n  bad: x\n`);
     const page = await getPage("/config/languageflags");
     shouldHaveNoScript(page);

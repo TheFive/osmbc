@@ -4,6 +4,7 @@ import axios from "axios";
 import moment from "moment";
 
 import mdUtil from "../util/md_util.js";
+import countryFlag from "../util/countryFlag.js";
 import configModule from "../model/config.js";
 import config from "../config.js";
 import language from "../model/language.js";
@@ -125,7 +126,6 @@ function filterEvent(event, option, blogStartDate) {
 
 function enrichData(json, lang) {
   const ct = configModule.getConfig("calendartranslation");
-  const cf = configModule.getConfig("calendarflags");
 
   if (!Array.isArray(json)) return;
 
@@ -166,21 +166,8 @@ function enrichData(json, lang) {
     }
     event.dateString = dateString;
 
-    // generate Calendar Flags
-    event.country_flag = event.country_code;
-    if (cf[event.country_code]) {
-      const mdFlag = cf[event.country_code];
-      if (mdFlag.substr(0, 8) === "https://" || mdFlag.substr(0, 7) === "http://" || mdFlag.substr(0, 1) === "/") {
-        event.country_flag = `![](${mdFlag})`;
-      } else {
-        event.country_flag = mdFlag;
-      }
-    }
-
-    if (event.online) {
-      if (cf.online) event.online = `![online](${cf.online})`;
-      else event.online = "✓";
-    } else event.online = "";
+    event.country_flag = countryFlag(event.country_code);
+    event.online = event.online ? "✓" : "";
   }
 }
 

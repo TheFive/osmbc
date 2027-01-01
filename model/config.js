@@ -427,10 +427,6 @@ const checkAndRepair = {
     if (!lf) lf = {};
     return lf;
   },
-  calendarflags: function(cf) {
-    if (!cf) cf = {};
-    return cf;
-  },
   helpmenu: function(cf, check) {
     if (!cf) cf = {};
     check.warnings.push(...helpMenuWarnings(cf));
@@ -557,7 +553,6 @@ function initialise(callback) {
       initConfigElement.bind(null, "calendartranslation"),
       initConfigElement.bind(null, "categorydescription"),
       initConfigElement.bind(null, "languageflags"),
-      initConfigElement.bind(null, "calendarflags"),
       initConfigElement.bind(null, "helpmenu"),
       initConfigElement.bind(null, "slacknotification"),
       initConfigElement.bind(null, "categorytranslation"),

@@ -59,9 +59,8 @@ function formEditorData(name, yaml, formData) {
 // configs with their own view in views/config/, all others use config.pug
 const configViews = {
   helpmenu: "helpmenu",
-  calendarflags: "calendarflags",
   categorydescription: "categorydescription",
-  languageflags: "calendarflags",
+  languageflags: "languageflags",
   calendartranslation: "calendartranslation",
   editorstrings: "editorstrings",
   categorytranslation: "categorytranslation",

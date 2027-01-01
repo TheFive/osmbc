@@ -591,8 +591,8 @@ Format: `[Pn CATEGORY] text (→ denial / rule / wiki page)`. Wiki pages are
 - [P2 TERM] Upcoming Events, osmcal.
 - [P2 HIDDEN] Generated automatically at review start **only if the field is empty or shorter than 10 characters**; otherwise (Re)Generate by hand.
 - [P2 TRAP] If osmcal does not answer, the field stays "Data will be recieved ..." and "ready for review" can hang (→ ART-D25, BLOG-D04).
-- [P3 HIDDEN] Event filter, flags and translations are admin configs; missing flags are a wiki how-to.
-- [P2 WIKI] `/wiki/osmbc/how_to_generate_the_weekly_calendar` (valid); `/wiki/osmbc/create_a_flag_for_the_calendar` (expert).
+- [P3 HIDDEN] Event filter and translations are admin configs; flags come from the country code (ART-14.1).
+- [P2 WIKI] `/wiki/osmbc/how_to_generate_the_weekly_calendar` (valid); `/wiki/osmbc/create_a_flag_for_the_calendar` is obsolete.
 
 ### Chapter 7 — Working together
 

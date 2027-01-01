@@ -996,8 +996,14 @@ case.
   starting review." Starting the review of a language (BLOG-05 or AUTO)
   fills the text automatically if it is empty or 10 characters or shorter
   (author `OSMCAL`; places that could not be found become a comment).
-  Event filter, flags and translations come from the configs
-  `eventsfilter`, `calendarflags`, `calendartranslation`.
+  Event filter and translations come from the configs `eventsfilter` and
+  `calendartranslation`.
+- **Rules:**
+  - `ART-14.1` — The flag of an event is the emoji built from the ISO code
+    of its country, as Nominatim delivers it (`de` → 🇩🇪); no configuration
+    is needed. Without a known place there is no flag. Calendars generated
+    earlier keep the flags they were saved with. **Decided in:**
+    `util/countryFlag.js`.
 - **Steps:** **(Re)Generate Calendar** below the field → the field shows
   "Data will be recieved ..." → text filled from osmcal → **Save**.
 - **Refused / exceptions:**

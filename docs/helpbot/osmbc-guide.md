@@ -517,7 +517,7 @@ Blog page → tab **Full** → left the first, right the second language → cli
 - If osmcal does not answer, the field stays "Data will be recieved ..." and the button disappears. Reload later.
 - Town names come from OpenStreetMap in the calendar's language ("Mailand" in DE, "Milão" in PT). If OSM has no name in that language, the local name is shown.
 - If town and flag are missing for some events, OSMBC could not look up the place (Nominatim, the OSM place search, did not answer in time or asked to slow down). On **(Re)Generate Calendar** a yellow hint below the field names the events; when the review start fills the calendar, the user `OSMCAL` writes the same hint as a comment. Regenerate the calendar later (after asking to slow down: an hour or more). The hint is never part of the calendar text.
-- Event filter, flags and translations of the calendar are admin settings; how to add a flag: see the wiki.
+- OSMBC sets the country flag by itself from the country of the place; nobody has to add flags. Event filter and translations of the calendar are admin settings.
 
 ---
 

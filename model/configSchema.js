@@ -131,13 +131,6 @@ const schemas = {
     keyLabel: "Category (EN)",
     valueLabel: "Description"
   },
-  calendarflags: {
-    title: "Flags for calendar",
-    description: "Flag picture per country name, as used in the calendar.",
-    kind: "keyValue",
-    keyLabel: "Country",
-    valueLabel: "Picture URL"
-  },
   ignoreforsearch: {
     title: "Not a Duplicate Link",
     description: "General links that say nothing about a duplicate.",
