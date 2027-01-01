@@ -14,6 +14,7 @@ block showContentOfConfig
               th="Icon"
               th="Icon Voted"
               th="At Top"
+              th="Guest List"
               th="Name"
               th="description"
           tbody
@@ -24,5 +25,6 @@ block showContentOfConfig
                 td
                   span(class=vote.iconClass style="color:" + vote.color)
                 td=vote.displayAtTop
+                td=vote.displayInGuestList
                 td=vote.name
                 td=vote.description

@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.17.0](https://github.com/TheFive/osmbc/tree/4.17.0) (2027-01-01)
+
+[Full Changelog](https://github.com/TheFive/osmbc/compare/4.16.0...4.17.0)
+
+**Features:**
+
+- lists: split long lists into pages [#1095](https://github.com/TheFive/osmbc/issues/1095)
+- article: vote on guest submissions in the review list
+- collect: configurable hint for guests submitting a link
+
+**Fixed bugs:**
+
+- read linked pages in other charsets than UTF-8 correctly
+- notification: say clearly in article mails what changed
+
 ## [4.16.0](https://github.com/TheFive/osmbc/tree/4.16.0) (2026-12-29)
 
 [Full Changelog](https://github.com/TheFive/osmbc/compare/4.15.1...4.16.0)

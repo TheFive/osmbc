@@ -550,7 +550,7 @@ Pencil ("Edit comment") next to **your own** comment → edit → **Update** / *
 - Menu badges: unread direct mentions, and one badge for unread mentions of all your languages and `@all`.
 
 ### G-7-VOTE — Vote on an article
-Vote buttons at the top or in "Votes & Tags ..." → click toggles your vote. Which votes exist and what they mean is set by the admins. Votes are never locked. Using a vote to propose unpublishing: team rule, see the wiki.
+Vote buttons at the top or in "Votes & Tags ..." → click toggles your vote. In the list **Guest Articles** you can vote on a submission before it is accepted or denied (G-11-REVIEW). Which votes exist, what they mean and where they are shown is set by the admins. Votes are never locked. Using a vote to propose unpublishing: team rule, see the wiki.
 
 ### G-7-HISTORY — Who changed what
 Article page → table **History** at the bottom (user, what, inserted/removed text, when). Service users: `deeplPro API Call` (DeepL), `Copy User` (copy), `ClaudeAI` (First Draft, with the model that wrote the text, e.g. "ClaudeAI (claude-haiku-5-5)"), `OSMCAL` (calendar). Comments are not in this table. More: G-13-CHANGELOG.
@@ -820,9 +820,9 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 ### G-11-SUBMIT — Submit a news link as a guest
 **Goal:** "I want to suggest a news item."
 **Who:** guests.
-**Steps:** menu **Submit a link** (or the button on the start page) → paste the link (or several links that belong together, each one is checked) → **Search** ("Search for your link first: maybe it was already submitted.") → **Submission** (your text/notes), **Title** → **Submit**.
+**Steps:** menu **Submit a link** (or the button on the start page) → paste the link (or several links that belong together, each one is checked) → **Search** ("Search for your link first: maybe it was already submitted.") → **Submission** (the links, and in one or two sentences what is special about the news), **Title** → **Submit**.
 
-**Good to know:** a guest doesn't choose the issue or category: every submission waits until an editor takes it into an issue or declines it with a comment. The search lists what was already submitted with its state; only own submissions (and those mentioning the guest) are links. What the team accepts: see the wiki.
+**Good to know:** a guest doesn't choose the issue or category: every submission waits until an editor takes it into an issue or declines it with a comment. The search lists what was already submitted with its state; only own submissions (and those mentioning the guest) are links. What the team accepts: see the wiki. The hint below the field is set by the admins and may be missing.
 
 ### G-11-MYLINKS — What happened to my links
 Start page (Home) → **Your submissions**: every submission with its state: "Waiting for the editors", "Taken for WNxxx", "Kept for a later issue" or "Not taken" with the reason. A declined submission also has a comment from the editor on the article page.
@@ -836,6 +836,7 @@ Start page (Home) → **Your submissions**: every submission with its state: "Wa
 - New guest submissions always land in **Guest**, never directly in an issue; guests can't choose the issue or category.
 - **Deny** sets the article to `--unpublished--` with the reason and adds your comment as `@guest …`; the guest sees it on the article page and the state "Not taken" on their start page. The article stays in Guest (find it under Search → **Guest (all)**).
 - A question first: open the article (title link) and comment with `@name`; the comment field is already filled with `@name ` for open guest submissions (left as is, saving adds no comment). The submission stays in the list until accepted or denied.
+- Votes (e.g. thumbs up / down) stand right of "Submitted by": click votes, a second click takes the vote back. They only show the editors' opinion, **Accept** and **Deny** still decide; an accepted submission keeps its votes. No votes in the list: the admins have not switched any on for it.
 - Notifications about new submissions: "New Submissions" `only by guests` (G-0-NOTIFY).
 
 ### G-11-ANSWER — Answer a comment on my submission

@@ -94,6 +94,10 @@ function yamlErrorText(err) {
   return err.message;
 }
 
+// Configurations that may be saved empty (to switch something off); an empty
+// text is no YAML document, the others refuse it.
+const MAY_BE_EMPTY = ["guestcollecthint"];
+
 // Parse and check the YAML of config <name>, without touching any object.
 // errors block saving, warnings only inform (e.g. ignored keys).
 // Only unreadable YAML (syntaxError) keeps OSMBC from using a stored
@@ -102,7 +106,8 @@ function parseConfig(name, yaml) {
   const check = { json: undefined, errors: [], warnings: [], syntaxError: false };
   let json;
   try {
-    json = yamlLoad(yaml);
+    const isEmpty = MAY_BE_EMPTY.includes(name) && yaml.trim() === "";
+    json = isEmpty ? {} : yamlLoad(yaml);
   } catch (err) {
     check.errors.push(yamlErrorText(err));
     check.syntaxError = true;
@@ -385,6 +390,10 @@ function helpMenuWarnings(entries) {
 }
 
 const checkAndRepair = {
+  guestcollecthint: function (texts, check) {
+    // stored texts that break the schema: show no hint
+    return texts && check.errors.length === 0 ? texts : {};
+  },
   blogtranslation: function (rules, check) {
     // no list at all: already reported by configSchema
     if (!rules || check.errors.length > 0) return [];
@@ -559,7 +568,8 @@ function initialise(callback) {
       initConfigElement.bind(null, "ignoreforsearch"),
       initConfigElement.bind(null, "newArticles"),
       initConfigElement.bind(null, "firstdraftprompt"),
-      initConfigElement.bind(null, "blogtranslation")
+      initConfigElement.bind(null, "blogtranslation"),
+      initConfigElement.bind(null, "guestcollecthint")
     ],
     function final(err) {
       debug("finalFunction initialise");

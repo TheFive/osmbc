@@ -713,29 +713,6 @@ while layout.user["blogSetting"+v]
 
       }
 
-      // vote labels (voteLabel in mixins.pug)
-      $(document).on("click", ".osmbc-vote-label[data-call]", function(event) {
-        event.preventDefault();
-        callAndRedraw(this.dataset.call, this.dataset.redraw);
-      });
-
-      function callAndRedraw(call, redraw) {
-        $.post("" + call, function(data) {
-          let j = $.getJSON("" + redraw, function(json) {
-            for (k in json) {
-              var el = document.createElement("div");
-
-              el.innerHTML = json[k];
-
-              $(k).replaceWith(el.children[0]);
-              el.remove();
-
-            }
-          });
-        });
-
-      }
-
       // review comments (blogheader.pug): edit an own comment, Review only with
       // a text, stop the personal review
       $(document).on("click", "[data-edit-review]", function() {

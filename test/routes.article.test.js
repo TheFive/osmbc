@@ -13,6 +13,7 @@ import initialiseModules from "../util/initialise.js";
 
 import { promisify } from "util";
 import articleModule from "../model/article.js";
+import configModule from "../model/config.js";
 import blogModule from "../model/blog.js";
 import logModule from "../model/logModule.js";
 import translator from "../model/translator.js";
@@ -1842,6 +1843,33 @@ describe("router/article", function() {
       // menu entry with the count
       body.data.should.containEql('id="guestSubmissions"');
     });
+    describe("votes on the list", function() {
+      let stub;
+      afterEach(function() { stub.restore(); });
+      function useVotes(votes) {
+        const getConfig = configModule.getConfig;
+        stub = sinon.stub(configModule, "getConfig").callsFake((name) => (name === "votes") ? votes : getConfig(name));
+      }
+      it("[ART-22] should show the votes with displayInGuestList in the order of the configuration", async function() {
+        useVotes([
+          { name: "nope", iconClass: "fa fa-thumbs-down", displayInGuestList: true },
+          { name: "picture", iconClass: "fa fa-picture-o", displayAtTop: true },
+          { name: "yes", iconClass: "fa fa-thumbs-up", displayInGuestList: true }
+        ]);
+        const client = await login("TestUser");
+        const page = (await client.get(baseLink + "/article/guest")).data;
+        const shown = [...page.matchAll(/data-call="([^"]*)"/g)].map((match) => match[1]);
+        should(shown).eql(["nope", "yes"].map((vote) => `/article/${guestArticle.id}/setVote.${vote}`));
+      });
+      it("[ART-22.E10] should show no votes when none is configured for the list", async function() {
+        useVotes([{ name: "picture", iconClass: "fa fa-picture-o", displayAtTop: true }]);
+        const client = await login("TestUser");
+        const body = await client.get(baseLink + "/article/guest");
+        should(body.status).eql(HttpStatus.OK);
+        body.data.should.containEql("Guest map");
+        body.data.should.not.containEql("osmbc-vote-label");
+      });
+    });
     it("should not show the list to guests", async function() {
       const client = await login("TestUserNonExisting");
       const body = await client.get(baseLink + "/article/guest");
@@ -1915,6 +1943,76 @@ describe("router/article", function() {
       const body = await client.get(baseLink + "/osmbc");
       // article 1 (blog BLOG) was collected before the guest submission
       should(body.data.indexOf("Guest map")).be.below(body.data.indexOf("/article/1\""));
+    });
+    describe("hint for guests on the collect page", function() {
+      const url = baseLink + "/article/searchandcreate?search=" + encodeURIComponent("https://example.com/new");
+      let stub;
+      afterEach(function() { stub.restore(); });
+      function useHint(texts) {
+        const getConfig = configModule.getConfig;
+        stub = sinon.stub(configModule, "getConfig").callsFake((name) => (name === "guestcollecthint") ? texts : getConfig(name));
+      }
+      it("[GST-02] should show the configured text, as text and not as HTML", async function() {
+        useHint({ EN: "What is <b>special</b>?" });
+        const body = await (await login("TestUserNonExisting")).get(url);
+        body.data.should.containEql("What is &lt;b&gt;special&lt;/b&gt;?");
+      });
+      it("[GST-02] should show no hint if the configuration is empty", async function() {
+        useHint({});
+        const body = await (await login("TestUserNonExisting")).get(url);
+        should(body.status).eql(HttpStatus.OK);
+        body.data.should.not.containEql("guestCollectionHelp");
+      });
+      it("[COL-01] should not show the hint to editors", async function() {
+        useHint({ EN: "What is special?" });
+        const body = await (await login("TestUser")).get(url);
+        body.data.should.not.containEql("What is special?");
+      });
+    });
+    describe("votes stay hidden from the guest", function() {
+      // every name contains "vote", so one search finds button, symbol,
+      // description and voter, also in a display that does not exist yet
+      const votes = [
+        { name: "voteup", iconClass: "icon-voteup", description: "voteup text", displayAtTop: true, displayInGuestList: true },
+        { name: "votedown", iconClass: "icon-votedown", description: "votedown text", displayAtTop: true, displayInGuestList: true }
+      ];
+      let stub;
+      beforeEach(async function() {
+        const getConfig = configModule.getConfig;
+        stub = sinon.stub(configModule, "getConfig").callsFake((name) => (name === "votes") ? votes : getConfig(name));
+        guestArticle.votes = { voteup: ["VoterOne"], votedown: ["VoterTwo"] };
+        await guestArticle.save();
+      });
+      afterEach(function() { stub.restore(); });
+
+      async function checkGuestPages() {
+        const client = await login("TestUserNonExisting");
+        const pages = [
+          "/article/" + guestArticle.id,
+          "/osmbc",
+          "/article/searchandcreate?search=" + encodeURIComponent("https://example.com/map")
+        ];
+        for (const page of pages) {
+          const body = await client.get(baseLink + page);
+          should(body.status).eql(HttpStatus.OK, page);
+          should(body.data.includes("Guest map")).be.true(page + " does not show the article");
+          should(body.data.match(/.{0,60}vote.{0,60}/gi) || []).eql([], page + " shows votes to a guest");
+        }
+      }
+      it("[ART-10.E1] [R-GUEST.7] should show a guest no votes of the own waiting submission", async function() {
+        await checkGuestPages();
+      });
+      it("[ART-10.E1] [R-GUEST.7] should show a guest no votes after the submission was accepted", async function() {
+        guestArticle.blog = "BLOG";
+        guestArticle.categoryEN = "Mapping";
+        await guestArticle.save();
+        await checkGuestPages();
+      });
+      it("[ART-10] should show an editor the same votes with the voters", async function() {
+        const client = await login("TestUser");
+        const page = (await client.get(baseLink + "/article/" + guestArticle.id)).data;
+        for (const text of ["icon-voteup", "icon-votedown", "VoterOne", "VoterTwo"]) page.should.containEql(text);
+      });
     });
     it("should show the guest no blog choice on the collect page", async function() {
       const client = await login("TestUserNonExisting");

@@ -8,6 +8,7 @@ import { resolve } from "path";
 import config from "../../config.js";
 import userModule from "../../model/user.js";
 import configModule from "../../model/config.js";
+import { guestCollectHint } from "../../model/guestCollectHint.js";
 
 import testutil from "../testutil.js";
 import OsmbcApp from "../PageObjectModel/osmbcApp.js";
@@ -180,7 +181,7 @@ describe("uc/config", function() {
       should(await configPage.getFormValue(0, 3)).be.true();
       should(await configPage.getFormValue(2, 3)).be.false();
 
-      await configPage.setFormValue(3, 4, "Do it now");
+      await configPage.setFormValue(3, 5, "Do it now");
       await configPage.clickAddEntry();
       await configPage.setFormValue(4, 0, "new");
       await configPage.setFormValue(4, 3, true);
@@ -252,6 +253,16 @@ describe("uc/config", function() {
       should((await configPage.getErrors())[1]).startWith("blogtranslation, entry 1");
       should(await configPage.getFormValue(0, 1)).eql("DE, XX");
       should(configModule.getConfig("blogtranslation")).eql(saved);
+    });
+
+    it("[ADM-02] should switch the hint for guests off by emptying all texts", async function() {
+      const configPage = new OsmbcApp(driver).getConfigPage();
+      await configPage.open("guestcollecthint");
+      for (let row = 0; row < await configPage.countFormRows(); row++) await configPage.setFormValue(row, 1, "");
+      await configPage.clickSave();
+      should(await configPage.getErrors()).eql([]);
+      should(configModule.getConfig("guestcollecthint")).eql({});
+      should(guestCollectHint("DE")).eql("");
     });
 
     it("should not send a form with a key used twice", async function() {

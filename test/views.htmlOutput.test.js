@@ -27,7 +27,6 @@ const ALLOWED = {
   "views/blog/blog_mixin.pug: toTop.innerHTML = '<i class=\"fa fa-arrow-up\"></i>';": ICON,
   "views/blog/blog_mixin.pug: pv.innerHTML = savedPreview[key];": "the preview the page came with",
   "views/blog/blog_mixin.pug: pv.innerHTML = convert(md);": MARKDOWN,
-  "views/blog/blog_mixin.pug: el.innerHTML = json[k];": RENDERED,
   "views/blogpreview.pug: preview": "the export: Markdown, texts escaped in render/, team line through simpleHtml",
   "views/change.pug: coloredChange": "generateHTMLDiff (routes/changes.js) escapes every part",
   "views/config/config.pug: helpText": "docs/admin-config.md of the installation",
@@ -46,6 +45,7 @@ const ALLOWED = {
   "public/javascripts/collect_draft.js: preview.innerHTML = md.render(field.value);": MARKDOWN,
   "public/javascripts/helpbot.js: item.innerHTML = result.html;": MARKDOWN,
   "public/javascripts/osmbc_staff.js: el.innerHTML = el.innerHTML + \"<i class='fa fa-spinner fa-pulse'></i>\";": ICON,
+  "public/javascripts/osmbc_staff.js: label.replaceWith($.parseHTML(Object.values(labels)[0]));": RENDERED,
   "public/javascripts/wiki_edit.js: preview.innerHTML = data.html;": MARKDOWN
 };
 

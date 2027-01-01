@@ -33,6 +33,7 @@ const schemas = {
       { name: "icon", type: "string", label: "Icon", help: "Font Awesome class, e.g. fa-thumbs-up" },
       { name: "color", type: "string", label: "Colour when voted", help: "CSS colour, e.g. green or #2a2" },
       { name: "displayAtTop", type: "boolean", label: "Show at top", help: "Show the vote in the article header" },
+      { name: "displayInGuestList", type: "boolean", label: "In guest list", help: "Show the vote on the submissions in Guest Articles" },
       { name: "description", type: "string", label: "Description", help: "Tooltip for the editors" }
     ]
   },
@@ -113,6 +114,12 @@ const schemas = {
   editorstrings: {
     title: "Author Documentation",
     description: "Text at the end of every blog, ##Team## is replaced by the editors.",
+    kind: "langText",
+    multiline: true
+  },
+  guestcollecthint: {
+    title: "Hint for Guests Submitting a Link",
+    description: "Text below the field \"Submission\", per language. A language without text shows the English one, without any text there is no hint.",
     kind: "langText",
     multiline: true
   },
@@ -221,7 +228,7 @@ function checkRecord(schema, record, where, check) {
 
 function checkTexts(map, where, check, checkLanguages) {
   if (!isMap(map)) {
-    check.errors.push(`${where}: must be a map language: text`);
+    check.errors.push(`${where}: must be one text per language, e.g. EN: Hello`);
     return;
   }
   for (const [lang, text] of Object.entries(map)) {

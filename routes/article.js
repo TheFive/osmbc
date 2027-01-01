@@ -33,6 +33,7 @@ import auth from "../routes/auth.js";
 import linkModule from "../model/link.js";
 import { findArticleNavigation } from "../model/articleNavigation.js";
 import { describePlacement } from "./articlePlacement.js";
+import { guestCollectHint } from "../model/guestCollectHint.js";
 import { searchForCollect, searchArticlePage } from "../model/collectSearch.js";
 import { countArticles, findTextStates, findArticlesByIds } from "../model/articleListQueries.js";
 import { pagingFor } from "./listPaging.js";
@@ -423,6 +424,7 @@ async function searchAndCreate(req, res) {
     categories: blogModule.getCategories(),
     foundArticles: found.articles,
     searchedLinks: found.links,
+    guestHint: (req.user.access === "guest") ? guestCollectHint(req.user.getFirstLang()) : "",
     // First Draft while collecting: the collector knows the page and can
     // judge the draft right away; in the language the user writes in
     firstDraftLang: (firstDraft.isVisibleFor(req.user) && firstDraft.active() && found.url)
@@ -1067,6 +1069,7 @@ function takeCollectedDraft(req) {
 
 // Review list of guest submissions (Article.isOpenGuestSubmission): accept
 // into an open blog with a category, or deny with a comment to the guest.
+// The votes with displayInGuestList (config `votes`) show the editors' opinion.
 function renderGuestSubmissions(req, res, next) {
   debug("renderGuestSubmissions");
   articleModule.findOpenGuestSubmissions(function(err, articles) {
@@ -1074,9 +1077,11 @@ function renderGuestSubmissions(req, res, next) {
     const layout = res.rendervar.layout;
     const blogs = [...layout.listOfOpenBlog, ...layout.editBlog];
     const categories = (blogs.length > 0) ? blogs[0].getCategories() : blogModule.getCategories();
+    const votes = configModule.getConfig("votes");
     res.render("guestSubmissions", {
       layout: layout,
       articles: articles,
+      votes: Array.isArray(votes) ? votes.filter((vote) => vote.displayInGuestList) : [],
       blogs: blogs,
       categories: categories.filter((c) => c.EN !== UNPUBLISHED && c.EN !== NO_CATEGORY_YET),
       reasons: UNPUBLISH_REASONS
