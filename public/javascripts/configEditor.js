@@ -247,7 +247,57 @@
     return problems;
   }
 
+  const DIVIDER = "---";
+  const HEADING = "header";
+
+  // an entry of the help menu as the row shows it
+  function menuRow(entry) {
+    if (entry === DIVIDER) return { kind: "divider" };
+    if (entry[1] === HEADING) return { kind: "heading", text: entry[0] };
+    return { kind: "link", text: entry[0], address: entry[1] };
+  }
+
+  function createMenuKind(row) {
+    const kinds = { link: "Link", heading: "Heading", divider: "Divider" };
+    const select = el("select", { className: "form-select form-select-sm" }, Object.keys(kinds).map(k => el("option", { value: k, text: kinds[k] })));
+    select.value = row.kind;
+    row.kindSelect = select;
+    return { node: select, read: () => select.value };
+  }
+
+  // input only shown for the kinds that use it; what was typed stays, so
+  // another choice of the kind loses nothing
+  function createMenuText(row, value, kinds, placeholder) {
+    const input = createInput("string", value);
+    input.node.placeholder = placeholder;
+    function update() { input.node.classList.toggle("invisible", !kinds.includes(row.kindSelect.value)); }
+    row.kindSelect.addEventListener("change", update);
+    update();
+    return input;
+  }
+
   const editors = {
+    menu: function (root, schema, data) {
+      const columns = [
+        { label: "Kind", minWidth: "7rem", create: createMenuKind },
+        { label: "Text", minWidth: "12rem", className: "w-50", create: row => createMenuText(row, row.text, ["link", "heading"], "shown in the menu") },
+        {
+          label: "Address",
+          help: "https://… or ~/… for a page of this OSMBC, e.g. ~/wiki",
+          minWidth: "12rem",
+          className: "w-50",
+          create: row => createMenuText(row, row.address, ["link"], "https://… or ~/…")
+        }
+      ];
+      const table = new RowTable(root, columns, { canAdd: true, canDelete: true, canMove: true, newRow: () => ({ kind: "link" }) });
+      (Array.isArray(data) ? data : []).forEach(entry => { if (Array.isArray(entry) || entry === DIVIDER) table.addRow(menuRow(entry)); });
+      function entryOf(row) {
+        const kind = cell(row, 0);
+        if (kind === "divider") return DIVIDER;
+        return [cell(row, 1).trim(), kind === "heading" ? HEADING : cell(row, 2).trim()];
+      }
+      return { problems: () => [], value: () => table.rows.map(entryOf) };
+    },
     list: function (root, schema, data) {
       const table = new RowTable(root, fieldColumns(schema.fields), { canAdd: true, canDelete: true, canMove: true, newRow: () => ({ original: {} }) });
       (Array.isArray(data) ? data : []).forEach(entry => { if (isMap(entry)) table.addRow({ original: entry }); });

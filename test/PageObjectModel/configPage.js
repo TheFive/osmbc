@@ -84,6 +84,10 @@ export default class ConfigPage extends Page {
     return await field.getAttribute("value");
   }
 
+  async isFormFieldVisible(row, column) {
+    return await (await this._formField(row, column)).isDisplayed();
+  }
+
   async setFormValue(row, column, value) {
     const field = await this._formField(row, column);
     if (await field.getAttribute("type") === "checkbox") {

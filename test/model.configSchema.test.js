@@ -60,6 +60,16 @@ describe("model/configSchema", function() {
       should(check("slacknotification", entry + "  notifyComment: TheFive").errors).eql(["Entry 1, notifyComment: must be a list"]);
     });
   });
+  describe("helpmenu", function() {
+    it("[ADM-02] should accept links, headings and dividers", function() {
+      should(check("helpmenu", "- [OSMBC, header]\n- [Wiki, ~/wiki]\n- \"---\"\n- \n").errors).eql([]);
+    });
+    it("[ADM-02] should report what the menu can not show", function() {
+      const text = "must be a link (text and address), a heading (text) or a divider";
+      should(check("helpmenu", "- [Wiki]\n- Wiki\n- [Wiki, \"\"]\n- a: b").errors).eql([1, 2, 3, 4].map((n) => `Entry ${n}: ${text}`));
+      should(check("helpmenu", "a: b").errors).eql(["Must be a YAML list"]);
+    });
+  });
   describe("blogtranslation", function() {
     it("[ADM-02] should report what is no list of from and to", function() {
       should(check("blogtranslation", "from: EN\nto: active").errors).eql(["Must be a YAML list"]);

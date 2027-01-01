@@ -272,8 +272,9 @@ category without a description is never proposed).
 
 ## `helpmenu` — Configure Help Menu
 
-The entries of the help menu (question mark in the navigation bar). A
-list:
+The entries of the help menu (question mark in the navigation bar), in their
+order. The form has one row per entry: **Link** (text and address),
+**Heading** (text) or **Divider**. In YAML they are a list:
 
 - `[label, url]` — a link; `~/path` is a path inside this OSMBC, e.g.
   `~/wiki` (shown only when the wiki is on and the user may read it) or

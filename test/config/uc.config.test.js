@@ -265,6 +265,33 @@ describe("uc/config", function() {
       should(guestCollectHint("DE")).eql("");
     });
 
+    it("[ADM-02] should edit links, headings and dividers of the help menu", async function() {
+      const yaml = "- [OSMBC, header]\n- [\"Vision & Rules, all\", ~/wiki/rules]\n- '---'\n- [Changes, https://example.org/c]\n";
+      const cf = await configModule.getConfigObject("helpmenu");
+      await cf.setAndSave({ OSMUser: "TheFive" }, { version: cf.version, yaml });
+      const configPage = new OsmbcApp(driver).getConfigPage();
+      await configPage.open("helpmenu");
+      should(await Promise.all([0, 1, 2, 3].map((row) => configPage.getFormValue(row, 0)))).eql(["heading", "link", "divider", "link"]);
+      should(await configPage.isFormFieldVisible(0, 1)).be.true();
+      should(await configPage.isFormFieldVisible(0, 2)).be.false();
+      should(await configPage.isFormFieldVisible(2, 1)).be.false();
+
+      // a new link without address is refused, the input stays
+      await configPage.clickAddEntry();
+      await configPage.setFormValue(4, 1, "More");
+      await configPage.clickSave();
+      should((await configPage.getErrors())[1]).startWith("Entry 5: must be a link");
+      should(await configPage.getFormValue(4, 1)).eql("More");
+
+      await configPage.setFormValue(4, 0, "heading");
+      should(await configPage.isFormFieldVisible(4, 2)).be.false();
+      await configPage.clickFormRowButton(4, "Move up");
+      await configPage.clickSave();
+      should(await configPage.getErrors()).eql([]);
+      should(await configPage.getYaml()).eql("- [OSMBC, header]\n- ['Vision & Rules, all', ~/wiki/rules]\n- ---\n- [More, header]\n- [Changes, https://example.org/c]\n");
+      should(configModule.getConfig("helpmenu")).eql([["OSMBC", "header"], ["Vision & Rules, all", "~/wiki/rules"], "---", ["More", "header"], ["Changes", "https://example.org/c"]]);
+    });
+
     it("should not send a form with a key used twice", async function() {
       const configPage = new OsmbcApp(driver).getConfigPage();
       await configPage.open("calendarflags");

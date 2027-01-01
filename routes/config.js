@@ -29,7 +29,7 @@ const router     = express.Router();
 const htmlroot = config.htmlRoot();
 
 // kinds the form editor (public/javascripts/configEditor.js) can handle
-const formKinds = ["list", "map", "langMap", "langList", "langText", "keyValue", "stringList"];
+const formKinds = ["list", "map", "langMap", "langList", "langText", "keyValue", "stringList", "menu"];
 
 function readDefault(name, type) {
   try {
@@ -164,7 +164,9 @@ function postConfigId(req, res, next) {
       err.status = BAD_REQUEST;
       return next(err);
     }
-    changes.yaml = yamlDump(formData, { lineWidth: -1, noRefs: true });
+    // menu entries stay short: "- [text, address]"
+    const flowLevel = configSchema.getSchema(name)?.kind === "menu" ? 1 : -1;
+    changes.yaml = yamlDump(formData, { lineWidth: -1, noRefs: true, flowLevel });
   }
   let configData;
   async.series([

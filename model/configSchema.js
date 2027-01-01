@@ -12,6 +12,7 @@ import language from "../model/language.js";
 //   langText    map <language> -> text
 //   keyValue    map key -> text
 //   stringList  list of texts
+//   menu        list of [text, address], [text, header] or "---"
 //   yaml        no form, only the YAML editor
 //   text        plain text, no YAML
 //
@@ -145,8 +146,8 @@ const schemas = {
   },
   helpmenu: {
     title: "Configure Help Menu",
-    description: "Entries of the help menu: [Label, URL], [Label, header] or \"---\" for a separator.",
-    kind: "yaml"
+    description: "Links, headings and dividers of the help menu.",
+    kind: "menu"
   },
   languageflags: {
     title: "Language Indicator Icons",
@@ -271,10 +272,17 @@ function checkLangListEntry(schema, texts, where, check) {
   }
 }
 
+function checkMenuEntry(schema, entry, where, check) {
+  if (entry === null || entry === "---") return;
+  const isPair = Array.isArray(entry) && entry.length === 2 && entry.every((text) => typeof text === "string" && text !== "");
+  if (!isPair) check.errors.push(`${where}: must be a link (text and address), a heading (text) or a divider`);
+}
+
 // kinds that are a YAML list: check of one entry
 const listKinds = {
   list: (schema, record, where, check) => { if (record !== null) checkRecord(schema, record, where, check); },
   langList: checkLangListEntry,
+  menu: checkMenuEntry,
   stringList: (schema, value, where, check) => { if (typeof value !== "string") check.errors.push(`${where}: must be a text`); }
 };
 
