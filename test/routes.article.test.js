@@ -1969,6 +1969,51 @@ describe("router/article", function() {
         body.data.should.not.containEql("What is special?");
       });
     });
+    describe("votes stay hidden from the guest", function() {
+      // every name contains "vote", so one search finds button, symbol,
+      // description and voter, also in a display that does not exist yet
+      const votes = [
+        { name: "voteup", iconClass: "icon-voteup", description: "voteup text", displayAtTop: true, displayInGuestList: true },
+        { name: "votedown", iconClass: "icon-votedown", description: "votedown text", displayAtTop: true, displayInGuestList: true }
+      ];
+      let stub;
+      beforeEach(async function() {
+        const getConfig = configModule.getConfig;
+        stub = sinon.stub(configModule, "getConfig").callsFake((name) => (name === "votes") ? votes : getConfig(name));
+        guestArticle.votes = { voteup: ["VoterOne"], votedown: ["VoterTwo"] };
+        await guestArticle.save();
+      });
+      afterEach(function() { stub.restore(); });
+
+      async function checkGuestPages() {
+        const client = await login("TestUserNonExisting");
+        const pages = [
+          "/article/" + guestArticle.id,
+          "/osmbc",
+          "/article/searchandcreate?search=" + encodeURIComponent("https://example.com/map")
+        ];
+        for (const page of pages) {
+          const body = await client.get(baseLink + page);
+          should(body.status).eql(HttpStatus.OK, page);
+          should(body.data.includes("Guest map")).be.true(page + " does not show the article");
+          should(body.data.match(/.{0,60}vote.{0,60}/gi) || []).eql([], page + " shows votes to a guest");
+        }
+      }
+      it("[ART-10.E1] [R-GUEST.7] should show a guest no votes of the own waiting submission", async function() {
+        await checkGuestPages();
+      });
+      it("[ART-10.E1] [R-GUEST.7] should show a guest no votes after the submission was accepted", async function() {
+        guestArticle.blog = "BLOG";
+        guestArticle.categoryEN = "Mapping";
+        await guestArticle.save();
+        await checkGuestPages();
+      });
+      it("[ART-10] should show an editor the same votes with the voters", async function() {
+        const client = await login("TestUser");
+        const page = (await client.get(baseLink + "/article/" + guestArticle.id)).data;
+        for (const text of ["icon-voteup", "icon-votedown", "VoterOne", "VoterTwo"]) page.should.containEql(text);
+      });
+    });
     it("should show the guest no blog choice on the collect page", async function() {
       const client = await login("TestUserNonExisting");
       const body = await client.get(baseLink + "/article/searchandcreate?search=" + encodeURIComponent("https://example.com/new"));
