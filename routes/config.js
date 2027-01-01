@@ -119,7 +119,7 @@ function renderConfig(req, res, next, edit) {
       schema: configSchema.getSchema(name),
       editor: editor,
       activeTab: activeTab,
-      defaultContent: readDefault(name, config.type),
+      defaultContent: readDefault(config.name, config.type),
       check: check,
       input: edit ? edit.input : config[config.type],
       version: edit ? edit.version : config.version,
