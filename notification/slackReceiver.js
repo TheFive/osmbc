@@ -70,7 +70,7 @@ export class SlackReceiver {
     if (status === "startreview") {
       subject += "(" + lang + ") review has been started (" + links.all + ")";
     } else if (status === "markexported") {
-      subject += "(" + lang + ") is exported to WordPress";
+      subject += "(" + lang + ") review finished";
     } else if (status === "reviewing...") {
       subject = "has started Review for: " + subject + "(" + lang + ")";
     } else {

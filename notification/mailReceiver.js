@@ -191,7 +191,7 @@ class MailReceiver {
       subject = blog.name + "(" + lang + ") is ready for proofreading";
     }
     if (status === "markexported") {
-      subject = blog.name + "(" + lang + ") is exported to WordPress";
+      subject = blog.name + "(" + lang + ") review finished";
     }
     if (status === "reviewing...") return callback();
 

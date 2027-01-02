@@ -475,7 +475,7 @@ describe("notification/mailReceiver", function() {
           mailResultsEqual(mailChecker, [withReason({
             from: "noreply@gmail.com",
             to: "user3@mail.bc",
-            subject: "[TESTBC] blog(ES) is exported to WordPress",
+            subject: "[TESTBC] blog(ES) review finished",
             html: expectedMail,
             text: expectedText
           }, "Mail Change in Review Status", "ES")]);

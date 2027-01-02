@@ -491,7 +491,7 @@ describe("notification/slackReceiver", function() {
         const slack2a = nock("https://missingmattermost.example.com")
           .post("/services/osmde",
             {
-              text: "<https://localhost:35043/blog/blog|blog>(DE) is exported to WordPress",
+              text: "<https://localhost:35043/blog/blog|blog>(DE) review finished",
               username: "testbc(testuser)",
               icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
@@ -500,7 +500,7 @@ describe("notification/slackReceiver", function() {
         const slack2b = nock("https://missingmattermost.example.com")
           .post("/services/theweeklyosm",
             {
-              text: "<https://localhost:35043/blog/blog|blog>(DE) is exported to WordPress",
+              text: "<https://localhost:35043/blog/blog|blog>(DE) review finished",
               username: "testbc(testuser)",
               icon_url: "https://localhost:35043/osmbc-images/osmbc_im_logo.png",
               channel: "#osmbcblog"
