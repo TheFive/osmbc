@@ -546,6 +546,10 @@ case.
     nothing is saved and nothing cut. An older, longer text stays valid
     while it is not changed; the blog sync has no limit. **Decided in:**
     model `checkArticleLengths`.
+  - `ART-02.E15` — **When:** a double click on **Save**. **Result:** saved
+    once; **Save** is disabled until the next page is there, going back or
+    15 seconds without an answer enable it again. **Decided in:**
+    `article_view.js` `lockSave`.
 - **Screens and controls:** `+cancelButton` / `+saveButton` in
   `.col-md-7.text-end.d-none.d-lg-block`, `.markdownEdit`,
   `.markdownMessage`, `#<field>_unsaved`, hidden `#addCommentOnSave`,

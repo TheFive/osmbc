@@ -68,6 +68,33 @@ describe("uc.article conflict page", function() {
     });
   }
 
+  for (const { device, button } of [{ device: "desktop", button: "saveButton" }, { device: "phone", button: "saveButtonBar" }]) {
+    it(`[ART-02.E15] should save once on a double click (${device})`, async function() {
+      driver = await testutil.getNewDriver("TheFive", device === "phone" ? { device } : undefined);
+      const articlePage = new ArticlePage(driver);
+      await driver.get(osmbcLink("/article/" + articleId));
+      await articlePage.fillTitleInput("My title");
+      await articlePage.doubleClickSave(button);
+      await articlePage.assertPage();
+      should(await articlePage.getTitleInput()).eql("My title");
+      should((await articleModule.findById(articleId)).title).eql("My title");
+    });
+  }
+  it("[ART-02.E15] should allow to edit and save again after going back from a conflict", async function() {
+    driver = await testutil.getNewDriver("TheFive");
+    const articlePage = new ArticlePage(driver);
+    await driver.get(osmbcLink("/article/" + articleId));
+    await changeAs("derFred", { title: "Other title" }, { title: "Title" });
+    await articlePage.fillTitleInput("My title");
+    await articlePage.clickSave();
+    const conflictPage = new ConflictPage(driver);
+    should(await conflictPage.getSituation()).eql("merge");
+    await conflictPage.goBackInBrowser();
+    should(await articlePage.isSaveEnabled()).be.True();
+    await articlePage.fillMarkdownInput("DE", "Text after going back");
+    should(await articlePage.getMarkdownInput("DE")).eql("Text after going back");
+  });
+
   it("[ART-20.E3] should lead back to the blog after Mark Auto Translation OK on a changed text", async function() {
     await changeAs("deeplPro API Call", { markdownDE: "Maschine" }, { markdownDE: "Alt" });
     driver = await testutil.getNewDriver("TheFive", { device: "phone" });

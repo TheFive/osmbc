@@ -431,6 +431,17 @@ class ArticlePage extends StandardPage {
     await this.tap(await this._driver.findElement(By.id("translateToSecondLang")));
   }
 
+  // double click on Save (desktop) or Save in the bar (phone); returns with
+  // the next page loaded
+  async doubleClickSave(buttonId = "saveButton") {
+    const button = await this._driver.findElement(By.id(buttonId));
+    await this._driver.executeScript(`const button = arguments[0];
+      button.click();
+      setTimeout(() => button.click(), 60);`, button);
+    await this._waitUntilStale(button, "Save did not lead to a new page");
+    await this._waitForNewPage();
+  }
+
   // Save in the bar at the bottom of a phone screen. Returns when the saved
   // article is shown again. No scrolling first: the bar is fixed at the
   // bottom, so the click also fails if the bar is covered or off screen.

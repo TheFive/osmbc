@@ -127,6 +127,7 @@ function init() {
   $("#duplicateWarning a").on("click", jumpToDuplicates);
   // Back in the browser may restore a changed field: don't hide it
   $(window).on("pageshow", function() {
+    unlockSave();
     if ($("#placementFields .af").toArray().some(isFieldChanged)) showPlacementFields();
   });
   // First Draft: menu entries (desktop) and buttons at the text field
@@ -183,10 +184,37 @@ function checkFeatureImageBeforeSave(callback) {
   next();
 }
 
+// One save at a time: the second click of a double click would be refused as
+// a conflict with the first one.
+let isSaving = false;
+let saveLockTimer = null;
+let notSentFields = [];
+const SAVE_LOCK_MS = 15000;
+
+function lockSave() {
+  isSaving = true;
+  $("#saveButton, #saveButtonBar").prop("disabled", true);
+  // the loading was stopped or the connection hangs: let the user try again
+  saveLockTimer = setTimeout(unlockSave, SAVE_LOCK_MS);
+}
+
+function unlockSave() {
+  if (!isSaving) return;
+  isSaving = false;
+  clearTimeout(saveLockTimer);
+  $("#saveButtonBar").prop("disabled", false);
+  // the fields disableUnchanged has taken out of the form
+  $(notSentFields).prop("disabled", false);
+  notSentFields = [];
+  showFormState(isFormChanged());
+}
+
 function saveButton() {
-  if (!checkUnpublishReason()) return;
+  if (isSaving || !checkUnpublishReason()) return;
+  lockSave();
   checkFeatureImageBeforeSave(function(ok) {
     if (ok) saveWithComment();
+    else unlockSave();
   });
 }
 
@@ -830,7 +858,8 @@ function markField(field) {
 // Save/Cancel (and the save bar on small screens) only with something to
 // save, "no translation to rest" only without, warning when leaving the page.
 function showFormState(changed) {
-  $("#saveButton, #cancelButton").prop("disabled", !changed);
+  $("#saveButton").prop("disabled", !changed || isSaving);
+  $("#cancelButton").prop("disabled", !changed);
   $(".osmbc-save-bar, .osmbc-save-bar-spacer").toggleClass("d-none", !changed);
   $("#noTranslationButton").toggleClass("invisible", changed).toggleClass("visible", !changed);
   if (changed) {
@@ -890,8 +919,9 @@ function disableUnchanged() {
   window.activeLanguages.forEach(function(lang) {
     const field = document.getElementById("markdown" + lang);
     if (field && !isFieldChanged(field)) {
-      $("#markdown" + lang).prop("disabled", true);
-      $("#old_markdown" + lang).prop("disabled", true);
+      const fields = $("#markdown" + lang + ", #old_markdown" + lang).filter(":enabled");
+      fields.prop("disabled", true);
+      notSentFields.push(...fields.toArray());
     }
   });
   $(window).off("beforeunload", unloadWindowWarning);
