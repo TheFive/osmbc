@@ -260,6 +260,44 @@ describe("uc/blog mobile inline editor", function() {
       should(await blogPage.isMarkedAutoTranslated(articleId)).be.False();
       should(await storedMarkdown()).eql("Maschinentext Korrigiert.");
     });
+    for (const { view, column } of [{ view: "review", column: "" }, { view: "full", column: "l" }]) {
+      it(`[BLOG-08] should offer Mark Auto Translation OK for the unchanged text only (${view})`, async function() {
+        const article = await articleModule.findById(articleId);
+        await new Promise((resolve, reject) => article.setAndSave({ OSMUser: "deeplPro API Call" }, { markdownDE: "Maschinentext", old: { markdownDE: "Alter Text" } }, (err) => (err ? reject(err) : resolve())));
+        const blogPage = new BlogPage(driver);
+        await driver.get(osmbcLink("/blog/WN1/" + view));
+        await blogPage.openInlineEditor(articleId, column);
+        should(await blogPage.getAutoTranslationOkState(articleId, column)).eql("enabled");
+
+        await blogPage.typeInlineTextInColumn(articleId, column, "x");
+        should(await blogPage.getAutoTranslationOkState(articleId, column)).eql("disabled");
+        await blogPage.typeInlineTextInColumn(articleId, column, Key.BACK_SPACE);
+        should(await blogPage.getAutoTranslationOkState(articleId, column)).eql("enabled");
+
+        await blogPage.tapAutoTranslationOk(articleId, column);
+        await blogPage.assertPage();
+        should(await storedMarkdown()).eql("Maschinentext");
+        await blogPage.openInlineEditor(articleId, column);
+        should(await blogPage.getAutoTranslationOkState(articleId, column)).eql("missing");
+      });
+      it(`[BLOG-08] should offer Mark Auto Translation OK again after Cancel, no more after Save (${view})`, async function() {
+        const article = await articleModule.findById(articleId);
+        await new Promise((resolve, reject) => article.setAndSave({ OSMUser: "deeplPro API Call" }, { markdownDE: "Maschinentext", old: { markdownDE: "Alter Text" } }, (err) => (err ? reject(err) : resolve())));
+        const blogPage = new BlogPage(driver);
+        await driver.get(osmbcLink("/blog/WN1/" + view));
+        await blogPage.openInlineEditor(articleId, column);
+        await blogPage.typeInlineTextInColumn(articleId, column, " Verworfen.");
+        await blogPage.tapInlineCancel(articleId, column);
+        await blogPage.openInlineEditor(articleId, column);
+        should(await blogPage.getAutoTranslationOkState(articleId, column)).eql("enabled");
+
+        await blogPage.typeInlineTextInColumn(articleId, column, " Korrigiert.");
+        await blogPage.tapInlineSave(articleId, column);
+        await blogPage.waitForInlineSaved();
+        should(await blogPage.getAutoTranslationOkState(articleId, column)).eql("missing");
+        should(await storedMarkdown()).eql("Maschinentext Korrigiert.");
+      });
+    }
     it("should discard the change with Cancel", async function() {
       const field = await openEditor();
       await replaceText(field, "Verworfener Text");

@@ -612,7 +612,7 @@ Pencil ("Edit review comment") next to **your own** review comment → edit → 
 
 **Good to know:**
 - A click on a link opens the editor, it does **not** follow the link. Use right click / the context menu, or the article page.
-- **Mark Auto Translation OK** appears only while DeepL is the last author. It is refused if the text changed meanwhile (reload). Editing the text also clears the mark.
+- **Mark Auto Translation OK** appears only while DeepL is the last author. It confirms the text as it is saved: once you change the text the button is grey, use **Save** instead (that also clears the mark) or **Cancel**. It is refused if somebody else changed the text meanwhile (reload).
 - Articles with `no translation` are not shown here.
 
 ### G-8-LINKCHECK — Confirm a link that can't be checked

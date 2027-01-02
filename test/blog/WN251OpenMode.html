@@ -508,11 +508,22 @@ while layout.user["blogSetting"+v]
           document.getElementById(column + "oldMarkdown" + id).value.trim();
       }
 
+      // "Mark Auto Translation OK" of a text, null if it is not offered
+      function autoTranslationOkButton(id, column) {
+        var editor = document.getElementById(column + "div" + id);
+        return editor && editor.querySelector("button[id^='reviewTranslation']");
+      }
+
       // while typing: "unsaved" label and coloured field, as on the article
       // page. A failed save keeps its message, it says more than "unsaved".
+      // "Mark Auto Translation OK" confirms the saved text only, a changed text
+      // needs Save (leaving the field saves too: the button would then send the
+      // text from before and be refused as a conflict).
       function markUnsaved(id, column) {
         var changed = !isTextSaved(id, column);
         document.getElementById(column + "markdown" + id).classList.toggle("osmbc-field-modified", changed);
+        var ok = autoTranslationOkButton(id, column);
+        if (ok) ok.disabled = changed;
         var status = document.getElementById(column + "saveStatus" + id);
         if (status && status.textContent === notSavedText) return;
         if (changed) inlineStatus(id, column, "unsaved", "text-bg-danger");
@@ -645,8 +656,7 @@ while layout.user["blogSetting"+v]
           if (markerClasses[state]) marker.classList.add(markerClasses[state]);
         }
         if (state === "automated") return;
-        var editor = document.getElementById(column + "div" + id);
-        var ok = editor && editor.querySelector("button[id^='reviewTranslation']");
+        var ok = autoTranslationOkButton(id, column);
         if (ok) ok.remove();
       }
 
