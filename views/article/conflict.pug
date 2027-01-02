@@ -1,0 +1,96 @@
+extends ../layout
+
+//- public/javascripts/conflict.js shows the time of the browser
+mixin changeTime(ts)
+  if ts
+    |  #[time(datetime=new Date(ts).toISOString() data-short-time)=new Date(ts).toISOString().substring(0, 16).replace("T", " ") + " UTC"]
+
+mixin whoChanged(field)
+  if !field.changedBy
+    | Somebody changed it.
+  else if field.byUser
+    | You changed it yourself (in another tab or with the inline editor)
+    +changeTime(field.changedAt)
+    | .
+  else if field.byTranslator
+    | It was translated automatically
+    +changeTime(field.changedAt)
+    | .
+  else
+    strong=field.changedBy
+    |  changed it
+    +changeTime(field.changedAt)
+    | .
+
+mixin ownValue(id, title, value)
+  .d-flex.justify-content-between.align-items-center.gap-2.mb-1.osmbc-conflict-head
+    strong=title
+    if value
+      button.btn.btn-outline-secondary(type="button" data-copy-from="#" + id) Copy
+  .border.rounded.p-2.osmbc-conflict-text(id=id)=value || "(empty)"
+
+block content
+  - const isReview = conflict.situation === "checked" || conflict.situation === "retranslated";
+  h1#conflictTitle="The " + conflict.names + (conflict.fields.length > 1 ? " were" : " was") + " changed in the meantime"
+  #conflictWho.mb-3
+    each field in conflict.fields
+      p.mb-1
+        if conflict.fields.length > 1
+          ="The " + field.name + ": "
+        +whoChanged(field)
+    unless isReview
+      p.mb-0 Your change was not saved.
+
+  .alert.alert-warning#conflictTodo(data-situation=conflict.situation)
+    case conflict.situation
+      when "same"
+        strong Nothing to do: 
+        | the saved text is the same as yours.
+      when "self"
+        strong.d-block What to do now
+        | If the saved text is the one you want, there is nothing to do. Otherwise copy your text, open the article and save it again.
+      when "checked"
+        strong.d-block What to do now
+        | Read the saved text. It already counts as checked. If it is fine, there is nothing to do.
+      when "retranslated"
+        strong.d-block What to do now
+        | Go back to the blog, reload the page and check the new text.
+      default
+        strong.d-block What to do now
+        ol.mb-0
+          li Copy your text.
+          li Open the article with the current text.
+          li Add what is missing from your text and save.
+    if conflict.comment
+      p.mb-0.mt-2#conflictCommentHint Your comment was not saved either. Copy it and add it again.
+
+  each field, index in conflict.fields
+    if conflict.fields.length > 1
+      h2=field.name
+    .row.mb-3
+      .col-md-6.mb-2
+        .d-flex.align-items-center.mb-1.osmbc-conflict-head
+          strong Saved now
+        .border.rounded.p-2.osmbc-conflict-text(id="savedValue" + index)=field.saved || "(empty)"
+      unless isReview
+        .col-md-6.mb-2
+          +ownValue("ownValue" + index, "Your text", field.own)
+
+  if conflict.unsaved.length > 0
+    h2 Also not saved
+    each field, index in conflict.unsaved
+      .mb-3
+        +ownValue("unsavedValue" + index, "Your " + field.name, field.own)
+  if conflict.comment
+    .mb-3
+      +ownValue("unsavedComment", "Your comment", conflict.comment)
+
+  .d-flex.flex-wrap.gap-2.justify-content-end.mb-3
+    if isReview
+      a.btn.btn-outline-secondary#conflictOpenArticle(href=layout.htmlroot + "/article/" + article.id) Open article
+      a.btn.btn-primary#conflictBack(href=backUrl) Back to the blog
+    else
+      a.btn.btn-primary#conflictOpenArticle(href=layout.htmlroot + "/article/" + article.id) Open article
+
+block append scripts_to_load
+  script(src=layout.htmlroot + "/javascripts/conflict.js?osmbc_v=" + layout.osmbc_version)

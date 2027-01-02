@@ -301,6 +301,51 @@ function isSameValue(newValue, oldValue) {
   return newValue === oldValue || newValue === normaliseText(oldValue);
 }
 
+// Whether a field was changed since the user opened the page: the stored
+// value is no longer the one the form was loaded with.
+function isChangedSince(storedValue, oldValue) {
+  const withLf = (value) => (typeof value === "string") ? value.replace(/\r\n/g, "\n") : value;
+  if (storedValue) return withLf(storedValue) !== withLf(oldValue);
+  return typeof storedValue === "undefined" && oldValue !== "";
+}
+
+/**
+ * Checks a save without version: every changed field needs its value from
+ * before (`data.old`), and that must still be the stored one. Takes unchanged
+ * fields out of `data`.
+ * @param {object} article the article as stored
+ * @param {object} data the changes passed to setAndSave
+ * @param {string} [comment] the comment sent along, not saved either
+ * @returns {Error|null} 400 if an old value is missing, else 409 with the first
+ *   conflict in `message` and `detail` (API) and all of them in `conflict`
+ *   (conflict page): `{ fields: [{ field, oldValue, databaseValue, newValue }],
+ *   unsaved: { field: value }, comment }`
+ */
+function checkOldValues(article, data, comment) {
+  const conflicts = [];
+  const unsaved = {};
+  for (const k in data) {
+    if (k === "old") continue;
+    if (data.old && data.old[k] === data[k]) {
+      delete data.old[k];
+      delete data[k];
+      continue;
+    }
+    if (!data.old || typeof (data.old[k]) === "undefined") return httpError(BAD_REQUEST, "No Version and no History Value for <" + k + "> given");
+    if (isChangedSince(article[k], data.old[k])) {
+      conflicts.push({ field: k, oldValue: data.old[k], databaseValue: article[k], newValue: data[k] });
+    } else {
+      unsaved[k] = data[k];
+    }
+  }
+  if (conflicts.length === 0) return null;
+  const { field, ...detail } = conflicts[0];
+  const error = httpError(CONFLICT, "Field " + field + " already changed in DB");
+  error.detail = detail;
+  error.conflict = { fields: conflicts, unsaved, comment };
+  return error;
+}
+
 class Article {
   constructor(proto) {
     debug("Article constructor");
@@ -578,25 +623,8 @@ class Article {
         return callback(httpError(CONFLICT, "Version Number Differs"));
       }
     } else { // no version is given, check all fields for old field
-      for (const k in data) {
-        if (k === "old") continue;
-        if (data.old && data.old[k] === data[k]) {
-          delete data.old[k];
-          delete data[k];
-          continue;
-        }
-        if (!data.old || typeof (data.old[k]) === "undefined") return callback(httpError(BAD_REQUEST, "No Version and no History Value for <" + k + "> given"));
-        let dbValue = self[k];
-        if (dbValue) dbValue = dbValue.replace(/(\r\n)/gm, "\n");
-        let oldValue = data.old[k];
-        if (oldValue) oldValue = oldValue.replace(/(\r\n)/gm, "\n");
-        if ((dbValue && dbValue !== oldValue) || (typeof (self[k]) === "undefined" && data.old[k] !== "")) {
-          const error = new Error("Field " + k + " already changed in DB");
-          error.status = CONFLICT;
-          error.detail = { oldValue: data.old[k], databaseValue: self[k], newValue: data[k] };
-          return callback(error);
-        }
-      }
+      const conflictError = checkOldValues(self, data, comments[0]);
+      if (conflictError) return callback(conflictError);
       delete data.old;
     }
 
@@ -763,9 +791,9 @@ class Article {
     const normalise = (v) => (typeof v === "string") ? v.replace(/\r\n/g, "\n") : v;
     for (const k in data) {
       if ((self[k] && normalise(self[k]) !== normalise(data[k])) || (typeof (self[k]) === "undefined" && data[k] !== "")) {
-        const error = new Error("Field " + k + " already changed in DB");
-        error.status = CONFLICT;
+        const error = httpError(CONFLICT, "Field " + k + " already changed in DB");
         error.detail = { oldValue: data[k], databaseValue: self[k], Action: "Review Translation Command", field: k };
+        error.conflict = { fields: [{ field: k, databaseValue: self[k] }], unsaved: {}, isReview: true };
         return callback(error);
       }
     }

@@ -7,7 +7,7 @@ import articleModule from "../../model/article.js";
 import blogModule from "../../model/blog.js";
 import util from "../../util/util.js";
 import ArticlePage from "../PageObjectModel/articlePage.js";
-import ErrorPage from "../PageObjectModel/errorPage.js";
+import ConflictPage from "../PageObjectModel/conflictPage.js";
 
 const osmbcLink = util.osmbcLink;
 
@@ -96,11 +96,11 @@ describe("uc.article save with a comment", function() {
     await articlePage.fillTitleInput("My title");
     await articlePage.fillCommentInput("my comment");
     await articlePage.clickSave();
-    const errorPage = new ErrorPage(driver);
-    should(await errorPage.getErrorTitle()).eql("Field title already changed in DB");
+    const conflictPage = new ConflictPage(driver);
+    should(await conflictPage.getTitle()).eql("The title was changed in the meantime");
     should(await commentTexts()).eql([]);
 
-    await errorPage.clickGoBack();
+    await conflictPage.goBackInBrowser();
     // the text is not lost, the editor can save it again
     should(await articlePage.getCommentInput()).eql("my comment");
     should(await commentTexts()).eql([]);

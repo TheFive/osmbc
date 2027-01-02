@@ -917,3 +917,13 @@ a.osmbc-wiki-missing {
 #doublettes {
   scroll-margin-top: var(--osmbc-navbar-height, 4rem);
 }
+
+/* conflict page: texts as they were typed (views/article/conflict.pug) */
+/* with and without Copy button: both texts start at the same height */
+.osmbc-conflict-head {
+  min-height: 2.5rem;
+}
+.osmbc-conflict-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -555,12 +555,12 @@ Vote buttons at the top or in "Votes & Tags ..." → click toggles your vote. In
 ### G-7-HISTORY — Who changed what
 Article page → table **History** at the bottom (user, what, inserted/removed text, when). Service users: `deeplPro API Call` (DeepL), `Copy User` (copy), `ClaudeAI` (First Draft, with the model that wrote the text, e.g. "ClaudeAI (claude-haiku-5-5)"), `OSMCAL` (calendar). Comments are not in this table. More: G-13-CHANGELOG.
 
-### G-7-CONFLICT — "Field … already changed in DB"
+### G-7-CONFLICT — "The … was changed in the meantime"
 **Goal:** "OSMBC says someone changed it — how do I keep my text?"
 **Who:** everybody.
-**Steps:** copy your text → go back and reload the article → merge your text in → **Save**.
+**Steps:** the page shows who changed it and when, the saved text and yours → **Copy** your text → **Open article** → add what is missing → **Save**. If it says "Nothing to do", the saved text is the same as yours.
 
-**Good to know:** **nothing** of the failed save was stored, also not the comment. "Version Number Differs" means the same (also from a double click or two tabs).
+**Good to know:** **nothing** of the failed save was stored, also not the comment; the page shows your other unsaved values and the comment with **Copy**, too. After **Mark Auto Translation OK**: read the saved text, **Back to the blog** loads the current state. Blog details still say "Field … already changed in DB". "Version Number Differs" means the same (also from a double click or two tabs).
 
 ---
 
@@ -709,7 +709,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-06 — Why does Save say "… can not be edited. Blog is already exported." (409)?** The field is locked (W-01/W-02). You opened the page before the language was closed. It says "exported" also when the language is only closed. Fix: any full user reopens. Domain.
 
-**W-07 — Why does Save say "already changed in DB" or "Version Number Differs"?** Someone saved the same article after you opened it, or you clicked twice. Nothing was saved. Fix: you (G-7-CONFLICT). Domain.
+**W-07 — Why does Save say "was changed in the meantime", "already changed in DB" or "Version Number Differs"?** Someone saved the same article after you opened it, or you clicked twice. Nothing was saved. Fix: you (G-7-CONFLICT). Domain.
 
 **W-08 — Why did Save not save my picture article?** The image check failed: the message at the field says why (path must start with `/` and exist). If no message shows, the check request failed: reload, retry. Fix: you. Domain / technical.
 
@@ -983,6 +983,6 @@ Admin page **Checked Links** (or **All checked links** in the card) → search u
 - **Options / view filters**: per-user switches that hide articles in blog views.
 - **[changes] / History**: change log of an article, a blog, or everything.
 - **Unsaved badge / save bar / last Version**: red mark for unsaved changes; phone save bar; button that discards unsaved changes.
-- **"already changed in DB"**: someone saved in between; nothing saved.
+- **"was changed in the meantime"** / **"already changed in DB"**: someone saved in between; nothing saved.
 - **Admin page**: team-wide configurations; open to every full user.
 - **Wiki**: built-in team wiki (where set up).
