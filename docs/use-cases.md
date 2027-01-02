@@ -1487,7 +1487,9 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   - **Mark Auto Translation OK** appears only while the last author of the
     text is the DeepL API user; it confirms the text unchanged (refused
     with 409 if the text changed meanwhile, R-CONFLICT), after that it
-    counts as human-checked. Saving an edit also removes the marker.
+    counts as human-checked. It confirms only the saved text: while the
+    text in the editor is changed the button is disabled (Save or Cancel
+    first). Saving an edit also removes the marker and the button.
   - Locks as BLOG-02.
 - **Steps:** tab **Review** → click a text → edit → **Save** / **Cancel**;
   or **Mark Auto Translation OK**.

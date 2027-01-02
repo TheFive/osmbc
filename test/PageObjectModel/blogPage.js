@@ -269,12 +269,12 @@ class BlogPage extends StandardPage {
     await (await this._driver.findElement(By.id(column + "markdown" + articleId))).sendKeys(...keys);
   }
 
-  async tapInlineCancel(articleId) {
-    await this.tap(await this._driver.findElement(By.id("inlineCancel" + articleId)));
+  async tapInlineCancel(articleId, column = "") {
+    await this.tap(await this._driver.findElement(By.id(column + "inlineCancel" + articleId)));
   }
 
-  async tapInlineSave(articleId) {
-    await this.tap(await this._driver.findElement(By.id("inlineSave" + articleId)));
+  async tapInlineSave(articleId, column = "") {
+    await this.tap(await this._driver.findElement(By.id(column + "inlineSave" + articleId)));
   }
 
   // how the inline editor shows its state: text of the badge (null = none
@@ -328,6 +328,23 @@ class BlogPage extends StandardPage {
   // the Save button labelled "Open Editor": opens the article page
   async clickInlineOpenEditor(articleId) {
     await this._tapAndWaitForNavigation(await this._driver.findElement(By.id("inlineSave" + articleId)));
+  }
+
+  async #findAutoTranslationOk(articleId, column) {
+    const buttons = await this._driver.findElements(By.css(`#${column}div${articleId} button[id^='reviewTranslation']`));
+    return buttons[0];
+  }
+
+  // "Mark Auto Translation OK" in the open inline editor: "enabled",
+  // "disabled" or "missing". column: "" (review), "l" or "r" (full view)
+  async getAutoTranslationOkState(articleId, column = "") {
+    const button = await this.#findAutoTranslationOk(articleId, column);
+    if (!button) return "missing";
+    return await button.isEnabled() ? "enabled" : "disabled";
+  }
+
+  async tapAutoTranslationOk(articleId, column = "") {
+    await this._tapAndWaitForNavigation(await this.#findAutoTranslationOk(articleId, column));
   }
 
   // yellow marker: the text is an automated translation nobody has edited yet
