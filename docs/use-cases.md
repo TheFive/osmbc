@@ -930,7 +930,8 @@ case.
   - `ART-11.E3` — **When:** the other article is in Trash or unpublished.
     **Result:** not counted.
   - `ART-11.E4` — **When:** a link was used in many articles. **Result:**
-    the table lists the first five per link. **Decided in:** view
+    the table lists the first five per link, below them "And N further
+    articles." **Decided in:** view
     `article.pug` `#doublettes`.
   - `ART-11.E5` — **When:** anybody opens the page. **Result:** the page
     gets only id, title, category and blog of the other articles, never
@@ -1118,8 +1119,10 @@ case.
     text for `<url>`", "Claude's answer for `<url>` was cut off" or the
     loading error; also "No Anthropic API key configured".
   - All errors: red cross at the entry, the message in its tooltip; the
-    entries of that language can be clicked again. **Decided in:** route
-    `sendDraftError`, client `firstDraft`.
+    entries of that language can be clicked again. The log gets one line
+    "FirstDraft failed: …" with article, language, server of the link,
+    status and message. **Decided in:** route `sendDraftError`, client
+    `firstDraft`.
   - `ART-18.E8` — **When:** a guest in `visibleFor`. **Result:** works on
     articles open to them (R-GUEST.1/.2), without the issue as context.
     **Decided in:** model `issueContext`.
@@ -1850,6 +1853,11 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   first draft …" → "Draft by <model that answered>" → edit the draft
   (preview below) → below it **Cancel** / **Save link only** / **Save with
   draft**.
+- **Refused / exceptions:**
+  - `COL-07.E1` — **When:** the page can't be read or Claude gives no
+    usable answer. **Result:** 502, red text "First Draft failed: …" with
+    the message; one log line as in ART-18. **Decided in:** route
+    `sendDraftError`.
 
 ---
 
