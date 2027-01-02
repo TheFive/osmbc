@@ -306,8 +306,9 @@ model `applyGuestRules`.
 ### R-CONFLICT — Someone saved in between
 The article form sends the old values; if a field changed in the
 database meanwhile the save is refused with "Field `<field>` already
-changed in DB" (409) and nothing (also no comment) is stored. Reload,
-merge, save again. "Mark Auto Translation OK" has the same check.
+changed in DB" (409) and nothing (also no comment) is stored. A page shows
+who changed it and when, the saved and the own values and what to do now
+(ART-20). Reload, merge, save again. "Mark Auto Translation OK" has the same check.
 
 ---
 
@@ -1175,21 +1176,31 @@ case.
 - **Frequency:** rare.
 - **Preconditions/limits:** R-CONFLICT. Only fields changed in this save
   are compared with the database; changes of others in other fields stay.
-- **Steps:** copy your text (browser back), reload the article, merge,
-  **Save**.
+- **Steps:** on the conflict page **Copy** your text → **Open article** →
+  add what is missing → **Save**.
+  - `ART-20.1` — I changed the field myself (other tab, inline editor): the
+    page says so; if the saved text is the right one there is nothing to do.
+  - `ART-20.2` — the saved values are the same as mine and nothing else was
+    left unsaved: the page says that there is nothing to do.
 - **Refused / exceptions:**
   - `ART-20.E1` — **When:** a field I changed was saved by someone else
-    since I loaded the page. **Result:** 409 "Field `<field>` already
-    changed in DB" with the hint "Note on changed texts";
-    nothing saved, also no comment. **Decided in:** model
-    `Article.setAndSave`, view `error.pug`.
+    since I loaded the page. **Result:** 409, page "The DE text was changed
+    in the meantime": who and when, for every changed field the saved and my
+    value, my other unsaved values and my comment, each with **Copy**;
+    nothing saved, also no comment. A background save (inline editor) and the
+    API get the message "Field `<field>` already changed in DB".
+    **Decided in:** model `Article.setAndSave` (`checkOldValues`),
+    `model/articleConflict.js`, view `article/conflict.pug`.
   - `ART-20.E2` — **When:** a hand-made `POST /article/<id>` with an old
     `version`. **Result:** 409 "Version Number Differs" with the hint
     "Note on version conflicts". No page uses this route.
     **Decided in:** model `Article.setAndSave`.
   - `ART-20.E3` — **When:** "Mark Auto Translation OK" on a text changed in
-    between. **Result:** 409 "Field `markdownXX` already changed in DB"
-    (BLOG-08). **Decided in:** model `reviewChanges`.
+    between (BLOG-08). **Result:** 409, the same page with the saved text:
+    a person edited or confirmed it (already counts as checked) or it was
+    translated again (check the new text); **Back to the blog** loads it
+    fresh. **Decided in:** model `reviewChanges`,
+    `model/articleConflict.js`.
 
 ### ART-21 — Find out why I can't change a text, the category or the blog
 - **Goal:** "The field is grey / the select offers nothing — why?"

@@ -33,6 +33,7 @@ import auth from "../routes/auth.js";
 import linkModule from "../model/link.js";
 import { findArticleNavigation } from "../model/articleNavigation.js";
 import { describePlacement } from "./articlePlacement.js";
+import { answerSaveError } from "./articleConflict.js";
 import { guestCollectHint } from "../model/guestCollectHint.js";
 import { searchForCollect, searchArticlePage } from "../model/collectSearch.js";
 import { countArticles, findTextStates, findArticlesByIds } from "../model/articleListQueries.js";
@@ -609,9 +610,7 @@ function postArticleWithOldValues(req, res, next) {
 
     article.setAndSave(req.user, changes, function(err) {
       debug("postArticle->setValues->setAndSave");
-      if (err) {
-        return next(err);
-      }
+      if (err) return answerSaveError(req, res, next, article, err);
       res.redirect(returnToUrl);
     });
   }
@@ -666,7 +665,7 @@ function postSetMarkdown(req, res, next) {
     (cb) => article.checkFeatureImageChanges(change, cb),
     (cb) => article.setAndSave(req.user, change, cb)
   ], function(err) {
-    if (err) return next(err);
+    if (err) return answerSaveError(req, res, next, article, err);
     // inline editors in the blog views save in the background; they get the
     // new state of the text (e.g. no longer an automated translation) from
     // the model instead of deciding it themselves, and the text as stored
@@ -695,7 +694,7 @@ function postReviewChange(req, res, next) {
 
 
   article.reviewChanges(req.user, object, function(err) {
-    if (err) return next(err);
+    if (err) return answerSaveError(req, res, next, article, err);
     redirectBack(req, res);
   });
 }

@@ -378,6 +378,27 @@ async function findArticlesChangedBy(oids, users) {
 }
 
 /**
+ * Who gave a field of an article its current value, and when. Entries that
+ * left the value as it was ("Mark Auto Translation OK") don't count, nor does
+ * a difference in line breaks only.
+ * @param {string|number} oid article id
+ * @param {string} property field of the article, e.g. "markdownDE"
+ * @returns {Promise<{user: string, timestamp: string}|null>} null if unknown
+ */
+async function findLastValueChange(oid, property) {
+  debug("findLastValueChange");
+  const sqlQuery = `
+    SELECT data->>'user' AS user, data->>'timestamp' AS timestamp
+    FROM changes
+    WHERE data->>'table' = 'article' AND data->>'oid' = $1 AND data->>'property' = $2
+      AND replace(coalesce(data->>'from', ''), E'\\r\\n', E'\\n') <> replace(coalesce(data->>'to', ''), E'\\r\\n', E'\\n')
+    ORDER BY data->>'timestamp' DESC, id DESC
+    LIMIT 1`;
+  const result = await promisify(db.query)(sqlQuery, [String(oid), property]);
+  return result.rows[0] ?? null;
+}
+
+/**
  * When the languages of the given blogs were closed or reopened last.
  * @param {string[]} blogNames blog names
  * @returns {Promise<Array<{blog: string, property: string, timestamp: string}>>}
@@ -427,6 +448,7 @@ const logModule = {
   findAuthorSummary: findAuthorSummary,
   findArticlesChangedBy: findArticlesChangedBy,
   findCloseTimes: findCloseTimes,
+  findLastValueChange: findLastValueChange,
   findLastChangesForBlog: findLastChangesForBlog,
   countLogsForBlog: countLogsForBlog,
   create: create,

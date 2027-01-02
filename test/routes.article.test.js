@@ -1062,7 +1062,7 @@ describe("router/article", function() {
 
 
       should(body.status).eql(HttpStatus.CONFLICT);
-      body.data.should.containEql("Field title already changed in DB");
+      body.data.should.containEql("The title was changed in the meantime");
 
       // check, that object is not changed
       const article = await articleModule.findById(2);
@@ -1280,7 +1280,7 @@ describe("router/article", function() {
 
       // there should be an error, as old title is not the correct one
       should(body.status).eql(HttpStatus.CONFLICT);
-      body.data.should.containEql("Field markdownDE already changed in DB");
+      body.data.should.containEql("The DE text was changed in the meantime");
 
       // check, that object is not changed
       const article = await articleModule.findById(2);
@@ -1353,7 +1353,7 @@ describe("router/article", function() {
 
       // there should be an error, as old title is not the correct one
       should(body.status).eql(HttpStatus.CONFLICT);
-      body.data.should.containEql("Field markdownDE already changed in DB");
+      body.data.should.containEql("The DE text was changed in the meantime");
 
       // check, that object is not changed
       const article = await articleModule.findById(2);
@@ -1389,13 +1389,13 @@ describe("router/article", function() {
       const result = await articleModule.findById(2);
       should(result.markdownDE).eql("* Line one\n\nLine two");
     });
-    it("should explain a real conflict on the error page", async function () {
+    it("[ART-20.E3] should explain a real conflict on the conflict page", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const body = await client.post(url, { markdown: "text changed by someone else meanwhile" });
 
       should(body.status).eql(HttpStatus.CONFLICT);
-      body.data.should.containEql("Someone changed this text");
+      body.data.should.containEql("The DE text was changed in the meantime");
     });
   });
   describe("route POST /:article_id/addComment/", function() {
