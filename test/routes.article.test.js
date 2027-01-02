@@ -280,6 +280,22 @@ describe("router/article", function() {
       should(references[link].length).eql(1);
       should(references[secondLink].length).eql(1);
     });
+    for (const [others, rest] of [[5, null], [6, "And 1 further article."], [7, "And 2 further articles."], [9, "And 4 further articles."]]) {
+      it("[ART-11.E4] should list five of " + others + " articles" + (rest ? " and count the rest" : ""), async function () {
+        const article = [{ blog: "BLOG", title: "Own", collection: link, categoryEN: "Mapping" }];
+        for (let i = 1; i <= others; i++) article.push({ blog: "BLOG", title: "Other " + i, collection: link, categoryEN: "Mapping" });
+        await testutil.importData({
+          blog: [{ name: "BLOG", status: "edit" }],
+          user: [{ OSMUser: "TestUser", access: "full" }],
+          article: article,
+          clear: true
+        });
+        const html = await articlePage("TestUser");
+
+        should(html.match(/>Other \d<\/a>/g).length).eql(5);
+        should(html.match(/And \d+ further articles?\./g)).eql(rest ? [rest] : null);
+      });
+    }
     it("[ART-11] should show no hint for a link used nowhere else", async function () {
       await articleModule.findById(1).then((article) => {
         article.collection = "https://example.com/new-link";
