@@ -220,7 +220,8 @@ function checkInput(question, history) {
 function logUsage(model, configured, usage) {
   if (!usage) return;
   config.logger.info("HelpBot: " + usageText(model, configured, usage));
-  if (promptTokens(usage) > PROMPT_TOKEN_WARNING) {
+  const tokens = promptTokens(usage);
+  if (tokens > PROMPT_TOKEN_WARNING) {
     config.logger.warn("HelpBot: prompt has " + tokens + " tokens, close to the price step at 100k; shorten or unmark wiki pages");
   }
 }

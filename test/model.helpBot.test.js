@@ -147,6 +147,14 @@ describe("model/helpBot", function() {
       should(request.system[1].text).not.containEql("secret");
       should(result.id).be.a.String();
     });
+    it("[Q-REL-03.11] should answer and warn in the log when the prompt gets too large", async function () {
+      const warn = sinon.spy(config.logger, "warn");
+      create.resolves(answer("Yes.", { input_tokens: 1000, cache_read_input_tokens: 80000, output_tokens: 10 }));
+      const result = await helpBot.ask(user, "Why?");
+      should(result.answer).eql("Yes.");
+      should(warn.callCount).eql(1);
+      should(warn.firstCall.args[0]).containEql("prompt has 81000 tokens");
+    });
     it("should refuse an empty question or a broken conversation (400)", async function () {
       await should(helpBot.ask(user, "  ")).be.rejectedWith({ status: 400 });
       await should(helpBot.ask(user, "Why?", [{ role: "assistant", content: "x" }])).be.rejectedWith({ status: 400 });
