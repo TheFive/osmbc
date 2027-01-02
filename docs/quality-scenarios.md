@@ -94,7 +94,7 @@ application for a user goal and name a use case, never `[tech]`.
     decides what to show).
   - `Q-REL-03.5` — **Stimulus:** First Draft can't load the news page.
     **Response:** no draft, no call to Claude; the editor gets the
-    error.
+    error, the log one line with the cause.
   - `Q-REL-03.6` — **Stimulus:** Claude declines to write a draft.
     **Response:** error "declined", nothing is stored.
   - `Q-REL-03.7` — **Stimulus:** the help bot's credit is used up, its
@@ -109,6 +109,9 @@ application for a user goal and name a use case, never `[tech]`.
     error. **Response:** link state "unreachable" with the status.
   - `Q-REL-03.10` — **Stimulus:** a linked page answers 429.
     **Response:** no second request; state "unreachable".
+  - `Q-REL-03.11` — **Stimulus:** the prompt of the help bot gets close
+    to the price step (more than 80,000 tokens). **Response:** the question
+    is answered, the log gets a warning.
 - **Measure:** results and errors of the loaders as listed; no request
   after 429.
 - **Decided in:** `model/osmcalLoader.js`, `model/htmltitle.js`,

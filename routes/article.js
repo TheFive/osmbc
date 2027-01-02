@@ -1011,10 +1011,22 @@ function translateWithPlugin(translatePlugin) {
 }
 
 
+// One log line per failed draft, else the cause is lost: where, server of the
+// link, status of the page or of Claude, message
+function logDraftError(req, err) {
+  const place = (req.article) ? "article " + req.article.id : "collect";
+  const url = req.body.url;
+  const host = (URL.canParse(url)) ? new URL(url).host : "no valid url";
+  const status = err.response?.status ?? err.status ?? err.code ?? "none";
+  const line = "FirstDraft failed: " + place + " " + req.params.lang + ", " + host + ", status " + status + ": " + err.message;
+  config.logger.warn(line.replace(/[\r\n]+/g, " "));
+}
+
 // input and conflict errors from the model keep their status; everything
 // else (page not loadable, Claude failed) is a 502, also when the error
 // carries the status of the external page
-function sendDraftError(res, err) {
+function sendDraftError(req, res, err) {
+  logDraftError(req, err);
   const status = ([BAD_REQUEST, NOT_FOUND, CONFLICT].includes(err.status)) ? err.status : BAD_GATEWAY;
   res.status(status).type("text/plain").send(err.message);
 }
@@ -1037,7 +1049,7 @@ function postFirstDraft(req, res) {
       req.session.firstDraft = { url: req.body.url, lang: lang, markdown: draft.markdown, model: draft.model };
       res.json(draft);
     })
-    .catch((err) => sendDraftError(res, err));
+    .catch((err) => sendDraftError(req, res, err));
 }
 
 /**
@@ -1054,7 +1066,7 @@ function postArticleFirstDraft(req, res) {
   }
   firstDraft.draftIntoArticle(req.user, req.article, { lang: req.params.lang, url: req.body.url, old: req.body.old })
     .then((draft) => res.json(draft))
-    .catch((err) => sendDraftError(res, err));
+    .catch((err) => sendDraftError(req, res, err));
 }
 
 // The draft made on the collect page, if the new article is for its link.

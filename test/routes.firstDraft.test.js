@@ -109,7 +109,8 @@ describe("router/firstDraft", function() {
       const result = await markdownChanges("Other");
       should(result.changes).eql([["TestUser", "Own text"]]);
     });
-    it("should report a failure with an error status", async function () {
+    it("[COL-07.E1] [Q-REL-03.5] should report a failure with an error status and log it", async function () {
+      const warn = sinon.spy(config.logger, "warn");
       nock("https://news.example.org").get("/party").reply(500, "broken");
 
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
@@ -118,6 +119,7 @@ describe("router/firstDraft", function() {
 
       should(response.status).eql(HttpStatus.BAD_GATEWAY);
       should(create.called).be.false();
+      should(warn.args.flat()).eql(["FirstDraft failed: collect EN, news.example.org, status 500: Request failed with status code 500"]);
     });
     it("should deny a full user outside the group",
       testutil.checkPostUrlWithUser({
@@ -179,7 +181,21 @@ describe("router/firstDraft", function() {
 
       should(response.data).containEql("ClaudeAI (claude-sonnet-5-5)");
     });
-    it("should refuse a url that is not in the collection", async function () {
+    it("[ART-18.E7] should log a refused draft in one line, with the article and without the address", async function () {
+      const warn = sinon.spy(config.logger, "warn");
+      nock("https://news.example.org").get("/party")
+        .reply(200, "<html><body><article><p>The Bonn group mapped all benches in the city park, forty people joined.</p></article></body></html>",
+          { "Content-Type": "text/html" });
+      create.rejects(Object.assign(new Error("529 Overloaded\nplease wait"), { status: 529 }));
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const response = await client.post(articleUrl, form);
+
+      should(response.status).eql(HttpStatus.BAD_GATEWAY);
+      const article = (await articleModule.find({ title: "Party" }))[0];
+      should(warn.args.flat()).eql(["FirstDraft failed: article " + article.id + " EN, news.example.org, status 529: 529 Overloaded please wait"]);
+    });
+    it("[ART-18.E3] should refuse a url that is not in the collection", async function () {
       const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
       await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
       const response = await client.post(articleUrl, { url: "https://other.example.org/", old: "" });

@@ -245,12 +245,12 @@ block content
                         a(href=layout.htmlroot+'/article/'+articleItem.id)=articleItem.displayTitle()
                       td= articleItem.categoryEN
                       td= articleItem.blog
-                  if (index == 8)
+                  if (index === 5)
                     tr
                       td
                         a(href=link)=link
                       td
-                        |And #{array.length-5} further articles.
+                        |And #{array.length-5} further #{array.length === 6 ? "article" : "articles"}.
 
 
 
