@@ -347,6 +347,62 @@ class BlogPage extends StandardPage {
     await this._tapAndWaitForNavigation(await this.#findAutoTranslationOk(articleId, column));
   }
 
+  // the next background save reaches the server, its answer gets lost
+  async loseNextSaveAnswer() {
+    await this._driver.executeScript(`const realFetch = window.fetch;
+      window.fetch = async function (...args) {
+        window.fetch = realFetch;
+        await realFetch(...args);
+        throw new TypeError("Failed to fetch");
+      };`);
+  }
+
+  // conflict in the inline editor: text of the hint and its buttons, null if
+  // none is shown. column: "" (review, overview), "l" or "r" (full view)
+  async getInlineConflict(articleId, column = "") {
+    return this._driver.executeScript(`
+      const box = document.getElementById("${column}inlineConflict${articleId}");
+      return box && {
+        text: box.innerText,
+        saved: box.querySelector(".osmbc-conflict-text").innerText,
+        buttons: Array.from(box.querySelectorAll("button")).map((button) => button.innerText)
+      };`);
+  }
+
+  async waitForInlineConflict(articleId, column = "") {
+    await this._driver.wait(until.elementLocated(By.id(column + "inlineConflict" + articleId)), 5000);
+    return this.getInlineConflict(articleId, column);
+  }
+
+  // action: "load", "save" (own earlier save) or "copy" (somebody else's)
+  async tapInlineConflictAction(action) {
+    await this.tap(await this._driver.findElement(By.css(`[data-inline-conflict-action='${action}']`)));
+  }
+
+  async getInlineText(articleId, column = "") {
+    return (await this._driver.findElement(By.id(column + "markdown" + articleId))).getAttribute("value");
+  }
+
+  // back button of the browser, as often as needed to reach a blog view
+  // (saving an article adds a page)
+  async goBackToBlogInBrowser() {
+    for (let i = 0; i < 3; i++) {
+      await this._driver.navigate().back();
+      if ((await this._driver.getCurrentUrl()).includes("/blog/")) return;
+    }
+    throw new Error("no blog view in the browser history");
+  }
+
+  async waitForArticleText(articleId, text) {
+    await this._driver.wait(async () => {
+      try {
+        return (await this.getArticleText(articleId)) === text;
+      } catch (err) {
+        return false; // the page is just loading again
+      }
+    }, 5000, `text '${text}' not shown`);
+  }
+
   // yellow marker: the text is an automated translation nobody has edited yet
   async isMarkedAutoTranslated(articleId) {
     return this._driver.executeScript(`return document.querySelector("[data-inline-editor='div${articleId}']")

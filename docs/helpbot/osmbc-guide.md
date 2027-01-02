@@ -713,7 +713,7 @@ Answers below: reason · how to see it · who fixes it · kind (domain = the sit
 
 **W-08 — Why did Save not save my picture article?** The image check failed: the message at the field says why (path must start with `/` and exist). If no message shows, the check request failed: reload, retry. Fix: you. Domain / technical.
 
-**W-09 — Why does the inline editor say "not saved – please reload the page"?** Usually the language is closed (the editor opens anyway), sometimes a conflict or expired login. A reload helps only for the last two. Fix: any full user reopens the language. Domain (known UI weakness).
+**W-09 — Why does the inline editor say "not saved – please reload the page"?** Usually the language is closed (the editor opens anyway), sometimes an expired login or no connection. A reload helps only for the last two; without connection press **Save** again. If the text was changed meanwhile, the editor says who did it and shows the saved text: **Save my text** (only if you changed it yourself), **Load saved text** or **Copy my text, load saved text**. Fix: any full user reopens the language. Domain (known UI weakness).
 
 **W-10 — Why is there no "Translate XX->YY" entry?** The target is not empty, is locked, or not shown in your language pair; or no service is ticked in your profile (menu only says "Configure your Translation services"). Fix: you (empty + Save + reload, tick a service, add the language). "Translate into many" may be switched off by the admins. Domain / config.
 

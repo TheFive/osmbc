@@ -1190,8 +1190,9 @@ case.
     since I loaded the page. **Result:** 409, page "The DE text was changed
     in the meantime": who and when, for every changed field the saved and my
     value, my other unsaved values and my comment, each with **Copy**;
-    nothing saved, also no comment. A background save (inline editor) and the
-    API get the message "Field `<field>` already changed in DB".
+    nothing saved, also no comment. The inline editor shows the conflict at
+    the text (BLOG-02), the API gets the message "Field `<field>` already
+    changed in DB".
     **Decided in:** model `Article.setAndSave` (`checkOldValues`),
     `model/articleConflict.js`, view `article/conflict.pug`.
   - `ART-20.E2` — **When:** a hand-made `POST /article/<id>` with an old
@@ -1363,8 +1364,20 @@ cards, tabs, export, link card) with `blog_overview.pug`,
   "saving …" → "saved". While the article has no text, the button reads
   **Open Editor** and opens the article page. Saves run in the background
   (no reload).
+- **Conflict** (R-CONFLICT), the own text stays in the field:
+  - the stored text is the one just sent, or an earlier one of this editor
+    whose answer got lost (bad connection): saved without a question.
+  - I changed the text myself meanwhile (other tab, article page): the
+    editor says when and shows the stored text; **Save my text** or **Load
+    saved text**.
+  - somebody else changed it: name, time and the stored text; **Copy my
+    text, load saved text**, then add what is missing. No overwriting.
+  - **Cancel** shows the stored text.
+- **Back** in the browser loads the blog view again if an article was saved
+  since, unless it holds unsaved text.
 - **Screens and controls:** `displayOverviewRow`, `+inlineEditorButtons`,
-  `saveInlineEditor()` → `POST /article/:id/setMarkdown/:lang`.
+  `saveInlineEditor()` → `POST /article/:id/setMarkdown/:lang`;
+  `inline_conflict.js`.
 - **Mobile:** an open button at the end of each row; after Save/Cancel the
   article scrolls to the top with a short flash; "Back to top" button.
 
