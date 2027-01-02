@@ -2056,6 +2056,7 @@ Die Kurvigkeit von Straßen: tortuOSMity von Martin Raifert [[1]](#wn290_Kurvigk
     <script src="/javascripts/markdown-it-emoji.min.js"></script>
     <script src="/javascripts/markdown-it-sup.min.js"></script>
     <script src="/javascripts/markdown-it-imsize.min.js"></script>
+    <script src="/javascripts/inline_conflict.js"></script>
     <script src="/javascripts/blog_translate.js"></script>
     <script nonce="">
       emojiShortcut = JSON.parse(decodeURIComponent(window.atob(`JTdCJTIyc21pbGV5JTIyJTNBJTIyJTNBLSklMjIlN0Q=`)));
@@ -2139,6 +2140,8 @@ Die Kurvigkeit von Straßen: tortuOSMity von Martin Raifert [[1]](#wn290_Kurvigk
       var notSavedText = "not saved – please reload the page";
 
       $(document).on("change", "[data-save-on-leave]", function() {
+        // an open conflict waits for the user's decision
+        if (inlineConflict.isShown(this.dataset.saveOnLeave, this.dataset.column || "")) return;
         saveInlineEditor(this.dataset.saveOnLeave, this.dataset.column, false);
       });
       $(document).on("click", "[data-inline-save]", function() {
@@ -2271,6 +2274,7 @@ Die Kurvigkeit von Straßen: tortuOSMity von Martin Raifert [[1]](#wn290_Kurvigk
           return Promise.resolve();
         }
         var value = field.value;
+        var saveAgain = false;
         inlineStatus(id, column, "saving …", "text-bg-secondary");
         // keepalive: the save completes even if the user leaves the page right away
         inlineSaves[key] = fetch(form.action, {
@@ -2281,10 +2285,26 @@ Die Kurvigkeit von Straßen: tortuOSMity von Martin Raifert [[1]](#wn290_Kurvigk
             "Accept": "application/json"
           },
           body: new URLSearchParams(new FormData(form))
+        }).catch(function(err) {
+          // no answer: the server may have saved the text or not
+          inlineConflict.rememberUnanswered(id, column, value);
+          throw err;
         }).then(function(res) {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          return res.json();
+          if (res.ok) return res.json();
+          var isConflict = res.status === 409 && (res.headers.get("Content-Type") || "").includes("json");
+          if (!isConflict) throw new Error("HTTP " + res.status);
+          return res.json().then(function(conflict) {
+            var result = inlineConflict.resolve(id, column, value, conflict);
+            saveAgain = result === "again";
+            return result === "saved" ? {
+              markdown: conflict.saved,
+              state: conflict.state
+            } : null;
+          });
         }).then(function(data) {
+          if (!data) return;
+          inlineConflict.forgetUnanswered(id, column);
+          inlineConflict.noteOwnSave();
           oldField.value = data.markdown;
           savedPreview[column + "div" + id] = convert(value);
           updateMarker(id, column, data.state);
@@ -2298,6 +2318,8 @@ Die Kurvigkeit von Straßen: tortuOSMity von Martin Raifert [[1]](#wn290_Kurvigk
           inlineStatus(id, column, notSavedText, "text-bg-danger");
         }).finally(function() {
           delete inlineSaves[key];
+        }).then(function() {
+          if (saveAgain) return saveInlineEditor(id, column, close);
         });
         return inlineSaves[key];
       }
@@ -2324,8 +2346,14 @@ Die Kurvigkeit von Straßen: tortuOSMity von Martin Raifert [[1]](#wn290_Kurvigk
         if (ok) ok.remove();
       }
 
+      // what Cancel shows: the preview of the text as stored
+      function setSavedPreview(id, column, text) {
+        savedPreview[column + "div" + id] = convert(text);
+      }
+
       function cancelInlineEditor(id, column) {
         if (!column) column = "";
+        inlineConflict.cancel(id, column);
         document.getElementById(column + "markdown" + id).value = document.getElementById(column + "oldMarkdown" + id).value;
         var key = column + "div" + id;
         if (key in savedPreview) {

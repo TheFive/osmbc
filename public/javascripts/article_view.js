@@ -212,6 +212,8 @@ function saveWithComment() {
   const written = comment && comment.value.trim() !== (comment.dataset.prefill || "").trim();
   if (written) document.getElementById("addCommentOnSave").value = comment.value;
   disableUnchanged();
+  // a blog view reached with Back loads itself again (inline_conflict.js)
+  try { window.localStorage.setItem("osmbcArticleSavedAt", String(Date.now())); } catch (e) {}
   document.getElementById("input").submit();
 }
 

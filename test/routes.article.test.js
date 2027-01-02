@@ -1318,6 +1318,28 @@ describe("router/article", function() {
       });
     });
   });
+  describe("route POST /:article_id/setMarkdown/:lang in the background", function() {
+    it("[BLOG-02] should answer a conflict with the saved text and who wrote it", async function () {
+      const client = testutil.getWrappedAxiosClient({ maxRedirects: 10 });
+      await client.post(baseLink + "/login", { username: "TestUser", password: "TestUser" });
+      const article = await articleModule.findById(2);
+      await new Promise((resolve, reject) => article.setAndSave({ OSMUser: "other" },
+        { markdownDE: "von other", old: { markdownDE: article.markdownDE } }, (err) => err ? reject(err) : resolve()));
+      const body = await client.post(baseLink + "/article/2/setMarkdown/DE", { markdown: "meins", oldMarkdown: "alt" },
+        { headers: { "X-Requested-With": "XMLHttpRequest" } });
+
+      should(body.status).eql(HttpStatus.CONFLICT);
+      should(body.data).containEql({
+        message: "Field markdownDE already changed in DB",
+        saved: "von other",
+        state: "formulated",
+        changedBy: "other",
+        byUser: false,
+        byTranslator: false
+      });
+      should((await articleModule.findById(2)).markdownDE).eql("von other");
+    });
+  });
   describe("route POST /:article_id/reviewChange/:lang", function() {
     const url = baseLink + "/article/2/reviewChange/DE";
     const params = {
